@@ -8,7 +8,10 @@ Frozen interface (L1, unit 2):
     free_roles(term) -> frozenset[str]: the role names the term names (Role nodes, the role of each AtEvent, and the
         domain of each Quant). Apply contributes its arguments only; expand a term first to see a relation's roles.
     free_vars(term) -> frozenset[str]: Var names not bound by an enclosing Quant.
-    substitute(term, mapping) -> Term: replaces Role(name) by mapping[name], simultaneously, and capture-avoiding.
+    at_events(term) -> frozenset[tuple[str, str]]: the (role, event) pair of each AtEvent in the term.
+    Lit equality is values.same: Lit(1) != Lit(True), Lit(0.0) != Lit(-0.0); the hash is consistent with it.
+    substitute(term, mapping) -> Term: replaces Role(name) by mapping[name], simultaneously, and capture-avoiding:
+        a renamed binder gets a name free in no replacement, free in no body, and bound nowhere inside its body.
         An AtEvent whose role is mapped is re-pointed only when the replacement is a Role; otherwise ValueError.
         A Quant domain mapped to a non-Role is ValueError.
 
@@ -16,6 +19,8 @@ Standard library only.
 """
 
 from dataclasses import dataclass
+
+from uroboros import values
 
 OPS: dict[str, int | None] = {
     "add": 2,
@@ -59,9 +64,27 @@ _VARIADIC_RANGE: dict[str, tuple[int, int | None]] = {
 QUANT_KINDS = ("all", "any")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Lit:
     value: object
+
+    def __eq__(self, other: object) -> bool:
+        """Equal iff the values are the same under values.same: Lit(1) != Lit(True), Lit(0.0) != Lit(-0.0).
+        A value outside the sorts is equal only to itself."""
+        if not isinstance(other, Lit):
+            return NotImplemented
+        try:
+            return values.same(self.value, other.value)
+        except ValueError:
+            return self.value is other.value
+
+    def __hash__(self) -> int:
+        """Consistent with __eq__: the type name, and for a scalar its repr. A container hashes by type name alone,
+        since equal containers can differ in iteration order."""
+        name = type(self.value).__name__
+        if isinstance(self.value, (bool, int, float, str, type(None))):
+            return hash((name, repr(self.value)))
+        return hash(name)
 
 
 @dataclass(frozen=True)
@@ -150,6 +173,26 @@ def free_vars(term: Term) -> frozenset[str]:
     return frozenset()
 
 
+def at_events(term: Term) -> frozenset[tuple[str, str]]:
+    """The (role, event) pair of each AtEvent in the term."""
+    if isinstance(term, AtEvent):
+        return frozenset({(term.role, term.event)})
+    if isinstance(term, (Op, Apply)):
+        return frozenset().union(*(at_events(arg) for arg in term.args)) if term.args else frozenset()
+    if isinstance(term, Quant):
+        return at_events(term.body)
+    return frozenset()
+
+
+def _bound_vars(term: Term) -> frozenset[str]:
+    """Every name a Quant binds anywhere inside the term."""
+    if isinstance(term, (Op, Apply)):
+        return frozenset().union(*(_bound_vars(arg) for arg in term.args)) if term.args else frozenset()
+    if isinstance(term, Quant):
+        return _bound_vars(term.body) | {term.binder}
+    return frozenset()
+
+
 def substitute(term: Term, mapping: dict[str, Term]) -> Term:
     """Replace Role(name) by mapping[name], simultaneously, avoiding capture by Quant binders."""
     if isinstance(term, Role):
@@ -175,7 +218,7 @@ def substitute(term: Term, mapping: dict[str, Term]) -> Term:
         body, binder = term.body, term.binder
         incoming = frozenset().union(*(free_vars(value) for value in mapping.values())) if mapping else frozenset()
         if binder in incoming:
-            fresh = _fresh_name(binder, incoming | free_vars(body))
+            fresh = _fresh_name(binder, incoming | free_vars(body) | _bound_vars(body))
             body = _rename_var(body, binder, fresh)
             binder = fresh
         return Quant(term.kind, binder, domain, substitute(body, mapping))

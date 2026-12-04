@@ -2,7 +2,7 @@
 
 import pytest
 
-from uroboros.terms import OPS, AtEvent, Apply, Lit, Op, Quant, Role, Var, free_roles, free_vars, substitute
+from uroboros.terms import OPS, AtEvent, Apply, Lit, Op, Quant, Role, Var, at_events, free_roles, free_vars, substitute
 
 
 def test_op_rejects_unknown_name():
@@ -87,3 +87,70 @@ def test_substitution_rejects_non_role_for_quantifier_domain():
 def test_substitution_rejects_non_role_for_at_event():
     with pytest.raises(ValueError):
         substitute(AtEvent("a", "e1"), {"a": Lit(1)})
+
+
+def test_capture_avoidance_with_a_nested_binder_named_like_the_fresh_name():
+    # Renaming the outer x must not pick x_1, which the inner quantifier binds and the body reads.
+    inner = Quant("all", "x_1", "ys", Op("eq", (Var("x"), Var("x_1"))))
+    term = Quant("all", "x", "xs", Op("and", (inner, Op("eq", (Var("x"), Role("k", "int"))))))
+    out = substitute(term, {"k": Var("x")})
+    assert out.binder not in ("x", "x_1")
+    # The outer's own reads follow the renamed binder; the inner reads of the outer and of x_1 stay distinct.
+    assert out.body.args[0] == Quant("all", "x_1", "ys", Op("eq", (Var(out.binder), Var("x_1"))))
+    assert out.body.args[1] == Op("eq", (Var(out.binder), Var("x")))
+    assert free_vars(out) == frozenset({"x"})
+
+
+def test_renaming_does_not_rewrite_an_inner_binder_of_the_same_name():
+    # The inner quantifier rebinds x, so its x is its own and is left alone when the outer x is renamed.
+    inner = Quant("any", "x", "ys", Op("eq", (Var("x"), Lit(0))))
+    term = Quant("all", "x", "xs", Op("and", (inner, Op("eq", (Var("x"), Role("k", "int"))))))
+    out = substitute(term, {"k": Var("x")})
+    new_inner = out.body.args[0]
+    # The inner may be renamed (it collides with the replacement's x) but its own reads follow its own binder.
+    assert new_inner.body == Op("eq", (Var(new_inner.binder), Lit(0)))
+    assert out.body.args[1] == Op("eq", (Var(out.binder), Var("x")))
+    assert free_vars(out) == frozenset({"x"})
+
+
+def test_capture_avoidance_through_apply_arguments():
+    term = Quant("all", "x", "xs", Apply("rel", (Var("x"), Role("k", "int"))))
+    out = substitute(term, {"k": Var("x")})
+    assert out.binder != "x"
+    assert out.body == Apply("rel", (Var(out.binder), Var("x")))
+
+
+def test_capture_avoidance_with_a_compound_replacement():
+    term = Quant("any", "x", "xs", Op("lt", (Var("x"), Role("k", "int"))))
+    out = substitute(term, {"k": Op("add", (Var("x"), Var("x_1")))})
+    assert out.binder not in ("x", "x_1")
+    assert free_vars(out) == frozenset({"x", "x_1"})
+
+
+def test_lit_equality_is_exact_typed():
+    assert Lit(1) != Lit(True)
+    assert Lit(1) != Lit(1.0)
+    assert Lit(0.0) != Lit(-0.0)
+    assert Lit(float("nan")) == Lit(float("nan"))
+    assert Lit([1]) == Lit([1])
+    assert Lit([1]) != Lit((1,))
+    assert Op("eq", (Lit(1), Lit(1))) != Op("eq", (Lit(True), Lit(1)))
+
+
+def test_lit_hash_is_consistent_with_equality():
+    assert hash(Lit(float("nan"))) == hash(Lit(float("nan")))
+    assert hash(Lit([1, 2])) == hash(Lit([1, 2]))
+    assert hash(Lit({1, 2})) == hash(Lit({2, 1}))
+    assert len({Lit(1), Lit(True), Lit(1.0), Lit(1)}) == 3
+
+
+def test_lit_of_a_value_outside_the_sorts_equals_only_itself():
+    thing = object()
+    assert Lit(thing) == Lit(thing)
+    assert Lit(thing) != Lit(object())
+
+
+def test_at_events_collects_pairs_through_every_term_kind():
+    term = Quant("all", "x", "xs", Op("eq", (AtEvent("a", "e1"), Apply("r", (AtEvent("b", "e2"), Var("x"))))))
+    assert at_events(term) == frozenset({("a", "e1"), ("b", "e2")})
+    assert at_events(Lit(1)) == frozenset()
