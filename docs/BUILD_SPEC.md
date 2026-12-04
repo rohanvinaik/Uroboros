@@ -52,35 +52,35 @@ table and the source table there.
 | Proposal checker | unsupported_form | re-propose for the span | `read` |
 | Proposal checker | unlifted | re-propose for the span | `read` |
 | Proposal checker | type_mismatch | re-propose for the span | `read` |
-| GSE reader | structured | cross-check against the proposal | not given (Q1) |
-| GSE reader | unread | cross-check against the proposal | not given (Q1) |
-| GSE reader | partial | cross-check against the proposal | not given (Q1) |
+| GSE reader | structured | show a disagreement between GSE's structure and the proposal to the reviewer | independent reviewer |
+| GSE reader | unread | none: carries no evidence (the informational zero) | none |
+| GSE reader | partial | none: carries no evidence (the informational zero) | none |
 | Independent reviewer | confirmed | the obligation may be a premise | solver |
 | Independent reviewer | dissent | re-propose for the span | `read` |
-| Independent reviewer | abstained | not given | not given (Q2) |
+| Independent reviewer | abstained | the proposal stays proposed, never a premise; the span's obligation is open intent | `ask` |
 | Solver | entailed | use the consequence to settle rivals | structure resolver |
 | Solver | refuted | use the consequence to settle rivals | structure resolver |
 | Solver | undetermined | the site is open; ask | `ask` |
 | Solver | inconsistent | fix the premise set with the person | `ask` |
 | Solver | out_of_scope | the obligation is not asked in this context | rival state `out_of_scope` |
-| Solver | bounded | raise the bound | not given (Q3) |
-| Solver | unsupported_query | not given | not given (Q4) |
+| Solver | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
+| Solver | unsupported_query | re-propose the span; if unsupported again, a named residual | `read`, `report.py` |
 | Operator generator | generated | separate the rival | separator planner |
-| Operator generator | inapplicable | not given | not given (Q5) |
-| Operator generator | unsupported | not given | not given (Q5) |
-| Operator generator | bounded | not given | not given (Q5) |
+| Operator generator | inapplicable | no rival; recorded for coverage | `report.py` |
+| Operator generator | unsupported | a named residual | `report.py` |
+| Operator generator | bounded | a named residual | `report.py` |
 | Separator planner | separating | a test at a settled site, a question at an open site | `construct`, `ask` |
 | Separator planner | agreeing | the rival is equivalent; out | rival state `equivalent` |
 | Separator planner | no_probe | no probe exists | rival state `no_separator` |
-| Separator planner | bounded | report σ as a bound | not given (Q3) |
+| Separator planner | bounded | report σ as a bound; the item stays open and is carried as a named residual | `report.py`, `deliver`, `hand_back` |
 | Rival state | refuted_by_authority | the separating history is a test the writer must pass | `construct`, `repair` |
 | Rival state | open_question | ask the person | `ask` |
 | Rival state | observed | compare with the incumbent | transition comparator |
 | Rival state | unreached | repair the prerequisite | `repair_prerequisite` |
 | Rival state | no_separator | find another probe, or hand back | `hand_back` |
 | Rival state | equivalent | out | none: the rival is dropped from H* |
-| Rival state | out_of_scope | not asked in this context | not given (Q4) |
-| Rival state | bounded | not given | not given (Q3) |
+| Rival state | out_of_scope | no action in this unit; kept for the unit whose scope it is (L8) | resolvers |
+| Rival state | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
 | Resolvers | settled_by_structure | counts in L | `report.py` |
 | Resolvers | settled_by_teacher | counts as answered in I_ext | `report.py` |
 | Resolvers | pending_teacher | ask the person | `ask` |
@@ -88,7 +88,7 @@ table and the source table there.
 | Form planner | independent | one slot per procedure, with seams where γ = 0 | `construct` |
 | Form planner | entangled | one slot per procedure, with seams where γ = 0 | `construct` |
 | Form planner | seam | one slot per procedure, with seams where γ = 0 | `construct` |
-| Form planner | no_structure | not given | not given (Q6) |
+| Form planner | no_structure | one slot per declared callable | `construct` |
 | Writer | replied | compile the reply | compiler |
 | Writer | reply_incomplete | narrow the slot | `reconstruct` |
 | Writer | unavailable | fix the instrument | `remeasure` |
@@ -116,10 +116,10 @@ table and the source table there.
 | Transition comparator | gained | progress | construction budget |
 | Transition comparator | preserved | none | none |
 | Transition comparator | lost | reject the candidate; if it also gained, isolate | `isolate` |
-| Transition comparator | still_open | not given | not given (Q7) |
+| Transition comparator | still_open | continue with the next separator or repair | `next_move` |
 | Transition comparator | rung_up | progress | construction budget |
 | Transition comparator | same_rung | change approach: repair with the previous realization excluded | `repair` |
-| Transition comparator | rung_down | not given | not given (Q7) |
+| Transition comparator | rung_down | reject the candidate, keep the incumbent, and repair with that realization excluded | `repair` |
 | Run record | repeated_request | change the move: repair with the previous realization excluded, else hand back | `repair`, `hand_back` |
 | Controller | read | the 4B proposes or re-proposes for the span | `render_enforcement.py`, `render_request.py` |
 | Controller | ask | put the highest-κ question to the person | `render_enforcement.py`, `render_request.py` |
@@ -127,7 +127,7 @@ table and the source table there.
 | Controller | repair | name the semantic step in the request | `render_enforcement.py`, `render_request.py` |
 | Controller | repair_prerequisite | repair the prerequisite | `render_enforcement.py`, `render_request.py` |
 | Controller | reconstruct | re-issue the slot with the refusal | `render_enforcement.py`, `render_request.py` |
-| Controller | isolate | graft a subset of the changed bodies onto the incumbent | `next_move` (no writer is called) |
+| Controller | isolate | graft a subset of the changed bodies onto the incumbent | `graft.py` |
 | Controller | remeasure | fix the instrument | `render_enforcement.py`, `render_request.py` |
 | Controller | form_move | carry out the gated move | `render_enforcement.py`, `render_request.py` |
 | Controller | deliver | admit the exact bytes, with named residuals | `render_enforcement.py`, `render_request.py` |
@@ -138,16 +138,17 @@ table and the source table there.
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
 
-Where the move table and the source table do not give a remedy or a consumer, the cell says "not given" and
-points to an open question. None is answered here, and none is invented.
+Cells beyond what the move table and the source table give are the lead's wiring decisions, not Rohan's:
 
-- Q1. What consumes GSE's `structured`, `unread` and `partial`?
-- Q2. What follows a reviewer `abstained`?
-- Q3. What raises a reached bound (solver, planner and rival state `bounded`), and what consumes it?
-- Q4. What consumes solver `unsupported_query` and rival state `out_of_scope`?
-- Q5. What consumes operator generator `inapplicable`, `unsupported` and `bounded`?
-- Q6. What does the controller do on form planner `no_structure`?
-- Q7. What does the controller do on comparator `still_open` and `rung_down`?
+- GSE `structured` is a cross-check for the reviewer. `unread` and `partial` change nothing.
+- A reviewer `abstained` leaves the proposal proposed, and the span becomes open intent.
+- A `bounded` item stays open. It is never treated as settled, and `report.py`, `deliver` and `hand_back` list it.
+- Solver `unsupported_query` is re-proposed. If it is unsupported again, it is a named residual.
+- Rival state `out_of_scope` is kept by the resolvers for the unit whose scope it is.
+- Operator generator `inapplicable` is recorded for coverage. `unsupported` and `bounded` are named residuals.
+- Form planner `no_structure` gives one slot per declared callable.
+- Comparator `still_open` continues with the next separator or repair. `rung_down` rejects the candidate and keeps
+  the incumbent.
 
 The writer's reply allowance is in proportion to the size of the open slots. The remedy for `reply_incomplete`
 is narrowing the slot (see Budgets).
@@ -257,6 +258,7 @@ language/paradigm fit and lint surface. All six are built here, with naming. Roh
 | `detective_adapter.py` | Detective and Wesker as a source | Haiku |
 | `transition.py` | the transition comparator | Haiku |
 | `admission.py` | admission | Haiku |
+| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku |
 
 ### L7 controller
 
@@ -270,8 +272,6 @@ language/paradigm fit and lint surface. All six are built here, with naming. Roh
 | `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku |
 | `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku |
 | `cli.py` | `build` | Haiku |
-
-The module that carries out the graft of `isolate` is fixed in the unit brief.
 
 `render_enforcement.py` and `render_request.py` are the two renderings of one move: one derivation, N renderers
 (Communicating Determinism §9 item 8). They may differ in wording, never in content. There is no split between
