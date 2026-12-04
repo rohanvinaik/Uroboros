@@ -18,7 +18,8 @@ order, by whom, and how it is accepted.
 - Work on `main`, inside this repository.
 - One unit is one commit. A unit is one module with its tests, staged alone.
 - Modules are flat and in `uroboros/`. One concern each. Built atomically.
-- A unit that decides something is a pure decision with its own code table and tests.
+- A unit that decides something is a pure decision. It returns codes from `codes.py`, the one code table, and has its
+  own tests. It has no table of its own.
 - Each unit's interface is fixed in its unit brief, written by the lead from this document.
 - One writer at a time.
 - A worker never judges its own unit. Tests, the guards and the reviewer do. The reviewer is given Rohan's words
@@ -44,9 +45,9 @@ table and the source table there.
 | Brief | stated | the site is settled; its rivals are refuted by authority | structure resolver |
 | Brief | open | the site is open; its rivals go to the person | `ask` |
 | Brief | conflict | resolve the conflict with the person | `ask` |
-| Reader | proposed | check the proposal | proposal checker |
+| Reader | proposed | check the proposal | `checker.py` |
 | Reader | abstained | propose again for the span | `read` |
-| Proposal checker | admitted | review the proposal against its span | independent reviewer |
+| Proposal checker | admitted | review the proposal against its span | `review.py` |
 | Proposal checker | syntax | re-propose for the span | `read` |
 | Proposal checker | undeclared_call | re-propose for the span | `read` |
 | Proposal checker | unsupported_form | re-propose for the span | `read` |
@@ -55,7 +56,7 @@ table and the source table there.
 | GSE reader | structured | show a disagreement between GSE's structure and the proposal to the reviewer | independent reviewer |
 | GSE reader | unread | none: carries no evidence (the informational zero) | none |
 | GSE reader | partial | none: carries no evidence (the informational zero) | none |
-| Independent reviewer | confirmed | the obligation may be a premise | solver |
+| Independent reviewer | confirmed | the obligation becomes known, with the brief span as authority; it may be a premise | solver |
 | Independent reviewer | dissent | re-propose for the span | `read` |
 | Independent reviewer | abstained | the proposal stays proposed, never a premise; the span's obligation is open intent | `ask` |
 | Solver | entailed | use the consequence to settle rivals | structure resolver |
@@ -98,10 +99,13 @@ table and the source table there.
 | Compiler | declaration | show the refusal in the same slot | `reconstruct` |
 | Compiler | excluded_realization | show the refusal in the same slot | `reconstruct` |
 | Runtime observer | passed | compare with the incumbent | transition comparator |
-| Runtime observer | contradicted | name the rival the outcome matches | `repair` |
+| Runtime observer | contradicted | the observer reports only what happened; the controller matches the outcome to a rival, using the planner's predictions | `next_move` |
 | Runtime observer | unreached | repair the prerequisite | `repair_prerequisite` |
 | Runtime observer | prerequisite_failed | repair the prerequisite | `repair_prerequisite` |
 | Runtime observer | unavailable | fix the instrument | `remeasure` |
+| Budget measurement | within_bound | counts as the authored performance bound passed | transition comparator |
+| Budget measurement | exceeds_bound | counts as the bound contradicted | `repair` |
+| Budget measurement | unmeasured | the bound stays open; a named residual | `report.py` |
 | Detective/Wesker | Detective's own codes | Detective's own remedies; a survivor with a witness input becomes a grounded history for `point_outcome` | `detective_adapter.py` |
 | Detective/Wesker | carried unchanged | Detective's own remedies; a survivor with a witness input becomes a grounded history for `point_outcome` | `detective_adapter.py` |
 | Each taste bank | +1 | vote; an unmeasured bank votes 0 | form controller |
@@ -114,41 +118,98 @@ table and the source table there.
 | Form controller | silent | none | none |
 | Authored form | as for any obligation | gates delivery | transition comparator, `deliver` |
 | Transition comparator | gained | progress | construction budget |
-| Transition comparator | preserved | none | none |
-| Transition comparator | lost | reject the candidate; if it also gained, isolate | `isolate` |
+| Transition comparator | preserved | the obligation is in the protected set; the reason is written | `transition.py` |
+| Transition comparator | lost | if it also gained, isolate; otherwise reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded | `isolate`, `repair`, `hand_back` |
 | Transition comparator | still_open | continue with the next separator or repair | `next_move` |
 | Transition comparator | rung_up | progress | construction budget |
 | Transition comparator | same_rung | change approach: repair with the previous realization excluded | `repair` |
-| Transition comparator | rung_down | reject the candidate, keep the incumbent, and repair with that realization excluded | `repair` |
+| Transition comparator | rung_down | reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded | `repair`, `hand_back` |
 | Run record | repeated_request | change the move: repair with the previous realization excluded, else hand back | `repair`, `hand_back` |
-| Controller | read | the 4B proposes or re-proposes for the span | `render_enforcement.py`, `render_request.py` |
-| Controller | ask | put the highest-κ question to the person | `render_enforcement.py`, `render_request.py` |
+| Controller | read | the 4B proposes or re-proposes for the span | `reader.py` |
+| Controller | ask | put the highest-κ question to the person | `questions.py` |
 | Controller | construct | issue the first request | `render_enforcement.py`, `render_request.py` |
 | Controller | repair | name the semantic step in the request | `render_enforcement.py`, `render_request.py` |
 | Controller | repair_prerequisite | repair the prerequisite | `render_enforcement.py`, `render_request.py` |
 | Controller | reconstruct | re-issue the slot with the refusal | `render_enforcement.py`, `render_request.py` |
 | Controller | isolate | graft a subset of the changed bodies onto the incumbent | `graft.py` |
-| Controller | remeasure | fix the instrument | `render_enforcement.py`, `render_request.py` |
-| Controller | form_move | carry out the gated move | `render_enforcement.py`, `render_request.py` |
-| Controller | deliver | admit the exact bytes, with named residuals | `render_enforcement.py`, `render_request.py` |
-| Controller | hand_back | return the result with its residuals | `render_enforcement.py`, `render_request.py` |
+| Controller | remeasure | fix the instrument | the faulted instrument: `observer.py` or `model_client.py` |
+| Controller | form_move | carry out the gated move | `detective_adapter.py` when Detective has a deterministic transform; `render_enforcement.py`, `render_request.py` when it has none |
+| Controller | deliver | admit the exact bytes, with named residuals | `admission.py` |
+| Controller | hand_back | return the result with its residuals | `report.py` |
 | Admission | admitted | delivered | `report.py` |
 | Admission | withheld | hand back with the reason | `hand_back` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
 
-Cells beyond what the move table and the source table give are the lead's wiring decisions, not Rohan's:
+## Lead's decisions
 
-- GSE `structured` is a cross-check for the reviewer. `unread` and `partial` change nothing.
-- A reviewer `abstained` leaves the proposal proposed, and the span becomes open intent.
-- A `bounded` item stays open. It is never treated as settled, and `report.py`, `deliver` and `hand_back` list it.
-- Solver `unsupported_query` is re-proposed. If it is unsupported again, it is a named residual.
-- Rival state `out_of_scope` is kept by the resolvers for the unit whose scope it is.
-- Operator generator `inapplicable` is recorded for coverage. `unsupported` and `bounded` are named residuals.
-- Form planner `no_structure` gives one slot per declared callable.
-- Comparator `still_open` continues with the next separator or repair. `rung_down` rejects the candidate and keeps
-  the incumbent.
+These are the lead's wiring and layering decisions. They are not Rohan's rulings. Each can be overruled by a ruling.
+
+Codes and wiring:
+
+- GSE `structured` is a cross-check for the reviewer: a disagreement between GSE's structure and the proposal is
+  shown to the reviewer. `unread` and `partial` carry no evidence and change nothing.
+- A reviewer `abstained` leaves the proposal proposed, never a premise. The span's obligation is open intent, so
+  `ask`.
+- A `bounded` item stays open and is never treated as settled. `report.py`, `deliver` and `hand_back` list it as
+  a named residual.
+- Solver `unsupported_query` goes to `read`. If it is unsupported again, it is a named residual.
+- Rival state `out_of_scope`: no action in this unit. The resolvers keep it for the unit whose scope it is (L8).
+- Operator generator `inapplicable`: no rival, recorded for coverage in `report.py`. `unsupported` and `bounded`:
+  named residuals in `report.py`.
+- Form planner `no_structure` gives `construct` with one slot per declared callable.
+- Comparator `still_open`: `next_move` continues with the next separator or repair. `rung_down`: the candidate is
+  rejected, the incumbent is kept, and the move is `repair` with that realization excluded. `lost` without
+  `gained` is the same. If nothing new can be excluded, `hand_back`.
+- Comparator `preserved` is consumed by `transition.py`, which keeps the protected set.
+- Observer `contradicted`: the observer reports only what happened. The controller matches the outcome to a rival,
+  using the planner's predictions. Observer `unreached` sits on the prerequisite-failure rung.
+- The authored performance bound's measurement codes are `within_bound`, `exceeds_bound` and `unmeasured`.
+  `within_bound` counts as the obligation passed. `exceeds_bound` counts as contradicted, and leads to `repair`.
+  `unmeasured` keeps the bound open as a named residual.
+- `deliver` is a state condition in `next_move`: every enrolled obligation is `passed` on the incumbent, no
+  question with κ > 0 is pending, no constructive form verdict with a gated move is pending, and admission is
+  `admitted`.
+- The run reaches its boundary when no move is eligible or a budget is exhausted.
+- The solver's and planner's bound is an instrument ceiling, not a task budget (see Budgets).
+- Obligation status: a reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes
+  `known`, with the brief span as authority. A teacher answer is `known`, with the person, or the operator in their
+  place, as authority. `interpolated` only by the person's explicit adoption.
+- The move's data shape (see [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md)).
+
+Reading and asking:
+
+- The 4B chooses an entry's sign and scope as constrained fields. The checker validates them and the reviewer
+  confirms them against the span.
+- `review.py` is a fresh call of the local model. It sees only the original span, the declarations and the
+  proposal, never the reader's prompt or reasoning. Calls to the same model family can share a misreading, and the
+  record notes that.
+- A question from `questions.py` is the separating history as concrete public calls, with each reading's
+  predicted outcome, asking which the person wants. It does not paraphrase the brief.
+- The `read` stop rule (see Budgets).
+
+Definitions and exclusions:
+
+- Sorts can be ordered, mutable or keyed.
+- The teacher is the person, or an operator answering in the person's place. An answer carries its authority as
+  provenance.
+- Rewrite-in-another-language is excluded because Uroboros writes Python. The language/paradigm-fit bank may
+  vote but has no move.
+- The ladder-step codes `rung_up`, `same_rung` and `rung_down`.
+- The budget definitions in Budgets, including σ remaining, and the form budget as an extension of Rohan's ruling.
+
+Modules and layers:
+
+- `checker.py`, `budget.py` and `model_client.py` are modules of the lead's design.
+- Construction and observation is L5. Form is L6.
+
+Banks still to be designed:
+
+- Each of the six banks Uroboros builds (γ-seam, duplication, organization, budget, language/paradigm fit, lint
+  surface) gets a design from the lead before its unit brief: what it reads, and its vote
+  thresholds from structural rules or corpus-calibrated backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead shows
+  each design to Rohan first. They are not designed here.
 
 The writer's reply allowance is in proportion to the size of the open slots. The remedy for `reply_incomplete`
 is narrowing the slot (see Budgets).
@@ -163,6 +224,7 @@ here, it is fixed in its unit brief.
 | Module | Concern | Tier |
 |---|---|---|
 | `codes.py` | the one code table | Haiku |
+| `model_client.py` | the one Ollama client, model qwen3.5:4b, used by `reader.py`, `review.py` and `writer.py` | Haiku |
 
 ### L1 intent language
 
@@ -187,8 +249,9 @@ See [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
 | `proposal_expr.py` | a proposal in form (a): an expression parsed with `ast` into terms | Haiku |
 | `proposal_history.py` | a proposal in form (b): a restricted straight-line history | Haiku |
 | `lifting.py` | witness lifting | Sonnet |
+| `checker.py` | the proposal checker: owns the checker codes, and calls `proposal_expr.py`, `proposal_history.py` and `lifting.py` | Haiku |
 | `reader.py` | the 4B proposal call | Haiku |
-| `review.py` | the independent reviewer call | Haiku |
+| `review.py` | the independent reviewer call: a fresh call that sees only the span, the declarations and the proposal | Haiku |
 | `gse_reader.py` | GSE as a source: the structure it recovers | Haiku |
 
 ### L3 operators
@@ -206,19 +269,30 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 | `op_selection.py` | selection and ties | Haiku |
 | `op_computation.py` | computation | Haiku |
 | `op_composition.py` | composition and interface | Haiku |
-| `rivals.py` | the rivals the registry generates at the sites of a contract | Haiku |
+| `rivals.py` | the rivals the structured families generate at the sites of a contract. It does not call `op_point.py` | Haiku |
 
 ### L4 separation
 
 | Module | Concern | Tier |
 |---|---|---|
 | `separators.py` | the planner: σ exactly by minimum cover within a bound, else a bound | Sonnet |
-| `op_point.py` | `point_outcome`, over the histories the planner has grounded | Haiku |
+| `op_point.py` | `point_outcome`: its rivals are generated here, in L4, from the planner's grounded histories | Haiku |
 | `rival_state.py` | the typed state of each rival | Haiku |
 | `resolvers.py` | the resolvers in order, and κ | Haiku |
-| `questions.py` | a question in the person's terms | Haiku |
+| `questions.py` | a question: the separating history as concrete public calls, each reading's predicted outcome, asking which the person wants | Haiku |
 
-### L5 form
+### L5 construction and observation
+
+| Module | Concern | Tier |
+|---|---|---|
+| `python_compiler.py` | the writer reply's AST checks: slot, scope, declarations, excluded realizations | Haiku |
+| `observer.py` | sandbox execution over histories | Haiku |
+| `detective_adapter.py` | Detective and Wesker as a source | Haiku |
+| `transition.py` | the transition comparator | Haiku |
+| `admission.py` | admission | Haiku |
+| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku |
+
+### L6 form
 
 See [FORM.md](FORM.md).
 
@@ -233,8 +307,8 @@ See [FORM.md](FORM.md).
 | `bank_paradigm.py` | the language/paradigm-fit bank | Haiku |
 | `bank_lint.py` | the lint surface bank | Haiku |
 | `bank_naming.py` | the naming bank | Haiku |
-| `form_controller.py` | the interference verdicts | Haiku |
-| `form_moves.py` | the candidate moves. A move uses Detective's deterministic transform where one exists, else a writer request rendered from the move by `render_request.py` | Haiku |
+| `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |
+| `form_moves.py` | the candidate moves, listed only. Rendering is L7's. A move uses Detective's deterministic transform where one exists, else a writer request rendered from the move by `render_request.py` | Haiku |
 
 The banks Detective has not built are built here, one flat module per bank. Rohan (2026-12-04): "I get your
 reasoning here, it's valid, but I'd rather build in Uroboros. They're more relevant for Urobros, not the
@@ -249,17 +323,6 @@ Other taste pieces that fit Uroboros may later move here from Detective. No acti
 language/paradigm fit and lint surface. All six are built here, with naming. Rohan confirmed the sixth,
 `bank_paradigm.py` (rulings, 2026-12-04): "Yes, agree on the sixth one also".
 
-### L6 construction and observation
-
-| Module | Concern | Tier |
-|---|---|---|
-| `python_compiler.py` | the writer reply's AST checks: slot, scope, declarations, excluded realizations | Haiku |
-| `observer.py` | sandbox execution over histories | Haiku |
-| `detective_adapter.py` | Detective and Wesker as a source | Haiku |
-| `transition.py` | the transition comparator | Haiku |
-| `admission.py` | admission | Haiku |
-| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku |
-
 ### L7 controller
 
 | Module | Concern | Tier |
@@ -268,7 +331,8 @@ language/paradigm fit and lint surface. All six are built here, with naming. Roh
 | `next_move.py` | `next_move(state)`, a pure function returning one move | Sonnet |
 | `render_enforcement.py` | the move rendered as compiler enforcement | Sonnet |
 | `render_request.py` | the same move rendered as the writer request | Sonnet |
-| `writer.py` | the Ollama client, model qwen3.5:4b | Haiku |
+| `writer.py` | the writer call: one request, one reply, through `model_client.py` | Haiku |
+| `budget.py` | the σ-derived limits, the non-progress counters and the form budget | Haiku |
 | `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku |
 | `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku |
 | `cli.py` | `build` | Haiku |
@@ -289,7 +353,7 @@ After the single-module core works. The same obligations, scoped to the export a
 
 ## Order
 
-L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → L8. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
+L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
 
 Scope of the first build: functions, modules, and supplied classes (behaviour across calls). Multi-module work is
 specified here and built after, as the composition family on the working core (rulings, scope of the first
@@ -326,9 +390,19 @@ well-calibrated to complexity".
 - **Histories checked:** σ, exact or its bound.
 - **Questions to the person:** they stop at κ → 0.
 - **Construction:** it continues while each attempt makes progress (`rung_up` or `gained`). It stops after as many
-  consecutive non-progress attempts as there are rivals still open (σ remaining).
+  consecutive non-progress attempts as σ remaining. σ remaining is the size of the minimum cover of the rivals not
+  yet refuted on the incumbent. Settled-site tests that do not yet pass are among them. The definition is the
+  lead's. Rohan approved "(σ remaining)" in the lead's message.
+- **Reading:** re-proposals continue while each confirms more spans. After as many consecutive non-progress
+  re-proposals as there are spans still unconfirmed, those spans go to `ask`. This is the lead's, in the same
+  principle.
 - **Form moves:** they proceed while each makes progress on the banks (a constructive verdict resolved). They stop
-  after as many consecutive non-progress moves as there are constructive regions remaining.
+  after as many consecutive non-progress moves as there are constructive regions remaining. This rule is the
+  lead's extension of Rohan's ruling.
+- **The solver's and planner's bound:** an instrument ceiling, not a task budget. The bound is exhaustive
+  enumeration over the declared finite domains of the query's component. If that exceeds the machine's declared
+  resource ceiling, a property of the run's environment and recorded in the run record, the result is `bounded`,
+  a named residual. The design has no fixed count.
 - **The writer's reply allowance:** in proportion to the size of the open slots. A reply that ends incomplete gets
   its own code, `reply_incomplete`, and a remedy: narrow the slot. The allowance is never doubled without bound
   (prompt 234).

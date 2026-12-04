@@ -57,6 +57,9 @@ Three rules.
 2. A conclusion's status is the weakest of its premises. Nothing promotes interpolated to known. An obligation is
    interpolated when it is a working default the person explicitly adopts ("assume X unless I say otherwise").
    The system never creates one.
+   A reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes `known`, with the
+   brief span as authority. A teacher answer is `known`, with the person (or the operator in their place) as
+   authority. These status rules are the lead's.
 3. An obligation whose scope is false in the asked context reports `out_of_scope`. That is a code distinct from
    `undetermined`.
 
@@ -96,7 +99,10 @@ A history is an ordered list of public calls.
 - A contradiction anywhere makes the component inconsistent, and nothing is entailed from it.
 - It uses the standard library only.
 - The solver proposes; execution decides. A satisfying assignment is a candidate history, not a result.
-- The form of the bound is fixed in the unit brief.
+- The bound is an instrument ceiling, not a task budget. It is exhaustive enumeration over the declared finite
+  domains of the query's component. If that exceeds the machine's declared resource ceiling, a property of the
+  run's environment recorded in the run record, the result is `bounded`, a named residual. The design has no
+  fixed count.
 - `bounded` is kept apart from `undetermined`. TrialLedger reports a reached bound as UNDETERMINED with a
   blocker. Raising the bound and asking the person are different remedies, so Communicating Determinism §3
   requires two codes. This is a deliberate departure.
@@ -112,7 +118,10 @@ So the reading is done in three steps, as code is checked against a compiler bef
 
 1. The local model (qwen3.5:4b) proposes.
 2. A checker validates the proposal against the intent language and its source span, like a compiler.
-3. The independent reviewer compares the proposal with the original wording.
+3. The independent reviewer compares the proposal with the original wording. It is a fresh call of the local
+   model that sees only the original span, the declarations and the proposal, never the reader's prompt or
+   reasoning. Calls to the same model family can share a misreading, and the record notes that. This is the
+   lead's design.
 
 GSE keeps its own row in the source table. It establishes the structure it actually recovers, such as
 conditionals, as a cross-check. When it produces signed obligations it takes the reader row without rewiring.
@@ -125,7 +134,7 @@ here means a constrained field of the proposal entry, not the Python expression.
 A reader proposal entry is:
 
 - a source span;
-- a sign, chosen by the 4B from the four, as a constrained field;
+- a sign, chosen by the 4B from the four, as a constrained field (the lead's design);
 - a scope, chosen by the 4B from the declared units and events, as a constrained field;
 - a Python body, in form (a) or form (b).
 

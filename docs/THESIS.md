@@ -76,8 +76,10 @@ Rohan (2026-12-04): "Budget is based on how complex the task is, obviously, that
 *literally* a complexity metric. The connection seems self-evident to me. Like, you compute the budget by guessing
 how many resources the task will take, the resource cost is inherently a function of complexity, σ is literally a
 measure of complexity". The histories checked are σ, exact or its bound. Questions to the person stop at κ → 0.
-Construction and form moves continue while they make progress and stop after as many consecutive non-progress
-attempts as rivals (or constructive regions) remain open. There are no fixed counts. See
+Construction and form moves continue while they make progress. Construction stops after as many consecutive
+non-progress attempts as σ remaining, which is the size of the minimum cover of the rivals not yet refuted on the
+incumbent (the lead's definition). Form moves stop after as many as constructive regions remain (the lead's
+extension). There are no fixed counts. See
 [BUILD_SPEC.md](BUILD_SPEC.md).
 
 ## Semantic operators

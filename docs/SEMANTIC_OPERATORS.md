@@ -20,7 +20,8 @@ site can be mutated, mutating it is valid. The same holds here. Whether a rival 
 the operator's question. It is settled elsewhere, by the sources in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
 
 An operator is applied wherever it applies. Whether a rival equals the target everywhere on the declared domain
-is decided by the separator planner, which reports it `agreeing`. A rival is never dropped.
+is decided by the separator planner, which reports it `agreeing`. The operator generator never drops a rival. The planner may classify a rival
+`equivalent`. It then leaves H* and is recorded, not deleted (Rohan: "equivalent → out").
 
 ## What an operator has
 

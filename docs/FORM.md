@@ -66,7 +66,10 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 vote. It has no move: rewrite-in-another-language stays excluded because Uroboros writes
 Python.
 
-How each bank is built, and what each reads from a candidate, is fixed in the unit brief.
+How each bank is built, and what each reads from a candidate, is fixed in the unit brief. Each of the six banks
+Uroboros builds gets a design from the lead before its unit brief: what it reads, and its vote thresholds from
+structural rules or corpus-calibrated backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead shows each design to
+Rohan first. They are not designed in this document.
 
 ## Form from the contract, before construction
 
@@ -128,7 +131,21 @@ not code.
 
 ## What taste may do before delivery
 
-The form controller reads the banks by interference and returns one verdict per region.
+The form controller reads the banks by interference and returns one verdict per region. The rule is Detective's
+`controller.controller_verdict`, used exactly:
+
+- a fence with supports ≥ 2: ambiguous;
+- a fence: destructive;
+- supports ≥ 2: constructive;
+- 0 < supports < 2: ambiguous;
+- otherwise: silent.
+
+The votes are oriented as Detective's `orient_for_change` orients them: a smell supports change, and a clean vote
+orients to 0. A region is a function or method, which is Detective's unit. The move family, and which banks bear
+on it, come from the dictionary in `DETERMINISTIC_SICP.md` §3.1. The per-family bank mapping is fixed in the
+`form_controller.py` unit brief. A move is gated when its proof gate exists (`DETERMINISTIC_SICP.md` §8). Progress
+is that the region's verdict for that family is no longer constructive after the move. This paragraph is the
+lead's design.
 
 | Verdict | What happens |
 |---|---|

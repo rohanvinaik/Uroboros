@@ -31,7 +31,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 
 4. **Solver.** `decide(query, premises, bound)` returns one of entailed, refuted, undetermined, inconsistent,
    out_of_scope, bounded or unsupported_query, with the minimal premises that decided it and the blockers that
-   stopped it. It uses the standard library only, in the shape of TrialLedger's `layer2/entail.py`. The solver
+   stopped it. Its bound is an instrument ceiling, not a task budget (see [BUILD_SPEC.md](BUILD_SPEC.md)). It uses the standard library only, in the shape of TrialLedger's `layer2/entail.py`. The solver
    proposes; execution decides.
 
    `bounded` is kept apart from `undetermined`. TrialLedger reports a reached bound as UNDETERMINED with a
@@ -83,14 +83,32 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 | `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`) | The 4B proposes, or re-proposes, for the affected spans. |
 | `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. |
 | `construct` | the first request | One slot per procedure from the form plan, with tests from the separators at settled sites. |
-| `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung` or `repeated_request`, the previous realization is added to the excluded realizations. If nothing new can be excluded, the move is `hand_back`. |
+| `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `lost` without `gained`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung`, `rung_down`, `lost` or `repeated_request`, the previous realization is added to the excluded realizations, and the incumbent is kept. If nothing new can be excluded, the move is `hand_back`. |
 | `repair_prerequisite` | observer `prerequisite_failed`, or `unreached` | No behaviour verdict yet. The prerequisite is repaired. |
 | `reconstruct` | the compiler refused the reply; writer `reply_incomplete`; no admissible reply | The same slot, with the refusal and the excluded realization shown. After an incomplete reply the slot is narrowed. |
 | `isolate` | an edit gained obligations but lost a protected one | A construction experiment on part of the edit, to separate the effects: progress in one place and regress in another (prompt 100). It grafts a subset of the candidate's changed procedure bodies onto the incumbent. It is deterministic, and no writer is called (`graft.py`). |
 | `remeasure` | observer `unavailable`; writer `unavailable`; any instrument fault, writer or observer | The instrument is fixed. No behaviour verdict. |
 | `form_move` | the form controller is constructive and the move is gated | The move is carried out as a construction experiment ([FORM.md](FORM.md)). |
-| `deliver` | the obligations pass and nothing blocks delivery | Admission of the exact bytes. It carries named residuals, such as an ambiguous taste verdict. |
-| `hand_back` | admission `withheld`; `same_rung` or `repeated_request` with nothing new to exclude; the run reaches its boundary | The result is returned with its named residuals, and with the reason when admission was withheld. |
+| `deliver` | a state condition: every enrolled obligation is `passed` on the incumbent, no question with κ > 0 is pending, no constructive form verdict with a gated move is pending, and admission is `admitted` | Admission of the exact bytes. It carries named residuals, such as an ambiguous taste verdict. |
+| `hand_back` | admission `withheld`; `same_rung`, `rung_down`, `lost` or `repeated_request` with nothing new to exclude; the run reaches its boundary | The result is returned with its named residuals, and with the reason when admission was withheld. |
+
+The run reaches its boundary when no move is eligible or a budget is exhausted ([BUILD_SPEC.md](BUILD_SPEC.md)).
+The stop rule for `read` is in the Budgets there.
+
+### The move's data shape
+
+A move is one value. Both renderers derive only from its fields.
+
+- **kind:** one of the 11 moves.
+- **warrant:** the deciding codes and their sources.
+- **step:** the operator, the site and the rival, when the move is a repair.
+- **slots opened:** the procedures.
+- **tests:** histories with expected outcomes.
+- **exclusions:** the excluded realizations.
+- **read-only context.**
+- **residuals.**
+
+This shape is the lead's.
 
 ## The ladder of error kinds
 
@@ -99,7 +117,7 @@ you that the fix failed. If the error type *changes* and it changes to a differe
 then that tells you that you made *progress* and that in *itself* is informative."
 
 The transition comparator keeps the ladder: compiler refusal < prerequisite failure < behavioural contradiction <
-pass. Rohan (2026-12-04): "Good, correct, the change in kind of error is quite important to include as a measure
+pass. An observer `unreached` sits on the prerequisite-failure rung. Rohan (2026-12-04): "Good, correct, the change in kind of error is quite important to include as a measure
 of "progeress" for how code is written by Uroboros".
 
 - The comparator reports the step a candidate moved on the ladder, in addition to the change per obligation.
@@ -128,7 +146,7 @@ The writer receives one request, a rendering of the one move.
   Its separating history becomes a test the writer must pass. This is mutation testing's pinning: the rival is
   the mutant, the separating history is the killing test.
 - A rival at a site the brief left open cannot be refuted by any source. Its separating history becomes a
-  question to the person, in their terms. Questions are ordered by κ, how many rivals the answer settles, and
+  question to the person, in their terms: the separating history as concrete public calls, with each reading's predicted outcome, asking which the person wants (the lead's design). Questions are ordered by κ, how many rivals the answer settles, and
   stop at κ → 0.
 - A worked example settles only its own history. If the brief gives `get("a") → 1` and nothing more about what
   `get` returns, rivals that are not refuted on that exact history stay open and go to the person. The exception
@@ -186,7 +204,8 @@ This is the one place judgement lives. A source is used only for what its second
 | Form planner (from the contract) | the decomposition the spec implies: procedures, seams where γ = 0, role names | behaviour | independent, entangled, seam, no_structure |
 | Writer | a reply text | anything about it | replied, reply_incomplete, unavailable |
 | Compiler | whether a writer reply is admissible Python in the issued slot | behaviour | admitted, syntax, scope, declaration, excluded_realization |
-| Runtime observer | what this source did on this history | intent | passed, contradicted, unreached, prerequisite_failed, unavailable |
+| Runtime observer | what this source did on this history | intent, and which rival a contradiction matches | passed, contradicted, unreached, prerequisite_failed, unavailable |
+| Budget measurement (an authored performance bound) | a deterministic operation count against the bound | behaviour | within_bound, exceeds_bound, unmeasured |
 | Detective/Wesker | mutation standing of the candidate against its tests | whether a distinction matters (the intent residual, Knowability §10 in `/Users/rohanvinaik/tools/Detective/docs/theory/operator_completeness/KNOWABILITY.md`) | Detective's own codes, carried unchanged |
 | Each taste bank (complexity, cohesion, overload, interface width, seam, regime, purity, γ-seam, duplication, organization, budget, language/paradigm fit, naming, lint surface) | its own vote on the candidate | anything gating behaviour | +1, 0, −1, unmeasured |
 | Form controller | which move family the banks agree on, by interference | whether the move preserves behaviour | constructive, destructive, ambiguous, silent |
