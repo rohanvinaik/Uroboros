@@ -1,3 +1,1 @@
-"""Autonomous local Python coding from typed contracts, driven by Detective over Wesker."""
-
-__version__ = "0.1.0"
+"""Uroboros, re-derived from its specification. See docs/BUILD_SPEC.md for the build and docs/THESIS.md for the idea."""

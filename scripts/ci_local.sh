@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# The one gate (docs/ARCHITECTURE.md, The build, item 5). From the repository root, in order:
-#   1. the setup receipt: the revision, the interpreter, the engines it measures with, and the sandbox it runs under;
+# The one gate, as the package now stands (docs/BUILD_SPEC.md, First unit: the old code was deleted and the gate
+# covers only the new code as it lands). From the repository root, in order:
+#   1. the revision, and the uv version;
 #   2. the frozen sync: uv.lock must already hold what pyproject.toml asks for (--locked), and nothing is fetched;
-#   3. the fast suite;
-#   4. --help on each of the five console entry points, as installed;
-#   5. the acceptance scenarios: the real line, with the Detective and Wesker checked out beside it, over a scripted
-#      model. Each xfails until its build item lands, so an xfail is not a failure; an error or an unexpected failure is.
+#   3. the environment receipt: the interpreter, and the sibling engines Detective and Wesker by revision;
+#   4. the fast suite;
+#   5. --help on each console script declared in pyproject.toml, as installed; with none declared, it says so and passes.
+# What the gate covers grows with docs/BUILD_SPEC.md; a new step is added there in the same unit that needs it.
 # It needs no network (UV_OFFLINE) and no model. Every step after the sync runs the environment the sync checked
 # (--no-sync). The first failing step ends the gate, nonzero, and names itself.
 set -euo pipefail
@@ -28,38 +29,28 @@ step "sync (frozen)"
 uv sync --locked --extra dev
 
 step "receipt (environment)"
-uv run --no-sync python - <<'PY'
-import os
-import subprocess
-import sys
-
-from uroboros.harness import detective
-
-
-def git(root, *args):
-    return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True).stdout.strip()
-
-
-eng = detective.engine()
-print("python", sys.version.split()[0], sys.executable)
-print("engines", eng["state"])
-for root in filter(None, eng["pythonpath"].split(os.pathsep)):
-    print(" ", root, git(root, "rev-parse", "--short", "HEAD") or "unversioned", "+uncommitted" if git(root, "status", "--porcelain") else "")
-print("sandbox", detective.sandbox_state())
-PY
+uv run --no-sync python -c 'import sys; print("python", sys.version.split()[0], sys.executable)'
+for root in ../Detective ../Wesker; do
+  rev="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
+  dirty=""
+  if [ -n "$(git -C "$root" status --porcelain 2>/dev/null || true)" ]; then dirty=" +uncommitted"; fi
+  echo "  ${root} ${rev:-unversioned}${dirty}"
+done
 
 step "fast suite"
 uv run --no-sync pytest -q -rs
 
 step "entry points"
-for entry in uroboros uroboros-admission uroboros-cassette uroboros-crawl uroboros-launch; do
-  current="entry point ${entry} --help"
-  uv run --no-sync "${entry}" --help > /dev/null
-  echo "${entry} --help: ok"
-done
-
-step "scenarios"
-uv run --no-sync pytest -m scenario -q -rsxX
+entries="$(uv run --no-sync python -c 'import tomllib; print("\n".join(tomllib.load(open("pyproject.toml", "rb")).get("project", {}).get("scripts", {})))')"
+if [ -z "$entries" ]; then
+  echo "entry points: none declared"
+else
+  while IFS= read -r entry; do
+    current="entry point ${entry} --help"
+    uv run --no-sync "${entry}" --help > /dev/null
+    echo "${entry} --help: ok"
+  done <<< "$entries"
+fi
 
 current="done"
 echo
