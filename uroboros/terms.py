@@ -84,7 +84,7 @@ class AtEvent:
 @dataclass(frozen=True)
 class Op:
     name: str
-    args: tuple
+    args: tuple["Term", ...]
 
     def __post_init__(self):
         if self.name not in OPS:
@@ -103,7 +103,7 @@ class Op:
 @dataclass(frozen=True)
 class Apply:
     relation: str
-    args: tuple
+    args: tuple["Term", ...]
 
 
 @dataclass(frozen=True)
@@ -111,7 +111,7 @@ class Quant:
     kind: str
     binder: str
     domain: str
-    body: object
+    body: "Term"
 
     def __post_init__(self):
         if self.kind not in QUANT_KINDS:
@@ -122,7 +122,12 @@ Term = Lit | Role | Var | Op | AtEvent | Apply | Quant
 
 
 def free_roles(term: Term) -> frozenset[str]:
-    """Role names the term names: Role nodes, the role of each AtEvent, and each Quant domain."""
+    """Role names the term names: Role nodes, the role of each AtEvent, and each Quant domain.
+
+    An AtEvent counts by its role name only. The solver keys an AtEvent value as "role@event" in its domains and
+    environments (solver.py), so a role read at an event and the same role's current value are one name here.
+    A Quant's domain is a role read, so it is included. Apply contributes its arguments only.
+    """
     if isinstance(term, Role):
         return frozenset({term.name})
     if isinstance(term, AtEvent):
