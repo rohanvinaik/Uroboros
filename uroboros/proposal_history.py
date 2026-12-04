@@ -16,10 +16,14 @@ Statements allowed, in order; anything else is "unsupported_form", naming the st
         "assert", term).
 Calls: ClassName(args) for a declared class (a constructor, receiver None); obj.method(args) where obj is a result
     role bound by an earlier constructor of a declared class and method is declared on that class; func(args) for a
-    declared top-level function. Anything else is "undeclared_call", naming the callee. Arguments are parsed with
+    declared top-level function. Anything else is "undeclared_call", naming the callee; when the callee is a method
+    of a receiver name that no earlier statement bound, the detail names that receiver. An unbound receiver is an
+    implicit instance when exactly one declared class declares the method and its constructor has no parameter
+    without a default: the history then opens with an implicit constructor event e0 (receiver name = Class()), and
+    the explicit events are e1, e2, .... Only the first such receiver is implicit; any other unbound receiver is
+    "undeclared_call". Arguments are parsed with
     proposal_expr rules over the result roles bound so far. A keyword argument must name a declared parameter, else
-    "undeclared_call" naming the keyword. Events are "e1", "e2", ... in order. A ValueError from histories.History is
-    "unsupported_form" with its message.
+    "undeclared_call" naming the keyword. A ValueError from histories.History is "unsupported_form" with its message.
 
 Standard library only.
 """
@@ -43,6 +47,7 @@ def parse_history(text: str, decl: brief.Declarations) -> tuple[str, histories.H
         return "syntax", None, exc.msg
     story = _Story(decl)
     try:
+        story.start(tree.body)
         for statement in tree.body:
             story.statement(statement)
         history = histories.History(tuple(story.calls), tuple(story.expects))
@@ -66,6 +71,49 @@ def _call_statement(statement: ast.stmt) -> tuple[ast.Call, str | None] | None:
         return None
     if isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Call):
         return statement.value, None
+    return None
+
+
+def _receiver_uses(statement: ast.stmt) -> list[tuple[str, str]]:
+    """(receiver name, method name) of each method-call form `name.method(...)` in the statement."""
+    uses: list[tuple[str, str]] = []
+    for node in ast.walk(statement):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+            uses.append((node.func.value.id, node.func.attr))
+    return uses
+
+
+def _assigned_names(statement: ast.stmt) -> set[str]:
+    if not isinstance(statement, ast.Assign):
+        return set()
+    return {target.id for target in statement.targets if isinstance(target, ast.Name)}
+
+
+def _sole_declaring_class(decl: brief.Declarations, paths: dict[tuple[str, ...], brief.Callable],
+                          method: str) -> str | None:
+    """The one declared class that declares the method, when its constructor takes no required parameter."""
+    classes = [callable_.path[1] for callable_ in decl.callables if callable_.kind == "class"]
+    declaring = [name for name in classes if (decl.module, name, method) in paths]
+    if len(declaring) != 1:
+        return None
+    constructor = paths[(decl.module, declaring[0])]
+    if any(not param.has_default for param in constructor.params):
+        return None
+    return declaring[0]
+
+
+def _implicit_instance(statements: list[ast.stmt], decl: brief.Declarations,
+                       paths: dict[tuple[str, ...], brief.Callable]) -> tuple[str, str] | None:
+    """(receiver name, class) of the first receiver that no earlier statement binds and that is an implicit instance."""
+    bound: set[str] = set()
+    for statement in statements:
+        for receiver, method in _receiver_uses(statement):
+            if receiver in bound or (decl.module, receiver) in paths:
+                continue
+            class_name = _sole_declaring_class(decl, paths, method)
+            if class_name is not None:
+                return receiver, class_name
+        bound |= _assigned_names(statement)
     return None
 
 
@@ -95,6 +143,17 @@ class _Story:
         self.sorts: dict[str, str] = {}
         self.classes: dict[str, str] = {}
         self.extracted = 0
+        self.next_event = 1
+
+    def start(self, statements: list[ast.stmt]) -> None:
+        """Open the history with the implicit constructor event e0, when a receiver needs one."""
+        implicit = _implicit_instance(statements, self.decl, self.paths)
+        if implicit is None:
+            return
+        receiver, class_name = implicit
+        self.calls.append(histories.Call("e0", None, class_name, (), (), receiver))
+        self.classes[receiver] = class_name
+        self.sorts[receiver] = class_name
 
     def statement(self, statement: ast.stmt) -> None:
         if isinstance(statement, ast.Assert):
@@ -139,12 +198,13 @@ class _Story:
     def call(self, node: ast.Call, result: str | None = None) -> str:
         found = self._lookup(node.func)
         if found is None:
-            raise _Refusal("undeclared_call", ast.unparse(node.func))
+            raise self._undeclared(node.func)
         receiver, name, path = found
         callable_ = self.paths[path]
         args = tuple(self._term(arg) for arg in node.args)
         kwargs = tuple(self._keyword(keyword, callable_) for keyword in node.keywords)
-        event = f"e{len(self.calls) + 1}"
+        event = f"e{self.next_event}"
+        self.next_event += 1
         self.calls.append(histories.Call(event, receiver, name, args, kwargs, result))
         if result is not None:
             self._bind(result, callable_)
@@ -160,12 +220,18 @@ class _Story:
             return (func.value.id, func.attr, path) if path in self.paths else None
         return None
 
+    def _undeclared(self, func: ast.expr) -> _Refusal:
+        """The refusal for an undeclared callee: the receiver name when it is unbound, else the callee's text."""
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+            receiver = func.value.id
+            if receiver not in self.sorts and receiver not in self.classes:
+                return _Refusal("undeclared_call", receiver)
+        return _Refusal("undeclared_call", ast.unparse(func))
+
     def _bind(self, result: str, callable_: brief.Callable) -> None:
         if callable_.kind == "class":
             self.classes[result] = callable_.path[1]
-            self.sorts[result] = callable_.returns
-            return
-        self.sorts[result] = brief.roles_for(self.decl, callable_.path).get("result", "")
+        self.sorts[result] = callable_.returns
 
     def _term(self, node: ast.expr) -> terms.Term:
         if isinstance(node, ast.Starred):

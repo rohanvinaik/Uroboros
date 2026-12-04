@@ -216,3 +216,55 @@ def test_bare_call_has_no_expectation():
 def test_refusal_codes_are_checker_codes(text):
     code, _, _ = _parse(text)
     assert code in codes.codes_of("checker")
+
+
+BARE_EXAMPLE = """s.put("k", 1); n = s.size(); s.remove("k")
+with raises(KeyError): s.get("k")
+assert s.size() == n - 1
+"""
+
+
+def test_bare_approved_example_opens_with_an_implicit_instance():
+    code, history, _ = _parse(BARE_EXAMPLE)
+    assert code == "admitted"
+    assert history == History(
+        calls=(
+            Call("e0", None, "DocStore", (), (), "s"),
+            Call("e1", "s", "put", (Lit("k"), Lit(1))),
+            Call("e2", "s", "size", (), (), "n"),
+            Call("e3", "s", "remove", (Lit("k"),)),
+            Call("e4", "s", "get", (Lit("k"),)),
+            Call("e5", "s", "size", (), (), "_r1"),
+        ),
+        expects=(
+            Expect("e4", "raise", exception="KeyError"),
+            Expect("e5", "assert", term=Op("eq", (Role("_r1", "int"), Op("sub", (Role("n", "int"), Lit(1)))))),
+        ),
+    )
+
+
+def test_implicit_instance_needs_exactly_one_declaring_class():
+    decl = read_declarations("store", STORE_SOURCE + "\nclass Other:\n    def size(self) -> int:\n        return 1\n")
+    code, _, detail = parse_history("s.size()", decl)
+    assert code == "undeclared_call"
+    assert detail == "s"
+
+
+def test_implicit_instance_needs_a_constructor_with_no_required_parameter():
+    decl = read_declarations("store", STORE_SOURCE + "\nclass Needs:\n    def __init__(self, n: int):\n"
+                                                   "        pass\n    def size(self) -> int:\n        return 1\n")
+    code, _, detail = parse_history("s.size()", decl)
+    assert code == "undeclared_call"
+    assert detail == "s"
+
+
+def test_only_the_first_unbound_receiver_is_implicit():
+    code, _, detail = _parse("s.put('a', 1)\nq.put('b', 2)")
+    assert code == "undeclared_call"
+    assert detail == "q"
+
+
+def test_unbound_receiver_with_a_non_method_name_is_undeclared():
+    code, _, detail = _parse("s.frobnicate()")
+    assert code == "undeclared_call"
+    assert detail == "s"
