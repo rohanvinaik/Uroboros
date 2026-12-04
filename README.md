@@ -22,8 +22,8 @@ says whether a reply is Python that fits its slot. Running the code says what it
 source speaks only to its own part. A controller composes their answers and picks the next move.
 
 The change between one attempt and the next is itself evidence. A candidate that loses a protected
-obligation is rejected, whatever its raw count. A protected obligation is one the previous attempt was observed to
-pass, on the same applicable authority, history and observer.
+obligation is rejected, whatever its raw count. A protected obligation is one the incumbent, the currently selected source,
+was observed to pass on the current comparison basis: the same applicable authority, history and observer.
 
 ## An example
 
