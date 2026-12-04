@@ -5,7 +5,7 @@ Frozen interface (L1, unit 1):
     PROPERTIES: dict sort -> frozenset of property names ("ordered", "mutable", "keyed").
     sort_of(value) -> str: the exact sort of a value. bool is "bool", never "int". ValueError for any other type.
     same(a, b) -> bool: exact-typed and recursive. 1 is not True; 1 is not 1.0; [1] is not (1,). Sets, frozensets and
-        dict keys match one-to-one: each element of one side is used at most once, so {nan, nan} is not {nan, 1.0}.
+        dict items (key and value together) match one-to-one: each element of one side is used at most once, so {nan, nan} is not {nan, 1.0}.
     has_property(sort, prop) -> bool: ValueError for a sort not in SORTS.
 
 Standard library only.
@@ -84,13 +84,14 @@ def _same_set(a, b) -> bool:
 
 
 def _same_dict(a: dict, b: dict) -> bool:
-    """Keys match one-to-one by same, and each matched pair of values is same."""
+    """Items match one-to-one: each (key, value) of a is paired with an unused item of b whose key and value are
+    both same, so the pairing of one key cannot hide a better one for another."""
     if len(a) != len(b):
         return False
-    unmatched = list(b)
+    unmatched = list(b.items())
     for key, value in a.items():
-        index = next((i for i, other in enumerate(unmatched) if same(key, other)), None)
-        if index is None or not same(value, b[unmatched[index]]):
+        index = next((i for i, (k, v) in enumerate(unmatched) if same(key, k) and same(value, v)), None)
+        if index is None:
             return False
         del unmatched[index]
     return True

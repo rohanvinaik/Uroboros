@@ -98,3 +98,11 @@ def test_nan_and_signed_zero_nested_in_containers():
     assert not values.same({0.0}, {-0.0})
     assert not values.same({"k": -0.0}, {"k": 0.0})
     assert values.same({"k": [float("nan")]}, {"k": [float("nan")]})
+
+
+def test_dict_items_match_one_to_one_over_key_and_value_together():
+    nan1, nan2 = float("nan"), float("nan")
+    # nan1 could pair with either NaN key of b; pairing it with the first by key alone would strand nan2.
+    assert values.same({nan1: 1, nan2: 2}, {float("nan"): 2, float("nan"): 1})
+    assert values.same({nan1: 2, nan2: 1}, {float("nan"): 1, float("nan"): 2})
+    assert not values.same({nan1: 1, nan2: 2}, {float("nan"): 1, float("nan"): 3})
