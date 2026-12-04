@@ -4,14 +4,16 @@ Frozen interface (L1, unit 7):
     Undefined(reason): frozen dataclass; the value of a term that cannot be evaluated, with its reason.
     evaluate(term, env, relations=None) -> object | Undefined.
         Lit: its value. Role: env[name]. AtEvent: env["role@event"]. Var: the enclosing quantifier's binding.
-        Apply: expanded (terms, relations) and evaluated. Quant: iterates env[domain], all and any short-circuit.
+        Apply: expanded (terms, relations) and evaluated. Quant: iterates env[domain] (all and any stop on a decisive element).
         Op: Python semantics, except eq and ne use values.same; in and not_in are substring when both operands are
         str, else membership by values.same in a list, tuple, set, frozenset or the keys of a dict (anything else
         is a TypeError); getitem on a dict looks the key up by values.same, and on a list, tuple or str takes an int
-        that is not a bool; and and or short-circuit over Booleans; and ifelse evaluates only the chosen branch.
+        that is not a bool; and and or are Kleene (and: False if any operand is False, else Undefined if any is, else True; or the dual; a non-bool
+        operand counts as Undefined), all and any over a domain likewise, a set or frozenset domain taken in order of
+        (type name, repr); and ifelse evaluates only the chosen branch, Undefined on an Undefined condition.
         UNLISTED is the extra member of an open solver domain (solver.Domain): a value no assertion names. It differs
         from every named value (eq False, ne True, in False, not_in True, either argument order) and is Undefined
-        against another UNLISTED (eq, ne) or as the container of in and not_in. Every other operator touching it, a
+        against another UNLISTED (eq, ne), as the container of in and not_in, and as the item of a substring test. Every other operator touching it, a
         Quant domain bound to it, and a term that ends in it are Undefined("unlisted"). Any Python exception inside an
         operator is Undefined("<op>: <ExceptionName>"). An Undefined argument propagates (the first one wins). A
         non-bool condition for and, or, not and ifelse is Undefined("not boolean: <op>").
@@ -106,19 +108,27 @@ def _quant(term: Quant, env: dict, relations: dict, local: dict):
     if isinstance(domain, Undefined):
         return domain
     try:
-        items = list(domain)
+        items = _ordered(domain)
     except TypeError:
         return Undefined(f"not iterable: {term.domain}")
-    stop_on = term.kind == "any"  # any stops on True; all stops on False
+    decisive = term.kind == "any"  # any is decided by a True element; all by a False one
+    unresolved: Undefined | None = None
     for item in items:
         value = _defined(_eval(term.body, env, relations, {**local, term.binder: item}))
         if isinstance(value, Undefined):
-            return value
-        if not isinstance(value, bool):
-            return Undefined(f"not boolean: {term.kind}")
-        if value is stop_on:
-            return stop_on
-    return not stop_on
+            unresolved = unresolved or value
+        elif not isinstance(value, bool):
+            unresolved = unresolved or Undefined(f"not boolean: {term.kind}")
+        elif value is decisive:
+            return decisive
+    return unresolved if unresolved is not None else not decisive
+
+
+def _ordered(domain) -> list:
+    """The domain's elements; a set or frozenset in a deterministic order, sorted by (type name, repr)."""
+    if isinstance(domain, (set, frozenset)):
+        return sorted(domain, key=lambda item: (type(item).__name__, repr(item)))
+    return list(domain)
 
 
 def _op(term: Op, env: dict, relations: dict, local: dict):
@@ -147,17 +157,19 @@ def _op(term: Op, env: dict, relations: dict, local: dict):
 
 
 def _logic(term: Op, env: dict, relations: dict, local: dict):
-    # and stops on False and or stops on True; a non-bool or an undefined operand ends the evaluation.
-    stop_on = term.name == "or"
+    """Kleene, whatever the operand order: and is False if any operand is False, else Undefined if any is, else True;
+    or is True if any is True, else Undefined if any is, else False. A non-bool operand counts as Undefined."""
+    decisive = term.name == "or"
+    unresolved: Undefined | None = None
     for arg in term.args:
         value = _defined(_eval(arg, env, relations, local))
         if isinstance(value, Undefined):
-            return value
-        if not isinstance(value, bool):
-            return Undefined(f"not boolean: {term.name}")
-        if value is stop_on:
-            return stop_on
-    return not stop_on
+            unresolved = unresolved or value
+        elif not isinstance(value, bool):
+            unresolved = unresolved or Undefined(f"not boolean: {term.name}")
+        elif value is decisive:
+            return decisive
+    return unresolved if unresolved is not None else not decisive
 
 
 def _unlisted_op(name: str, args: list):
@@ -170,7 +182,7 @@ def _unlisted_op(name: str, args: list):
         return name == "ne"
     if name in ("in", "not_in"):
         container = args[1]
-        if container is UNLISTED:
+        if container is UNLISTED or isinstance(container, str):
             return Undefined("unlisted")
         if not isinstance(container, (str, list, tuple, set, frozenset, dict)):
             return Undefined(f"{name}: TypeError")

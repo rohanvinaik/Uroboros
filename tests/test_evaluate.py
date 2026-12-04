@@ -61,7 +61,7 @@ def test_and_or_short_circuit_over_booleans():
 
 def test_and_or_refuse_non_booleans():
     assert _ev(Op("and", (Lit(1), Lit(True)))) == Undefined("not boolean: and")
-    assert _ev(Op("or", (Lit(0), Lit(True)))) == Undefined("not boolean: or")
+    assert _ev(Op("or", (Lit(0), Lit(False)))) == Undefined("not boolean: or")
 
 
 def test_not_refuses_non_booleans():
@@ -176,8 +176,71 @@ def test_two_unlisted_values_may_or_may_not_be_equal():
 def test_unlisted_is_not_in_a_concrete_container_and_an_unlisted_container_is_undefined():
     x = Role("x", "int")
     assert _ev(Op("in", (x, Lit([1, 2]))), x=UNLISTED) is False
-    assert _ev(Op("in", (x, Lit("ab"))), x=UNLISTED) is False
+    assert _ev(Op("in", (x, Lit("ab"))), x=UNLISTED) == Undefined("unlisted")
     assert _ev(Op("not_in", (x, Lit({1: "a"}))), x=UNLISTED) is True
     assert _ev(Op("in", (Lit(1), x)), x=UNLISTED) == Undefined("unlisted")
     assert _ev(Op("not_in", (Lit(1), x)), x=UNLISTED) == Undefined("unlisted")
     assert _ev(Op("in", (x, Lit(5))), x=UNLISTED) == Undefined("in: TypeError")
+
+
+def test_and_or_are_kleene_whatever_the_operand_order():
+    u = Role("missing", "bool")
+    assert _ev(Op("and", (u, Lit(False)))) is False
+    assert _ev(Op("and", (Lit(False), u))) is False
+    assert _ev(Op("and", (Lit(True), u))) == Undefined("unbound: missing")
+    assert _ev(Op("or", (u, Lit(True)))) is True
+    assert _ev(Op("or", (Lit(True), u))) is True
+    assert _ev(Op("or", (Lit(False), u))) == Undefined("unbound: missing")
+    assert _ev(Op("or", (Lit(0), Lit(True)))) is True
+    assert _ev(Op("and", (Lit(1), Lit(False)))) is False
+
+
+def test_all_and_any_are_kleene_over_the_domain_in_any_element_order():
+    all_pos = Quant("all", "x", "xs", Op("gt", (Var("x"), Lit(0))))
+    any_neg = Quant("any", "x", "xs", Op("lt", (Var("x"), Lit(0))))
+    assert _ev(all_pos, xs=[None, -1]) is False  # a decisive False after an Undefined
+    assert _ev(all_pos, xs=[-1, None]) is False  # and before one
+    assert _ev(all_pos, xs=[1, None]) == Undefined("gt: TypeError")
+    assert _ev(any_neg, xs=[None, -1]) is True
+    assert _ev(any_neg, xs=[-1, None]) is True
+    assert _ev(any_neg, xs=[1, None]) == Undefined("lt: TypeError")
+
+
+def test_a_non_boolean_quantifier_body_is_unresolved_not_decisive():
+    body = Quant("all", "x", "xs", Var("x"))
+    assert _ev(body, xs=[1, 2]) == Undefined("not boolean: all")
+    assert _ev(body, xs=[1, False]) is False
+    assert _ev(Quant("any", "x", "xs", Var("x")), xs=[1, True]) is True
+
+
+def test_a_set_domain_is_iterated_in_a_deterministic_order():
+    seen = []
+    for _ in range(3):
+        term = Quant("all", "x", "xs", Op("ne", (Var("x"), Lit(0))))
+        seen.append(_ev(term, xs={3, 0, 1}))
+    assert seen == [False, False, False]
+    undefined_first = Quant("all", "x", "xs", Op("gt", (Var("x"), Lit(0))))
+    assert _ev(undefined_first, xs=frozenset({-1, "a"})) is False
+
+
+def test_not_and_ifelse_propagate_undefined():
+    assert _ev(Op("not", (Role("missing", "bool"),))) == Undefined("unbound: missing")
+    assert _ev(Op("ifelse", (Role("missing", "bool"), Lit(1), Lit(2)))) == Undefined("unbound: missing")
+
+
+def test_ifelse_returning_unlisted_is_unlisted_as_a_result_and_decidable_as_an_operand():
+    x = Role("x", "int")
+    pick = Op("ifelse", (Lit(True), x, Lit(1)))
+    assert _ev(pick, x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("eq", (pick, Lit(1))), x=UNLISTED) is False
+
+
+def test_a_value_outside_the_sorts_makes_eq_and_in_undefined():
+    thing = Lit(object())
+    assert _ev(Op("eq", (thing, Lit(1)))) == Undefined("eq: ValueError")
+    assert _ev(Op("in", (thing, Lit([1])))) == Undefined("in: ValueError")
+
+
+def test_an_unknown_relation_raises_value_error():
+    with pytest.raises(ValueError):
+        evaluate(Apply("nope", (Lit(1),)), {})
