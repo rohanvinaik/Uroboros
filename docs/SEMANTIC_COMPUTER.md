@@ -89,7 +89,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 | `isolate` | an edit gained obligations but lost a protected one | A construction experiment on part of the edit, to separate the effects: progress in one place and regress in another (prompt 100). It grafts a subset of the candidate's changed procedure bodies onto the incumbent. It is deterministic, and no writer is called (`graft.py`). |
 | `remeasure` | observer `unavailable`; writer `unavailable`; any instrument fault, writer or observer | The instrument is fixed. No behaviour verdict. |
 | `form_move` | the form controller is constructive and the move is gated | The move is carried out as a construction experiment ([FORM.md](FORM.md)). |
-| `deliver` | a state condition: every enrolled obligation is `passed` on the incumbent, no question with κ > 0 is pending, no constructive form verdict with a gated move is pending, and admission is `admitted` | Admission of the exact bytes. It carries named residuals, such as an ambiguous taste verdict. |
+| `deliver` | a state condition: every enrolled obligation is `passed` on the incumbent, no question with κ > 0 is pending, no constructive form verdict with a gated move is pending, no authored form obligation is unmeasured or exceeded, and admission is `admitted` | Admission of the exact bytes. It carries named residuals, such as an ambiguous taste verdict. |
 | `hand_back` | admission `withheld`; `same_rung`, `rung_down`, `lost` or `repeated_request` with nothing new to exclude; the run reaches its boundary | The result is returned with its named residuals, and with the reason when admission was withheld. |
 
 The run reaches its boundary when no move is eligible or a budget is exhausted ([BUILD_SPEC.md](BUILD_SPEC.md)).

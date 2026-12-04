@@ -66,8 +66,8 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 vote. It has no move: rewrite-in-another-language stays excluded because Uroboros writes
 Python.
 
-How each bank is built, and what each reads from a candidate, is fixed in the unit brief. Each of the six banks
-Uroboros builds gets a design from the lead before its unit brief: what it reads, and its vote thresholds from
+How each bank is built, and what each reads from a candidate, is fixed in the unit brief. Each of the seven banks
+Uroboros builds (the six, and naming) gets a design from the lead before its unit brief: what it reads, and its vote thresholds from
 structural rules or corpus-calibrated backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead shows each design to
 Rohan first. They are not designed in this document.
 

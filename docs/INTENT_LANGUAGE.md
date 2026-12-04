@@ -101,7 +101,7 @@ A history is an ordered list of public calls.
 - The solver proposes; execution decides. A satisfying assignment is a candidate history, not a result.
 - The bound is an instrument ceiling, not a task budget. It is exhaustive enumeration over the declared finite
   domains of the query's component. If that exceeds the machine's declared resource ceiling, a property of the
-  run's environment recorded in the run record, the result is `bounded`, a named residual. The design has no
+  run's environment, which `budget.py` reads and `record.py` records in the run record, the result is `bounded`, a named residual. The design has no
   fixed count.
 - `bounded` is kept apart from `undetermined`. TrialLedger reports a reached bound as UNDETERMINED with a
   blocker. Raising the bound and asking the person are different remedies, so Communicating Determinism §3

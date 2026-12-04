@@ -105,7 +105,7 @@ table and the source table there.
 | Runtime observer | unavailable | fix the instrument | `remeasure` |
 | Budget measurement | within_bound | counts as the authored performance bound passed | transition comparator |
 | Budget measurement | exceeds_bound | counts as the bound contradicted | `repair` |
-| Budget measurement | unmeasured | the bound stays open; a named residual | `report.py` |
+| Budget measurement | unmeasured | an authored form obligation gates delivery, so an unmeasured bound is not met: fix the instrument; if it stays unmeasured, hand back with the named residual, never deliver | `next_move` → `remeasure`, then `hand_back` |
 | Detective/Wesker | Detective's own codes | Detective's own remedies; a survivor with a witness input becomes a grounded history for `point_outcome` | `detective_adapter.py` |
 | Detective/Wesker | carried unchanged | Detective's own remedies; a survivor with a witness input becomes a grounded history for `point_outcome` | `detective_adapter.py` |
 | Each taste bank | +1 | vote; an unmeasured bank votes 0 | form controller |
@@ -167,10 +167,11 @@ Codes and wiring:
   using the planner's predictions. Observer `unreached` sits on the prerequisite-failure rung.
 - The authored performance bound's measurement codes are `within_bound`, `exceeds_bound` and `unmeasured`.
   `within_bound` counts as the obligation passed. `exceeds_bound` counts as contradicted, and leads to `repair`.
-  `unmeasured` keeps the bound open as a named residual.
+  `unmeasured` is not met, because an authored form obligation gates delivery: the move is `remeasure`, and if it
+  stays unmeasured, `hand_back` with the named residual, never `deliver`.
 - `deliver` is a state condition in `next_move`: every enrolled obligation is `passed` on the incumbent, no
-  question with κ > 0 is pending, no constructive form verdict with a gated move is pending, and admission is
-  `admitted`.
+  question with κ > 0 is pending, no constructive form verdict with a gated move is pending, no authored form
+  obligation is unmeasured or exceeded, and admission is `admitted`.
 - The run reaches its boundary when no move is eligible or a budget is exhausted.
 - The solver's and planner's bound is an instrument ceiling, not a task budget (see Budgets).
 - Obligation status: a reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes
@@ -206,8 +207,8 @@ Modules and layers:
 
 Banks still to be designed:
 
-- Each of the six banks Uroboros builds (γ-seam, duplication, organization, budget, language/paradigm fit, lint
-  surface) gets a design from the lead before its unit brief: what it reads, and its vote
+- Each of the seven banks Uroboros builds (γ-seam, duplication, organization, budget, language/paradigm fit, lint
+  surface, naming) gets a design from the lead before its unit brief: what it reads, and its vote
   thresholds from structural rules or corpus-calibrated backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead shows
   each design to Rohan first. They are not designed here.
 
@@ -401,7 +402,7 @@ well-calibrated to complexity".
   lead's extension of Rohan's ruling.
 - **The solver's and planner's bound:** an instrument ceiling, not a task budget. The bound is exhaustive
   enumeration over the declared finite domains of the query's component. If that exceeds the machine's declared
-  resource ceiling, a property of the run's environment and recorded in the run record, the result is `bounded`,
+  resource ceiling, a property of the run's environment, which `budget.py` reads and `record.py` records in the run record, the result is `bounded`,
   a named residual. The design has no fixed count.
 - **The writer's reply allowance:** in proportion to the size of the open slots. A reply that ends incomplete gets
   its own code, `reply_incomplete`, and a remedy: narrow the slot. The allowance is never doubled without bound
