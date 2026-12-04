@@ -1,0 +1,625 @@
+"""The one code table of Uroboros (docs/BUILD_SPEC.md, The code table).
+
+Keyed by (source, code), in the shape of Detective's `exits.EXIT_TABLE`. Every deciding unit returns codes from
+here, and each row gives the source that emits the code, its remedy and its consumer. Two sources are not
+tabled here: Detective's and Wesker's codes are carried unchanged (DETECTIVE_PASSTHROUGH), and an authored form
+obligation uses the obligation codes (AUTHORED_FORM_AS_OBLIGATION). Two states whose remedies differ must not
+share a signifier, so the same code name under two sources is two rows.
+"""
+
+from typing import NamedTuple
+
+DETECTIVE_PASSTHROUGH = "detective"  # Detective's codes are carried unchanged, not tabled here (BUILD_SPEC, The code table)
+AUTHORED_FORM_AS_OBLIGATION = "authored_form"  # an authored form obligation uses the obligation codes (BUILD_SPEC)
+
+
+class Row(NamedTuple):
+    source: str
+    code: str
+    remedy: str
+    consumer: str
+
+
+SOURCES: tuple[str, ...] = (
+    'brief',
+    'reader',
+    'checker',
+    'gse_reader',
+    'reviewer',
+    'solver',
+    'operator_generator',
+    'separator_planner',
+    'rival_state',
+    'resolvers',
+    'form_planner',
+    'writer',
+    'compiler',
+    'observer',
+    'budget_measurement',
+    'taste_bank',
+    'form_controller',
+    'comparator',
+    'run_record',
+    'controller',
+    'admission',
+)
+TABLE: dict[tuple[str, str], Row] = {
+    ('brief', 'stated'): Row(
+        'brief',
+        'stated',
+        'the site is settled; its rivals are refuted by authority',
+        'structure resolver',
+    ),
+    ('brief', 'open'): Row(
+        'brief',
+        'open',
+        'the site is open; its rivals go to the person',
+        'ask',
+    ),
+    ('brief', 'conflict'): Row(
+        'brief',
+        'conflict',
+        'resolve the conflict with the person',
+        'ask',
+    ),
+    ('reader', 'proposed'): Row(
+        'reader',
+        'proposed',
+        'check the proposal',
+        'checker.py',
+    ),
+    ('reader', 'abstained'): Row(
+        'reader',
+        'abstained',
+        'propose again for the span',
+        'read',
+    ),
+    ('checker', 'admitted'): Row(
+        'checker',
+        'admitted',
+        'review the proposal against its span',
+        'review.py',
+    ),
+    ('checker', 'syntax'): Row(
+        'checker',
+        'syntax',
+        're-propose for the span',
+        'read',
+    ),
+    ('checker', 'undeclared_call'): Row(
+        'checker',
+        'undeclared_call',
+        're-propose for the span',
+        'read',
+    ),
+    ('checker', 'unsupported_form'): Row(
+        'checker',
+        'unsupported_form',
+        're-propose for the span',
+        'read',
+    ),
+    ('checker', 'unlifted'): Row(
+        'checker',
+        'unlifted',
+        're-propose for the span',
+        'read',
+    ),
+    ('checker', 'type_mismatch'): Row(
+        'checker',
+        'type_mismatch',
+        're-propose for the span',
+        'read',
+    ),
+    ('gse_reader', 'structured'): Row(
+        'gse_reader',
+        'structured',
+        "show a disagreement between GSE's structure and the proposal to the reviewer",
+        'independent reviewer',
+    ),
+    ('gse_reader', 'unread'): Row(
+        'gse_reader',
+        'unread',
+        'none: carries no evidence (the informational zero)',
+        'none',
+    ),
+    ('gse_reader', 'partial'): Row(
+        'gse_reader',
+        'partial',
+        'none: carries no evidence (the informational zero)',
+        'none',
+    ),
+    ('reviewer', 'confirmed'): Row(
+        'reviewer',
+        'confirmed',
+        'the obligation becomes known, with the brief span as authority; it may be a premise',
+        'solver',
+    ),
+    ('reviewer', 'dissent'): Row(
+        'reviewer',
+        'dissent',
+        're-propose for the span',
+        'read',
+    ),
+    ('reviewer', 'abstained'): Row(
+        'reviewer',
+        'abstained',
+        "the proposal stays proposed, never a premise; the span's obligation is open intent",
+        'ask',
+    ),
+    ('solver', 'entailed'): Row(
+        'solver',
+        'entailed',
+        'use the consequence to settle rivals',
+        'structure resolver',
+    ),
+    ('solver', 'refuted'): Row(
+        'solver',
+        'refuted',
+        'use the consequence to settle rivals',
+        'structure resolver',
+    ),
+    ('solver', 'undetermined'): Row(
+        'solver',
+        'undetermined',
+        'the site is open; ask',
+        'ask',
+    ),
+    ('solver', 'inconsistent'): Row(
+        'solver',
+        'inconsistent',
+        'fix the premise set with the person',
+        'ask',
+    ),
+    ('solver', 'out_of_scope'): Row(
+        'solver',
+        'out_of_scope',
+        'the obligation is not asked in this context',
+        'rival state out_of_scope',
+    ),
+    ('solver', 'bounded'): Row(
+        'solver',
+        'bounded',
+        'the item stays open and is never treated as settled; carried as a named residual',
+        'report.py, deliver, hand_back',
+    ),
+    ('solver', 'unsupported_query'): Row(
+        'solver',
+        'unsupported_query',
+        're-propose the span; if unsupported again, a named residual',
+        'read, report.py',
+    ),
+    ('operator_generator', 'generated'): Row(
+        'operator_generator',
+        'generated',
+        'separate the rival',
+        'separator planner',
+    ),
+    ('operator_generator', 'inapplicable'): Row(
+        'operator_generator',
+        'inapplicable',
+        'no rival; recorded for coverage',
+        'report.py',
+    ),
+    ('operator_generator', 'unsupported'): Row(
+        'operator_generator',
+        'unsupported',
+        'a named residual',
+        'report.py',
+    ),
+    ('operator_generator', 'bounded'): Row(
+        'operator_generator',
+        'bounded',
+        'a named residual',
+        'report.py',
+    ),
+    ('separator_planner', 'separating'): Row(
+        'separator_planner',
+        'separating',
+        'a test at a settled site, a question at an open site',
+        'construct, ask',
+    ),
+    ('separator_planner', 'agreeing'): Row(
+        'separator_planner',
+        'agreeing',
+        'the rival is equivalent; out',
+        'rival state equivalent',
+    ),
+    ('separator_planner', 'no_probe'): Row(
+        'separator_planner',
+        'no_probe',
+        'no probe exists',
+        'rival state no_separator',
+    ),
+    ('separator_planner', 'bounded'): Row(
+        'separator_planner',
+        'bounded',
+        'report σ as a bound; the item stays open and is carried as a named residual',
+        'report.py, deliver, hand_back',
+    ),
+    ('rival_state', 'refuted_by_authority'): Row(
+        'rival_state',
+        'refuted_by_authority',
+        'the separating history is a test the writer must pass',
+        'construct, repair',
+    ),
+    ('rival_state', 'open_question'): Row(
+        'rival_state',
+        'open_question',
+        'ask the person',
+        'ask',
+    ),
+    ('rival_state', 'observed'): Row(
+        'rival_state',
+        'observed',
+        'compare with the incumbent',
+        'transition comparator',
+    ),
+    ('rival_state', 'unreached'): Row(
+        'rival_state',
+        'unreached',
+        'repair the prerequisite',
+        'repair_prerequisite',
+    ),
+    ('rival_state', 'no_separator'): Row(
+        'rival_state',
+        'no_separator',
+        'find another probe, or hand back',
+        'hand_back',
+    ),
+    ('rival_state', 'equivalent'): Row(
+        'rival_state',
+        'equivalent',
+        'out',
+        'none: the rival is dropped from H*',
+    ),
+    ('rival_state', 'out_of_scope'): Row(
+        'rival_state',
+        'out_of_scope',
+        'no action in this unit; kept for the unit whose scope it is (L8)',
+        'resolvers',
+    ),
+    ('rival_state', 'bounded'): Row(
+        'rival_state',
+        'bounded',
+        'the item stays open and is never treated as settled; carried as a named residual',
+        'report.py, deliver, hand_back',
+    ),
+    ('resolvers', 'settled_by_structure'): Row(
+        'resolvers',
+        'settled_by_structure',
+        'counts in L',
+        'report.py',
+    ),
+    ('resolvers', 'settled_by_teacher'): Row(
+        'resolvers',
+        'settled_by_teacher',
+        'counts as answered in I_ext',
+        'report.py',
+    ),
+    ('resolvers', 'pending_teacher'): Row(
+        'resolvers',
+        'pending_teacher',
+        'ask the person',
+        'ask',
+    ),
+    ('resolvers', 'corpus_unmeasured'): Row(
+        'resolvers',
+        'corpus_unmeasured',
+        'L_ind is reported unmeasured',
+        'report.py',
+    ),
+    ('form_planner', 'independent'): Row(
+        'form_planner',
+        'independent',
+        'one slot per procedure, with seams where γ = 0',
+        'construct',
+    ),
+    ('form_planner', 'entangled'): Row(
+        'form_planner',
+        'entangled',
+        'one slot per procedure, with seams where γ = 0',
+        'construct',
+    ),
+    ('form_planner', 'seam'): Row(
+        'form_planner',
+        'seam',
+        'one slot per procedure, with seams where γ = 0',
+        'construct',
+    ),
+    ('form_planner', 'no_structure'): Row(
+        'form_planner',
+        'no_structure',
+        'one slot per declared callable',
+        'construct',
+    ),
+    ('writer', 'replied'): Row(
+        'writer',
+        'replied',
+        'compile the reply',
+        'compiler',
+    ),
+    ('writer', 'reply_incomplete'): Row(
+        'writer',
+        'reply_incomplete',
+        'narrow the slot',
+        'reconstruct',
+    ),
+    ('writer', 'unavailable'): Row(
+        'writer',
+        'unavailable',
+        'fix the instrument',
+        'remeasure',
+    ),
+    ('compiler', 'admitted'): Row(
+        'compiler',
+        'admitted',
+        'observe the reply',
+        'runtime observer',
+    ),
+    ('compiler', 'syntax'): Row(
+        'compiler',
+        'syntax',
+        'show the refusal in the same slot',
+        'reconstruct',
+    ),
+    ('compiler', 'scope'): Row(
+        'compiler',
+        'scope',
+        'show the refusal in the same slot',
+        'reconstruct',
+    ),
+    ('compiler', 'declaration'): Row(
+        'compiler',
+        'declaration',
+        'show the refusal in the same slot',
+        'reconstruct',
+    ),
+    ('compiler', 'excluded_realization'): Row(
+        'compiler',
+        'excluded_realization',
+        'show the refusal in the same slot',
+        'reconstruct',
+    ),
+    ('observer', 'passed'): Row(
+        'observer',
+        'passed',
+        'compare with the incumbent',
+        'transition comparator',
+    ),
+    ('observer', 'contradicted'): Row(
+        'observer',
+        'contradicted',
+        "the observer reports only what happened; the controller matches the outcome to a rival, using the planner's predictions",
+        'next_move',
+    ),
+    ('observer', 'unreached'): Row(
+        'observer',
+        'unreached',
+        'repair the prerequisite',
+        'repair_prerequisite',
+    ),
+    ('observer', 'prerequisite_failed'): Row(
+        'observer',
+        'prerequisite_failed',
+        'repair the prerequisite',
+        'repair_prerequisite',
+    ),
+    ('observer', 'unavailable'): Row(
+        'observer',
+        'unavailable',
+        'fix the instrument',
+        'remeasure',
+    ),
+    ('budget_measurement', 'within_bound'): Row(
+        'budget_measurement',
+        'within_bound',
+        'counts as the authored performance bound passed',
+        'transition comparator',
+    ),
+    ('budget_measurement', 'exceeds_bound'): Row(
+        'budget_measurement',
+        'exceeds_bound',
+        'counts as the bound contradicted',
+        'repair',
+    ),
+    ('budget_measurement', 'unmeasured'): Row(
+        'budget_measurement',
+        'unmeasured',
+        'an authored form obligation gates delivery, so an unmeasured bound is not met: fix the instrument; if it stays unmeasured, hand back with the named residual, never deliver',
+        'next_move → remeasure, then hand_back',
+    ),
+    ('taste_bank', '+1'): Row(
+        'taste_bank',
+        '+1',
+        'vote; an unmeasured bank votes 0',
+        'form controller',
+    ),
+    ('taste_bank', '0'): Row(
+        'taste_bank',
+        '0',
+        'vote; an unmeasured bank votes 0',
+        'form controller',
+    ),
+    ('taste_bank', '-1'): Row(
+        'taste_bank',
+        '-1',
+        'vote; an unmeasured bank votes 0',
+        'form controller',
+    ),
+    ('taste_bank', 'unmeasured'): Row(
+        'taste_bank',
+        'unmeasured',
+        'vote; an unmeasured bank votes 0',
+        'form controller',
+    ),
+    ('form_controller', 'constructive'): Row(
+        'form_controller',
+        'constructive',
+        'carry out the gated move',
+        'form_move',
+    ),
+    ('form_controller', 'destructive'): Row(
+        'form_controller',
+        'destructive',
+        'block that move family for the region',
+        'next_move',
+    ),
+    ('form_controller', 'ambiguous'): Row(
+        'form_controller',
+        'ambiguous',
+        'do not block delivery; name the residual',
+        'deliver',
+    ),
+    ('form_controller', 'silent'): Row(
+        'form_controller',
+        'silent',
+        'none',
+        'none',
+    ),
+    ('comparator', 'gained'): Row(
+        'comparator',
+        'gained',
+        'progress',
+        'budget.py',
+    ),
+    ('comparator', 'preserved'): Row(
+        'comparator',
+        'preserved',
+        'the obligation is in the protected set; the reason is written',
+        'transition.py',
+    ),
+    ('comparator', 'lost'): Row(
+        'comparator',
+        'lost',
+        'if it also gained, isolate; otherwise reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded',
+        'isolate, repair, hand_back',
+    ),
+    ('comparator', 'still_open'): Row(
+        'comparator',
+        'still_open',
+        'continue with the next separator or repair',
+        'next_move',
+    ),
+    ('comparator', 'rung_up'): Row(
+        'comparator',
+        'rung_up',
+        'progress',
+        'budget.py',
+    ),
+    ('comparator', 'same_rung'): Row(
+        'comparator',
+        'same_rung',
+        'change approach: repair with the previous realization excluded',
+        'repair',
+    ),
+    ('comparator', 'rung_down'): Row(
+        'comparator',
+        'rung_down',
+        'reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded',
+        'repair, hand_back',
+    ),
+    ('run_record', 'repeated_request'): Row(
+        'run_record',
+        'repeated_request',
+        'change the move: repair with the previous realization excluded, else hand back',
+        'repair, hand_back',
+    ),
+    ('controller', 'read'): Row(
+        'controller',
+        'read',
+        'the 4B proposes or re-proposes for the span',
+        'reader.py',
+    ),
+    ('controller', 'ask'): Row(
+        'controller',
+        'ask',
+        'put the highest-κ question to the person',
+        'questions.py',
+    ),
+    ('controller', 'construct'): Row(
+        'controller',
+        'construct',
+        'issue the first request',
+        'render_enforcement.py, render_request.py',
+    ),
+    ('controller', 'repair'): Row(
+        'controller',
+        'repair',
+        'name the semantic step in the request',
+        'render_enforcement.py, render_request.py',
+    ),
+    ('controller', 'repair_prerequisite'): Row(
+        'controller',
+        'repair_prerequisite',
+        'repair the prerequisite',
+        'render_enforcement.py, render_request.py',
+    ),
+    ('controller', 'reconstruct'): Row(
+        'controller',
+        'reconstruct',
+        're-issue the slot with the refusal',
+        'render_enforcement.py, render_request.py',
+    ),
+    ('controller', 'isolate'): Row(
+        'controller',
+        'isolate',
+        'graft a subset of the changed bodies onto the incumbent',
+        'graft.py',
+    ),
+    ('controller', 'remeasure'): Row(
+        'controller',
+        'remeasure',
+        'fix the instrument',
+        'the faulted instrument: observer.py or model_client.py',
+    ),
+    ('controller', 'form_move'): Row(
+        'controller',
+        'form_move',
+        'carry out the gated move',
+        'detective_adapter.py when Detective has a deterministic transform; render_enforcement.py, render_request.py when it has none',
+    ),
+    ('controller', 'deliver'): Row(
+        'controller',
+        'deliver',
+        'admit the exact bytes, with named residuals',
+        'admission.py',
+    ),
+    ('controller', 'hand_back'): Row(
+        'controller',
+        'hand_back',
+        'return the result with its residuals',
+        'report.py',
+    ),
+    ('admission', 'admitted'): Row(
+        'admission',
+        'admitted',
+        'delivered',
+        'report.py',
+    ),
+    ('admission', 'withheld'): Row(
+        'admission',
+        'withheld',
+        'hand back with the reason',
+        'hand_back',
+    ),
+}
+
+
+def row(source: str, code: str) -> Row:
+    """The row for (source, code). KeyError naming the pair when absent; there is no default."""
+    try:
+        return TABLE[(source, code)]
+    except KeyError:
+        raise KeyError(f"no code row for source={source!r} code={code!r}") from None
+
+
+def codes_of(source: str) -> tuple[str, ...]:
+    """That source's codes, in table order. KeyError when the source is unknown."""
+    if source not in SOURCES:
+        raise KeyError(f"unknown code source {source!r}")
+    return tuple(code for (src, code) in TABLE if src == source)
+
+
+def is_code(source: str, code: str) -> bool:
+    """True when (source, code) is a row of the table."""
+    return (source, code) in TABLE
