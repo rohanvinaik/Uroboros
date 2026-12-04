@@ -117,11 +117,11 @@ table and the source table there.
 | Form controller | ambiguous | do not block delivery; name the residual | `deliver` |
 | Form controller | silent | none | none |
 | Authored form | as for any obligation | gates delivery | transition comparator, `deliver` |
-| Transition comparator | gained | progress | construction budget |
+| Transition comparator | gained | progress | `budget.py` |
 | Transition comparator | preserved | the obligation is in the protected set; the reason is written | `transition.py` |
 | Transition comparator | lost | if it also gained, isolate; otherwise reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded | `isolate`, `repair`, `hand_back` |
 | Transition comparator | still_open | continue with the next separator or repair | `next_move` |
-| Transition comparator | rung_up | progress | construction budget |
+| Transition comparator | rung_up | progress | `budget.py` |
 | Transition comparator | same_rung | change approach: repair with the previous realization excluded | `repair` |
 | Transition comparator | rung_down | reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded | `repair`, `hand_back` |
 | Run record | repeated_request | change the move: repair with the previous realization excluded, else hand back | `repair`, `hand_back` |
