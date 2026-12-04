@@ -55,3 +55,20 @@ def test_weakest_rejects_empty_and_unknown():
 
 def test_obligation_body_can_be_any_term():
     assert _ob(body=Role("flag", "bool")).body == Role("flag", "bool")
+
+
+def test_known_from_the_brief_needs_a_span_with_start_before_end():
+    for bad in (None, (5, 5), (7, 3), (-1, 4)):
+        with pytest.raises(ValueError):
+            _ob(status="known", provenance=Provenance("brief", bad))
+    _ob(status="known", provenance=Provenance("brief", (0, 1)))
+
+
+def test_known_from_the_person_or_operator_needs_no_span():
+    _ob(status="known", provenance=Provenance("person", None))
+    _ob(status="known", provenance=Provenance("operator", None))
+
+
+def test_proposed_and_interpolated_need_no_span():
+    _ob(status="proposed", provenance=Provenance("brief", None))
+    _ob(status="interpolated", provenance=Provenance("person", None))

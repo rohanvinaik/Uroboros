@@ -176,7 +176,8 @@ Codes and wiring:
 - The solver's and planner's bound is an instrument ceiling, not a task budget (see Budgets).
 - Obligation status: a reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes
   `known`, with the brief span as authority. A teacher answer is `known`, with the person, or the operator in their
-  place, as authority. `interpolated` only by the person's explicit adoption.
+  place, as authority. `interpolated` by the person, or an operator answering in their place, with that authority
+  recorded (the lead's decision, not a ruling of Rohan's).
 - The move's data shape (see [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md)).
 
 Reading and asking:

@@ -17,7 +17,7 @@ Y = Role("y", "int")
 
 
 def _ob(oid, sign, body, scope=HERE, status="known", applicability=Lit(True)):
-    return Obligation(oid, sign, body, scope, status, Provenance("brief", None), applicability)
+    return Obligation(oid, sign, body, scope, status, Provenance("brief", (0, 1)), applicability)
 
 
 def _decide(query, premises, domains=DOMAINS, ceiling=CEILING, relations=None):
