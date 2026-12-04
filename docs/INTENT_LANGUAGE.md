@@ -55,7 +55,8 @@ Three rules.
 
 1. A proposed obligation is never a premise.
 2. A conclusion's status is the weakest of its premises. Nothing promotes interpolated to known. An obligation is
-   interpolated when it is a working default the person explicitly adopts ("assume X unless I say otherwise").
+   interpolated when it is a working default adopted by the person, or by an operator answering in their place,
+   with that authority recorded ("assume X unless I say otherwise"; the lead's decision).
    The system never creates one.
    A reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes `known`, with the
    brief span as authority. A teacher answer is `known`, with the person (or the operator in their place) as
@@ -96,8 +97,10 @@ A history is an ordered list of public calls.
 
 - It enumerates exactly and finitely over the query's connected component.
 - `domains` maps each role to a `Domain(values, closed=False)`. A domain is open by default: it has one extra
-  member, `UNLISTED`, standing for every value not listed, and any operator that touches it is undefined. So a listed
-  domain is never an unnamed premise: `x >= 0` over the open domain `{0, 1, 2, 3}` with no premises is `undetermined`.
+  member, `UNLISTED`, standing for every value not listed. It differs from every named value (`x == 1` is false for
+  it), but ordering, arithmetic and the like are undefined on it. So a listed domain is never an unnamed premise:
+  `x >= 0` over the open domain `{0, 1, 2, 3}` with no premises is `undetermined`, and `required x > 2` leaves
+  `x == 3` undetermined, since x could be 4.
   A closed domain is the caller's assertion that the values are exhaustive (a bool, a declared finite sort) and has no
   extra member. An empty closed domain is treated like a missing one: the premise is dropped and named, and a query
   over it is `unsupported_query`.

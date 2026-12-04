@@ -103,7 +103,7 @@ def test_an_in_scope_premise_dropped_for_a_missing_domain_still_keeps_the_query_
 def test_bounded_when_the_product_exceeds_the_ceiling():
     d = _decide(Op("gt", (Op("add", (X, Y)), Lit(0))), [], ceiling=5)
     assert d.code == "bounded"
-    assert d.blockers == ("ceiling:12",)
+    assert d.blockers == ("ceiling:12:x,y",)
     assert d.deciding == ()
 
 
@@ -122,7 +122,7 @@ def test_a_component_over_the_ceiling_is_skipped_named_and_another_contradiction
     d = _decide(Op("eq", (Role("w", "int"), Lit(0))), [big, p1, p2], domains=domains, ceiling=5)
     assert d.code == "inconsistent"
     assert d.deciding == ("p1", "p2")
-    assert "ceiling:x,y" in d.blockers
+    assert "ceiling:12:x,y" in d.blockers
 
 
 def test_unsupported_query_for_a_role_with_no_domain():
@@ -388,3 +388,20 @@ def test_undetermined_says_whether_any_premise_speaks_of_the_query():
 def test_a_decided_verdict_carries_neither_undetermined_blocker():
     p = _ob("p", "required", Op("gt", (X, Lit(0))))
     assert _decide(Op("ge", (X, Lit(1))), [p]).blockers == ()
+
+
+def test_a_named_equality_is_decidable_over_an_open_domain():
+    domains = {"x": Domain((0, 1, 2))}
+    p = _ob("p", "required", Op("eq", (X, Lit(1))))
+    d = _decide(Op("eq", (X, Lit(1))), [p], domains=domains)
+    assert d.code == "entailed"
+    assert d.deciding == ("p",)
+
+
+def test_an_ordering_premise_over_an_open_domain_leaves_the_boundary_value_undetermined():
+    domains = {"x": Domain((0, 1, 2, 3))}
+    p = _ob("p", "required", Op("gt", (X, Lit(2))))
+    d = _decide(Op("eq", (X, Lit(3))), [p], domains=domains)
+    assert d.code == "undetermined"  # x could be 4
+    assert d.witness["positive"] == {"x": 3}
+    assert _decide(Op("ge", (X, Lit(0))), [], domains=domains).code == "undetermined"

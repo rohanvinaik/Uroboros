@@ -4,9 +4,10 @@ docs/BUILD_SPEC.md, L1). After TrialLedger's assertion_formula and decide (layer
 Frozen interface (L1, unit 8):
     Domain(values, closed=False): frozen dataclass; the finite values a role can take. An open domain (the default)
         also has one extra member, evaluate.UNLISTED, standing for every value not listed, as TrialLedger keeps an
-        unlisted member on an open enumerated domain. Every operator that touches it is Undefined("unlisted"), so a
-        domain never acts as an unnamed premise: x >= 0 over the open domain (0, 1, 2, 3) with no premises is
-        undetermined. A closed domain is the caller's assertion that the values are exhaustive (a bool, a declared
+        unlisted member on an open enumerated domain. UNLISTED is a value no assertion names: it differs from every
+        named value, but ordering, arithmetic and the like are Undefined("unlisted") on it, so a domain never acts
+        as an unnamed premise: x >= 0 over the open domain (0, 1, 2, 3) with no premises is undetermined, while
+        required x == 1 entails x == 1, and required x > 2 leaves x == 3 undetermined (x could be 4). A closed domain is the caller's assertion that the values are exhaustive (a bool, a declared
         finite sort) and has no extra member.
     Decision(code, deciding, blockers, witness, status=None): frozen dataclass. code is one of
         codes.codes_of("solver"). deciding: obligation ids of a minimal deciding set (minimal, not necessarily
@@ -26,12 +27,12 @@ cannot hide each other's blocker.
 Order of decision (TrialLedger entail.py, 400-460):
     1. contributing premises are chosen (below);
     2. every connected component of them is checked for a contradiction among its defined premises. A component
-       over the ceiling is skipped and named ceiling:<its role keys>. Any contradiction is inconsistent, and nothing
+       over the ceiling is skipped and named ceiling:<size>:<its role keys, comma-separated>. Any contradiction is inconsistent, and nothing
        is entailed from it, wherever it lies;
     3. out_of_scope, when no in-scope premise (contributing, or dropped for a missing or empty domain) mentions the
        query's roles but a scoped-out one does;
     4. unsupported_query, when a role of the query has a missing or an empty closed domain;
-    5. bounded, when the query's component, with the query's roles, exceeds the ceiling (ceiling:<size>);
+    5. bounded, when the query's component, with the query's roles, exceeds the ceiling (ceiling:<size>:<role keys>);
     6. the verdict over the query's component.
 
 Premise contribution (required: applicability -> body; forbidden: applicability -> not body). A proposed premise
@@ -146,9 +147,9 @@ def decide(query, premises: tuple[Obligation, ...], context: Unit, domains: dict
     if not _query_has_domains(query_keys, domains, blockers):
         return _verdict("unsupported_query", (), blockers, statuses)
 
-    size = _size(_keys_of(query_members, query_keys), domains)
-    if size > ceiling:
-        blockers.add(f"ceiling:{size}")
+    query_component = _keys_of(query_members, query_keys)
+    if _size(query_component, domains) > ceiling:
+        blockers.add(_ceiling_blocker(query_component, domains))
         return _verdict("bounded", (), blockers, statuses)
 
     code, positive, negative = _judge(query, query_members, query_keys, domains, blockers)
@@ -219,6 +220,10 @@ def _members_of(domain: Domain) -> tuple:
     return domain.values if domain.closed else domain.values + (UNLISTED,)
 
 
+def _ceiling_blocker(keys: frozenset[str], domains: dict[str, Domain]) -> str:
+    return f"ceiling:{_size(keys, domains)}:" + ",".join(sorted(keys))
+
+
 def _size(keys: frozenset[str], domains: dict[str, Domain]) -> int:
     return prod(len(_members_of(domains[k])) for k in keys)
 
@@ -282,7 +287,7 @@ def _find_contradiction(components: list[list[_Member]], domains: dict[str, Doma
             continue
         keys = _keys_of(members, frozenset())
         if _size(keys, domains) > ceiling:
-            blockers.add("ceiling:" + ",".join(sorted(keys)))
+            blockers.add(_ceiling_blocker(keys, domains))
             continue
         if not _feasible(members, frozenset(), domains, blockers):
             return members
