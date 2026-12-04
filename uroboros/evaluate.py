@@ -9,7 +9,8 @@ Frozen interface (L1, unit 7):
         or short-circuit over Booleans, and ifelse evaluates only the chosen branch. Any Python exception inside an
         operator is Undefined("<op>: <ExceptionName>"). An Undefined argument propagates (the first one wins). A
         non-bool condition for and, or, not and ifelse is Undefined("not boolean: <op>").
-        A relation that is unknown, or recursive, raises ValueError (from relations.expand).
+        An unknown or recursive relation raises ValueError (from relations.expand), deliberately and not as
+        Undefined: it is a malformed contract, which the checker rejects before evaluation.
 
 Standard library only.
 """
