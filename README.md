@@ -21,8 +21,9 @@ request. An independent reviewer checks the proposal against the words. A solver
 says whether a reply is Python that fits its slot. Running the code says what it did on a given history. Each
 source speaks only to its own part. A controller composes their answers and picks the next move.
 
-The change between one attempt and the next is itself evidence. If an obligation was met before and is lost now,
-the attempt is rejected, whatever its raw count of passes.
+The change between one attempt and the next is itself evidence. A candidate that loses a protected
+obligation is rejected, whatever its raw count. A protected obligation is one the previous attempt was observed to
+pass, on the same applicable authority, history and observer.
 
 ## An example
 
@@ -32,9 +33,11 @@ its remaining lifetime. It does not say what "remaining" is measured from.
 The contract binds the remaining lifetime at the moment of the backup. Changing what is bound at that one place
 gives two rival meanings: keep the original absolute expiry, or restart the full lifetime.
 
-Take a document with original expiry 10, backed up at times 2 and 7, restored at 20. The required restored
+Documents are written at time 0 with a lifetime of 10, so their expiry is 10. One is backed up at time 2 and
+another at time 7. Their remaining lifetimes are 8 and 3. Both are restored at time 20, so the required restored
 expiries are 28 and 23. A read at 25 sees the first document and misses the second. Keeping the original expiry
-misses both. Restarting the full lifetime sees both. That pair of histories separates all three readings.
+of 10 misses both. Restarting the full lifetime gives expiry 30 for both, so it sees both. That pair of histories
+separates all three readings.
 
 The writer is told the binding and the separating histories. It is told nothing about document stores.
 

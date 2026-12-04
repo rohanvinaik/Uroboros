@@ -37,9 +37,14 @@ The theory is in [THESIS.md](THESIS.md). The operators are in [SEMANTIC_OPERATOR
    nothing changed is detectable (Communicating Determinism, §5).
 
 7. **Transition comparator.** Compares attempts by obligation identity: gained, preserved, lost, still open. A
-   candidate that loses a protected obligation is rejected, whatever its raw count.
+   candidate that loses a protected obligation is rejected, whatever its raw count. A protected obligation is one
+   the incumbent was observed to pass on the current comparison basis: the same applicable authority, history and
+   observer.
 
-8. **Report.** H₀, L, H* and I_ext, in place of a delivery rate (Knowability II, Definition 6.3, transposed).
+8. **Report.** Five quantities in place of one delivery rate (Knowability II, Definition 6.3, transposed): H₀, the
+   rival meanings in the universe; L, those resolved by structure; L_ind, those the corpus resolver could resolve
+   (a named, unbuilt slot, since structural learning is later); H*, those still open; and I_ext, the teacher's
+   queue, ordered by κ.
 
 9. **Wiring guards.** Detective's `consumption` and `distinction` guards run over Uroboros's decisions.
 
@@ -57,7 +62,7 @@ This is the one place judgement lives. A source is used only for what its second
 | Separator planner | histories where target and rival differ; σ exactly or bounded | which rival is intended | separating, agreeing, no_probe, bounded |
 | Compiler | whether a reply is admissible Python in the issued slot | behaviour | admitted, syntax, scope, declaration, excluded_realization |
 | Runtime observer | what this source did on this history | intent | passed, contradicted, unreached, prerequisite_failed, unavailable |
-| Detective/Wesker | mutation standing of the candidate against its tests | whether a distinction matters (the intent residual, Knowability II §10) | Detective's own codes, carried unchanged |
+| Detective/Wesker | mutation standing of the candidate against its tests | whether a distinction matters (the intent residual, Knowability §10 in `/Users/rohanvinaik/tools/Detective/docs/theory/operator_completeness/KNOWABILITY.md`) | Detective's own codes, carried unchanged |
 | Taste lenses | advice only | anything gating | constructive, ambiguous, silent |
 | Transition comparator | change per obligation between attempts | cause, without a separating experiment | gained, preserved, lost, still_open |
 | Admission | delivery of the exact bytes | none | admitted, withheld |

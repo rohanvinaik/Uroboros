@@ -49,10 +49,9 @@ The families group the freedoms. They are not a classifier of problems.
 
 ## The addition criterion
 
-Add an operator if and only if its footprint at a site is not a union of the footprints of the operators already
-there (Knowability II, §8, in `/Users/rohanvinaik/tools/Detective/docs/theory/knowability_ii/KNOWABILITY_II.md`).
-If existing operators already cover every outcome the candidate could move, it adds nothing the separator
-planner can use. This rule governs adding to the registry. It is not a test an existing operator must pass to
+From Knowability II, §8 (`/Users/rohanvinaik/tools/Detective/docs/theory/knowability_ii/KNOWABILITY_II.md`): a
+candidate operator is worth adding "iff its local footprint (Def 2.1) is not a union of existing footprints at
+that site (Thm 3.1), or it probes a codomain the positive side cannot reach (state, raise, stream)". This rule governs adding to the registry. It is not a test an existing operator must pass to
 stay.
 
 ## No problem-specific mechanisms
@@ -61,5 +60,5 @@ An operator mentions no problem, domain or example. If an operator exists for on
 the registry. The test of generality is the one in [THESIS.md](THESIS.md): change the contract, and what the
 operators generate, what is tested and what is repaired changes, with no code that knows the problem.
 
-The worked example in [the README](../README.md) uses one operator, `substitute_reference`, at one binding site.
+The worked example in [the README](../README.md) uses one operator of the binding and reference family, one that changes which event supplies a remaining lifetime, at one site.
 It is an illustration of one operator at one site. It is not a catalogue.

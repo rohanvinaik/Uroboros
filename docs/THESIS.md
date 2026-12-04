@@ -61,9 +61,9 @@ variation it has not seen (prompt 246).
 
 ## Where judgement lives
 
-Judgement is a small part of the system. It lives in what each information-theoretic source of meaning can say,
-and in how those sources are wired into the semantic computer (2026-12-04). Mechanizable work is large and
-rote; a reader or reviewer holding the design owner's words rules on meaning and intent (2026-12-04).
+Judgement is a small part of the system. It lives in the source table of
+[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md): what each source of meaning can establish, and how the sources are
+wired into the semantic computer.
 
 ## Later, not now
 
