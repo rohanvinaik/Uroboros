@@ -1,0 +1,225 @@
+"""Brief spans and declared interfaces (docs/RULINGS, 2026-12-04 approval of the L2 choices; docs/BUILD_SPEC.md, L2).
+
+Frozen interface (L2, part 1):
+    Span(id, start, end, text): frozen dataclass. id is "s1", "s2", ... in order; start and end are character
+        offsets into Brief.text, half-open; text == brief.text[start:end].
+    Param(name, sort, has_default): sort from the annotation: int bool float str map to themselves; None maps to
+        "none"; list and List to "list"; tuple to "tuple"; dict to "dict"; set to "set"; frozenset to "frozenset";
+        any other bare class name to that name (a nominal sort); a missing annotation is "".
+    Callable(path, kind, params, returns): path is (module, name) for a function, (module, class, method) for a
+        method, (module, class) for a class (its constructor). kind is "function", "method" or "class". params
+        exclude self. returns is the sort of the return annotation, "" if none; for a class, the class name.
+    Declarations(module, callables): the top-level functions and classes with their methods. Names starting with
+        "_" are skipped, except "__init__", which supplies the class's constructor params.
+    read_declarations(module, source) -> Declarations: parses the header with ast; bodies ignored. ValueError on a
+        syntax error.
+    roles_for(decl, path) -> dict[str, str]: role name -> sort for one callable: its params, plus "result" with the
+        return sort (omitted if returns is "" or kind is "class"). KeyError when path is not declared.
+    cut_spans(text) -> tuple[Span, ...]: deterministic. Split at line breaks. Within a line, a leading bullet
+        marker ("-", "*", "•" or "<digits>." followed by a space or tab) is not part of any span. Split after
+        ".", "?" or "!" when followed by whitespace or the end of the line. Strip whitespace from both ends of each
+        piece, adjusting the offsets; drop empty pieces.
+    Brief(text, spans, declarations): frozen dataclass.
+    read_brief(text, module, declarations_source) -> Brief.
+
+Standard library only.
+"""
+
+import ast
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Span:
+    id: str
+    start: int
+    end: int
+    text: str
+
+
+@dataclass(frozen=True)
+class Param:
+    name: str
+    sort: str
+    has_default: bool
+
+
+@dataclass(frozen=True)
+class Callable:
+    path: tuple[str, ...]
+    kind: str
+    params: tuple[Param, ...]
+    returns: str
+
+
+@dataclass(frozen=True)
+class Declarations:
+    module: str
+    callables: tuple[Callable, ...]
+
+
+@dataclass(frozen=True)
+class Brief:
+    text: str
+    spans: tuple[Span, ...]
+    declarations: Declarations
+
+
+_SCALAR_SORTS = frozenset({"int", "bool", "float", "str"})
+_CONTAINER_SORTS = {
+    "list": "list",
+    "List": "list",
+    "tuple": "tuple",
+    "Tuple": "tuple",
+    "dict": "dict",
+    "Dict": "dict",
+    "set": "set",
+    "Set": "set",
+    "frozenset": "frozenset",
+    "FrozenSet": "frozenset",
+}
+_BULLET = re.compile(r"[ \t]*(?:[-*•]|\d+\.)[ \t]+")
+_SENTENCE_END = re.compile(r"[.?!](?=\s|$)")
+
+
+# Declarations.
+
+def read_declarations(module: str, source: str) -> Declarations:
+    tree = _parse(source)
+    callables: list[Callable] = []
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and _is_public(node.name):
+            callables.append(_function(module, node))
+        elif isinstance(node, ast.ClassDef) and _is_public(node.name):
+            callables.extend(_class(module, node))
+    return Declarations(module, tuple(callables))
+
+
+def roles_for(decl: Declarations, path: tuple[str, ...]) -> dict[str, str]:
+    target = _find(decl, path)
+    roles = {param.name: param.sort for param in target.params}
+    if target.kind != "class" and target.returns != "":
+        roles["result"] = target.returns
+    return roles
+
+
+def read_brief(text: str, module: str, declarations_source: str) -> Brief:
+    return Brief(text, cut_spans(text), read_declarations(module, declarations_source))
+
+
+def _parse(source: str) -> ast.Module:
+    try:
+        return ast.parse(source)
+    except SyntaxError as exc:
+        raise ValueError(f"declarations do not parse: {exc.msg}") from exc
+
+
+def _is_public(name: str) -> bool:
+    return not name.startswith("_")
+
+
+def _find(decl: Declarations, path: tuple[str, ...]) -> Callable:
+    for candidate in decl.callables:
+        if candidate.path == path:
+            return candidate
+    raise KeyError(path)
+
+
+def _function(module: str, node: ast.FunctionDef) -> Callable:
+    return Callable((module, node.name), "function", _params(node.args, drop_first=False),
+                    _annotation_sort(node.returns))
+
+
+def _class(module: str, node: ast.ClassDef) -> list[Callable]:
+    out = [_constructor(module, node)]
+    for item in node.body:
+        if isinstance(item, ast.FunctionDef) and _is_public(item.name):
+            out.append(Callable((module, node.name, item.name), "method",
+                                _params(item.args, drop_first=True), _annotation_sort(item.returns)))
+    return out
+
+
+def _constructor(module: str, node: ast.ClassDef) -> Callable:
+    init = next((item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__"), None)
+    params = _params(init.args, drop_first=True) if init is not None else ()
+    return Callable((module, node.name), "class", params, node.name)
+
+
+def _params(args: ast.arguments, drop_first: bool) -> tuple[Param, ...]:
+    positional = list(args.posonlyargs) + list(args.args)
+    defaulted = [False] * (len(positional) - len(args.defaults)) + [True] * len(args.defaults)
+    if drop_first:
+        positional, defaulted = positional[1:], defaulted[1:]
+    params = [Param(arg.arg, _annotation_sort(arg.annotation), has) for arg, has in zip(positional, defaulted)]
+    params += [Param(arg.arg, _annotation_sort(arg.annotation), default is not None)
+               for arg, default in zip(args.kwonlyargs, args.kw_defaults)]
+    return tuple(params)
+
+
+def _annotation_sort(node: ast.expr | None) -> str:
+    if node is None:
+        return ""
+    if isinstance(node, ast.Constant) and node.value is None:
+        return "none"
+    if isinstance(node, ast.Subscript):
+        return _CONTAINER_SORTS.get(_name_of(node.value) or "", "")
+    name = _name_of(node)
+    if name is None:
+        return ""
+    if name in _SCALAR_SORTS:
+        return name
+    return _CONTAINER_SORTS.get(name, name)
+
+
+def _name_of(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    return None
+
+
+# Spans.
+
+def cut_spans(text: str) -> tuple[Span, ...]:
+    raw: list[tuple[int, int]] = []
+    for base, line in _lines(text):
+        raw.extend(_line_pieces(line, base))
+    kept: list[tuple[int, int]] = []
+    for start, end in raw:
+        stripped_start, stripped_end = _stripped(text, start, end)
+        if stripped_start < stripped_end:
+            kept.append((stripped_start, stripped_end))
+    return tuple(Span(f"s{index}", start, end, text[start:end]) for index, (start, end) in enumerate(kept, start=1))
+
+
+def _lines(text: str):
+    offset = 0
+    for line in text.split("\n"):
+        yield offset, line
+        offset += len(line) + 1
+
+
+def _line_pieces(line: str, base: int) -> list[tuple[int, int]]:
+    body_start = _bullet_end(line)
+    pieces: list[tuple[int, int]] = []
+    cut = body_start
+    for match in _SENTENCE_END.finditer(line, body_start):
+        pieces.append((base + cut, base + match.end()))
+        cut = match.end()
+    pieces.append((base + cut, base + len(line)))
+    return pieces
+
+
+def _bullet_end(line: str) -> int:
+    match = _BULLET.match(line)
+    return match.end() if match else 0
+
+
+def _stripped(text: str, start: int, end: int) -> tuple[int, int]:
+    while start < end and text[start].isspace():
+        start += 1
+    while end > start and text[end - 1].isspace():
+        end -= 1
+    return start, end

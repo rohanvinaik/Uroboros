@@ -1,0 +1,152 @@
+"""Tests for uroboros/brief.py: spans cut deterministically, and declared callables with their sorts."""
+
+import pytest
+
+from uroboros.brief import Span, cut_spans, read_brief, read_declarations, roles_for
+
+DOC_SOURCE = '''
+from typing import List
+
+class DocStore:
+    def __init__(self, capacity: int, name=None):
+        self.capacity = capacity
+
+    def put(self, key: str, value: int) -> None:
+        pass
+
+    def size(self) -> int:
+        return 0
+
+    def _hidden(self) -> int:
+        return 0
+
+    def get(self, key: str):
+        return None
+
+def total(xs: List[int], scale: float = 1.0) -> float:
+    return 0.0
+
+def _private(x):
+    return x
+'''
+
+
+def _texts(spans):
+    return [span.text for span in spans]
+
+
+def test_offsets_match_text():
+    text = "First one. Second one.\n- a bullet item\n2. numbered item\n\nLast line"
+    for span in cut_spans(text):
+        assert text[span.start:span.end] == span.text
+        assert span.text == span.text.strip()
+
+
+def test_span_ids_are_in_order():
+    spans = cut_spans("One. Two. Three.")
+    assert [span.id for span in spans] == ["s1", "s2", "s3"]
+
+
+def test_two_sentences_on_one_line_are_two_spans():
+    assert _texts(cut_spans("The store keeps keys. A key maps to one value.")) == [
+        "The store keeps keys.",
+        "A key maps to one value.",
+    ]
+
+
+def test_bullets_are_not_part_of_the_span():
+    assert _texts(cut_spans("- put a key\n* get a key\n• remove a key")) == [
+        "put a key",
+        "get a key",
+        "remove a key",
+    ]
+
+
+def test_numbered_items_are_not_part_of_the_span():
+    assert _texts(cut_spans("1. first item\n12. second item")) == ["first item", "second item"]
+
+
+def test_decimal_is_not_split():
+    assert _texts(cut_spans("The rate is 3.5 per cent. Done.")) == ["The rate is 3.5 per cent.", "Done."]
+
+
+def test_line_breaks_split_and_empty_pieces_are_dropped():
+    assert _texts(cut_spans("alpha\n\n   \nbeta")) == ["alpha", "beta"]
+
+
+def test_question_and_exclamation_split():
+    assert _texts(cut_spans("Is it full? Yes!")) == ["Is it full?", "Yes!"]
+
+
+def test_bullet_marker_needs_a_following_space():
+    # "-5 degrees" is not a bullet, and a dash inside a line is not a bullet marker.
+    assert _texts(cut_spans("-5 degrees is cold")) == ["-5 degrees is cold"]
+
+
+def test_span_is_a_frozen_dataclass():
+    span = cut_spans("One.")[0]
+    assert span == Span("s1", 0, 4, "One.")
+    with pytest.raises(AttributeError):
+        span.text = "other"  # type: ignore[misc]
+
+
+def test_read_declarations_skips_bodies_and_private_names():
+    decl = read_declarations("store", DOC_SOURCE)
+    paths = [callable_.path for callable_ in decl.callables]
+    assert ("store", "DocStore") in paths
+    assert ("store", "DocStore", "put") in paths
+    assert ("store", "DocStore", "size") in paths
+    assert ("store", "DocStore", "get") in paths
+    assert ("store", "total") in paths
+    assert ("store", "DocStore", "_hidden") not in paths
+    assert ("store", "_private") not in paths
+    assert all(path[-1] != "__init__" for path in paths)
+
+
+def test_constructor_params_come_from_init_without_self():
+    decl = read_declarations("store", DOC_SOURCE)
+    constructor = next(c for c in decl.callables if c.path == ("store", "DocStore"))
+    assert constructor.kind == "class"
+    assert constructor.returns == "DocStore"
+    assert [(p.name, p.sort, p.has_default) for p in constructor.params] == [
+        ("capacity", "int", False),
+        ("name", "", True),
+    ]
+
+
+def test_roles_for_a_function_include_its_result():
+    decl = read_declarations("store", DOC_SOURCE)
+    assert roles_for(decl, ("store", "total")) == {"xs": "list", "scale": "float", "result": "float"}
+
+
+def test_roles_for_a_method_drop_self_and_map_none_return():
+    decl = read_declarations("store", DOC_SOURCE)
+    assert roles_for(decl, ("store", "DocStore", "put")) == {"key": "str", "value": "int", "result": "none"}
+
+
+def test_roles_for_a_method_with_no_return_annotation_has_no_result():
+    decl = read_declarations("store", DOC_SOURCE)
+    assert roles_for(decl, ("store", "DocStore", "get")) == {"key": "str"}
+
+
+def test_roles_for_a_class_has_no_result_role():
+    decl = read_declarations("store", DOC_SOURCE)
+    assert roles_for(decl, ("store", "DocStore")) == {"capacity": "int", "name": ""}
+
+
+def test_unannotated_param_has_empty_sort():
+    decl = read_declarations("store", "def f(x, y: int):\n    return x\n")
+    assert roles_for(decl, ("store", "f")) == {"x": "", "y": "int"}
+
+
+def test_syntax_error_in_declarations_is_value_error():
+    with pytest.raises(ValueError):
+        read_declarations("m", "def broken(:\n")
+
+
+def test_read_brief_bundles_text_spans_and_declarations():
+    brief = read_brief("Keep a key. Read it back.", "store", DOC_SOURCE)
+    assert brief.text == "Keep a key. Read it back."
+    assert _texts(brief.spans) == ["Keep a key.", "Read it back."]
+    assert brief.declarations.module == "store"
+    assert any(c.path == ("store", "DocStore", "put") for c in brief.declarations.callables)
