@@ -13,8 +13,10 @@ Frozen interface (L2, part 1):
         "_" are skipped, except "__init__", which supplies the class's constructor params.
     read_declarations(module, source) -> Declarations: parses the header with ast; bodies ignored. ValueError on a
         syntax error.
-    roles_for(decl, path) -> dict[str, str]: role name -> sort for one callable: its params, plus "result" with the
-        return sort (omitted if returns is "" or kind is "class"). KeyError when path is not declared.
+    roles_for(decl, path) -> dict[str, str]: role name -> sort for one callable: its params, plus the return role with
+        the return sort (omitted if returns is "" or kind is "class"). The return role is named "result"; when a
+        parameter already has that name it is "result_", and "result__" when "result_" is taken too, and so on.
+        KeyError when path is not declared.
     cut_spans(text) -> tuple[Span, ...]: deterministic. Split at line breaks. Within a line, a leading bullet
         marker ("-", "*", "•" or "<digits>." followed by a space or tab) is not part of any span. Split after
         ".", "?" or "!" when followed by whitespace or the end of the line. Strip whitespace from both ends of each
@@ -100,8 +102,15 @@ def roles_for(decl: Declarations, path: tuple[str, ...]) -> dict[str, str]:
     target = _find(decl, path)
     roles = {param.name: param.sort for param in target.params}
     if target.kind != "class" and target.returns != "":
-        roles["result"] = target.returns
+        roles[_result_role(roles)] = target.returns
     return roles
+
+
+def _result_role(params: dict[str, str]) -> str:
+    name = "result"
+    while name in params:
+        name += "_"
+    return name
 
 
 def read_brief(text: str, module: str, declarations_source: str) -> Brief:

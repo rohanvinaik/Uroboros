@@ -150,3 +150,13 @@ def test_read_brief_bundles_text_spans_and_declarations():
     assert _texts(brief.spans) == ["Keep a key.", "Read it back."]
     assert brief.declarations.module == "store"
     assert any(c.path == ("store", "DocStore", "put") for c in brief.declarations.callables)
+
+
+def test_return_role_is_renamed_when_a_param_is_named_result():
+    decl = read_declarations("store", "def f(result: int, result_: str) -> float:\n    return 0.0\n")
+    assert roles_for(decl, ("store", "f")) == {"result": "int", "result_": "str", "result__": "float"}
+
+
+def test_return_role_is_result_when_no_param_is_named_result():
+    decl = read_declarations("store", "def f(x: int) -> float:\n    return 0.0\n")
+    assert roles_for(decl, ("store", "f")) == {"x": "int", "result": "float"}
