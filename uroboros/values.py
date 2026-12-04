@@ -56,13 +56,13 @@ def same(a: object, b: object) -> bool:
         return False
     if sort in ("bool", "int", "str", "none"):
         return a == b
-    if sort == "float":
+    if isinstance(a, float) and isinstance(b, float):
         if math.isnan(a) or math.isnan(b):
             return math.isnan(a) and math.isnan(b)
         return a == b and math.copysign(1.0, a) == math.copysign(1.0, b)
-    if sort in ("list", "tuple"):
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
         return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
-    if sort == "dict":
+    if isinstance(a, dict) and isinstance(b, dict):
         if len(a) != len(b):
             return False
         for ka, va in a.items():
@@ -70,13 +70,14 @@ def same(a: object, b: object) -> bool:
             if match is _MISSING or not same(va, b[match]):
                 return False
         return True
-    # set and frozenset
-    if len(a) != len(b):
-        return False
-    return all(any(same(x, y) for y in b) for x in a)
+    if isinstance(a, (set, frozenset)) and isinstance(b, (set, frozenset)):
+        if len(a) != len(b):
+            return False
+        return all(any(same(x, y) for y in b) for x in a)
+    return False
 
 
-_MISSING = object()
+_MISSING: object = object()
 
 
 def has_property(sort: str, prop: str) -> bool:
