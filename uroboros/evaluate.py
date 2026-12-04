@@ -108,7 +108,7 @@ def _quant(term: Quant, env: dict, relations: dict, local: dict):
     if isinstance(domain, Undefined):
         return domain
     try:
-        items = _ordered(domain)
+        items = ordered(domain)
     except TypeError:
         return Undefined(f"not iterable: {term.domain}")
     decisive = term.kind == "any"  # any is decided by a True element; all by a False one
@@ -124,7 +124,7 @@ def _quant(term: Quant, env: dict, relations: dict, local: dict):
     return unresolved if unresolved is not None else not decisive
 
 
-def _ordered(domain) -> list:
+def ordered(domain) -> list:
     """The domain's elements; a set or frozenset in a deterministic order, sorted by (type name, repr)."""
     if isinstance(domain, (set, frozenset)):
         return sorted(domain, key=lambda item: (type(item).__name__, repr(item)))

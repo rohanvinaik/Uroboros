@@ -405,3 +405,165 @@ def test_an_ordering_premise_over_an_open_domain_leaves_the_boundary_value_undet
     assert d.code == "undetermined"  # x could be 4
     assert d.witness["positive"] == {"x": 3}
     assert _decide(Op("ge", (X, Lit(0))), [], domains=domains).code == "undetermined"
+
+
+def test_a_named_value_of_another_open_domain_is_a_member_so_equality_between_roles_is_not_inconsistent():
+    domains = {"x": Domain((1,)), "y": Domain((2,), closed=True)}
+    p = _ob("p", "required", Op("eq", (X, Y)))
+    d = _decide(Op("eq", (X, Lit(1))), [p], domains=domains)
+    assert d.code != "inconsistent"
+    assert d.code == "refuted"  # x = y = 2 is the only feasible assignment
+
+
+def test_a_literal_in_the_query_is_a_named_value_so_an_unlisted_one_is_not_refuted():
+    d = _decide(Op("eq", (X, Lit(5))), [], domains={"x": Domain((0, 1, 2))})
+    assert d.code == "undetermined"
+    assert d.witness["positive"] == {"x": 5}
+
+
+def test_named_values_come_from_premise_literals_and_from_inside_containers():
+    domains = {"x": Domain((0,))}
+    p = _ob("p", "required", Op("in", (X, Lit([7, (8,)]))))
+    # x is 7 or the tuple (8,); the tuple is not an int, so only 7 is a member of x's domain.
+    assert _decide(Op("eq", (X, Lit(7))), [p], domains=domains).code == "entailed"
+    # 8, named inside the tuple, is a member too, and the premise rules it out.
+    d = _decide(Op("eq", (X, Lit(8))), [p], domains=domains)
+    assert d.code == "refuted"
+    assert d.witness["negative"] == {"x": 7}
+
+
+
+def test_a_named_value_is_added_only_to_a_role_of_its_own_sort():
+    domains = {"x": Domain((0,)), "s": Domain(("a",))}
+    S = Role("s", "str")
+    query = Op("and", (Op("eq", (S, Lit("b"))), Op("eq", (X, Lit(3)))))
+    d = _decide(query, [], domains=domains)
+    assert d.witness["positive"] == {"s": "b", "x": 3}
+    # x never takes the string "b", so x == "b" is False for every member of x's domain, named values included.
+    assert _decide(Op("eq", (X, Lit("b"))), [], domains=domains).code == "refuted"
+
+
+def test_a_role_with_a_sort_outside_the_sorts_takes_every_named_value():
+    domains = {"v": Domain((0,))}
+    V = Role("v", "thing")
+    d = _decide(Op("eq", (V, Lit("b"))), [], domains=domains)
+    assert d.code == "undetermined"
+
+
+def test_a_closed_domain_is_never_extended():
+    d = _decide(Op("eq", (X, Lit(5))), [], domains={"x": Domain((0, 1, 2), closed=True)})
+    assert d.code == "refuted"
+
+
+def test_a_list_of_values_works_for_a_domain():
+    assert Domain([0, 1]).values == (0, 1)
+    assert _decide(Op("ge", (X, Lit(0))), [], domains={"x": Domain([0, 1], closed=True)}).code == "entailed"
+
+
+def test_the_id_query_is_reserved():
+    with pytest.raises(ValueError, match="query"):
+        decide(Op("gt", (X, Lit(0))), (_ob("query", "required", Op("gt", (X, Lit(0)))),), CONTEXT, DOMAINS, CEILING)
+
+
+def test_a_witness_may_hold_unlisted_for_a_value_nothing_names():
+    from uroboros.solver import UNLISTED
+    d = _decide(Op("in", (X, Lit([0]))), [], domains={"x": Domain((0,))})
+    assert d.witness["positive"] == {"x": 0}
+    assert d.witness["negative"] == {"x": UNLISTED}
+
+
+def test_a_dropped_premise_that_mentions_the_query_makes_it_undecided_not_unconstrained():
+    p = _ob("p", "required", Op("and", (Op("gt", (X, Lit(0))), Op("eq", (Role("z", "int"), Lit(0))))))
+    d = _decide(Op("gt", (X, Lit(1))), [p])
+    assert "no_domain:p:z" in d.blockers
+    assert "undecided_by_constraints" in d.blockers
+    assert "no_constraint_mentions_query" not in d.blockers
+
+
+def test_out_of_scope_comes_before_unsupported_query_and_before_bounded():
+    z = Role("z", "int")
+    out_z = _ob("p", "required", Op("gt", (z, Lit(0))), scope=ELSEWHERE)
+    assert _decide(Op("gt", (z, Lit(0))), [out_z]).code == "out_of_scope"
+    out_xy = _ob("q", "required", Op("gt", (Op("add", (X, Y)), Lit(0))), scope=ELSEWHERE)
+    assert _decide(Op("gt", (Op("add", (X, Y)), Lit(0))), [out_xy], ceiling=5).code == "out_of_scope"
+
+
+def test_a_contradiction_comes_before_out_of_scope():
+    p1 = _ob("p1", "required", Op("eq", (Y, Lit(1))))
+    p2 = _ob("p2", "required", Op("eq", (Y, Lit(2))))
+    out = _ob("q", "required", Op("gt", (X, Lit(0))), scope=ELSEWHERE)
+    assert _decide(Op("gt", (X, Lit(0))), [p1, p2, out]).code == "inconsistent"
+
+
+def test_a_scoped_out_premise_speaking_only_through_its_applicability_is_a_speaker():
+    p = _ob("p", "required", Op("gt", (Y, Lit(0))), scope=ELSEWHERE, applicability=Op("eq", (X, Lit(1))))
+    d = _decide(Op("gt", (X, Lit(0))), [p])
+    assert d.code == "out_of_scope"
+    assert d.deciding == ("p",)
+
+
+def test_the_ceiling_counts_the_unlisted_member_of_an_open_domain():
+    domains = {"x": Domain((0, 1, 2, 3))}
+    query = Op("ge", (X, Lit(0)))
+    assert _decide(query, [], domains=domains, ceiling=5).code == "undetermined"
+    d = _decide(query, [], domains=domains, ceiling=4)
+    assert d.code == "bounded"
+    assert d.blockers == ("ceiling:5:x",)
+
+
+def test_refuted_and_inconsistent_over_open_domains():
+    domains = {"x": Domain((0, 1, 2))}
+    is_one = _ob("p", "required", Op("eq", (X, Lit(1))))
+    assert _decide(Op("eq", (X, Lit(2))), [is_one], domains=domains).code == "refuted"
+    is_two = _ob("q", "required", Op("eq", (X, Lit(2))))
+    d = _decide(Op("gt", (X, Lit(0))), [is_one, is_two], domains=domains)
+    assert d.code == "inconsistent"
+    assert d.deciding == ("p", "q")
+
+
+def test_a_forbidden_premise_over_an_open_domain_refutes_what_it_forbids():
+    domains = {"x": Domain((0, 1, 2))}
+    p = _ob("p", "forbidden", Op("eq", (X, Lit(1))))
+    assert _decide(Op("eq", (X, Lit(1))), [p], domains=domains).code == "refuted"
+    assert _decide(Op("ne", (X, Lit(1))), [p], domains=domains).code == "entailed"
+
+
+def test_ne_and_not_in_hold_at_the_unlisted_member_through_the_solver():
+    domains = {"x": Domain((0, 1))}
+    p = _ob("p", "required", Op("ne", (X, Lit(0))))
+    assert _decide(Op("ne", (X, Lit(0))), [p], domains=domains).code == "entailed"
+    q = _ob("q", "required", Op("not_in", (X, Lit([0]))))
+    assert _decide(Op("not_in", (X, Lit([0]))), [q], domains=domains).code == "entailed"
+    assert _decide(Op("ne", (X, Lit(0))), [], domains=domains).code == "undetermined"
+
+
+def test_status_of_an_inconsistent_and_of_a_refuted_decision():
+    weak = _ob("a", "required", Op("eq", (X, Lit(1))), status="interpolated", provenance=Provenance("person", None))
+    strong = _ob("b", "required", Op("eq", (X, Lit(2))))
+    assert _decide(Op("gt", (Y, Lit(0))), [weak, strong]).status == "interpolated"
+    assert _decide(Op("eq", (X, Lit(0))), [weak]).status == "interpolated"
+    assert _decide(Op("eq", (X, Lit(0))), [strong]).status == "known"
+
+
+def test_a_proposed_premise_does_not_keep_the_query_in_scope():
+    proposed = _ob("p", "required", Op("gt", (X, Lit(0))), status="proposed")
+    out = _ob("q", "required", Op("gt", (X, Lit(0))), scope=ELSEWHERE)
+    d = _decide(Op("gt", (X, Lit(0))), [proposed, out])
+    assert d.code == "out_of_scope"
+    assert d.deciding == ("q",)
+    assert "proposed_refused:p" in d.blockers
+
+
+def test_a_query_with_no_roles_is_never_out_of_scope():
+    out = _ob("q", "required", Op("gt", (X, Lit(0))), scope=ELSEWHERE)
+    assert _decide(Lit(True), [out]).code == "entailed"
+    assert _decide(Lit(False), [out]).code == "refuted"
+
+
+def test_a_quantifier_over_an_unlisted_domain_is_unresolved_in_the_solver():
+    body = Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0))))
+    d = _decide(body, [], domains={"xs": Domain(([1, 2],))})
+    assert d.code == "undetermined"
+    assert d.witness["positive"] == {"xs": [1, 2]}
+    assert any(b.startswith("undefined:query:") for b in d.blockers)
+    assert _decide(body, [], domains={"xs": Domain(([1, 2],), closed=True)}).code == "entailed"

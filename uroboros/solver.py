@@ -14,15 +14,23 @@ Frozen interface (L1, unit 8):
         minimum) for entailed, refuted, undetermined and inconsistent; for out_of_scope, the scoped-out premises
         that speak of the query; () for bounded and unsupported_query. blockers: sorted tuple of evidence strings.
         witness: {"positive": assignment or None, "negative": assignment or None} for entailed, refuted and
-        undetermined; None otherwise. status: obligations.weakest of the deciding premises' statuses; None when
+        undetermined; None otherwise. An assignment may hold UNLISTED (re-exported here for consumers) for an open
+        domain: it stands for a value nothing in the component names. status: obligations.weakest of the deciding premises' statuses; None when
         deciding is empty.
     decide(query, premises, context, domains, ceiling, relations=None) -> Decision. domains maps a role key to a
-        Domain. ValueError for two premises with one id.
+        Domain. ValueError for two premises with one id, and for the id "query", which names the query in blockers.
     BLOCKER_KINDS: the kinds of blocker.
 
 Blockers are evidence detail for the consumer, not codes: the verdict is the code. Each is "<kind>:<detail>", and the
 kinds are listed in BLOCKER_KINDS. A blocker is matched by its whole string, never by a prefix, so the ids a and a:b
 cannot hide each other's blocker.
+
+Named values: before enumerating, each open domain of a component is extended with every value the component
+names, so UNLISTED stands for a value nothing in it names: the literals of its contributing premises and the query,
+the values of its domains, and the elements, keys and values of any container among them, deduplicated by
+values.same and skipping values outside values.SORTS. A role takes a named value only of its own sort when that sort
+is in values.SORTS (the sorts of its Role nodes; a role key "role@event" uses the role's), and any value otherwise.
+A closed domain is never extended.
 
 Order of decision (TrialLedger entail.py, 400-460):
     1. contributing premises are chosen (below);
@@ -50,8 +58,9 @@ A contributing premise that uses a role with no domain, or with an empty closed 
 is not used and records no_domain:<id>:<role> or empty_domain:<id>:<role>. An empty closed domain is not a
 contradiction. Dropping a premise only weakens a conclusion. A query role with no domain is unsupported_query with
 no_domain:query:<role>, and with an empty closed one, empty_domain:query:<role>.
-An undetermined verdict carries no_constraint_mentions_query when no contributing premise shares a role with the
-query, and undecided_by_constraints otherwise.
+An undetermined verdict carries no_constraint_mentions_query when no in-scope premise (contributing, or dropped
+for a missing or empty domain) mentions a role of the query, and undecided_by_constraints otherwise: a dropped
+premise has its own blocker.
 The solver keys an AtEvent value as "role@event" in domains and environments; a Quant domain is a key too.
 
 Standard library only.
@@ -61,12 +70,12 @@ from dataclasses import dataclass
 from itertools import product
 from math import prod
 
-from uroboros import codes
-from uroboros.evaluate import UNLISTED, Undefined, evaluate
+from uroboros import codes, values
+from uroboros.evaluate import UNLISTED, Undefined, evaluate, ordered
 from uroboros.obligations import Obligation, weakest
 from uroboros.relations import Relation, expand
 from uroboros.scope import Unit, applies
-from uroboros.terms import AtEvent, Apply, Op, Quant, Role
+from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role
 
 BLOCKER_KINDS: tuple[str, ...] = (
     "proposed_refused",
@@ -83,6 +92,9 @@ BLOCKER_KINDS: tuple[str, ...] = (
 class Domain:
     values: tuple
     closed: bool = False
+
+    def __post_init__(self):
+        object.__setattr__(self, "values", tuple(self.values))
 
 
 @dataclass(frozen=True)
@@ -126,7 +138,7 @@ class _Blockers:
 
 def decide(query, premises: tuple[Obligation, ...], context: Unit, domains: dict[str, Domain], ceiling: int,
            relations: dict[str, Relation] | None = None) -> Decision:
-    _refuse_duplicate_ids(premises)
+    _refuse_bad_ids(premises)
     rels = relations or {}
     query = expand(query, rels)
     query_keys = _keys(query)
@@ -134,10 +146,13 @@ def decide(query, premises: tuple[Obligation, ...], context: Unit, domains: dict
     sifted = _sift(premises, context, domains, rels, blockers)
     statuses = {ob.id: ob.status for ob in premises}
     query_members, groups = _components(query_keys, sifted.contributing)
+    query_domains = _extend(domains, _keys_of(query_members, query_keys), [query] + _formulas(query_members))
+    others = [(g, _extend(domains, _keys_of(g, frozenset()), _formulas(g))) for g in groups]
 
-    contradiction = _find_contradiction([query_members] + groups, domains, ceiling, blockers)
-    if contradiction is not None:
-        deciding = _minimal(contradiction, lambda subset: not _feasible(subset, frozenset(), domains, _Blockers()))
+    found = _find_contradiction([(query_members, query_domains)] + others, ceiling, blockers)
+    if found is not None:
+        members, doms = found
+        deciding = _minimal(members, lambda subset: not _feasible(subset, frozenset(), doms, _Blockers()))
         return _verdict("inconsistent", deciding, blockers, statuses)
 
     speakers = _out_of_scope_speakers(query_keys, sifted)
@@ -148,22 +163,26 @@ def decide(query, premises: tuple[Obligation, ...], context: Unit, domains: dict
         return _verdict("unsupported_query", (), blockers, statuses)
 
     query_component = _keys_of(query_members, query_keys)
-    if _size(query_component, domains) > ceiling:
-        blockers.add(_ceiling_blocker(query_component, domains))
+    if _size(query_component, query_domains) > ceiling:
+        blockers.add(_ceiling_blocker(query_component, query_domains))
         return _verdict("bounded", (), blockers, statuses)
 
-    code, positive, negative = _judge(query, query_members, query_keys, domains, blockers)
+    code, positive, negative = _judge(query, query_members, query_keys, query_domains, blockers)
     if code == "unsupported_query":
         return _verdict(code, (), blockers, statuses)
-    deciding = _minimal(query_members, lambda subset: _judge(query, subset, query_keys, domains, _Blockers())[0] == code)
+    deciding = _minimal(query_members,
+                        lambda subset: _judge(query, subset, query_keys, query_domains, _Blockers())[0] == code)
     if code == "undetermined":
-        blockers.add(_undetermined_blocker(query_keys, sifted.contributing))
+        blockers.add(_undetermined_blocker(query_keys, sifted))
     return _verdict(code, deciding, blockers, statuses, {"positive": positive, "negative": negative})
 
 
-def _refuse_duplicate_ids(premises: tuple[Obligation, ...]) -> None:
-    seen: set[str] = set()
+def _refuse_bad_ids(premises: tuple[Obligation, ...]) -> None:
+    """ValueError for a repeated id, and for "query", which names the query in undefined:query:<reason>."""
+    seen: set[str] = {"query"}
     for ob in premises:
+        if ob.id == "query":
+            raise ValueError('the obligation id "query" is reserved for the query')
         if ob.id in seen:
             raise ValueError(f"duplicate obligation id: {ob.id}")
         seen.add(ob.id)
@@ -279,10 +298,11 @@ def _components(query_keys: frozenset[str], contributing: list[_Member]) -> tupl
     return query_members, groups
 
 
-def _find_contradiction(components: list[list[_Member]], domains: dict[str, Domain], ceiling: int,
-                        blockers: _Blockers) -> list[_Member] | None:
-    """The first component whose defined premises cannot all hold. A component over the ceiling is skipped, named."""
-    for members in components:
+def _find_contradiction(components: list[tuple[list[_Member], dict[str, Domain]]], ceiling: int,
+                        blockers: _Blockers) -> tuple[list[_Member], dict[str, Domain]] | None:
+    """The first component whose defined premises cannot all hold, with its domains. A component over the ceiling
+    is skipped, named."""
+    for members, domains in components:
         if not members:
             continue
         keys = _keys_of(members, frozenset())
@@ -290,23 +310,113 @@ def _find_contradiction(components: list[list[_Member]], domains: dict[str, Doma
             blockers.add(_ceiling_blocker(keys, domains))
             continue
         if not _feasible(members, frozenset(), domains, blockers):
-            return members
+            return members, domains
     return None
+
+
+def _mentions(query_keys: frozenset[str], sifted: _Sifted) -> bool:
+    """Whether an in-scope premise, contributing or dropped for a missing or empty domain, mentions the query's roles."""
+    return bool(sifted.dropped & query_keys) or any(m.keys & query_keys for m in sifted.contributing)
 
 
 def _out_of_scope_speakers(query_keys: frozenset[str], sifted: _Sifted) -> tuple[str, ...]:
     """The scoped-out premises that speak of the query, when no in-scope premise does."""
-    if not query_keys:
-        return ()
-    if sifted.dropped & query_keys or any(m.keys & query_keys for m in sifted.contributing):
+    if not query_keys or _mentions(query_keys, sifted):
         return ()
     return tuple(sorted(ident for ident, keys in sifted.scoped_out if keys & query_keys))
 
 
-def _undetermined_blocker(query_keys: frozenset[str], contributing: list[_Member]) -> str:
-    if any(m.keys & query_keys for m in contributing):
+def _undetermined_blocker(query_keys: frozenset[str], sifted: _Sifted) -> str:
+    """A dropped premise that mentions the query counts: its own blocker names why it was not used."""
+    if _mentions(query_keys, sifted):
         return "undecided_by_constraints"
     return "no_constraint_mentions_query"
+
+
+def _formulas(members: list[_Member]) -> list:
+    return [m.formula for m in members]
+
+
+def _nodes(term):
+    """Every node of the term."""
+    yield term
+    if isinstance(term, (Op, Apply)):
+        for arg in term.args:
+            yield from _nodes(arg)
+    elif isinstance(term, Quant):
+        yield from _nodes(term.body)
+
+
+def _flatten(value, out: list) -> None:
+    """The value and, recursively, the elements of a list, tuple, set or frozenset and the keys and values of a
+    dict. A value outside the sorts is not a named value."""
+    try:
+        values.sort_of(value)
+    except ValueError:
+        return
+    out.append(value)
+    if isinstance(value, (list, tuple, set, frozenset)):
+        for element in ordered(value):
+            _flatten(element, out)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _flatten(key, out)
+            _flatten(item, out)
+
+
+def _named_values(domains: dict[str, Domain], keys: frozenset[str], terms: list) -> list:
+    """Every value the component names: its literals and the values of its domains, containers taken apart."""
+    out: list = []
+    for term in terms:
+        for node in _nodes(term):
+            if isinstance(node, Lit):
+                _flatten(node.value, out)
+    for key in sorted(keys):
+        if key in domains:
+            for value in domains[key].values:
+                _flatten(value, out)
+    return out
+
+
+def _role_sorts(terms: list) -> dict[str, set[str]]:
+    sorts: dict[str, set[str]] = {}
+    for term in terms:
+        for node in _nodes(term):
+            if isinstance(node, Role):
+                sorts.setdefault(node.name, set()).add(node.sort)
+    return sorts
+
+
+def _takes(value, sorts: set[str] | None) -> bool:
+    """A role takes a named value of its own sort; a role whose sort is unknown or outside SORTS takes any."""
+    if not sorts or not sorts <= set(values.SORTS):
+        return True
+    return values.sort_of(value) in sorts
+
+
+def _already(value, existing: list) -> bool:
+    try:
+        return any(values.same(value, other) for other in existing)
+    except ValueError:
+        return value in existing
+
+
+def _extend(domains: dict[str, Domain], keys: frozenset[str], terms: list) -> dict[str, Domain]:
+    """The domains of one component with each open domain extended by every value the component names, so that
+    UNLISTED stands for a value nothing in the component names. A closed domain is never extended."""
+    open_keys = [k for k in sorted(keys) if k in domains and not domains[k].closed]
+    if not open_keys:
+        return domains
+    named = _named_values(domains, keys, terms)
+    sorts = _role_sorts(terms)
+    extended = dict(domains)
+    for key in open_keys:
+        members = list(domains[key].values)
+        for value in named:
+            if _takes(value, sorts.get(key.split("@")[0])) and not _already(value, members):
+                members.append(value)
+        extended[key] = Domain(tuple(members))
+    return extended
 
 
 def _feasible(members: list[_Member], base: frozenset[str], domains: dict[str, Domain], blockers: _Blockers) -> list:
