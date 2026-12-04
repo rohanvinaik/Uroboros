@@ -41,9 +41,12 @@ def classify(done_reason: str | None, error: str | None) -> str:
 
 
 def _resolve_host(host: str | None) -> str:
-    if host is not None:
-        return host
-    return os.environ.get("OLLAMA_HOST", DEFAULT_HOST)
+    """The explicit host argument wins, then OLLAMA_HOST, then DEFAULT_HOST. A host without a scheme gets http://."""
+    if host is None:
+        host = os.environ.get("OLLAMA_HOST", DEFAULT_HOST)
+    if "://" not in host:
+        host = f"http://{host}"
+    return host
 
 
 def _payload(
@@ -102,6 +105,17 @@ def _from_body(payload: dict, body: dict) -> Reply:
         return _unavailable(payload, "response has no message.content")
     done_reason = body.get("done_reason")
     code = classify(done_reason, None)
+    if code == "unavailable":
+        # classify has no transport error to report, so the error names the cause: the done_reason that came back.
+        return Reply(
+            code=code,
+            text="",
+            done_reason=done_reason,
+            prompt_tokens=body.get("prompt_eval_count"),
+            reply_tokens=body.get("eval_count"),
+            request=payload,
+            error=f"done_reason: {done_reason}",
+        )
     return Reply(
         code=code,
         text=content,

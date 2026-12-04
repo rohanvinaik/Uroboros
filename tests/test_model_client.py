@@ -11,25 +11,32 @@ from uroboros import model_client
 from uroboros.model_client import DEFAULT_HOST, MODEL, chat, classify
 
 
+class _StubServer(ThreadingHTTPServer):
+    received: list[dict]
+    response: tuple[int, bytes]
+
+
 class _Stub(BaseHTTPRequestHandler):
-    def do_POST(self):  # noqa: N802 - http.server naming
+    def do_POST(self) -> None:  # noqa: N802 - http.server naming
+        server = self.server
+        assert isinstance(server, _StubServer)
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(length)
-        self.server.received.append({"path": self.path, "payload": json.loads(raw.decode("utf-8"))})
-        status, body = self.server.response
+        server.received.append({"path": self.path, "payload": json.loads(raw.decode("utf-8"))})
+        status, body = server.response
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, *args):  # keep test output quiet
+    def log_message(self, format: str, *args: object) -> None:  # keep test output quiet
         pass
 
 
 @pytest.fixture
 def stub():
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _Stub)
+    server = _StubServer(("127.0.0.1", 0), _Stub)
     server.received = []
     server.response = (200, b"{}")
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -158,3 +165,25 @@ def test_host_defaults_to_environment_then_constant(monkeypatch):
     monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:9")
     assert model_client._resolve_host(None) == "http://127.0.0.1:9"
     assert model_client._resolve_host("http://127.0.0.1:7") == "http://127.0.0.1:7"
+
+
+def test_host_without_scheme_gets_http_prefix(monkeypatch):
+    monkeypatch.setenv("OLLAMA_HOST", "127.0.0.1:11434")
+    assert model_client._resolve_host(None) == "http://127.0.0.1:11434"
+    assert model_client._resolve_host("localhost:9") == "http://localhost:9"
+
+
+def test_unavailable_without_transport_error_names_done_reason(stub):
+    _serve(stub, 200, {"message": {"content": "partial"}, "done_reason": "load"})
+    reply = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
+    assert reply.code == "unavailable"
+    assert reply.text == ""
+    assert reply.done_reason == "load"
+    assert reply.error == "done_reason: load"
+
+
+def test_missing_done_reason_error_says_none(stub):
+    _serve(stub, 200, {"message": {"content": "x"}})
+    reply = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
+    assert reply.code == "unavailable"
+    assert reply.error == "done_reason: None"
