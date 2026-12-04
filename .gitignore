@@ -10,3 +10,6 @@ __pycache__/
 
 # Rohan's prompt log: kept locally, never pushed (ruling 2026-12-04)
 docs/SESSION_USER_PROMPTS.md
+
+# Rohan's rulings: verbatim quotes, kept locally, never pushed (ruling 2026-12-04)
+docs/rulings.md
