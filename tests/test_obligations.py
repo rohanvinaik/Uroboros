@@ -1,0 +1,57 @@
+"""Tests for uroboros/obligations.py: signs, statuses, authority and the weakest status (docs/INTENT_LANGUAGE.md)."""
+
+import pytest
+
+from uroboros.obligations import Obligation, Provenance, weakest
+from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit, Role
+
+SCOPE = Scope(Unit("method", ("store", "DocStore", "restore")))
+
+
+def _ob(**over):
+    fields = dict(id="o1", sign="required", body=Lit(True), scope=SCOPE, status="known",
+                  provenance=Provenance("brief", (0, 10)))
+    fields.update(over)
+    return Obligation(**fields)
+
+
+def test_default_applicability_is_true():
+    assert _ob().applicability == Lit(True)
+
+
+def test_rejects_unknown_sign_status_and_authority():
+    with pytest.raises(ValueError):
+        _ob(sign="maybe")
+    with pytest.raises(ValueError):
+        _ob(status="guessed")
+    with pytest.raises(ValueError):
+        _ob(provenance=Provenance("model", None))
+
+
+def test_interpolated_needs_the_person_or_operator():
+    with pytest.raises(ValueError):
+        _ob(status="interpolated", provenance=Provenance("brief", None))
+    _ob(status="interpolated", provenance=Provenance("person", None))
+    _ob(status="interpolated", provenance=Provenance("operator", None))
+
+
+def test_proposed_from_brief_is_allowed_as_a_record():
+    assert _ob(status="proposed").status == "proposed"
+
+
+def test_weakest_orders_proposed_below_interpolated_below_known():
+    assert weakest(("known", "interpolated")) == "interpolated"
+    assert weakest(("known", "proposed", "interpolated")) == "proposed"
+    assert weakest(("known",)) == "known"
+
+
+def test_weakest_rejects_empty_and_unknown():
+    with pytest.raises(ValueError):
+        weakest(())
+    with pytest.raises(ValueError):
+        weakest(("certain",))
+
+
+def test_obligation_body_can_be_any_term():
+    assert _ob(body=Role("flag", "bool")).body == Role("flag", "bool")
