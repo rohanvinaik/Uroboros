@@ -8,7 +8,9 @@ Frozen interface (L1, unit 6):
         "raise" (exception: the class name) or "assert" (term: a Boolean term checked after the event).
     History(calls, expects=()): frozen dataclass. ValueError for: duplicate events; duplicate result roles; an
         Expect naming an unknown event; an Expect whose kind and fields do not match; a receiver not bound by an
-        earlier call's result; an "assert" term using a role bound at a later event than the assert's event.
+        earlier call's result; an argument or kwarg term using a role bound at or after its own call (a role bound at
+        no call is a declared input and is allowed); an "assert" term using a role bound at a later event than the
+        assert's event.
     events(history) -> tuple[str, ...]: the event names in order.
     bound_at(history) -> dict[str, str]: result role -> event.
 
@@ -28,8 +30,8 @@ class Call:
     event: str
     receiver: str | None
     name: str
-    args: tuple = ()
-    kwargs: tuple = ()
+    args: tuple[terms.Term, ...] = ()
+    kwargs: tuple[tuple[str, terms.Term], ...] = ()
     result: str | None = None
 
 
@@ -37,7 +39,7 @@ class Call:
 class Expect:
     event: str
     kind: str
-    term: object | None = None
+    term: terms.Term | None = None
     exception: str | None = None
 
     def __post_init__(self):
@@ -62,16 +64,23 @@ class History:
             if call.event in seen_events:
                 raise ValueError(f"duplicate event: {call.event}")
             seen_events[call.event] = index
-            if call.receiver is not None and bound.get(call.receiver, index) >= index:
-                raise ValueError(f"receiver {call.receiver} is not bound by an earlier call")
             if call.result is not None:
                 if call.result in bound:
                     raise ValueError(f"duplicate result role: {call.result}")
                 bound[call.result] = index
+        for index, call in enumerate(self.calls):
+            if call.receiver is not None and bound.get(call.receiver, index) >= index:
+                raise ValueError(f"receiver {call.receiver} is not bound by an earlier call")
+            # Arguments are read before the call runs, so a role bound at this call or later is not yet available.
+            # A role bound at no call is a declared input and is allowed.
+            for term in [arg for arg in call.args] + [value for _name, value in call.kwargs]:
+                for role in terms.free_roles(term):
+                    if bound.get(role, -1) >= index:
+                        raise ValueError(f"call {call.event} ({call.name}) uses {role}, bound only at or after it")
         for expect in self.expects:
             if expect.event not in seen_events:
                 raise ValueError(f"expectation names an unknown event: {expect.event}")
-            if expect.kind == "assert":
+            if expect.kind == "assert" and expect.term is not None:
                 here = seen_events[expect.event]
                 for role in terms.free_roles(expect.term):
                     if bound.get(role, -1) > here:

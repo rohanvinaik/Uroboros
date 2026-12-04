@@ -78,3 +78,16 @@ def test_assert_may_not_use_a_role_bound_only_at_a_later_event():
 def test_assert_may_use_a_role_bound_at_its_own_event_or_earlier():
     calls = (Call("e1", None, "f", result="early"), Call("e2", None, "g", result="same"))
     History(calls, (Expect("e2", "assert", term=Op("eq", (Role("early", "int"), Role("same", "int")))),))
+
+
+def test_argument_may_not_use_a_role_bound_at_or_after_its_call():
+    with pytest.raises(ValueError, match="put"):
+        History((Call("e1", None, "f"), Call("e2", None, "put", (Role("late", "int"),), result="late")))
+    with pytest.raises(ValueError, match="put"):
+        History((Call("e1", None, "put", (Role("self", "int"),), result="self"),))
+
+
+def test_argument_may_use_a_role_bound_earlier_or_a_declared_input():
+    History((Call("e1", None, "make", result="s"),
+             Call("e2", "s", "put", (Role("earlier", "int"), Role("declared_input", "int")),
+                  kwargs=(("k", Role("earlier", "int")),))))
