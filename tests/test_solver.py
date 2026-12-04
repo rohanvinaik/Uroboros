@@ -126,8 +126,39 @@ def test_one_is_not_true_under_eq():
     assert _decide(Op("eq", (X, Lit(1))), [p], domains=domains).code == "refuted"
 
 
-def test_undefined_premise_excludes_its_assignments_and_is_named():
+def test_undefined_premise_is_unresolved_not_false_and_is_named():
     p = _ob("p", "required", Op("ge", (Op("getitem", (X, Lit(0))), Lit(0))))
     d = _decide(Op("gt", (Y, Lit(0))), [p])
-    assert d.code == "inconsistent"
+    assert d.code == "undetermined"
     assert "undefined:p:getitem: TypeError" in d.blockers
+
+
+def test_undefined_premise_never_makes_a_component_inconsistent():
+    p1 = _ob("p1", "required", Op("ge", (Op("getitem", (X, Lit(0))), Lit(0))))
+    p2 = _ob("p2", "required", Op("eq", (X, Lit(1))))
+    assert _decide(Op("eq", (X, Lit(1))), [p1, p2]).code == "entailed"
+
+
+def test_query_undefined_on_some_assignments_counts_for_neither_side():
+    # getitem(x, 0) is a TypeError for every int x, so the query is undefined everywhere: unsupported.
+    d = _decide(Op("ge", (Op("getitem", (X, Lit(0))), Lit(0))), [])
+    assert d.code == "unsupported_query"
+    assert "undefined:query:getitem: TypeError" in d.blockers
+
+
+def test_query_undefined_on_some_assignments_is_recorded_and_the_rest_decides():
+    # x is an int or a tuple; x[0] is undefined for ints and decides for tuples.
+    domains = {"x": (1, (2,))}
+    d = _decide(Op("eq", (Op("getitem", (X, Lit(0))), Lit(2))), [], domains=domains)
+    assert d.code == "entailed"
+    assert "undefined:query:getitem: TypeError" in d.blockers
+    assert d.witness["positive"] == {"x": (2,)}
+    assert d.witness["negative"] is None
+
+
+def test_premise_with_a_role_without_a_domain_is_not_used_and_is_named():
+    p = _ob("p", "required", Op("eq", (Role("z", "int"), Lit(0))))
+    d = _decide(Op("gt", (X, Lit(0))), [p])
+    assert d.code == "undetermined"
+    assert "no_domain:p:z" in d.blockers
+    assert d.deciding == ()

@@ -13,11 +13,15 @@ Premise contribution (required: applicability -> body; forbidden: applicability 
 contributes nothing and records proposed_refused:<id>. Permitted and open premises contribute nothing. A premise
 whose scope does not apply in the context is scoped out.
 
-Decisions that go beyond the written rules (see the report for the lead's review):
-    - a query that is undefined on a feasible assignment, or not a bool, is unsupported_query;
-    - a contributing premise in a component that uses a role with no domain is unsupported_query;
-    - an assignment where a premise is undefined is excluded, so a component whose every assignment is excluded
-      reads as inconsistent, with its undefined:<id>:<reason> blockers beside it.
+Undefined is unresolved, never false (lead's ruling, after TrialLedger's Opaque content):
+    - a premise that is Undefined at an assignment leaves that assignment unconstrained by that premise, and records
+      undefined:<id>:<reason> once. It can only weaken a conclusion, and it never makes a component inconsistent;
+    - a query that is Undefined, or not a bool, at a feasible assignment counts for neither side, and records
+      undefined:query:<reason> once. Only when every feasible assignment is so is the verdict unsupported_query.
+A contributing premise that uses a role with no domain cannot be enumerated, so it is not used and records
+no_domain:<id>:<role>. Dropping a premise only weakens a conclusion.
+A query that uses a role with no domain is unsupported_query.
+The solver keys an AtEvent value as "role@event" in domains and environments; a Quant domain is a key too.
 
 Standard library only.
 """
@@ -69,7 +73,13 @@ def decide(query, premises: tuple[Obligation, ...], context: Unit, domains: dict
             scoped_out_keys.append(_keys(applicability) | _keys(body))
             continue
         formula = _formula(ob.sign, applicability, body)
-        contributing.append(_Member(ob, formula, _keys(formula)))
+        keys = _keys(formula)
+        missing = sorted(keys - set(domains))
+        if missing:
+            for role in missing:
+                blockers.add(f"no_domain:{ob.id}:{role}")
+            continue
+        contributing.append(_Member(ob, formula, keys))
 
     if not query_keys <= set(domains):
         return _verdict("unsupported_query", (), blockers)
@@ -153,26 +163,27 @@ def _close(seed: frozenset[str], pool: list[_Member]) -> tuple[list[_Member], li
 
 
 def _feasible(members: list[_Member], base: frozenset[str], domains: dict[str, tuple], blockers: set[str]) -> list:
-    """The assignments over the component's keys where every member is True. Undefined excludes an assignment."""
+    """The assignments over the component's keys where no member is False. An Undefined member is unresolved:
+    it neither holds nor fails at that assignment, and records its blocker."""
     keys = sorted(_keys_of(members, base))
     found = []
     for combo in product(*(domains[k] for k in keys)):
         env = dict(zip(keys, combo))
-        results = []
+        feasible = True
         for m in members:
             value = evaluate(m.formula, env)
             if isinstance(value, Undefined):
                 _record_undefined(m.ob.id, value.reason, blockers)
-            results.append(value)
-        if any(isinstance(r, Undefined) for r in results):
-            continue
-        if all(r is True for r in results):
+            elif value is False:
+                feasible = False
+        if feasible:
             found.append(env)
     return found
 
 
-def _record_undefined(ob_id: str, reason: str, blockers: set[str]) -> None:
-    prefix = f"undefined:{ob_id}:"
+def _record_undefined(ident: str, reason: str, blockers: set[str]) -> None:
+    """Record undefined:<ident>:<reason> once per identifier."""
+    prefix = f"undefined:{ident}:"
     if not any(b.startswith(prefix) for b in blockers):
         blockers.add(prefix + reason)
 
@@ -183,14 +194,22 @@ def _judge(query, members: list[_Member], base: frozenset[str], domains: dict[st
     if not feasible:
         return "inconsistent", None, None
     positive = negative = None
+    defined = 0
     for env in feasible:
         value = evaluate(query, env)
-        if isinstance(value, Undefined) or not isinstance(value, bool):
-            return "unsupported_query", None, None
+        if isinstance(value, Undefined):
+            _record_undefined("query", value.reason, blockers)
+            continue
+        if not isinstance(value, bool):
+            _record_undefined("query", "not boolean", blockers)
+            continue
+        defined += 1
         if value and positive is None:
             positive = dict(env)
         if not value and negative is None:
             negative = dict(env)
+    if defined == 0:
+        return "unsupported_query", None, None
     if positive is not None and negative is not None:
         code = "undetermined"
     elif positive is not None:
