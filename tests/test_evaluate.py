@@ -146,11 +146,38 @@ def test_in_on_anything_else_is_undefined():
     assert _ev(Op("not_in", (Lit(1), Lit(5)))) == Undefined("not_in: TypeError")
 
 
-def test_unlisted_makes_any_term_that_reads_it_undefined():
+def test_unlisted_is_undefined_under_ordering_arithmetic_and_as_a_result():
     assert _ev(Role("x", "int"), x=UNLISTED) == Undefined("unlisted")
     assert _ev(Op("ge", (Role("x", "int"), Lit(0))), x=UNLISTED) == Undefined("unlisted")
-    assert _ev(Op("eq", (Role("x", "int"), Lit(0))), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("add", (Role("x", "int"), Lit(0))), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("getitem", (Lit([1]), Role("x", "int"))), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("abs", (Role("x", "int"),)), x=UNLISTED) == Undefined("unlisted")
     assert evaluate(AtEvent("n", "e1"), {"n@e1": UNLISTED}) == Undefined("unlisted")
     assert _ev(Quant("all", "v", "xs", Lit(True)), xs=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("and", (Lit(True), Role("x", "bool"))), x=UNLISTED) == Undefined("unlisted")
     # Short-circuiting still decides before the unlisted operand is read.
     assert _ev(Op("or", (Lit(True), Op("ge", (Role("x", "int"), Lit(0))))), x=UNLISTED) is True
+
+
+def test_unlisted_differs_from_every_named_value():
+    x = Role("x", "int")
+    assert _ev(Op("eq", (x, Lit(1))), x=UNLISTED) is False
+    assert _ev(Op("eq", (Lit(1), x)), x=UNLISTED) is False
+    assert _ev(Op("ne", (x, Lit(1))), x=UNLISTED) is True
+    assert _ev(Op("ne", (Lit(None), x)), x=UNLISTED) is True
+
+
+def test_two_unlisted_values_may_or_may_not_be_equal():
+    both = Op("eq", (Role("x", "int"), Role("y", "int")))
+    assert _ev(both, x=UNLISTED, y=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("ne", (Role("x", "int"), Role("y", "int"))), x=UNLISTED, y=UNLISTED) == Undefined("unlisted")
+
+
+def test_unlisted_is_not_in_a_concrete_container_and_an_unlisted_container_is_undefined():
+    x = Role("x", "int")
+    assert _ev(Op("in", (x, Lit([1, 2]))), x=UNLISTED) is False
+    assert _ev(Op("in", (x, Lit("ab"))), x=UNLISTED) is False
+    assert _ev(Op("not_in", (x, Lit({1: "a"}))), x=UNLISTED) is True
+    assert _ev(Op("in", (Lit(1), x)), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("not_in", (Lit(1), x)), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("in", (x, Lit(5))), x=UNLISTED) == Undefined("in: TypeError")

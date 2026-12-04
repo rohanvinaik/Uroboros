@@ -9,8 +9,10 @@ Frozen interface (L1, unit 7):
         str, else membership by values.same in a list, tuple, set, frozenset or the keys of a dict (anything else
         is a TypeError); getitem on a dict looks the key up by values.same, and on a list, tuple or str takes an int
         that is not a bool; and and or short-circuit over Booleans; and ifelse evaluates only the chosen branch.
-        UNLISTED is the extra member of an open solver domain (solver.Domain). Reading a role, an AtEvent, a Var or
-        a Quant domain bound to it is Undefined("unlisted"), so any term that touches it is undefined. Any Python exception inside an
+        UNLISTED is the extra member of an open solver domain (solver.Domain): a value no assertion names. It differs
+        from every named value (eq False, ne True, in False, not_in True, either argument order) and is Undefined
+        against another UNLISTED (eq, ne) or as the container of in and not_in. Every other operator touching it, a
+        Quant domain bound to it, and a term that ends in it are Undefined("unlisted"). Any Python exception inside an
         operator is Undefined("<op>: <ExceptionName>"). An Undefined argument propagates (the first one wins). A
         non-bool condition for and, or, not and ifelse is Undefined("not boolean: <op>").
         An unknown or recursive relation raises ValueError (from relations.expand), deliberately and not as
@@ -66,7 +68,12 @@ UNLISTED = _Unlisted()
 
 
 def evaluate(term, env: dict[str, object], relations: dict[str, Relation] | None = None) -> object | Undefined:
-    return _eval(term, env, relations or {}, {})
+    return _defined(_eval(term, env, relations or {}, {}))
+
+
+def _defined(value):
+    """UNLISTED is not a value a term can end in: as a result it is Undefined("unlisted")."""
+    return Undefined("unlisted") if value is UNLISTED else value
 
 
 def _eval(term, env: dict, relations: dict, local: dict):
@@ -88,16 +95,14 @@ def _eval(term, env: dict, relations: dict, local: dict):
 
 
 def _read(scope: dict, key: str):
-    """The bound value, or Undefined when it is unbound or is the UNLISTED member of an open domain."""
+    """The bound value (possibly UNLISTED, which only an operator may read), or Undefined when unbound."""
     if key not in scope:
         return Undefined(f"unbound: {key}")
-    if scope[key] is UNLISTED:
-        return Undefined("unlisted")
     return scope[key]
 
 
 def _quant(term: Quant, env: dict, relations: dict, local: dict):
-    domain = _read(env, term.domain)
+    domain = _defined(_read(env, term.domain))
     if isinstance(domain, Undefined):
         return domain
     try:
@@ -106,7 +111,7 @@ def _quant(term: Quant, env: dict, relations: dict, local: dict):
         return Undefined(f"not iterable: {term.domain}")
     stop_on = term.kind == "any"  # any stops on True; all stops on False
     for item in items:
-        value = _eval(term.body, env, relations, {**local, term.binder: item})
+        value = _defined(_eval(term.body, env, relations, {**local, term.binder: item}))
         if isinstance(value, Undefined):
             return value
         if not isinstance(value, bool):
@@ -121,7 +126,7 @@ def _op(term: Op, env: dict, relations: dict, local: dict):
     if name in ("and", "or"):
         return _logic(term, env, relations, local)
     if name == "ifelse":
-        cond = _eval(term.args[0], env, relations, local)
+        cond = _defined(_eval(term.args[0], env, relations, local))
         if isinstance(cond, Undefined):
             return cond
         if not isinstance(cond, bool):
@@ -133,6 +138,8 @@ def _op(term: Op, env: dict, relations: dict, local: dict):
         if isinstance(value, Undefined):
             return value
         args.append(value)
+    if any(arg is UNLISTED for arg in args):
+        return _unlisted_op(name, args)
     try:
         return _apply_op(name, args)
     except Exception as exc:  # any Python failure inside an operator is an undefined value, with its name
@@ -143,7 +150,7 @@ def _logic(term: Op, env: dict, relations: dict, local: dict):
     # and stops on False and or stops on True; a non-bool or an undefined operand ends the evaluation.
     stop_on = term.name == "or"
     for arg in term.args:
-        value = _eval(arg, env, relations, local)
+        value = _defined(_eval(arg, env, relations, local))
         if isinstance(value, Undefined):
             return value
         if not isinstance(value, bool):
@@ -151,6 +158,24 @@ def _logic(term: Op, env: dict, relations: dict, local: dict):
         if value is stop_on:
             return stop_on
     return not stop_on
+
+
+def _unlisted_op(name: str, args: list):
+    """An operator with an UNLISTED argument. UNLISTED is a value no assertion names, so it differs from any named
+    value (eq False, ne True, in False, not_in True) but may or may not equal another UNLISTED. Anything else is
+    Undefined("unlisted")."""
+    if name in ("eq", "ne"):
+        if args[0] is UNLISTED and args[1] is UNLISTED:
+            return Undefined("unlisted")
+        return name == "ne"
+    if name in ("in", "not_in"):
+        container = args[1]
+        if container is UNLISTED:
+            return Undefined("unlisted")
+        if not isinstance(container, (str, list, tuple, set, frozenset, dict)):
+            return Undefined(f"{name}: TypeError")
+        return name == "not_in"
+    return Undefined("unlisted")
 
 
 def _apply_op(name: str, args: list):
