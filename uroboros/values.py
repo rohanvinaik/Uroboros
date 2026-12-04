@@ -4,7 +4,8 @@ Frozen interface (L1, unit 1):
     SORTS: tuple of the ten sort names.
     PROPERTIES: dict sort -> frozenset of property names ("ordered", "mutable", "keyed").
     sort_of(value) -> str: the exact sort of a value. bool is "bool", never "int". ValueError for any other type.
-    same(a, b) -> bool: exact-typed and recursive. 1 is not True; 1 is not 1.0; [1] is not (1,).
+    same(a, b) -> bool: exact-typed and recursive. 1 is not True; 1 is not 1.0; [1] is not (1,). Sets, frozensets and
+        dict keys match one-to-one: each element of one side is used at most once, so {nan, nan} is not {nan, 1.0}.
     has_property(sort, prop) -> bool: ValueError for a sort not in SORTS.
 
 Standard library only.
@@ -63,21 +64,36 @@ def same(a: object, b: object) -> bool:
     if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
         return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
     if isinstance(a, dict) and isinstance(b, dict):
-        if len(a) != len(b):
-            return False
-        for ka, va in a.items():
-            match = next((kb for kb in b if same(ka, kb)), _MISSING)
-            if match is _MISSING or not same(va, b[match]):
-                return False
-        return True
+        return _same_dict(a, b)
     if isinstance(a, (set, frozenset)) and isinstance(b, (set, frozenset)):
-        if len(a) != len(b):
-            return False
-        return all(any(same(x, y) for y in b) for x in a)
+        return _same_set(a, b)
     return False
 
 
-_MISSING: object = object()
+def _same_set(a, b) -> bool:
+    """One-to-one: each element of b is matched by at most one element of a, so {nan, nan} is not {nan, 1.0}."""
+    if len(a) != len(b):
+        return False
+    unmatched = list(b)
+    for x in a:
+        index = next((i for i, y in enumerate(unmatched) if same(x, y)), None)
+        if index is None:
+            return False
+        del unmatched[index]
+    return True
+
+
+def _same_dict(a: dict, b: dict) -> bool:
+    """Keys match one-to-one by same, and each matched pair of values is same."""
+    if len(a) != len(b):
+        return False
+    unmatched = list(b)
+    for key, value in a.items():
+        index = next((i for i, other in enumerate(unmatched) if same(key, other)), None)
+        if index is None or not same(value, b[unmatched[index]]):
+            return False
+        del unmatched[index]
+    return True
 
 
 def has_property(sort: str, prop: str) -> bool:

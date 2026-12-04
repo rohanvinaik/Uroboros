@@ -75,3 +75,26 @@ def test_has_property():
 def test_has_property_rejects_unknown_sort():
     with pytest.raises(ValueError):
         values.has_property("complex", "ordered")
+
+
+def test_sets_match_one_to_one():
+    nan1, nan2 = float("nan"), float("nan")
+    assert not values.same({nan1, nan2}, {float("nan"), 1.0})
+    assert not values.same({float("nan"), 1.0}, {nan1, nan2})
+    assert values.same({nan1, 1.0}, {float("nan"), 1.0})
+    assert values.same({nan1, nan2}, {float("nan"), float("nan")})
+
+
+def test_dict_keys_match_one_to_one():
+    assert not values.same({1: "a"}, {True: "a"})
+    assert not values.same({float("nan"): 1, float("nan"): 1}, {float("nan"): 1, 1.0: 1})
+    assert values.same({float("nan"): 1}, {float("nan"): 1})
+
+
+def test_nan_and_signed_zero_nested_in_containers():
+    assert values.same([float("nan")], [float("nan")])
+    assert not values.same([0.0], [-0.0])
+    assert not values.same((0.0, 1), (-0.0, 1))
+    assert not values.same({0.0}, {-0.0})
+    assert not values.same({"k": -0.0}, {"k": 0.0})
+    assert values.same({"k": [float("nan")]}, {"k": [float("nan")]})
