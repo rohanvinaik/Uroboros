@@ -1,0 +1,77 @@
+"""Tests for uroboros/values.py: exact-typed equality and sorts (docs/INTENT_LANGUAGE.md, Primitives)."""
+
+import pytest
+
+from uroboros import values
+
+
+def test_sort_of_is_exact_type():
+    assert values.sort_of(True) == "bool"
+    assert values.sort_of(1) == "int"
+    assert values.sort_of(None) == "none"
+    assert values.sort_of(frozenset()) == "frozenset"
+
+
+def test_sort_of_rejects_other_types():
+    class MyInt(int):
+        pass
+
+    with pytest.raises(ValueError):
+        values.sort_of(MyInt(1))
+    with pytest.raises(ValueError):
+        values.sort_of(object())
+
+
+def test_one_is_not_true():
+    assert not values.same(1, True)
+    assert not values.same(True, 1)
+
+
+def test_one_is_not_one_point_zero():
+    assert not values.same(1, 1.0)
+
+
+def test_list_is_not_tuple():
+    assert not values.same([1], (1,))
+
+
+def test_signed_zero_is_distinct():
+    assert not values.same(0.0, -0.0)
+    assert values.same(0.0, 0.0)
+
+
+def test_nan_is_same_as_nan():
+    assert values.same(float("nan"), float("nan"))
+    assert not values.same(float("nan"), 1.0)
+
+
+def test_nested_structures_compare_recursively():
+    assert values.same({"a": [1]}, {"a": [1]})
+    assert not values.same({"a": [1]}, {"a": [True]})
+    assert not values.same({"a": 1}, {"b": 1})
+
+
+def test_sequences_compare_in_order():
+    assert values.same((1, 2), (1, 2))
+    assert not values.same((1, 2), (2, 1))
+    assert not values.same([1], [1, 2])
+
+
+def test_sets_compare_by_membership_exactly():
+    assert values.same({1, 2}, {2, 1})
+    assert not values.same({1}, {True})
+    assert not values.same(frozenset({1}), {1})
+
+
+def test_has_property():
+    assert values.has_property("int", "ordered")
+    assert not values.has_property("int", "mutable")
+    assert values.has_property("dict", "keyed")
+    assert values.has_property("list", "mutable")
+    assert not values.has_property("frozenset", "mutable")
+    assert not values.has_property("bool", "ordered")
+
+
+def test_has_property_rejects_unknown_sort():
+    with pytest.raises(ValueError):
+        values.has_property("complex", "ordered")
