@@ -3,7 +3,7 @@
 How Uroboros is built from the other documents. Nothing here is marked as implemented.
 
 Rulings: the 2026-12-04 entries on the build workflow (the haiku workflow), on the existing code ("re-derive"
-and "Correct"), on the scope of the first build, and on taste; prompts 154, 234, 235, 246, 272 and 283.
+and "Correct"), on the scope of the first build, and on taste, on the five gaps, and on the examples; prompts 164, 234, 235, 244, 246, 272 and 283.
 
 "The code should be organized and clean, SICP-style, flat modules. Professional, you know? Each single element
 is built coherently and atomically." (rulings, 2026-12-04)
@@ -33,9 +33,9 @@ Keep `scripts/ci_local.sh`. Adjust it in the same unit to the new package, with 
 
 ## The code table
 
-`codes.py` is the one code table. Each row is a code, the source that emits it, its remedy and its consumer. It
-has the shape of Detective's `exits.EXIT_TABLE`. Its codes are the codes in the source table of
-[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), by source:
+`codes.py` is the one code table. Each row is keyed by (source, code), and gives the source that emits the
+code, its remedy and its consumer. It has the shape of Detective's `exits.EXIT_TABLE`. Its codes are the codes in
+the source table of [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), by source:
 
 | Source | Codes |
 |---|---|
@@ -44,10 +44,13 @@ has the shape of Detective's `exits.EXIT_TABLE`. Its codes are the codes in the 
 | Proposal checker | admitted, syntax, undeclared_call, unsupported_form, unlifted, type_mismatch |
 | GSE reader | structured, unread, partial |
 | Independent reviewer | confirmed, dissent, abstained |
-| Solver | entailed, refuted, undetermined, inconsistent, out_of_scope, bounded |
-| Operator generator | generated, inapplicable, unsupported, bounded, agreeing |
+| Solver | entailed, refuted, undetermined, inconsistent, out_of_scope, bounded, unsupported_query |
+| Operator generator | generated, inapplicable, unsupported, bounded |
 | Separator planner | separating, agreeing, no_probe, bounded |
+| Rival state | refuted_by_authority, open_question, observed, unreached, no_separator, out_of_scope, bounded |
+| Resolvers | settled_by_structure, settled_by_teacher, pending_teacher, corpus_unmeasured |
 | Form planner | independent, entangled, seam, no_structure |
+| Writer | replied, reply_incomplete, unavailable |
 | Compiler | admitted, syntax, scope, declaration, excluded_realization |
 | Runtime observer | passed, contradicted, unreached, prerequisite_failed, unavailable |
 | Detective/Wesker | Detective's own codes, carried unchanged |
@@ -55,18 +58,22 @@ has the shape of Detective's `exits.EXIT_TABLE`. Its codes are the codes in the 
 | Form controller | constructive, destructive, ambiguous, silent |
 | Authored form | as for any obligation |
 | Transition comparator | gained, preserved, lost, still_open |
+| Run record | repeated_request |
+| Controller | ask, construct, repair, repair_prerequisite, reconstruct, isolate, remeasure, form_move, deliver, hand_back |
 | Admission | admitted, withheld |
+
+The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
+the pair.
 
 The remedy and the consumer of each code are fixed in the unit brief for `codes.py`. A code a unit needs that
 is not in this table is not added by the unit. The unit stops and escalates (see Tiers).
 
-Two codes the design calls for are not in the table: the code for a writer reply that ends incomplete, and the
-code for a repeated request with nothing changed. Their source and names are fixed in the unit brief after the
-lead checks them against Rohan's words.
+The writer's reply allowance is in proportion to the size of the open slots, with a generous floor. The remedy
+for `reply_incomplete` is narrowing the slot (see Budgets).
 
 ## Modules
 
-Eight layers. A module's tier is in the last column (see Tiers). Where the interface of a module is not given
+Nine layers, L0 to L8. A module's tier is in the last column (see Tiers). Where the interface of a module is not given
 here, it is fixed in its unit brief.
 
 ### L0 vocabulary
@@ -117,7 +124,6 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 | `op_selection.py` | selection and ties | Haiku |
 | `op_computation.py` | computation | Haiku |
 | `op_composition.py` | composition and interface | Haiku |
-| `op_point.py` | `point_outcome` | Haiku |
 | `rivals.py` | the rivals the registry generates at the sites of a contract | Haiku |
 
 ### L4 separation
@@ -125,6 +131,7 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 | Module | Concern | Tier |
 |---|---|---|
 | `separators.py` | the planner: σ exactly by minimum cover within a bound, else a bound | Sonnet |
+| `op_point.py` | `point_outcome`, over the histories the planner has grounded | Haiku |
 | `rival_state.py` | the typed state of each rival | Haiku |
 | `resolvers.py` | the resolvers in order, and κ | Haiku |
 | `questions.py` | a question in the person's terms | Haiku |
@@ -159,24 +166,26 @@ See [FORM.md](FORM.md).
 | `render_enforcement.py` | the move rendered as compiler enforcement | Sonnet |
 | `render_request.py` | the same move rendered as the writer request | Sonnet |
 | `writer.py` | the Ollama client, model qwen3.5:4b | Haiku |
-| `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235) | Haiku |
-| `report.py` | the report: H₀, L, L_ind, H*, I_ext | Haiku |
+| `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku |
+| `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku |
 | `cli.py` | `build` | Haiku |
 
-`render_enforcement.py` and `render_request.py` are the two renderings of one move. There is no split between
+`render_enforcement.py` and `render_request.py` are the two renderings of one move: one derivation, N renderers
+(Communicating Determinism §9 item 8). They may differ in wording, never in content. There is no split between
 what the compiler enforces and what the writer is told (prompt 284).
 
 ### L8 composition
 
 After the single-module core works. The same obligations, scoped to the export and the unit.
 
+- the corpus resolver: call-site evidence from other units of the same build;
 - the wiring of `op_composition.py`;
 - the emitted-output channel in `observer.py`;
 - a `project.py` assembly.
 
 ## Order
 
-L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → L8. L2 and L3 do not depend on each other.
+L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → L8. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
 
 Scope of the first build: functions, modules, and supplied classes (behaviour across calls). Multi-module work is
 specified here and built after, as the composition family on the working core (rulings, scope of the first
@@ -202,7 +211,8 @@ The haiku workflow (rulings, 2026-12-04).
 
 ## Budgets
 
-"When you set these budgets, set them like they were limits on YOU." (prompt 154)
+"Do we really have to push it to 2048 and 4096 tokens? I think we have WAY more headroom than that. The link to
+complexity should keep everything genuinely well-calibrated to complexity" (prompt 164)
 
 - σ sets which histories are checked.
 - The writer's reply allowance is set from the size of the open slots, with a generous floor.
@@ -228,7 +238,11 @@ Separate checks for:
 - `out_of_scope`;
 - a lost protected obligation rejecting a candidate whose raw count rose;
 - a repeated request detected;
-- the consequence of each form verdict.
+- the consequence of each form verdict;
+- a teacher answer carrying its attribution into the run record;
+- a surviving mutant with a witness input resolved as a test, a question or out.
 
 There is no fixed grading set (prompts 272, 283). The existing stress corpus is run afterwards as a sanity check
-only.
+only. Rohan (prompt 244): "It's not an engineering "build target", it's a sanity check ... ALL the checks in our
+"stress-test" set should clear at basically ~100% completion without needing to test and build fixes for them
+specifically."

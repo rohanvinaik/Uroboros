@@ -37,7 +37,7 @@ An obligation is scoped, after TrialLedger's `ScopedAssertion`
 - a **sign**: required, forbidden, permitted or open;
 - a **body**, which is a relation;
 - an **applicability condition**;
-- a **scope**;
+- a **scope**: a unit (function, method, class, module or export) plus an optional anchoring event;
 - a **status**: proposed, interpolated or known;
 - a **provenance**: the source span and the authority.
 
@@ -53,8 +53,9 @@ What the obligation contributes to a query, in an entry context:
 Three rules.
 
 1. A proposed obligation is never a premise.
-2. A conclusion's status is the weakest of its premises. Nothing promotes interpolated to known. What makes an
-   obligation interpolated is fixed in the unit brief.
+2. A conclusion's status is the weakest of its premises. Nothing promotes interpolated to known. An obligation is
+   interpolated when it is a working default the person explicitly adopts ("assume X unless I say otherwise").
+   The system never creates one.
 3. An obligation whose scope is false in the asked context reports `out_of_scope`. That is a code distinct from
    `undetermined`.
 
@@ -86,6 +87,7 @@ A history is an ordered list of public calls.
 | undetermined | both are feasible, or nothing constrains the query; never a negative finding |
 | inconsistent | the premises cannot all hold |
 | out_of_scope | only obligations scoped to other entry contexts speak of the query |
+| unsupported_query | the query is no proposition, or holds content that is unresolved |
 | bounded | the bound was reached before a decision |
 
 - It enumerates exactly and finitely over the query's connected component.
@@ -94,10 +96,14 @@ A history is an ordered list of public calls.
 - It uses the standard library only.
 - The solver proposes; execution decides. A satisfying assignment is a candidate history, not a result.
 - The form of the bound is fixed in the unit brief.
+- `bounded` is kept apart from `undetermined`. TrialLedger reports a reached bound as UNDETERMINED with a
+  blocker. Raising the bound and asking the person are different remedies, so Communicating Determinism §3
+  requires two codes. This is a deliberate departure.
 
 ## The reader
 
-GSE is the intended final reader. It does not yet produce signed obligations. A 2026-12-04 run returned a
+GSE is the intended final reader. It does not yet produce signed obligations. The lead's run on 2026-12-04,
+through GSE's public API (`GSEEncoder`, `propositions`), returned a
 Conditional for "If the key is missing, the method raises KeyError." but lost the prohibition in "Restoring a
 backup must not change the remaining lifetime of a document.", with polarity None.
 
@@ -112,8 +118,16 @@ conditionals, as a cross-check. When it produces signed obligations it takes the
 
 ## Proposal forms
 
-The model writes in one of two forms. Sign and scope come from structure, not from the expression. What
-carries them in a proposal is fixed in the unit brief.
+The model writes in one of two forms. Sign and scope come from structure, not from the expression.
+
+A reader proposal entry is:
+
+- a source span;
+- a sign, chosen from the four;
+- a scope, chosen from the declared units and events;
+- a Python body, in form (a) or form (b).
+
+The model writes only the body.
 
 **(a) A single obligation.** A restricted Python expression over the declared roles, parsed with `ast` into
 terms.

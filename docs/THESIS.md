@@ -5,7 +5,7 @@ are in [SESSION_USER_PROMPTS.md](SESSION_USER_PROMPTS.md). Nothing here is marke
 
 Rulings: 2026-11-20 (prompt 093), 2026-11-21 (prompt 100), 2026-11-27 (prompts 103, 128, 132), 2026-11-28
 (prompt 188), 2026-11-30 (prompt 246), 2026-12-01 (prompts 270, 272), 2026-12-02 (prompts 282, 283, 284), and the
-2026-12-04 entries on the thesis, on taste as σ_form, and on structural learning.
+2026-12-04 entries on the thesis, on taste as σ_form, on the five gaps, and on structural learning.
 
 ## Two problems
 
@@ -59,6 +59,14 @@ Completeness of the operator universe is relative to the declared observation ch
 footprint is a union of the regime's footprints. `point_outcome` ([SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md))
 is the backstop that makes the universe sufficient on its channels.
 
+### The join of σ and σ_sem
+
+Detective's survivors flow back into meaning. A mutant that survives the suite and has a witness input becomes a
+grounded history for `point_outcome`. It is resolved by the approved rule: at a settled site, a new test; at an
+open site, a question to the person (this is the intent residual of Knowability §10); if classed equivalent, it is
+out. Rohan (2026-12-04): "Yes, and these are the sorts of things that are important to get right, why "semantic
+computer" isn't just a cute nickname." See [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
+
 The language the meaning is written in is [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). Form is [FORM.md](FORM.md).
 
 ## Semantic operators
@@ -111,5 +119,5 @@ wired into the semantic computer.
 
 Structural learning is a later reach goal, and it requires the system to be built and complete first. It would
 take traces of the built system solving many coding problems and train a small, classical, law-driven model of
-how problem-solving happens in coding (2026-12-04). It is not part of this build. The architecture keeps a named,
-empty slot for it.
+how problem-solving happens in coding (2026-12-04). It is outside this build entirely. It is not the corpus resolver of
+[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), which is call-site evidence from other units of the same build.

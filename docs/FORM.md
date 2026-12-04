@@ -25,7 +25,9 @@ in [THESIS.md](THESIS.md).
 | bulk phase | lint-grade moves that one read settles |
 | tail phase | the performance-engineering residual |
 
-The transform dictionary for the candidate moves is closed. It is fixed in the unit brief for `form_moves.py`.
+The transform dictionary for the candidate moves is closed. Its first version is the same-language moves of
+`DETERMINISTIC_SICP.md` §3.1, each with its gate: extract-function, inline-function, deduplicate, hoist-invariant,
+memoize, vectorize-loop, parallelize-map, batch-io and relocate. Rewrite-in-another-language is excluded.
 
 ## The banks
 
@@ -51,6 +53,7 @@ The bank protocol is Detective's (`/Users/rohanvinaik/tools/Detective/docs/PARSI
 | duplication | near-twins across the code | `DETERMINISTIC_SICP.md` §4.1 |
 | organization | placement against the module's declared role | `DETERMINISTIC_SICP.md` §4.1 |
 | budget | deterministic cost profile | `DETERMINISTIC_SICP.md` §4.1 and §7 |
+| language/paradigm fit | the shape of the computation against the implementation idiom | `DETERMINISTIC_SICP.md` §4.1 |
 | lint surface | density of pinned-linter findings | `DETERMINISTIC_SICP.md` §4.1 |
 | naming | role names against the contract | Uroboros's own |
 
@@ -78,10 +81,19 @@ The form planner reports independent, entangled, seam or no_structure.
 
 The naming bank is Rohan's naming hygiene (prompt 092).
 
-- Roles in the contract are persistent objects. They carry meaning and take their contract names.
-- Binders and temporaries carry no meaning. They take neutral names.
+Three tiers, in Rohan's words (prompt 092).
 
-The contract knows which is which, so the bank checks it exactly.
+1. **Names a user would see: the contract's roles.** They take meaningful contract names. "Things that are
+   standard points of explicit semantic intent--something that you would actually *see* if you tried to run the
+   actual code or test it as an actual user--all have entirely normal and obvious names."
+2. **Persistent internal objects.** They are meaningful, and each takes a distinct name, used consistently. "Objects
+   with any persistence at all ARE objects, they DO mean something, they CAN have statefulness and questions
+   about them can be correct and *wrong* as well. So they get names." And: "it DOES matter if you mix up Jenny
+   and Steve, because they exist and they have non-zero information".
+3. **Pure placeholders,** such as the arguments of a lambda. These are the only meaningless names. "It doesn't
+   matter if you flip a or b if you are consistent."
+
+The contract fixes the first tier exactly. The other two are read from the code's own data flow.
 
 ## The budget bank
 
@@ -125,6 +137,8 @@ budgets.
 
 ## Detective's documents
 
-Detective's `PARSIMONY_ADVISORY.md` §1 and `DETERMINISTIC_SICP.md` §10 exclude taste from "Uroboros's action
-loop". They describe the earlier crawler. The 2026-12-04 ruling governs this Uroboros. The Detective documents are
-left for Rohan to revise in that repository.
+Detective's `PARSIMONY_ADVISORY.md` §1 says "SICP signals are out of Uroboros's action loop". Its
+`DETERMINISTIC_SICP.md` §10 says "the fully-driverless form of this loop is Uroboros's territory and remains out
+of scope" for Detective. Detective's `NEGATIVE_SPECIFICATION.md` also mentions Uroboros, in the earlier framing.
+These describe the earlier crawler. The 2026-12-04 ruling governs this Uroboros. The Detective documents are left
+for Rohan to revise in that repository.

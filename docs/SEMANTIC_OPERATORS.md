@@ -19,8 +19,8 @@ A mutation-testing engine does not require an operator to earn its place before 
 site can be mutated, mutating it is valid. The same holds here. Whether a rival is the intended meaning is never
 the operator's question. It is settled elsewhere, by the sources in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
 
-An operator is applied wherever it applies. A rival that equals the target everywhere on the declared domain is
-reported `agreeing`. It is never dropped.
+An operator is applied wherever it applies. Whether a rival equals the target everywhere on the declared domain
+is decided by the separator planner, which reports it `agreeing`. A rival is never dropped.
 
 ## What an operator has
 
@@ -36,8 +36,8 @@ The footprint is what lets the separator planner find histories where the intend
 An operator that cannot move any outcome at a site has an empty footprint there, and generates a rival that no
 history can separate.
 
-The operator generator reports one code per attempt at a site: `generated`, `inapplicable`, `unsupported`,
-`bounded` or `agreeing`. The remedy and consumer of each are in the code table described in
+The operator generator reports one code per attempt at a site: `generated`, `inapplicable`, `unsupported` or
+`bounded`. The remedy and consumer of each are in the code table described in
 [BUILD_SPEC.md](BUILD_SPEC.md).
 
 ## One operator per semantic degree of freedom
@@ -56,7 +56,7 @@ Eight families and a backstop. The families group the freedoms. They are not a c
 |---|---|---|---|---|
 | `swap_operands` | a relation with two operands | the operands have the same sort | the order of the two operands (a − b → b − a) | results where the operands differ |
 | `substitute_role` | a reference to a role | another in-scope role has the same sort | the reference to one role becomes a reference to the other | inputs where the two roles differ |
-| `rebind_event` | a state reference bound to an event | the history has another event the state can bind to | the event the state reference binds to (capture → restore; before the call → after) | histories where that state differs between the two events |
+| `rebind_event` | a state reference bound to an event | the history has another event the state can bind to | the event the state reference binds to, between named events in the history (capture → restore) | histories where that state differs between the two events |
 
 ### 2. Domain, guard and polarity
 
@@ -136,6 +136,9 @@ they are scoped to the export and the unit.
 declared channels. The structured families do the efficient bulk work; `point_outcome` covers the tail. It is not
 a recognizer.
 
+`point_outcome` needs the histories the separator planner has grounded, so its module is built after the planner
+([BUILD_SPEC.md](BUILD_SPEC.md)).
+
 How each site pattern is matched against the intent language, and the exact applicability test of each operator,
 is fixed in the unit brief for the operator's module.
 
@@ -156,7 +159,9 @@ an authored form obligation, checked by the budget bank. See [FORM.md](FORM.md).
 From Knowability II, §8 (`/Users/rohanvinaik/tools/Detective/docs/theory/knowability_ii/KNOWABILITY_II.md`): a
 candidate operator is worth adding "iff its local footprint (Def 2.1) is not a union of existing footprints at
 that site (Thm 3.1), or it probes a codomain the positive side cannot reach (state, raise, stream)". This rule
-governs adding to the registry. It is not a test an existing operator must pass to stay.
+governs adding to the registry. It is not a test an existing operator must pass to stay. An operator whose
+footprint is a union of existing ones generates no rival the others do not. That is redundancy, not invalidity.
+Validity is applicability alone (prompt 282).
 
 ## No problem-specific mechanisms
 
@@ -181,4 +186,5 @@ That pair of histories separates all three readings.
 Change the clause to "restore grants a full fresh lifetime". The target changes at the same site. The separator,
 the writer request and any repair change, with no code that knows what a document store is.
 
-`return_phase` is a separate operator because it varies the call's own boundary, not a stored capture.
+`return_phase` is a separate operator because it varies the call's own boundary (the value read before or after the
+operation's own effect), not a stored capture. `rebind_event` varies only between named events in the history.
