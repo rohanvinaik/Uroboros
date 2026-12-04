@@ -52,5 +52,8 @@ them is claimed as working yet.
 
 - [docs/THESIS.md](docs/THESIS.md): what the project claims and why.
 - [docs/SEMANTIC_COMPUTER.md](docs/SEMANTIC_COMPUTER.md): the architecture.
+- [docs/INTENT_LANGUAGE.md](docs/INTENT_LANGUAGE.md): the language a request is read into.
 - [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md): the operators that generate rival meanings.
+- [docs/FORM.md](docs/FORM.md): the shape of the code, as a channel of its own.
+- [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md): what is built, in what order, by whom.
 - [docs/rulings.md](docs/rulings.md): the design owner's rulings, in his words, dated. They outrank everything else here.

@@ -19,7 +19,8 @@ Primitives, means of combination and means of abstraction.
   - Typed values. Equality is exact-typed, so `1` is not `True`.
   - Typed roles: the named things a contract speaks about (an argument, a result, a stored value, a point in
     time).
-  - Sorts: the types that roles and values range over.
+  - Sorts: the types that roles and values range over. A sort can be ordered, mutable or keyed. These are the
+    properties the operators test.
 - **Means of combination.**
   - Relations over roles.
   - Guards.
@@ -118,16 +119,18 @@ conditionals, as a cross-check. When it produces signed obligations it takes the
 
 ## Proposal forms
 
-The model writes in one of two forms. Sign and scope come from structure, not from the expression.
+The model writes in one of two forms. Sign and scope come from structure, not from the expression. "Structure"
+here means a constrained field of the proposal entry, not the Python expression.
 
 A reader proposal entry is:
 
 - a source span;
-- a sign, chosen from the four;
-- a scope, chosen from the declared units and events;
+- a sign, chosen by the 4B from the four, as a constrained field;
+- a scope, chosen by the 4B from the declared units and events, as a constrained field;
 - a Python body, in form (a) or form (b).
 
-The model writes only the body.
+The model writes only the body. The checker validates the fields. The independent reviewer confirms them against
+the span.
 
 **(a) A single obligation.** A restricted Python expression over the declared roles, parsed with `ast` into
 terms.
@@ -150,6 +153,11 @@ s.put("k", 1); n = s.size(); s.remove("k")
 with raises(KeyError): s.get("k")
 assert s.size() == n - 1
 ```
+
+**A declaration.** This is a third input to the reader, not a third proposal form. An authored performance bound
+or layout is read as a declaration, not as a relation. The
+declaration form is fixed in the unit brief, for its exact syntax only. How a declaration is checked is in
+[FORM.md](FORM.md).
 
 Order of obligations is a valid thing for a spec to contain. It can speak to dependency of logic in ways that
 other, more explicit requirements might not make as clear (rulings, 2026-12-04).

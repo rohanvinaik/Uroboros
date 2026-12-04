@@ -54,7 +54,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
    controller's moves. Its inputs are the outputs of every source in the table below: the brief, the reader, the
    checker, GSE, the reviewer, the solver, the operator generator, the rival state, the resolvers, the separator
    planner, the form planner, the authored form, the compiler, the writer, the observer, Detective, the taste
-   banks, the form controller, the transition comparator and the run record.
+   banks, the form controller, the transition comparator, admission and the run record.
 
    Compiler enforcement and the writer request are two renderings of that one move: the theorem and the prompt
    (Communicating Determinism, §6). The rule is one derivation, N renderers (Communicating Determinism, §9 item
@@ -76,20 +76,21 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 
 ## The controller's moves
 
-`next_move(state)` returns exactly one of these.
+`next_move(state)` returns exactly one of these. Every outcome of every source is wired to one of them.
 
-| Move | When | What it does |
+| Move | Called by | What it does |
 |---|---|---|
-| `ask` | an open-site rival has κ > 0 | The highest-κ question goes to the person, in their terms. |
+| `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); spans not yet read (reader `abstained`) | The 4B proposes, or re-proposes, for the affected spans. |
+| `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. |
 | `construct` | the first request | One slot per procedure from the form plan, with tests from the separators at settled sites. |
-| `repair` | a test failed and the observed outcome matches a rival's prediction | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. |
-| `repair_prerequisite` | a prerequisite failed, or a test was unreached | No behaviour verdict yet. The prerequisite is repaired. |
-| `reconstruct` | the compiler refused the reply | The same slot, with the refusal and the excluded realization shown. |
-| `isolate` | an edit gained obligations but lost a protected one | A construction experiment on part of the edit, to separate the effects: progress in one place and regress in another (prompt 100). |
-| `remeasure` | the observer is unavailable | The instrument is fixed. No behaviour verdict. |
+| `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung` or `repeated_request`, the previous realization is added to the excluded realizations. If nothing new can be excluded, the move is `hand_back`. |
+| `repair_prerequisite` | observer `prerequisite_failed`, or `unreached` | No behaviour verdict yet. The prerequisite is repaired. |
+| `reconstruct` | the compiler refused the reply; writer `reply_incomplete`; no admissible reply | The same slot, with the refusal and the excluded realization shown. After an incomplete reply the slot is narrowed. |
+| `isolate` | an edit gained obligations but lost a protected one | A construction experiment on part of the edit, to separate the effects: progress in one place and regress in another (prompt 100). It grafts a subset of the candidate's changed procedure bodies onto the incumbent. It is deterministic, and no writer is called. |
+| `remeasure` | observer `unavailable`; writer `unavailable`; any instrument fault, writer or observer | The instrument is fixed. No behaviour verdict. |
 | `form_move` | the form controller is constructive and the move is gated | The move is carried out as a construction experiment ([FORM.md](FORM.md)). |
-| `deliver` | the obligations pass and nothing blocks delivery | Admission of the exact bytes. |
-| `hand_back` | the run reaches its boundary | The result is returned with its named residuals. |
+| `deliver` | the obligations pass and nothing blocks delivery | Admission of the exact bytes. It carries named residuals, such as an ambiguous taste verdict. |
+| `hand_back` | admission `withheld`; `same_rung` or `repeated_request` with nothing new to exclude; the run reaches its boundary | The result is returned with its named residuals, and with the reason when admission was withheld. |
 
 ## The ladder of error kinds
 
@@ -105,7 +106,8 @@ of "progeress" for how code is written by Uroboros".
 - `next_move` uses it.
 - Staying on the same rung after a repair means change approach, not repeat.
 
-The names of the step codes are fixed in the unit brief.
+The step is reported as one of three codes: `rung_up`, `same_rung` or `rung_down`. These names are the lead's, not
+Rohan's.
 
 ## What the writer sees
 
@@ -139,7 +141,7 @@ Resolvers, tried in order:
 2. **Corpus.** The call-site evidence from other units of the same build (in Knowability II §6, the population of
    call sites, such as a censor "no caller passes a negative amount"). It arrives with the multi-module phase
    (L8 in [BUILD_SPEC.md](BUILD_SPEC.md)). Until then it is unbuilt, and reports `corpus_unmeasured`.
-3. **Teacher.** The person, or a reviewer holding his words. Its queue is ordered by κ and stops when κ reaches
+3. **Teacher.** The person, or an operator answering in the person's place. Its queue is ordered by κ and stops when κ reaches
    zero.
 
 Structural learning is not the corpus resolver. It is a classical model trained on Uroboros's solving traces,
@@ -147,12 +149,11 @@ and it is outside this build entirely (rulings, 2026-12-04).
 
 The report is H₀, L, L_ind, H* and I_ext.
 
-**Teacher answers carry their attribution.** In practice the person Uroboros asks may be played by an LLM
-operator. Rohan (2026-12-04): "Do note that while Uroboros is written as if driven directly by a human operator,
-the cheap hack/dirty run I'm using right now is to have an LLM like you actually be the "human" driving it. That
-shouldn't actually change anything about Urobros itself". Nothing in Uroboros changes, except one rule: every
-teacher answer carries its attribution, the person or an operator answering in their place, and the run record
-keeps it.
+**An answer is a source like any other.** In practice the person Uroboros asks may be played by an LLM operator.
+Rohan (2026-12-04): "Do note that while Uroboros is written as if driven directly by a human operator, the cheap
+hack/dirty run I'm using right now is to have an LLM like you actually be the "human" driving it. That shouldn't
+actually change anything about Urobros itself". So an answer carries its authority as provenance, in the
+obligation's provenance field: the person, or an operator answering in their place. The run record keeps it.
 
 ### Survivors flow back into meaning
 
@@ -161,7 +162,7 @@ It is resolved by the rule above.
 
 - A settled site: a new test.
 - An open site: a question to the person. This is the intent residual of Knowability §10.
-- Classed equivalent: out.
+- Classed equivalent: out. The rival state is `equivalent`, which is distinct from `no_separator`.
 
 Rohan (2026-12-04): "Yes, and these are the sorts of things that are important to get right, why "semantic
 computer" isn't just a cute nickname."
@@ -180,7 +181,7 @@ This is the one place judgement lives. A source is used only for what its second
 | Solver | consequences of confirmed premises | intent | entailed, refuted, undetermined, inconsistent, out_of_scope, bounded, unsupported_query |
 | Operator generator | rival meanings at a site | which rival is intended | generated, inapplicable, unsupported, bounded |
 | Separator planner | histories where target and rival differ, or that they agree everywhere on the declared domain; σ exactly or bounded | which rival is intended | separating, agreeing, no_probe, bounded |
-| Rival state | the typed state of each rival: separable, reached, observed, and which resolver settles it | which rival is intended | refuted_by_authority, open_question, observed, unreached, no_separator, out_of_scope, bounded |
+| Rival state | the typed state of each rival: separable, reached, observed, and which resolver settles it | which rival is intended | refuted_by_authority, open_question, observed, unreached, no_separator, equivalent, out_of_scope, bounded |
 | Resolvers | whether a rival is settled, and by which resolver | which rival is intended, beyond what structure or the teacher gave | settled_by_structure, settled_by_teacher, pending_teacher, corpus_unmeasured |
 | Form planner (from the contract) | the decomposition the spec implies: procedures, seams where γ = 0, role names | behaviour | independent, entangled, seam, no_structure |
 | Writer | a reply text | anything about it | replied, reply_incomplete, unavailable |
@@ -190,13 +191,17 @@ This is the one place judgement lives. A source is used only for what its second
 | Each taste bank (complexity, cohesion, overload, interface width, seam, regime, purity, γ-seam, duplication, organization, budget, language/paradigm fit, naming, lint surface) | its own vote on the candidate | anything gating behaviour | +1, 0, −1, unmeasured |
 | Form controller | which move family the banks agree on, by interference | whether the move preserves behaviour | constructive, destructive, ambiguous, silent |
 | Authored form (the brief states a layout or a performance bound) | a form obligation (gating, not advisory) | none | as for any obligation |
-| Transition comparator | change per obligation between attempts, and the step moved on the ladder | cause, without a separating experiment | gained, preserved, lost, still_open |
-| Run record | what was issued and what came back | whether the request was right | repeated_request |
-| Controller | the one next move | success or failure | ask, construct, repair, repair_prerequisite, reconstruct, isolate, remeasure, form_move, deliver, hand_back |
+| Transition comparator | change per obligation between attempts, and the step moved on the ladder | cause, without a separating experiment | gained, preserved, lost, still_open, rung_up, same_rung, rung_down |
+| Run record | what was issued and what came back, and the authority of each answer | whether the request was right | repeated_request |
+| Controller | the one next move | success or failure | read, ask, construct, repair, repair_prerequisite, reconstruct, isolate, remeasure, form_move, deliver, hand_back |
 | Admission | delivery of the exact bytes | none | admitted, withheld |
 
+The rival states `equivalent` and `no_separator` differ in remedy. `equivalent`: the rival agrees with the target
+everywhere on the declared domain; it is out. `no_separator`: no probe exists; find another probe, or hand back.
+The three ladder-step codes (`rung_up`, `same_rung`, `rung_down`) are the lead's names, not Rohan's.
+
 `repeated_request` is an identical request with nothing changed. It forces a different move (prompt 235). The
-writer's reply allowance is in proportion to the size of the open slots, with a generous floor. The remedy for
+writer's reply allowance is in proportion to the size of the open slots. The remedy for
 `reply_incomplete` is narrowing the slot, never unbounded doubling of the allowance (prompt 234).
 
 The code table described in [BUILD_SPEC.md](BUILD_SPEC.md) carries these codes without renaming. A code that is

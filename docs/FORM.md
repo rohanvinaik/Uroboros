@@ -6,7 +6,7 @@ above-entropic information channels that can feed into the logic of the semantic
 Nothing here is marked as implemented.
 
 Rulings: the 2026-12-04 entries on taste (as σ_form, what it does before delivery, an authored form as an
-obligation that gates) and on the scope of the first build; prompt 092 (the naming hygiene); prompt 103.
+obligation that gates) on the second review's decisions (the declarations, the banks Detective has not built, how a form move is carried out, the budget), and on the scope of the first build; prompt 092 (the naming hygiene); prompt 103.
 
 The theory is in [THESIS.md](THESIS.md). The sources are in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md). The
 build is in [BUILD_SPEC.md](BUILD_SPEC.md).
@@ -49,13 +49,22 @@ The bank protocol is Detective's (`/Users/rohanvinaik/tools/Detective/docs/PARSI
 | seam | extraction candidates | built |
 | regime | entanglement of the behaviour | built |
 | purity | whether the function is pure | built |
-| γ-seam | the interface cost of a candidate split | `DETERMINISTIC_SICP.md` §4.1 |
-| duplication | near-twins across the code | `DETERMINISTIC_SICP.md` §4.1 |
-| organization | placement against the module's declared role | `DETERMINISTIC_SICP.md` §4.1 |
-| budget | deterministic cost profile | `DETERMINISTIC_SICP.md` §4.1 and §7 |
-| language/paradigm fit | the shape of the computation against the implementation idiom | `DETERMINISTIC_SICP.md` §4.1 |
-| lint surface | density of pinned-linter findings | `DETERMINISTIC_SICP.md` §4.1 |
+| γ-seam | the interface cost of a candidate split | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
+| duplication | near-twins across the code | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
+| organization | placement against the module's declared role | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
+| budget | deterministic cost profile | `DETERMINISTIC_SICP.md` §4.1 and §7; built in Uroboros |
+| language/paradigm fit | the shape of the computation against the implementation idiom | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
+| lint surface | density of pinned-linter findings | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
 | naming | role names against the contract | Uroboros's own |
+
+The banks Detective has not built are built in Uroboros, one flat module per bank, and `detective_banks.py`
+adapts the seven Detective has built ([BUILD_SPEC.md](BUILD_SPEC.md)). Rohan (2026-12-04): "I'd rather build in
+Uroboros. They're more relevant for Urobros, not the single-function scope that Detective works best in." Other
+taste pieces that fit Uroboros may later move here from Detective. No action now.
+
+The language/paradigm-fit bank follows Rohan's reasoning but he named "five", not six, and it awaits his
+confirmation. It may vote. It has no move: rewrite-in-another-language stays excluded because Uroboros writes
+Python.
 
 How each bank is built, and what each reads from a candidate, is fixed in the unit brief.
 
@@ -101,7 +110,8 @@ The budget bank reads deterministic operation counts (`DETERMINISTIC_SICP.md` §
 
 - Counts are taken on fixed inputs and over a size ladder. Never wall-clock.
 - Paired arms are gated to a behaviour delta of exactly 0.
-- An authored performance bound is a form obligation. This bank checks it.
+- An authored performance bound is read as a declaration and checked by this bank's measurement. A measurement
+  can gate; a vote cannot.
 
 A stated performance or complexity requirement changes no outcome on any channel. It is not a semantic operator.
 
@@ -132,8 +142,27 @@ Two further rules.
 - Taste never overrules a behavioural obligation.
 - An authored form obligation gates delivery. The brief stating a layout or a performance bound makes one.
 
-How the form budget is set is fixed in the unit brief. It is recorded apart from the design, inquiry and model
-budgets.
+## Authored form obligations
+
+An authored form obligation gates delivery, whichever kind it is.
+
+- **A performance bound** is read as a declaration and checked by the budget bank's measurement.
+- **A layout** (module count, ownership, import direction) is checked statically on the assembled code's import
+  graph. This is in the multi-module phase (L8 in [BUILD_SPEC.md](BUILD_SPEC.md)).
+
+The declaration form is fixed in the unit brief, for its exact syntax only.
+
+## How a form move is carried out
+
+- A form move uses Detective's deterministic transform where one exists, such as its extract-function gate.
+- Otherwise it is a writer request, rendered from the move by `render_request.py`.
+
+## The form budget
+
+σ is the budget ([BUILD_SPEC.md](BUILD_SPEC.md)). Form moves proceed while each makes progress on the banks, which
+means a constructive verdict resolved. They stop after as many consecutive non-progress moves as there are
+constructive regions remaining. There are no fixed counts. The form budget is recorded apart from the design,
+inquiry and model budgets.
 
 ## Detective's documents
 

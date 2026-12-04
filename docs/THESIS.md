@@ -5,7 +5,8 @@ are in [SESSION_USER_PROMPTS.md](SESSION_USER_PROMPTS.md). Nothing here is marke
 
 Rulings: 2026-11-20 (prompt 093), 2026-11-21 (prompt 100), 2026-11-27 (prompts 103, 128, 132), 2026-11-28
 (prompt 188), 2026-11-30 (prompt 246), 2026-12-01 (prompts 270, 272), 2026-12-02 (prompts 282, 283, 284), and the
-2026-12-04 entries on the thesis, on taste as σ_form, on the five gaps, and on structural learning.
+2026-12-04 entries on the thesis, on taste as σ_form, on the five gaps, on the second review's decisions (budgets from σ), and on structural
+learning.
 
 ## Two problems
 
@@ -68,6 +69,16 @@ out. Rohan (2026-12-04): "Yes, and these are the sorts of things that are import
 computer" isn't just a cute nickname." See [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
 
 The language the meaning is written in is [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). Form is [FORM.md](FORM.md).
+
+## σ is the budget
+
+Rohan (2026-12-04): "Budget is based on how complex the task is, obviously, that's just common sense. σ is
+*literally* a complexity metric. The connection seems self-evident to me. Like, you compute the budget by guessing
+how many resources the task will take, the resource cost is inherently a function of complexity, σ is literally a
+measure of complexity". The histories checked are σ, exact or its bound. Questions to the person stop at κ → 0.
+Construction and form moves continue while they make progress and stop after as many consecutive non-progress
+attempts as rivals (or constructive regions) remain open. There are no fixed counts. See
+[BUILD_SPEC.md](BUILD_SPEC.md).
 
 ## Semantic operators
 
