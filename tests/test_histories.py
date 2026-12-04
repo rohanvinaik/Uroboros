@@ -126,3 +126,7 @@ def test_at_event_in_a_call_must_name_a_known_event_before_that_call():
     with pytest.raises(ValueError, match="not before it"):
         History((Call("e1", None, "f", kwargs=(("k", AtEvent("r", "e2")),)), Call("e2", None, "g")))
     History((Call("e1", None, "f"), Call("e2", None, "g", (AtEvent("r", "e1"),))))
+
+
+def test_a_return_expectation_may_read_the_result_role_of_its_own_event():
+    History((Call("e1", None, "f", result="r"),), (Expect("e1", "return", term=Role("r", "int")),))
