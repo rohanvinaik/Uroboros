@@ -244,10 +244,9 @@ operation."
 
 Other taste pieces that fit Uroboros may later move here from Detective. No action now.
 
-Footnote. `DETERMINISTIC_SICP.md` §4.1 lists six unbuilt banks: γ-seam, duplication, organization, budget,
-language/paradigm fit and lint surface. Rohan said "these five". The lead had listed five and left out
-language/paradigm fit. All six are built here, with naming. The sixth, `bank_paradigm.py`, follows his reasoning
-and awaits his confirmation.
+`DETERMINISTIC_SICP.md` §4.1 lists six unbuilt banks: γ-seam, duplication, organization, budget,
+language/paradigm fit and lint surface. All six are built here, with naming. Rohan confirmed the sixth,
+`bank_paradigm.py` (rulings, 2026-12-04): "Yes, agree on the sixth one also".
 
 ### L6 construction and observation
 

@@ -62,8 +62,8 @@ adapts the seven Detective has built ([BUILD_SPEC.md](BUILD_SPEC.md)). Rohan (20
 Uroboros. They're more relevant for Urobros, not the single-function scope that Detective works best in." Other
 taste pieces that fit Uroboros may later move here from Detective. No action now.
 
-The language/paradigm-fit bank follows Rohan's reasoning but he named "five", not six, and it awaits his
-confirmation. It may vote. It has no move: rewrite-in-another-language stays excluded because Uroboros writes
+Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agree on the sixth one also". It may
+vote. It has no move: rewrite-in-another-language stays excluded because Uroboros writes
 Python.
 
 How each bank is built, and what each reads from a candidate, is fixed in the unit brief.
