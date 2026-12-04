@@ -1,28 +1,33 @@
 """Tests for uroboros/solver.py: decide over scoped premises by exact enumeration (docs/INTENT_LANGUAGE.md, The solver)."""
 
+import pytest
+
 from uroboros import codes
 from uroboros.obligations import Obligation, Provenance
+from uroboros.relations import Relation
 from uroboros.scope import Scope, Unit
-from uroboros.solver import decide
-from uroboros.terms import Lit, Op, Role
+from uroboros.solver import BLOCKER_KINDS, Domain, decide
+from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Var
 
 CONTEXT = Unit("function", ("m", "f"))
 HERE = Scope(Unit("module", ("m",)))
 ELSEWHERE = Scope(Unit("method", ("m", "g")))
-DOMAINS = {"x": (0, 1, 2, 3), "y": (0, 1, 2)}
+DOMAINS = {"x": Domain((0, 1, 2, 3), closed=True), "y": Domain((0, 1, 2), closed=True)}
 CEILING = 100
 
 X = Role("x", "int")
 Y = Role("y", "int")
 
 
-def _ob(oid, sign, body, scope=HERE, status="known", applicability=Lit(True)):
-    return Obligation(oid, sign, body, scope, status, Provenance("brief", (0, 1)), applicability)
+def _ob(oid, sign, body, scope=HERE, status="known", applicability=Lit(True), provenance=None):
+    return Obligation(oid, sign, body, scope, status, provenance or Provenance("brief", (0, 1)), applicability)
 
 
 def _decide(query, premises, domains=DOMAINS, ceiling=CEILING, relations=None):
     d = decide(query, tuple(premises), CONTEXT, domains, ceiling, relations)
     assert codes.is_code("solver", d.code), d.code
+    for blocker in d.blockers:
+        assert blocker.split(":")[0] in BLOCKER_KINDS, blocker
     return d
 
 
@@ -48,6 +53,7 @@ def test_undetermined_with_both_witnesses_and_no_premises():
     d = _decide(Op("gt", (X, Lit(1))), [])
     assert d.code == "undetermined"
     assert d.deciding == ()
+    assert d.status is None
     assert d.witness["positive"] is not None and d.witness["negative"] is not None
 
 
@@ -64,23 +70,108 @@ def test_out_of_scope_when_only_other_contexts_speak_of_the_query():
     p = _ob("p", "required", Op("gt", (X, Lit(0))), scope=ELSEWHERE)
     d = _decide(Op("gt", (X, Lit(0))), [p])
     assert d.code == "out_of_scope"
-    assert d.deciding == ()
+    assert d.deciding == ("p",)
+    assert d.status == "known"
+
+
+def test_out_of_scope_deciding_is_only_the_scoped_out_premises_that_speak_of_the_query():
+    speaks = _ob("a", "required", Op("gt", (X, Lit(0))), scope=ELSEWHERE, status="interpolated",
+                 provenance=Provenance("person", None))
+    other = _ob("b", "required", Op("gt", (Y, Lit(0))), scope=ELSEWHERE)
+    d = _decide(Op("gt", (X, Lit(0))), [speaks, other])
+    assert d.code == "out_of_scope"
+    assert d.deciding == ("a",)
+    assert d.status == "interpolated"
+
+
+def test_a_scoped_out_premise_beside_an_in_scope_one_is_not_out_of_scope():
+    inside = _ob("p_in", "required", Op("gt", (X, Lit(0))))
+    outside = _ob("p_out", "required", Op("lt", (X, Lit(2))), scope=ELSEWHERE)
+    d = _decide(Op("ge", (X, Lit(1))), [inside, outside])
+    assert d.code == "entailed"
+    assert d.deciding == ("p_in",)
+
+
+def test_an_in_scope_premise_dropped_for_a_missing_domain_still_keeps_the_query_in_scope():
+    inside = _ob("p", "required", Op("and", (Op("gt", (X, Lit(0))), Op("eq", (Role("z", "int"), Lit(0))))))
+    outside = _ob("q", "required", Op("gt", (X, Lit(0))), scope=ELSEWHERE)
+    d = _decide(Op("gt", (X, Lit(0))), [inside, outside])
+    assert d.code == "undetermined"
+    assert "no_domain:p:z" in d.blockers
 
 
 def test_bounded_when_the_product_exceeds_the_ceiling():
     d = _decide(Op("gt", (Op("add", (X, Y)), Lit(0))), [], ceiling=5)
     assert d.code == "bounded"
     assert d.blockers == ("ceiling:12",)
+    assert d.deciding == ()
+
+
+def test_ceiling_boundary_size_equal_is_not_bounded_and_one_over_is():
+    query = Op("gt", (Op("add", (X, Y)), Lit(0)))
+    assert _decide(query, [], ceiling=12).code == "undetermined"
+    assert _decide(query, [], ceiling=11).code == "bounded"
+
+
+def test_a_component_over_the_ceiling_is_skipped_named_and_another_contradiction_is_still_found():
+    domains = {"x": Domain((0, 1, 2, 3), True), "y": Domain((0, 1, 2), True), "a": Domain((0, 1), True),
+               "w": Domain((0, 1), True)}
+    big = _ob("big", "required", Op("ge", (Op("add", (X, Y)), Lit(0))))
+    p1 = _ob("p1", "required", Op("eq", (Role("a", "int"), Lit(0))))
+    p2 = _ob("p2", "required", Op("eq", (Role("a", "int"), Lit(1))))
+    d = _decide(Op("eq", (Role("w", "int"), Lit(0))), [big, p1, p2], domains=domains, ceiling=5)
+    assert d.code == "inconsistent"
+    assert d.deciding == ("p1", "p2")
+    assert "ceiling:x,y" in d.blockers
 
 
 def test_unsupported_query_for_a_role_with_no_domain():
     d = _decide(Op("gt", (Role("z", "int"), Lit(0))), [])
     assert d.code == "unsupported_query"
+    assert d.blockers == ("no_domain:query:z",)
 
 
 def test_unsupported_query_for_a_non_boolean_query():
     d = _decide(Lit(3), [])
     assert d.code == "unsupported_query"
+
+
+def test_a_contradiction_is_found_before_the_query_is_found_unsupported():
+    p1 = _ob("p1", "required", Op("eq", (X, Lit(1))))
+    p2 = _ob("p2", "required", Op("eq", (X, Lit(2))))
+    d = _decide(Op("gt", (Role("z", "int"), Lit(0))), [p1, p2])
+    assert d.code == "inconsistent"
+
+
+def test_a_contradiction_inside_the_querys_own_component_is_inconsistent_not_entailed():
+    p1 = _ob("p1", "required", Op("eq", (X, Lit(1))))
+    p2 = _ob("p2", "required", Op("eq", (X, Lit(2))))
+    d = _decide(Op("ge", (X, Lit(0))), [p1, p2])
+    assert d.code == "inconsistent"
+    assert d.deciding == ("p1", "p2")
+
+
+def test_a_constant_false_premise_is_inconsistent():
+    p = _ob("p", "required", Lit(False))
+    d = _decide(Op("gt", (X, Lit(0))), [p])
+    assert d.code == "inconsistent"
+    assert d.deciding == ("p",)
+
+
+def test_inconsistent_deciding_set_leaves_out_an_irrelevant_premise():
+    p1 = _ob("p1", "required", Op("eq", (X, Lit(1))))
+    p2 = _ob("p2", "required", Op("eq", (X, Lit(2))))
+    p3 = _ob("p3", "required", Op("ge", (X, Lit(0))))
+    d = _decide(Op("gt", (Y, Lit(0))), [p1, p2, p3])
+    assert d.deciding == ("p1", "p2")
+
+
+def test_refuted_deciding_set_leaves_out_an_irrelevant_premise():
+    a = _ob("a", "required", Op("gt", (X, Lit(0))))
+    b = _ob("b", "required", Op("ge", (X, Lit(0))))
+    d = _decide(Op("eq", (X, Lit(0))), [a, b])
+    assert d.code == "refuted"
+    assert d.deciding == ("a",)
 
 
 def test_a_proposed_premise_is_not_used_and_is_named():
@@ -119,11 +210,28 @@ def test_deciding_set_is_minimal():
     assert d.deciding == ("a",)
 
 
+def test_an_interpolated_premise_contributes_and_the_status_is_the_weakest_deciding():
+    a = _ob("a", "required", Op("ge", (X, Lit(1))), status="interpolated", provenance=Provenance("person", None))
+    b = _ob("b", "required", Op("le", (X, Lit(1))))
+    d = _decide(Op("eq", (X, Lit(1))), [a, b])
+    assert d.code == "entailed"
+    assert d.deciding == ("a", "b")
+    assert d.status == "interpolated"
+    assert _decide(Op("eq", (X, Lit(1))), [b, _ob("c", "required", Op("ge", (X, Lit(1))))]).status == "known"
+
+
 def test_one_is_not_true_under_eq():
-    domains = {"x": (1, True)}
+    domains = {"x": Domain((1, True), closed=True)}
     assert _decide(Op("eq", (X, Lit(1))), [], domains=domains).code == "undetermined"
     p = _ob("p", "required", Op("eq", (X, Lit(True))))
     assert _decide(Op("eq", (X, Lit(1))), [p], domains=domains).code == "refuted"
+
+
+def test_duplicate_obligation_ids_are_refused():
+    p = _ob("p", "required", Op("gt", (X, Lit(0))))
+    q = _ob("p", "required", Op("lt", (X, Lit(3))))
+    with pytest.raises(ValueError, match="duplicate obligation id: p"):
+        decide(Op("gt", (X, Lit(0))), (p, q), CONTEXT, DOMAINS, CEILING)
 
 
 def test_undefined_premise_is_unresolved_not_false_and_is_named():
@@ -139,21 +247,61 @@ def test_undefined_premise_never_makes_a_component_inconsistent():
     assert _decide(Op("eq", (X, Lit(1))), [p1, p2]).code == "entailed"
 
 
-def test_query_undefined_on_some_assignments_counts_for_neither_side():
-    # getitem(x, 0) is a TypeError for every int x, so the query is undefined everywhere: unsupported.
+def test_a_premise_undefined_on_only_some_assignments_leaves_those_unconstrained():
+    domains = {"x": Domain((1, (2,)), closed=True)}
+    p = _ob("p", "required", Op("eq", (Op("getitem", (X, Lit(0))), Lit(2))))
+    d = _decide(Op("eq", (X, Lit((2,)))), [p], domains=domains)
+    # x = 1 is unconstrained (the premise is undefined there), so the query is False there and True at (2,).
+    assert d.code == "undetermined"
+    assert d.blockers.count("undefined:p:getitem: TypeError") == 1
+    assert d.witness["positive"] == {"x": (2,)} and d.witness["negative"] == {"x": 1}
+
+
+def test_a_premise_undefined_at_many_assignments_records_one_blocker():
+    domains = {"x": Domain((0, 1, 2, 3), closed=True)}
+    p = _ob("p", "required", Op("ge", (Op("getitem", (X, Lit(0))), Lit(0))))
+    d = _decide(Op("gt", (X, Lit(0))), [p], domains=domains)
+    assert [b for b in d.blockers if b.startswith("undefined:p:")] == ["undefined:p:getitem: TypeError"]
+
+
+def test_blockers_match_exactly_so_ids_a_and_a_colon_b_do_not_hide_each_other():
+    ab = _ob("a:b", "required", Op("ge", (Op("getitem", (X, Lit(0))), Lit(0))))
+    a = _ob("a", "required", Op("ge", (Op("getitem", (X, Lit(1))), Lit(0))))
+    d = _decide(Op("gt", (Y, Lit(0))), [ab, a])
+    assert "undefined:a:b:getitem: TypeError" in d.blockers
+    assert "undefined:a:getitem: TypeError" in d.blockers
+
+
+def test_query_undefined_on_every_assignment_is_unsupported():
     d = _decide(Op("ge", (Op("getitem", (X, Lit(0))), Lit(0))), [])
     assert d.code == "unsupported_query"
     assert "undefined:query:getitem: TypeError" in d.blockers
 
 
-def test_query_undefined_on_some_assignments_is_recorded_and_the_rest_decides():
-    # x is an int or a tuple; x[0] is undefined for ints and decides for tuples.
-    domains = {"x": (1, (2,))}
+def test_a_query_undefined_on_a_feasible_assignment_is_never_entailed():
+    # x is an int or a tuple; x[0] is undefined for the int, which is feasible and known neither way.
+    domains = {"x": Domain((1, (2,)), closed=True)}
     d = _decide(Op("eq", (Op("getitem", (X, Lit(0))), Lit(2))), [], domains=domains)
-    assert d.code == "entailed"
-    assert "undefined:query:getitem: TypeError" in d.blockers
+    assert d.code == "undetermined"
+    assert d.blockers.count("undefined:query:getitem: TypeError") == 1
     assert d.witness["positive"] == {"x": (2,)}
     assert d.witness["negative"] is None
+
+
+def test_a_query_false_where_defined_and_undefined_elsewhere_is_never_refuted():
+    domains = {"x": Domain((1, (2,)), closed=True)}
+    d = _decide(Op("eq", (Op("getitem", (X, Lit(0))), Lit(9))), [], domains=domains)
+    assert d.code == "undetermined"
+    assert d.witness["positive"] is None and d.witness["negative"] == {"x": (2,)}
+
+
+def test_a_premise_that_excludes_the_undefined_assignment_lets_the_query_be_entailed():
+    domains = {"x": Domain((1, (2,)), closed=True)}
+    exclude = _ob("p", "required", Op("ne", (X, Lit(1))))
+    d = _decide(Op("eq", (Op("getitem", (X, Lit(0))), Lit(2))), [exclude], domains=domains)
+    assert d.code == "entailed"
+    assert d.deciding == ("p",)
+    assert not [b for b in d.blockers if b.startswith("undefined:query")]
 
 
 def test_premise_with_a_role_without_a_domain_is_not_used_and_is_named():
@@ -162,3 +310,81 @@ def test_premise_with_a_role_without_a_domain_is_not_used_and_is_named():
     assert d.code == "undetermined"
     assert "no_domain:p:z" in d.blockers
     assert d.deciding == ()
+
+
+def test_quantifier_domain_with_no_domain_drops_the_premise_and_with_one_enumerates_it():
+    body = Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0))))
+    p = _ob("p", "required", body)
+    assert "no_domain:p:xs" in _decide(Op("gt", (X, Lit(0))), [p]).blockers
+    domains = {"xs": Domain(([1, 2], [0]), closed=True)}
+    d = _decide(body, [p], domains=domains)
+    assert d.code == "entailed"
+    assert d.witness["positive"] == {"xs": [1, 2]}
+
+
+def test_at_event_values_are_keyed_role_at_event():
+    domains = {"x@e1": Domain((0, 1), closed=True)}
+    at = AtEvent("x", "e1")
+    p = _ob("p", "required", Op("eq", (at, Lit(1))))
+    d = _decide(Op("ge", (at, Lit(1))), [p], domains=domains)
+    assert d.code == "entailed"
+    assert d.witness["positive"] == {"x@e1": 1}
+    assert _decide(Op("ge", (at, Lit(1))), [p], domains={"x": Domain((0, 1), True)}).blockers == (
+        "no_domain:p:x@e1", "no_domain:query:x@e1")
+
+
+def test_relations_expand_in_the_query_and_in_premises():
+    bigger = Relation("bigger", (("a", "int"), ("b", "int")), Op("gt", (Role("a", "int"), Role("b", "int"))))
+    rels = {"bigger": bigger}
+    p = _ob("p", "required", Apply("bigger", (X, Lit(0))))
+    d = _decide(Apply("bigger", (X, Lit(0))), [p], relations=rels)
+    assert d.code == "entailed"
+    assert d.deciding == ("p",)
+    assert _decide(Apply("bigger", (X, Lit(0))), [], relations=rels).code == "undetermined"
+
+
+def test_an_open_domain_adds_an_unlisted_member_so_it_is_not_an_unnamed_premise():
+    domains = {"x": Domain((0, 1, 2, 3))}
+    d = _decide(Op("ge", (X, Lit(0))), [], domains=domains)
+    assert d.code == "undetermined"
+    assert "undefined:query:unlisted" in d.blockers
+    assert "no_constraint_mentions_query" in d.blockers
+    assert d.witness["positive"] is not None and d.witness["negative"] is None
+    assert _decide(Op("ge", (X, Lit(0))), [], domains={"x": Domain((0, 1, 2, 3), closed=True)}).code == "entailed"
+
+
+def test_a_premise_cannot_exclude_the_unlisted_member_of_an_open_domain():
+    domains = {"x": Domain((0, 1, 2, 3))}
+    p = _ob("p", "required", Op("gt", (X, Lit(0))))
+    d = _decide(Op("ge", (X, Lit(1))), [p], domains=domains)
+    assert d.code == "undetermined"
+    assert "undefined:p:unlisted" in d.blockers
+
+
+def test_an_empty_closed_domain_is_not_a_contradiction_and_is_named():
+    domains = {"x": Domain((0, 1), closed=True), "z": Domain((), closed=True)}
+    p = _ob("p", "required", Op("eq", (Role("z", "int"), Lit(0))))
+    d = _decide(Op("ge", (X, Lit(0))), [p], domains=domains)
+    assert d.code == "entailed"
+    assert "empty_domain:p:z" in d.blockers
+
+
+def test_a_query_role_with_an_empty_closed_domain_is_unsupported():
+    domains = {"z": Domain((), closed=True)}
+    d = _decide(Op("eq", (Role("z", "int"), Lit(0))), [], domains=domains)
+    assert d.code == "unsupported_query"
+    assert d.blockers == ("empty_domain:query:z",)
+
+
+def test_undetermined_says_whether_any_premise_speaks_of_the_query():
+    none = _decide(Op("gt", (X, Lit(1))), [])
+    assert none.blockers == ("no_constraint_mentions_query",)
+    other = _decide(Op("gt", (X, Lit(1))), [_ob("p", "required", Op("ge", (Y, Lit(0))))])
+    assert other.blockers == ("no_constraint_mentions_query",)
+    some = _decide(Op("gt", (X, Lit(1))), [_ob("p", "required", Op("ge", (X, Lit(0))))])
+    assert some.blockers == ("undecided_by_constraints",)
+
+
+def test_a_decided_verdict_carries_neither_undetermined_blocker():
+    p = _ob("p", "required", Op("gt", (X, Lit(0))))
+    assert _decide(Op("ge", (X, Lit(1))), [p]).blockers == ()

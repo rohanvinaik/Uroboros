@@ -241,7 +241,7 @@ See [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
 | `scope.py` | entry contexts and the scope formula | Haiku |
 | `histories.py` | ordered calls, events, state at an event, outcome channels | Haiku |
 | `evaluate.py` | evaluation of terms and relations | Haiku |
-| `solver.py` | `decide(query, premises, bound)` | Haiku |
+| `solver.py` | `decide(query, premises, context, domains, ceiling, relations)` | Haiku |
 
 ### L2 reading
 

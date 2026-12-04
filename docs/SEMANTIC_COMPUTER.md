@@ -29,7 +29,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
    families and a backstop. Each operator has a site pattern, an applicability, a transformation and a footprint.
    See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 
-4. **Solver.** `decide(query, premises, bound)` returns one of entailed, refuted, undetermined, inconsistent,
+4. **Solver.** `decide(query, premises, context, domains, ceiling, relations)` returns one of entailed, refuted, undetermined, inconsistent,
    out_of_scope, bounded or unsupported_query, with the minimal premises that decided it and the blockers that
    stopped it. Its bound is an instrument ceiling, not a task budget (see [BUILD_SPEC.md](BUILD_SPEC.md)). It uses the standard library only, in the shape of TrialLedger's `layer2/entail.py`. The solver
    proposes; execution decides.

@@ -82,7 +82,7 @@ A history is an ordered list of public calls.
 
 ## The solver
 
-`decide(query, premises, bound)` returns one of:
+`decide(query, premises, context, domains, ceiling, relations)` returns one of:
 
 | Code | Meaning |
 |---|---|
@@ -95,6 +95,14 @@ A history is an ordered list of public calls.
 | bounded | the bound was reached before a decision |
 
 - It enumerates exactly and finitely over the query's connected component.
+- `domains` maps each role to a `Domain(values, closed=False)`. A domain is open by default: it has one extra
+  member, `UNLISTED`, standing for every value not listed, and any operator that touches it is undefined. So a listed
+  domain is never an unnamed premise: `x >= 0` over the open domain `{0, 1, 2, 3}` with no premises is `undetermined`.
+  A closed domain is the caller's assertion that the values are exhaustive (a bool, a declared finite sort) and has no
+  extra member. An empty closed domain is treated like a missing one: the premise is dropped and named, and a query
+  over it is `unsupported_query`.
+- An assignment where the query is undefined is feasible and known neither way, so the verdict is then at most
+  `undetermined`.
 - Every verdict carries the minimal deciding premises and the blockers.
 - A contradiction anywhere makes the component inconsistent, and nothing is entailed from it.
 - It uses the standard library only.
