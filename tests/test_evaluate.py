@@ -2,7 +2,7 @@
 
 import pytest
 
-from uroboros.evaluate import Undefined, evaluate
+from uroboros.evaluate import UNLISTED, Undefined, evaluate
 from uroboros.relations import Relation
 from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Var
 
@@ -105,3 +105,52 @@ def test_builtins_follow_python():
     assert _ev(Op("min", (Lit(3), Lit(1)))) == 1
     assert _ev(Op("round", (Lit(2.567), Lit(1)))) == 2.6
     assert _ev(Op("sorted", (Lit((3, 1)),))) == [1, 3]
+
+
+def test_getitem_on_a_dict_looks_the_key_up_by_exact_typed_equality():
+    assert _ev(Op("getitem", (Lit({1: "a"}), Lit(1)))) == "a"
+    assert _ev(Op("getitem", (Lit({True: "a"}), Lit(1)))) == Undefined("getitem: KeyError")
+    assert _ev(Op("getitem", (Lit({1: "a"}), Lit(True)))) == Undefined("getitem: KeyError")
+    assert _ev(Op("getitem", (Lit({1.0: "a"}), Lit(1)))) == Undefined("getitem: KeyError")
+
+
+def test_getitem_on_a_sequence_needs_an_int_that_is_not_a_bool():
+    assert _ev(Op("getitem", (Lit([5, 6]), Lit(1)))) == 6
+    assert _ev(Op("getitem", (Lit("ab"), Lit(0)))) == "a"
+    assert _ev(Op("getitem", (Lit([5, 6]), Lit(True)))) == Undefined("getitem: TypeError")
+    assert _ev(Op("getitem", (Lit((5, 6)), Lit(1.0)))) == Undefined("getitem: TypeError")
+    assert _ev(Op("getitem", (Lit([5]), Lit(3)))) == Undefined("getitem: IndexError")
+    assert _ev(Op("getitem", (Lit({1, 2}), Lit(0)))) == Undefined("getitem: TypeError")
+
+
+def test_in_is_substring_for_two_strings():
+    assert _ev(Op("in", (Lit("ab"), Lit("xaby")))) is True
+    assert _ev(Op("in", (Lit("ba"), Lit("xaby")))) is False
+    assert _ev(Op("not_in", (Lit("ab"), Lit("xaby")))) is False
+    assert _ev(Op("in", (Lit(1), Lit("abc")))) == Undefined("in: TypeError")
+
+
+def test_in_is_exact_typed_membership_in_containers_and_dict_keys():
+    assert _ev(Op("in", (Lit("a"), Lit(["a", "b"])))) is True
+    assert _ev(Op("in", (Lit(1), Lit({1, 2})))) is True
+    assert _ev(Op("in", (Lit(True), Lit({1, 2})))) is False
+    assert _ev(Op("in", (Lit(1), Lit(frozenset({1}))))) is True
+    assert _ev(Op("in", (Lit(1), Lit({1: "a"})))) is True
+    assert _ev(Op("in", (Lit(True), Lit({1: "a"})))) is False
+    assert _ev(Op("not_in", (Lit("a"), Lit(("b",))))) is True
+
+
+def test_in_on_anything_else_is_undefined():
+    assert _ev(Op("in", (Lit(1), Lit(5)))) == Undefined("in: TypeError")
+    assert _ev(Op("in", (Lit(1), Lit(None)))) == Undefined("in: TypeError")
+    assert _ev(Op("not_in", (Lit(1), Lit(5)))) == Undefined("not_in: TypeError")
+
+
+def test_unlisted_makes_any_term_that_reads_it_undefined():
+    assert _ev(Role("x", "int"), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("ge", (Role("x", "int"), Lit(0))), x=UNLISTED) == Undefined("unlisted")
+    assert _ev(Op("eq", (Role("x", "int"), Lit(0))), x=UNLISTED) == Undefined("unlisted")
+    assert evaluate(AtEvent("n", "e1"), {"n@e1": UNLISTED}) == Undefined("unlisted")
+    assert _ev(Quant("all", "v", "xs", Lit(True)), xs=UNLISTED) == Undefined("unlisted")
+    # Short-circuiting still decides before the unlisted operand is read.
+    assert _ev(Op("or", (Lit(True), Op("ge", (Role("x", "int"), Lit(0))))), x=UNLISTED) is True

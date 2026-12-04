@@ -5,8 +5,12 @@ Frozen interface (L1, unit 7):
     evaluate(term, env, relations=None) -> object | Undefined.
         Lit: its value. Role: env[name]. AtEvent: env["role@event"]. Var: the enclosing quantifier's binding.
         Apply: expanded (terms, relations) and evaluated. Quant: iterates env[domain], all and any short-circuit.
-        Op: Python semantics, except eq and ne use values.same, in and not_in use membership by values.same, and and
-        or short-circuit over Booleans, and ifelse evaluates only the chosen branch. Any Python exception inside an
+        Op: Python semantics, except eq and ne use values.same; in and not_in are substring when both operands are
+        str, else membership by values.same in a list, tuple, set, frozenset or the keys of a dict (anything else
+        is a TypeError); getitem on a dict looks the key up by values.same, and on a list, tuple or str takes an int
+        that is not a bool; and and or short-circuit over Booleans; and ifelse evaluates only the chosen branch.
+        UNLISTED is the extra member of an open solver domain (solver.Domain). Reading a role, an AtEvent, a Var or
+        a Quant domain bound to it is Undefined("unlisted"), so any term that touches it is undefined. Any Python exception inside an
         operator is Undefined("<op>: <ExceptionName>"). An Undefined argument propagates (the first one wins). A
         non-bool condition for and, or, not and ifelse is Undefined("not boolean: <op>").
         An unknown or recursive relation raises ValueError (from relations.expand), deliberately and not as
@@ -33,7 +37,6 @@ _BINARY = {
     "le": operator.le,
     "gt": operator.gt,
     "ge": operator.ge,
-    "getitem": operator.getitem,
 }
 
 _BUILTIN = {
@@ -52,6 +55,16 @@ class Undefined:
     reason: str
 
 
+class _Unlisted:
+    """The extra member of an open domain: every value the domain does not list."""
+
+    def __repr__(self) -> str:
+        return "UNLISTED"
+
+
+UNLISTED = _Unlisted()
+
+
 def evaluate(term, env: dict[str, object], relations: dict[str, Relation] | None = None) -> object | Undefined:
     return _eval(term, env, relations or {}, {})
 
@@ -60,18 +73,11 @@ def _eval(term, env: dict, relations: dict, local: dict):
     if isinstance(term, Lit):
         return term.value
     if isinstance(term, Role):
-        if term.name in env:
-            return env[term.name]
-        return Undefined(f"unbound: {term.name}")
+        return _read(env, term.name)
     if isinstance(term, AtEvent):
-        key = f"{term.role}@{term.event}"
-        if key in env:
-            return env[key]
-        return Undefined(f"unbound: {key}")
+        return _read(env, f"{term.role}@{term.event}")
     if isinstance(term, Var):
-        if term.name in local:
-            return local[term.name]
-        return Undefined(f"unbound: {term.name}")
+        return _read(local, term.name)
     if isinstance(term, Apply):
         return _eval(expand(term, relations), env, relations, local)
     if isinstance(term, Quant):
@@ -81,11 +87,21 @@ def _eval(term, env: dict, relations: dict, local: dict):
     raise TypeError(f"not a term: {term!r}")
 
 
+def _read(scope: dict, key: str):
+    """The bound value, or Undefined when it is unbound or is the UNLISTED member of an open domain."""
+    if key not in scope:
+        return Undefined(f"unbound: {key}")
+    if scope[key] is UNLISTED:
+        return Undefined("unlisted")
+    return scope[key]
+
+
 def _quant(term: Quant, env: dict, relations: dict, local: dict):
-    if term.domain not in env:
-        return Undefined(f"unbound: {term.domain}")
+    domain = _read(env, term.domain)
+    if isinstance(domain, Undefined):
+        return domain
     try:
-        items = list(env[term.domain])
+        items = list(domain)
     except TypeError:
         return Undefined(f"not iterable: {term.domain}")
     stop_on = term.kind == "any"  # any stops on True; all stops on False
@@ -140,6 +156,8 @@ def _logic(term: Op, env: dict, relations: dict, local: dict):
 def _apply_op(name: str, args: list):
     if name in _BINARY:
         return _BINARY[name](*args)
+    if name == "getitem":
+        return _getitem(args[0], args[1])
     if name == "neg":
         return -args[0]
     if name == "eq":
@@ -160,4 +178,26 @@ def _apply_op(name: str, args: list):
 
 
 def _member(item, container) -> bool:
-    return any(values.same(item, element) for element in container)
+    """Substring when both are str; otherwise membership by values.same in a list, tuple, set, frozenset or the keys
+    of a dict. Anything else is a TypeError, so Undefined."""
+    if isinstance(container, str):
+        if not isinstance(item, str):
+            raise TypeError("a str contains only a str")
+        return item in container
+    if isinstance(container, (list, tuple, set, frozenset, dict)):
+        return any(values.same(item, element) for element in container)
+    raise TypeError("not a container")
+
+
+def _getitem(container, key):
+    """A dict is read by values.same on the key; a list, tuple or str by an int that is not a bool."""
+    if isinstance(container, dict):
+        for candidate, value in container.items():
+            if values.same(key, candidate):
+                return value
+        raise KeyError(key)
+    if isinstance(container, (list, tuple, str)):
+        if type(key) is not int:
+            raise TypeError("an index is an int")
+        return container[key]
+    raise TypeError("not subscriptable")
