@@ -1,0 +1,166 @@
+# The intent language
+
+The intent language is what Uroboros reads a request into, and what every other part reasons over. It is
+built as SICP builds a language. Nothing here is marked as implemented.
+
+Rulings: the 2026-12-04 entries in [rulings.md](rulings.md) on the reader (GSE, the proposal checked against the
+spec), on the form of the small model's proposed reading, on its extension to sequences of calls, and on the scope
+of the first build; prompts 103 and 093.
+
+The theory is in [THESIS.md](THESIS.md). The sources that use this language are in
+[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md). The operators that act on it are in
+[SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
+
+## The language
+
+Primitives, means of combination and means of abstraction.
+
+- **Primitives.**
+  - Typed values. Equality is exact-typed, so `1` is not `True`.
+  - Typed roles: the named things a contract speaks about (an argument, a result, a stored value, a point in
+    time).
+  - Sorts: the types that roles and values range over.
+- **Means of combination.**
+  - Relations over roles.
+  - Guards.
+  - Event-linked histories (see Histories below).
+- **Means of abstraction.**
+  - Named relations with parameters.
+  - A named relation is instantiated with capture avoidance.
+
+## Obligations
+
+An obligation is scoped, after TrialLedger's `ScopedAssertion`
+(`/Users/rohanvinaik/tools/TrialLedger/TrialLedger/layer2/entail.py`). It has:
+
+- an **id**;
+- a **sign**: required, forbidden, permitted or open;
+- a **body**, which is a relation;
+- an **applicability condition**;
+- a **scope**;
+- a **status**: proposed, interpolated or known;
+- a **provenance**: the source span and the authority.
+
+What the obligation contributes to a query, in an entry context:
+
+| Sign | Contributes |
+|---|---|
+| required | `scope ∧ applicability → body` |
+| forbidden | `scope ∧ applicability → ¬body` |
+| permitted | no constraint; it says so |
+| open | no constraint; it says so |
+
+Three rules.
+
+1. A proposed obligation is never a premise.
+2. A conclusion's status is the weakest of its premises. Nothing promotes interpolated to known. What makes an
+   obligation interpolated is fixed in the unit brief.
+3. An obligation whose scope is false in the asked context reports `out_of_scope`. That is a code distinct from
+   `undetermined`.
+
+## Entry contexts
+
+The scopes are function, method, class, module and export.
+
+A single-module build asks every query in its own unit's context. The multi-module build uses the same
+obligations; interface obligations are scoped to the export. The invariants of the written code are the same at
+every scale, scoped and relative (rulings: the scope of the first build).
+
+## Histories
+
+A history is an ordered list of public calls.
+
+- **Events.** Each call is an event. A history links its events.
+- **State named at an event.** A role can refer to the state as it stood at a named event.
+- **Outcome channels.** Return, raise, later read. For the multi-module phase also emitted output: standard
+  output and exit status.
+
+## The solver
+
+`decide(query, premises, bound)` returns one of:
+
+| Code | Meaning |
+|---|---|
+| entailed | the confirmed premises force the query |
+| refuted | the confirmed premises force its negation |
+| undetermined | both are feasible, or nothing constrains the query; never a negative finding |
+| inconsistent | the premises cannot all hold |
+| out_of_scope | only obligations scoped to other entry contexts speak of the query |
+| bounded | the bound was reached before a decision |
+
+- It enumerates exactly and finitely over the query's connected component.
+- Every verdict carries the minimal deciding premises and the blockers.
+- A contradiction anywhere makes the component inconsistent, and nothing is entailed from it.
+- It uses the standard library only.
+- The solver proposes; execution decides. A satisfying assignment is a candidate history, not a result.
+- The form of the bound is fixed in the unit brief.
+
+## The reader
+
+GSE is the intended final reader. It does not yet produce signed obligations. A 2026-12-04 run returned a
+Conditional for "If the key is missing, the method raises KeyError." but lost the prohibition in "Restoring a
+backup must not change the remaining lifetime of a document.", with polarity None.
+
+So the reading is done in three steps, as code is checked against a compiler before anyone works with it.
+
+1. The local model (qwen3.5:4b) proposes.
+2. A checker validates the proposal against the intent language and its source span, like a compiler.
+3. The independent reviewer compares the proposal with the original wording.
+
+GSE keeps its own row in the source table. It establishes the structure it actually recovers, such as
+conditionals, as a cross-check. When it produces signed obligations it takes the reader row without rewiring.
+
+## Proposal forms
+
+The model writes in one of two forms. Sign and scope come from structure, not from the expression. What
+carries them in a proposal is fixed in the unit brief.
+
+**(a) A single obligation.** A restricted Python expression over the declared roles, parsed with `ast` into
+terms.
+
+```python
+restored_expiry == restore_time + (original_expiry - capture_time)
+```
+
+**(b) An obligation over a sequence of calls.** A restricted straight-line Python history:
+
+- public calls on the declared class;
+- assignments of their results;
+- `assert` comparisons;
+- `raises` blocks.
+
+Anything else is refused: loops, helper functions, undeclared calls.
+
+```python
+s.put("k", 1); n = s.size(); s.remove("k")
+with raises(KeyError): s.get("k")
+assert s.size() == n - 1
+```
+
+Order of obligations is a valid thing for a spec to contain. It can speak to dependency of logic in ways that
+other, more explicit requirements might not make as clear (rulings, 2026-12-04).
+
+## Witness lifting
+
+A proposed history is a witness, not the obligation. The checker lifts it into its relation.
+
+- Literals become roles where the declared types allow.
+- Each assertion binds to the event it refers to, not to its line position.
+- Order as a requirement (an event reference, such as commit before read) is varied by the effects and order
+  operators. Order as the shape of an example is grounding only and generates no rival.
+- A history that cannot be lifted, because a literal has no declared role, gets its own code, `unlifted`. The
+  checker never guesses.
+
+## Checker codes
+
+| Code | Meaning |
+|---|---|
+| admitted | the proposal is in the intent language and lifts |
+| syntax | the proposal does not parse |
+| undeclared_call | a call not on the declared class or roles |
+| unsupported_form | a form outside the two proposal forms |
+| unlifted | a history with a literal that has no declared role |
+| type_mismatch | terms that do not fit their declared sorts |
+
+`admitted` says the proposal is admissible and lifts. It says nothing about meaning. Meaning is the person's,
+confirmed by the independent reviewer against the brief.

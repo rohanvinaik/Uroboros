@@ -10,7 +10,10 @@ treat them as a description of the design.
    here. A later ruling outranks an earlier one.
 2. [docs/THESIS.md](docs/THESIS.md).
 3. [docs/SEMANTIC_COMPUTER.md](docs/SEMANTIC_COMPUTER.md).
-4. [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md).
+4. [docs/INTENT_LANGUAGE.md](docs/INTENT_LANGUAGE.md).
+5. [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md).
+6. [docs/FORM.md](docs/FORM.md).
+7. [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md). What is built, in what order, by whom.
 
 [docs/SESSION_USER_PROMPTS.md](docs/SESSION_USER_PROMPTS.md) holds his prompts, cited by number in the rulings.
 
