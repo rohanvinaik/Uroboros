@@ -145,3 +145,45 @@ def test_effect_target_and_return_phase_are_unsupported_on_histories_with_their_
         out = OPS[name].apply(_effects_history(), {})
         assert _codes(out) == ["unsupported"]
         assert out[0].detail.startswith("needs a stated relation over regions / call boundaries")
+
+
+def test_drop_effect_removes_a_raise_expectation_after_an_effect_call():
+    calls = [
+        _ctor(),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "get", (Lit("k"),), (), None),
+    ]
+    expects = [Expect("e2", "raise", exception="KeyError")]
+    out = OPS["drop_effect"].apply(_history(calls, expects), {})
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.site == "expect/0"
+    assert out[0].rival.rival.history.expects == ()
+
+
+def test_repeat_policy_is_inapplicable_to_a_different_receiver_and_to_different_arguments():
+    ctor_other = Call("e0b", None, "Other", (), (), "other")
+    other_receiver = [
+        _ctor(),
+        ctor_other,
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "other", "put", (Lit("k"), Lit(1)), (), None),
+    ]
+    expects = [Expect("e2", "assert", term=Lit(True))]
+    assert _codes(OPS["repeat_policy"].apply(_history(other_receiver, expects), {})) == ["inapplicable"]
+    other_args = [
+        _ctor(),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "put", (Lit("k"), Lit(2)), (), None),
+    ]
+    assert _codes(OPS["repeat_policy"].apply(_history(other_args, [Expect("e2", "assert", term=Lit(True))]), {})) == [
+        "inapplicable"
+    ]
+
+
+def test_reorder_effect_is_inapplicable_when_a_call_bears_a_result():
+    calls = [
+        _ctor(),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "get", (Lit("k"),), (), "v"),
+    ]
+    assert _codes(OPS["reorder_effect"].apply(_history(calls, []), {})) == ["inapplicable"]

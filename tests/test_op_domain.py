@@ -99,3 +99,25 @@ def test_shift_boundary_swaps_a_float_comparison_but_moves_no_float_endpoint():
     out = OPS["shift_boundary"].apply(ob, {"x": "float"})
     assert [g.code for g in out] == ["generated"]
     assert out[0].rival.site == "body"
+
+
+def test_shift_boundary_swaps_gt_and_ge_and_moves_the_endpoint():
+    ob = expression_obligation(body=Op("gt", (Role("n", "int"), Lit(3))))
+    out = OPS["shift_boundary"].apply(ob, ROLES)
+    bodies = [g.rival.rival.body for g in out]
+    assert len(bodies) == 3
+    assert Op("ge", (Role("n", "int"), Lit(3))) in bodies
+    assert Op("gt", (Role("n", "int"), Lit(4))) in bodies
+    assert Op("gt", (Role("n", "int"), Lit(2))) in bodies
+    ob2 = expression_obligation(body=Op("ge", (Role("n", "int"), Lit(3))))
+    assert Op("gt", (Role("n", "int"), Lit(3))) in [g.rival.rival.body for g in OPS["shift_boundary"].apply(ob2, ROLES)]
+
+
+def test_negate_guard_wraps_an_ifelse_condition():
+    body = Op("ifelse", (Op("lt", (Role("n", "int"), Lit(1))), Lit(1), Lit(2)))
+    out = OPS["negate_guard"].apply(expression_obligation(body=body), ROLES)
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.site == "body/0"
+    assert out[0].rival.rival.body == Op(
+        "ifelse", (Op("not", (Op("lt", (Role("n", "int"), Lit(1))),)), Lit(1), Lit(2))
+    )

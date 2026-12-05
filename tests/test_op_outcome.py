@@ -133,3 +133,49 @@ def test_exact_type_keeps_the_neighbours_that_do_convert_beside_an_overflowing_o
     out = OPS["exact_type"].apply(expression_obligation(body=Op("eq", (Lit(10**400), Lit(0)))), {})
     sites = [g.rival.site for g in out if g.code == "generated"]
     assert "body/1" in sites and "body/0" not in sites
+
+
+def test_return_or_raise_with_two_named_classes_and_its_footprint():
+    calls = (
+        Call("e0", None, "DocStore", (), (), "store"),
+        Call("e1", "store", "restore", (Lit("k"),), (), None),
+        Call("e2", "store", "get", (Lit("k"),), (), "v"),
+        Call("e3", "store", "put", (Lit("k"),), (), None),
+    )
+    expects = (
+        Expect("e1", "raise", exception="KeyError"),
+        Expect("e2", "assert", term=Op("eq", (Role("v", "int"), Lit(3)))),
+        Expect("e3", "raise", exception="ValueError"),
+    )
+    ob = HistoryObligation("hr2", "required", History(calls, expects), (), (), history_obligation().scope, "known", history_obligation().provenance)
+    out = OPS["return_or_raise"].apply(ob, {})
+    assert _codes(out) == ["generated"] * 4
+    assert all(g.rival.footprint == ("raise", "return") for g in out)
+    sites = sorted(g.rival.site for g in out)
+    assert sites == ["expect/0", "expect/1", "expect/1", "expect/2"]
+    replaced = [g.rival.rival.history.expects[1] for g in out if g.rival.site == "expect/1"]
+    assert sorted(e.exception for e in replaced) == ["KeyError", "ValueError"]
+
+
+def test_exact_type_bool_to_int_integral_float_to_int_list_and_tuple_and_none():
+    cases = [
+        (Lit(True), [Lit(1)]),
+        (Lit(2.0), [Lit(2)]),
+        (Lit([1]), [Lit((1,))]),
+        (Lit((1, 2)), [Lit([1, 2])]),
+        (Lit(None), [Lit([])]),
+    ]
+    for value, expected in cases:
+        out = OPS["exact_type"].apply(expression_obligation(body=value), {})
+        bodies = [g.rival.rival.body for g in out if g.code == "generated" and g.rival.site == "body"]
+        assert bodies == expected, value
+
+
+def test_result_relation_with_the_literal_on_the_left():
+    ob = expression_obligation(
+        body=Op("eq", (Lit(3), Role("n", "int"))),
+        applicability=Op("eq", (Role("n", "int"), Lit(5))),
+    )
+    out = OPS["result_relation"].apply(ob, {"n": "int"})
+    bodies = [g.rival.rival.body for g in out if g.code == "generated" and g.rival.site == "body"]
+    assert bodies == [Op("in", (Role("n", "int"), Lit((3, 5))))]

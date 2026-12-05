@@ -90,3 +90,61 @@ def test_rebind_event_skips_a_rebinding_that_the_history_refuses():
         history_obligation().provenance,
     )
     assert _codes(OPS["rebind_event"].apply(ob, role_table(ob, brief()))) == ["inapplicable"]
+
+
+def test_swap_operands_swaps_the_ordering_and_division_operators():
+    for name in ("lt", "le", "gt", "ge", "truediv", "floordiv", "mod"):
+        ob = expression_obligation(body=Op(name, (Role("n", "int"), Role("m", "int"))))
+        out = OPS["swap_operands"].apply(ob, ROLES_INT)
+        assert _codes(out) == ["generated"], name
+        assert out[0].rival.rival.body == Op(name, (Role("m", "int"), Role("n", "int"))), name
+
+
+def test_swap_operands_does_not_swap_add_mul_or_eq():
+    for name in ("add", "mul", "eq"):
+        ob = expression_obligation(body=Op(name, (Role("n", "int"), Role("m", "int"))))
+        assert _codes(OPS["swap_operands"].apply(ob, ROLES_INT)) == ["inapplicable"], name
+
+
+def _now_history(calls, assertion):
+    from uroboros.histories import Call as C
+
+    return HistoryObligation(
+        "hn",
+        "required",
+        History(tuple(calls), (Expect("e4", "assert", term=assertion),)),
+        (),
+        (),
+        history_obligation().scope,
+        "known",
+        history_obligation().provenance,
+    )
+
+
+def test_rebind_event_with_a_third_call_gives_one_rebinding_per_other_call():
+    calls = (
+        Call("e0", None, "DocStore", (), (), "store"),
+        Call("e1", "store", "now", (), (), "now_e1"),
+        Call("e2", "store", "now", (), (), "now_e2"),
+        Call("e3", "store", "now", (), (), "now_e3"),
+        Call("e4", "store", "restore", (Lit("k"),), (), "r"),
+    )
+    ob = _now_history(calls, Op("eq", (Role("now_e1", "int"), Lit(0))))
+    out = OPS["rebind_event"].apply(ob, {"now_e1": "int", "now_e2": "int", "now_e3": "int", "store": "DocStore", "r": "int"})
+    assert sorted(g.detail for g in out) == [
+        "expect/0/0: now_e1 -> now_e2",
+        "expect/0/0: now_e1 -> now_e3",
+    ]
+
+
+def test_rebind_event_ignores_a_call_on_a_different_receiver():
+    calls = (
+        Call("e0", None, "DocStore", (), (), "store"),
+        Call("e0b", None, "DocStore", (), (), "other"),
+        Call("e1", "store", "now", (), (), "now_e1"),
+        Call("e2", "other", "now", (), (), "now_e2"),
+        Call("e4", "store", "restore", (Lit("k"),), (), "r"),
+    )
+    ob = _now_history(calls, Op("eq", (Role("now_e1", "int"), Lit(0))))
+    out = OPS["rebind_event"].apply(ob, {"now_e1": "int", "now_e2": "int", "store": "DocStore", "other": "DocStore", "r": "int"})
+    assert _codes(out) == ["inapplicable"]

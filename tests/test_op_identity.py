@@ -62,3 +62,27 @@ def test_output_order_drops_a_sort_and_sorts_both_sides_of_a_list_equality():
     bodies = [g.rival.rival.body for g in out if g.code == "generated"]
     assert Op("eq", (Op("sorted", (Op("sorted", (Role("xs", "list"),)),)), Op("sorted", (Role("ys", "list"),)))) in bodies
     assert Op("eq", (Role("xs", "list"), Role("ys", "list"))) in bodies
+
+
+def test_vary_quantifier_flips_any_to_all_inside_a_history():
+    from uroboros.histories import Call, Expect, History
+    from uroboros.obligations import HistoryObligation
+    from uroboros.terms import Quant as Q
+    from operator_fixtures import history_obligation
+
+    base = history_obligation()
+    term = Q("any", "v", "xs", Op("gt", (Var("v"), Lit(0))))
+    ob = HistoryObligation(
+        "hq",
+        "required",
+        History((Call("e0", None, "DocStore", (), (), "store"),), (Expect("e0", "assert", term=term),)),
+        (("xs", "list"),),
+        (("xs", [1]),),
+        base.scope,
+        "known",
+        base.provenance,
+    )
+    out = OPS["vary_quantifier"].apply(ob, {"xs": "list"})
+    generated = [g for g in out if g.code == "generated"]
+    assert [g.rival.rival.history.expects[0].term.kind for g in generated] == ["all"]
+    assert [g.code for g in out if g.code == "unsupported"] == ["unsupported"]
