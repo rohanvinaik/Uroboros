@@ -81,7 +81,7 @@ your readings". The design is in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), T
 
 - **Def 13.6 (Uroboros).** The fully automated form is two-sign Exact Specification Learning run backward: learners that drive
   code to its complete two-sign teaching set, the target being σ(P, μ±) and not σ(P, μ) alone. Uroboros is the system that
-  definition names, so a build that knows only the positive sign pins half of what it is for.
+  definition names.
 - **Def 4.1 (three regions).** The behavioural degrees of freedom of a function are DOF⁺ (pinned by a positive claim: a grounded
   value, "the function returns y on x"), DOF⁻ (pinned by the negative fence: "no correct implementation produces (x, y)") and
   DOF⁰ (the residual where no intent of either sign has a claim, so every value consistent with the other two is admissible).

@@ -207,7 +207,7 @@ BUILD_SPEC's Phase 2S table. Wording that is not Rohan's is marked the lead's de
 ### The region table and its routing
 
 Per unit and probe, the allowed outcomes are propagated: from the confirmed premises of the unit, the outcomes of the return role that
-the solver does not refute at that input. Each input is then classed. Rohan's table, as approved:
+the solver does not refute at that input. Each input is then classed. The lead's table, approved by Rohan (2026-12-05, "Yes, approved, including your readings"):
 
 | Allowed outcomes at an input | Class | Route |
 |---|---|---|
@@ -219,8 +219,8 @@ the solver does not refute at that input. Each input is then classed. Rohan's ta
 
 **Each premise's sign at an input is computed, not declared.** A premise declared `required` can be a negative claim: at an input where
 it holds, `result >= 0` allows many outcomes and forbids some, and `forbidden result == 5` allows all but one. A premise's sign at an
-input is read from the outcomes it allows by itself there, against the domain: one outcome, positive; a proper subset of several,
-negative; all of them, neutral (it says nothing at this input, as where its applicability is false); none, unsatisfiable. The
+input is read from the outcomes it allows by itself there, against the domain: one outcome, positive; a proper subset of several, or
+none, negative; all of them, silent (it says nothing at this input, as where its applicability is false). The
 domain is the planner's own at that probe (the values the premises name or compute, the fresh values, and `UNLISTED` when the sort
 is open), so a class is relative to the declared domain as σ is.
 
@@ -281,17 +281,17 @@ operators perturb the codomain: they replace a return with `None`, a constant, t
 (Wesker's `MU_MINUS_CATALOG`, Def 11.8). A μ⁻ mutant the suite does not kill is a **negative survivor**: an outcome the covering tests
 admit although no correct implementation may have produced it, or one the person never said was acceptable. It carries the sign
 `negative`; a survivor of the program-text operators carries `positive`. The sign is the survivor's category (`OUTPUT`, Wesker's
-`MutationCategory.OUTPUT`).
+`MutationCategory.OUTPUT`; the lead's decision). Detective's standing is always the two-sign standing (the lead's decision).
 
 A negative survivor is routed by the existing fates. A witness with an obligation speaking at it is grounded and becomes a probe for
 `point_outcome`, a test where the site is settled; outside the declared inputs, no witness and a witness the declarations cannot
 express stay as they are. A negative survivor at a witness where no obligation speaks is the intent residual of Knowability §10 and
-becomes a **triage question** (Def 12.1: the finite enumerated survivor set is partitioned by the operator): the calls, then
+becomes a **triage question** (Def 12.1: the finite enumerated survivor set is partitioned by the operator): the calls, then (one triage question per negative survivor: the lead's decision)
 
 - A: only y (the candidate's outcome). The answer is a known required obligation `result == y` for those inputs, with the answer's
   authority, as for any residual.
 - B: y' (the perturbed outcome) is also acceptable. The answer is acknowledged free: DOF⁰ by the person. It adds no obligation and no
-  test, and it never pins y'. The survivor's fate is `acknowledged_free`, and it is reported.
+  test, and it never pins y'. The survivor's fate is `acknowledged_free` (the lead's name), and it is reported.
 
 The two readings differ from a positive survivor's question, where B is the mutant's behaviour taken as intended and so is pinned.
 A negative survivor's B only says the outcome may be returned: it leaves the writer free there, which is what Thm 6.2 says DOF⁰ is.
@@ -341,7 +341,7 @@ This is the one place judgement lives. A source is used only for what its second
 | Run record | what was issued and what came back, and the authority of each answer | whether the request was right | repeated_request |
 | Controller | the one next move | success or failure | read, ask, construct, repair, repair_prerequisite, reconstruct, isolate, remeasure, form_move, deliver, hand_back |
 | Admission | delivery of the exact bytes | none | admitted, withheld |
-| Sign (a premise at an input) | the outcomes a premise allows by itself at an input, against the domain: its computed sign | intent, and the declared sign | positive, negative, neutral, unsatisfiable |
+| Sign (a premise at an input) | the outcomes a premise allows by itself at an input, against the domain: its computed sign | intent, and the declared sign | positive, negative, silent |
 | Partition (a unit at an input) | the class of the input: pinned, fenced, open, free or colliding, from the confirmed premises and the pending rivals | which outcome is intended; which repair of a collision is intended | dof_plus, dof_minus, open, dof_zero, collision, bounded |
 
 The rival states `equivalent` and `no_separator` differ in remedy. `equivalent`: the rival agrees with the target

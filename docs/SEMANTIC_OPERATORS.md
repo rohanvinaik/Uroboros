@@ -49,7 +49,7 @@ looking at; it knows a pattern.
 
 ## The families
 
-Eight families and a backstop, and after them the repair family, which acts on a collision and not on a site. The families group the freedoms. They are not a classifier of problems.
+Nine families and a backstop; the ninth, repair, acts on a collision and not on a site. The families group the freedoms. They are not a classifier of problems.
 
 ### 1. Binding and reference
 
@@ -127,6 +127,23 @@ they are scoped to the export and the unit.
 | `interface_assumption` | a consumer's use of a producer's output | the property is one of sorted, unique, non-empty | the consumer assumes the property ↔ does not | producer outputs lacking the property |
 | `effect_owner` | an effect between a caller and a callee | both units exist in the build | the caller performs the effect ↔ the callee does | which unit's state changes |
 
+### 9. Repair
+
+The lead's two-sign design, approved by Rohan on 2026-12-05 with the readings put to him ("Yes, approved, including your readings"): collision repair is this family. When the confirmed premises of a unit allow no outcome at an input (a collision, the `collision` class of [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition), and a premise in the deciding group is `result == e`, the region R = not other[result := e] is built by substitution, where `other` is what the rest of the deciding group claims. `op_repair` generates one rival per premise, "this premise yields on R", and one more, "R never occurs", a precondition. They are separated by one question at a witness in R. The answer is a known obligation with its authority; otherwise the run hands back.
+
+This family differs from families 1 to 8 in three ways, each the lead's decision (2026-12-05).
+
+- **Its site is a collision, not a term.** Families 1 to 8 vary one obligation at one site. A collision is a set of premises, so the family has no `apply` of its own: like `point_outcome` it gives one `inapplicable` entry when asked about an obligation alone, and its rivals come from `op_repair.repair_rivals`, which is given the partition's collision regions. It is not registered in `rivals.registry`.
+- **Its rivals are not planned by the separator planner.** The target set of a collision allows no outcome at the witness, and the planner reads an inconsistent set as holding every claim vacuously (BUILD_SPEC, L4), so the planner would call each repair rival `agreeing` or `no_probe`. Each repair rival instead carries its own prediction at the witness, taken from the same solver and the same domain the planner uses (`separators.predict`).
+- **It generates what a person must choose, never what a test can settle.** Theory: the deciding premises are named and the choice of repair is left to the person (TrialLedger, `docs/THEORY_OF_THE_CASE.md`, Reasoning and epistemic standing).
+
+| Operator | Site pattern | Applicability | Transformation | Footprint |
+|---|---|---|---|---|
+| `yield_on_region` | a premise in the deciding group of a collision | the group holds a required premise `result == e` in which `e` reads inputs only, so that R reads inputs only | the premise's applicability := its applicability and not R: the premise does not apply on R | return, on the inputs of R |
+| `exclude_region` | the collision itself | as above | the precondition "not R" is added: R never occurs, so the function is never called there | return: whether the function is called at the inputs of R |
+
+An operator of this family mentions no problem, domain or example. It knows one pattern, a premise that pins the result to an expression of the inputs, and one operation, substitution of that expression for the result in the other premises' claims.
+
 ### The backstop
 
 | Operator | Site pattern | Applicability | Transformation | Footprint |
@@ -142,23 +159,6 @@ a recognizer.
 
 How each site pattern is matched against the intent language, and the exact applicability test of each operator,
 is fixed in the unit brief for the operator's module.
-
-## The repair family
-
-Rohan, 2026-12-05, on the lead's two-sign design, approved with the readings put to him ("Yes, approved, including your readings"): collision repair is this. When the confirmed premises of a unit allow no outcome at an input (a collision, the `collision` class of [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition), and a premise in the deciding group is `result == e`, the region R = not other[result := e] is built by substitution, where `other` is what the rest of the deciding group claims. `op_repair` generates one rival per premise, "this premise yields on R", and one more, "R never occurs", a precondition. They are separated by one question at a witness in R. The answer is a known obligation with its authority; otherwise the run hands back.
-
-The repair family differs from the eight in three ways, each the lead's decision (2026-12-05).
-
-- **Its site is a collision, not a term.** The eight families vary one obligation at one site. A collision is a set of premises, so the family has no `apply` of its own: like `point_outcome` it gives one `inapplicable` entry when asked about an obligation alone, and its rivals come from `op_repair.repair_rivals`, which is given the partition's collision regions. It is not registered in `rivals.registry`.
-- **Its rivals are not planned by the separator planner.** The target set of a collision allows no outcome at the witness, and the planner reads an inconsistent set as holding every claim vacuously (BUILD_SPEC, L4), so the planner would call each repair rival `agreeing` or `no_probe`. Each repair rival instead carries its own prediction at the witness, taken from the same solver and the same domain the planner uses (`separators.predict`).
-- **It generates what a person must choose, never what a test can settle.** Theory: the deciding premises are named and the choice of repair is left to the person (TrialLedger, `docs/THEORY_OF_THE_CASE.md`, Reasoning and epistemic standing).
-
-| Operator | Site pattern | Applicability | Transformation | Footprint |
-|---|---|---|---|---|
-| `yield_on_region` | a premise in the deciding group of a collision | the group holds a required premise `result == e` in which `e` reads inputs only, so that R reads inputs only | the premise's applicability := its applicability and not R: the premise does not apply on R | return, on the inputs of R |
-| `exclude_region` | the collision itself | as above | the precondition "not R" is added: R never occurs, so the function is never called there | return: whether the function is called at the inputs of R |
-
-An operator of this family mentions no problem, domain or example. It knows one pattern, a premise that pins the result to an expression of the inputs, and one operation, substitution of that expression for the result in the other premises' claims.
 
 ## Sufficiency
 
