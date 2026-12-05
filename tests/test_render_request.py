@@ -183,9 +183,11 @@ def test_everything_the_enforcement_holds_is_in_the_request(kind):
         assert shown(move, slot) in out
     for text in move.exclusions:
         assert text in out
-    if move.step is not None:
-        for text in (move.step.rival, move.step.target, move.step.description):
+    if enforcement.step is not None:
+        for text in (enforcement.step.rival, enforcement.step.target, enforcement.step.description):
             assert text in out
+    for path, _code, detail in enforcement.refusals:
+        assert f"{'.'.join(path)}: {detail}" in out
 
 
 @pytest.mark.parametrize("kind", sorted(CASES))
@@ -198,6 +200,8 @@ def test_nothing_is_in_the_request_that_the_enforcement_lacks(kind):
         assert len(blocks(section(out, "Do not write these again:"))) == len(enforcement.excluded)
     else:
         assert not enforcement.excluded
+    assert ("What is wrong:" in out) == (enforcement.step is not None)
+    assert section(out, "Refused:").strip().splitlines() == [f"{'.'.join(p)}: {d}" for p, _c, d in enforcement.refusals] if enforcement.refusals else "Refused:" not in out
     for source in blocks(section(out, "Checks:")):
         assert source in enforcement.pytest_source.replace("\n    ", "\n")
 

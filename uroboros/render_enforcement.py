@@ -8,11 +8,13 @@ a grammar of Uroboros's own. This module is the theorem; render_request.py is th
 may differ in wording, never in content. The one rendering of a test as Python, histories_as_python, is used by both.
 
 Frozen interface (L7, unit 8):
-    Enforcement(slots, excluded, tests, pytest_source): frozen dataclass. slots are the open slots, what the compiler
+    Enforcement(slots, excluded, tests, pytest_source, step, refusals): frozen dataclass. slots are the open slots, what the compiler
         admits replies against. excluded is the realization keys the compiler refuses (python_compiler.realization_key of
         each excluded def text of the move). tests are what the observer runs. pytest_source is the same tests as one pytest
         module, for Detective's standing: `import pytest`, `import <module>`, then `def test_<n>():` for each test, n from 0
-        in the move's order.
+        in the move's order. step is the move's Step and refusals its compiler refusals, as the move holds them (lead's decision,
+        2026-12-07: both renderings carry the same content; the consumer is the run record, which logs the enforcement with each
+        request).
     enforce(move, module, brief) -> Enforcement.
     histories_as_python(move, module, brief) -> tuple[(test id, Python source), ...], one per test of the move, in order.
         An expression test: `result = <module>.<function>(<args>)` (a method: `obj = <module>.<Class>()` first, then the call
@@ -39,7 +41,7 @@ from dataclasses import dataclass
 
 from uroboros import histories, obligations, observer, proposal_expr, python_compiler, separators, terms
 from uroboros.brief import Brief, Callable, roles_for
-from uroboros.next_move import Move
+from uroboros.next_move import Move, Step
 from uroboros.python_compiler import Slot
 
 _RESULT_LINE = "{result} = {call}"
@@ -51,12 +53,14 @@ class Enforcement:
     excluded: frozenset[str]
     tests: tuple[observer.Test, ...]
     pytest_source: str
+    step: Step | None
+    refusals: tuple[tuple[tuple[str, ...], str, str], ...]
 
 
 def enforce(move: Move, module: str, brief: Brief) -> Enforcement:
     sources = histories_as_python(move, module, brief)
     return Enforcement(move.slots, frozenset(_realization(text) for text in move.exclusions), move.tests,
-                       _pytest_module(module, tuple(source for _id, source in sources)))
+                       _pytest_module(module, tuple(source for _id, source in sources)), move.step, move.refusals)
 
 
 def histories_as_python(move: Move, module: str, brief: Brief) -> tuple[tuple[str, str], ...]:

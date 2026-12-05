@@ -1,6 +1,7 @@
 """Tests for uroboros/render_enforcement.py: the move as compiler enforcement (L7). Each case builds a Move by hand."""
 
 import ast
+import dataclasses
 import sys
 import types
 
@@ -11,7 +12,7 @@ from operator_fixtures import expression_obligation, history_obligation
 from uroboros import observer, separators
 from uroboros.brief import read_brief
 from uroboros.histories import Call, Expect, History
-from uroboros.next_move import Move
+from uroboros.next_move import Move, Step
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.python_compiler import Slot, realization_key
 from uroboros.render_enforcement import Enforcement, enforce, histories_as_python
@@ -212,3 +213,12 @@ def test_the_pytest_source_has_one_function_per_test_in_order_and_it_runs():
 
 def test_no_tests_is_a_module_with_only_its_imports():
     assert enforce(move([]), "kv", kv_brief()).pytest_source == "import pytest\nimport kv\n"
+
+
+def test_enforce_carries_the_step_and_the_refusals_of_the_move():
+    step = Step("point", "point/e1/0", "r1", "target", "rival", "the difference")
+    refusals = ((("kv", "note"), "declaration", "the argument n differs"),)
+    plain = move([])
+    carried = dataclasses.replace(plain, step=step, refusals=refusals)
+    assert (enforce(plain, "kv", kv_brief()).step, enforce(plain, "kv", kv_brief()).refusals) == (None, ())
+    assert (enforce(carried, "kv", kv_brief()).step, enforce(carried, "kv", kv_brief()).refusals) == (step, refusals)
