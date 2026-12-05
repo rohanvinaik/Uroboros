@@ -54,7 +54,7 @@ def fake_propose(entries: dict):
     return propose
 
 
-def confirming(brief, span, obligation, *, num_predict, timeout):
+def confirming(brief, span, obligation, *, num_predict, timeout, gse=None):
     return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
 
 
@@ -482,6 +482,23 @@ def test_each_detective_survivor_is_logged_with_its_fate_and_listed_in_the_repor
     text = (out / "report.txt").read_text(encoding="utf-8")
     assert "calc.inc m2 (BOUNDARY) at none: no_witness" in text
     assert "calc.inc m3 (BOUNDARY) at arguments (3, 4): witness_inexpressible" in text
+
+
+def test_the_span_s_gse_result_is_passed_to_the_reviewer(tmp_path):
+    seen = []
+
+    def reviewing(brief, span, obligation, *, num_predict, timeout, gse=None):
+        seen.append(gse)
+        return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
+
+    structured = gse_reader.GseResult("structured", ({"kind": "Conditional", "commitment": "committed"},), "1 proposition")
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, review=reviewing, read_gse=lambda text, *, timeout: structured)
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
+    cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+              MODULE, "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator", "--test-timeout", "5"],
+             stdin=io.StringIO(), stdout=io.StringIO(), instruments=tools)
+    assert seen and all(gse is structured for gse in seen)
 
 
 # Form moves: each mechanism, carried out and gated on the observer's tests.

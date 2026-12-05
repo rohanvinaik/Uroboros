@@ -4,6 +4,7 @@ import dataclasses
 import json
 
 from uroboros import model_client
+from uroboros.gse_reader import GseResult
 from uroboros.brief import read_brief
 from uroboros.checker import Entry, check
 from uroboros.obligations import HistoryObligation, Obligation
@@ -183,3 +184,48 @@ def test_malformed_or_unknown_verdict_is_an_instrument_fault():
         result = review(brief, brief.spans[0], _obligation(), num_predict=200, timeout=30.0,
                         chat=_Chat(_reply("replied", text)))
         assert (result.source, result.code) == ("writer", "unavailable"), text
+
+
+# GSE as a cross-check for the reviewer.
+
+LINE = "A structural reader found a condition in this sentence; the proposal states none."
+
+
+def _gse(code, *kinds):
+    return GseResult(code, tuple({"kind": kind, "commitment": "committed"} for kind in kinds), "")
+
+
+def _message(obligation, gse):
+    return review_messages(_brief(), _brief().spans[0], obligation, gse)[1]["content"]
+
+
+def test_a_recovered_conditional_against_a_proposal_with_no_when_adds_the_line_at_the_end():
+    plain = _obligation()
+    assert plain.applicability == Lit(True)
+    message = _message(plain, _gse("structured", "Conditional"))
+    assert message.endswith(LINE)
+    assert message == _message(plain, None) + "\n\n" + LINE
+
+
+def test_every_other_gse_result_leaves_the_message_unchanged():
+    plain = _obligation()
+    unchanged = _message(plain, None)
+    assert _message(plain, _gse("structured", "Comparison")) == unchanged  # not a Conditional: no evidence of no condition
+    assert _message(plain, _gse("partial", "Conditional")) == unchanged
+    assert _message(plain, GseResult("unread", (), "no GSE")) == unchanged
+    with_when = _obligation(applicability=Op("gt", (Role("key", "str"), Lit(0))))
+    assert _message(with_when, _gse("structured", "Conditional")) == _message(with_when, None)
+    assert LINE not in _message(_history_obligation(), _gse("structured", "Conditional"))
+
+
+def test_review_passes_gse_to_the_messages():
+    seen = []
+
+    def chat(messages, **kwargs):
+        seen.append(messages[1]["content"])
+        return model_client.Reply(code="replied", text=json.dumps({"verdict": "confirmed", "reason": "r"}), done_reason="stop",
+                                  prompt_tokens=None, reply_tokens=None, request={}, error=None)
+
+    review(_brief(), _brief().spans[0], _obligation(), num_predict=10, timeout=1.0,
+           gse=_gse("structured", "Conditional"), chat=chat)
+    assert seen[0].endswith(LINE)

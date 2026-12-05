@@ -13,11 +13,15 @@ Frozen interface (L2, part 2):
         sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
         sort, so the history is read for all such values.
-    review_messages(brief, span, obligation) -> list[dict]: a fresh conversation. The user message holds only the span
+    review_messages(brief, span, obligation, gse=None) -> list[dict]: a fresh conversation. The user message holds only the span
         text, the declarations as Python headers and render_proposal(obligation, input_names(...)). It never holds the reader's messages
-        or reply.
+        or reply. GSE is a cross-check for the reviewer (BUILD_SPEC, Codes and wiring): when gse_disagrees (GSE recovered a
+        Conditional, a structured result with a proposition of kind "Conditional", and the proposal is an expression
+        obligation whose applicability is Lit(True)) the message ends with GSE_CONDITION_LINE, "A structural reader found a
+        condition in this sentence; the proposal states none." Nothing else is a disagreement: a result with no Conditional
+        is not evidence of no condition, and unread and partial carry no evidence (the lead's decision).
     review_schema() -> dict: the JSON schema for the Ollama format field, required "verdict" and "reason".
-    review(brief, span, obligation, *, num_predict, timeout, chat=model_client.chat) -> ReviewResult. A reply that is
+    review(brief, span, obligation, *, num_predict, timeout, gse=None, chat=model_client.chat) -> ReviewResult. A reply that is
         not "replied" is a writer fault. A reply that is not valid JSON of the schema's shape is an instrument fault:
         source "writer", code "unavailable".
 
@@ -29,6 +33,7 @@ from dataclasses import dataclass
 
 from uroboros import histories, model_client, obligations
 from uroboros.brief import Brief, Span
+from uroboros.gse_reader import GseResult
 from uroboros.reader import declaration_headers
 from uroboros.terms import Lit, Op
 from uroboros.proposal_expr import render_term
@@ -77,12 +82,28 @@ def render_proposal(obligation: obligations.Obligation | obligations.HistoryObli
     return "\n".join(lines)
 
 
-def review_messages(brief: Brief, span: Span, obligation) -> list[dict]:
-    user = "\n\n".join([
+GSE_CONDITION_LINE = "A structural reader found a condition in this sentence; the proposal states none."
+
+
+def gse_disagrees(obligation, gse: GseResult | None) -> bool:
+    """GSE's structure disagrees with the proposal when GSE recovered a Conditional (a structured result with a
+    proposition of kind "Conditional") and the proposal is an expression obligation whose applicability is Lit(True). A
+    result with no Conditional is not evidence of no condition, and unread and partial carry no evidence: nothing else is
+    a disagreement (the lead's decision; the source table: GSE can establish the structure it recovers, not the sign)."""
+    if gse is None or gse.code != "structured" or not isinstance(obligation, obligations.Obligation):
+        return False
+    return obligation.applicability == Lit(True) and any(p.get("kind") == "Conditional" for p in gse.propositions)
+
+
+def review_messages(brief: Brief, span: Span, obligation, gse: GseResult | None = None) -> list[dict]:
+    parts = [
         f"Sentence:\n{span.text}",
         f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
         f"Proposed obligation:\n{render_proposal(obligation, input_names(brief, obligation))}",
-    ])
+    ]
+    if gse_disagrees(obligation, gse):
+        parts.append(GSE_CONDITION_LINE)
+    user = "\n\n".join(parts)
     return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
 
 
@@ -97,9 +118,9 @@ def review_schema() -> dict:
     }
 
 
-def review(brief: Brief, span: Span, obligation, *, num_predict: int, timeout: float,
+def review(brief: Brief, span: Span, obligation, *, num_predict: int, timeout: float, gse: GseResult | None = None,
            chat=model_client.chat) -> ReviewResult:
-    reply = chat(review_messages(brief, span, obligation), num_predict=num_predict, timeout=timeout,
+    reply = chat(review_messages(brief, span, obligation, gse), num_predict=num_predict, timeout=timeout,
                  format=review_schema(), think=False)
     if reply.code != "replied":
         return ReviewResult("writer", reply.code, "", reply)

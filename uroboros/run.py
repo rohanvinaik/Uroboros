@@ -397,12 +397,12 @@ def _read_span(run: Run, span: Span) -> None:
     proposed = run.instruments.propose(run.brief, span, num_predict=_allowance(messages), timeout=opts.model_timeout,
                                        previous=previous)
     checked = tuple(checker.check(entry, run.brief, number) for number, entry in enumerate(proposed.entries, start=1))
+    gse = run.instruments.read_gse(span.text, timeout=opts.model_timeout)
     reviews = tuple(
-        run.instruments.review(run.brief, span, c.obligation, timeout=opts.model_timeout,
-                               num_predict=_allowance(review.review_messages(run.brief, span, c.obligation)))
+        run.instruments.review(run.brief, span, c.obligation, timeout=opts.model_timeout, gse=gse,
+                               num_predict=_allowance(review.review_messages(run.brief, span, c.obligation, gse)))
         for c in checked if c.code == "admitted"
     )
-    gse = run.instruments.read_gse(span.text, timeout=opts.model_timeout)
     run.readings[span.id] = SpanReading(span.id, proposed, checked, reviews, gse)
     _log(run, "reply", source="reader", span=span.id, code=proposed.code, entries=proposed.entries,
          checked=[(c.code, c.detail) for c in checked], reviews=[(r.source, r.code, r.reason) for r in reviews],
