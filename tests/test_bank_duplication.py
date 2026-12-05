@@ -120,3 +120,17 @@ def test_blocks_are_capped_at_detectives_width_bound_of_nineteen_statements():
     widths = [len(place.statements) for _key, place in bank_duplication._blocks(("m", "wide"), node, frozenset({"a"}))]
     assert max(widths) == 19
     assert min(widths) == 2
+
+
+def test_a_lambda_parameter_is_renamed_so_the_same_lambda_under_another_name_matches():
+    first = ast.parse("f = lambda a: a + 1\nq = f").body
+    second = ast.parse("f = lambda b: b + 1\nq = f").body
+    names = frozenset({"f", "q"})
+    assert block_key(first, names) == block_key(second, names)
+
+
+def test_an_except_name_is_renamed_so_the_same_handler_under_another_name_matches():
+    first = ast.parse("try:\n    x = 1\nexcept ValueError as e:\n    y = e\n").body
+    second = ast.parse("try:\n    x = 1\nexcept ValueError as err:\n    y = err\n").body
+    names = frozenset({"x", "y"})
+    assert block_key(first, names) == block_key(second, names)

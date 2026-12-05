@@ -144,15 +144,30 @@ def _name(path: tuple[str, ...]) -> str:
 
 
 class _Canonical(ast.NodeTransformer):
-    """Renames the region's local names by first occurrence, and replaces each literal by a marker of its sort."""
+    """Renames names by first occurrence, and replaces each literal by a marker of its sort. A name is renamed when it is
+    one of the region's locals, when a parameter of a lambda or nested def binds it, when an except clause binds it, or
+    when it was bound earlier in the block (so its later uses follow the binder)."""
 
     def __init__(self, local_names: frozenset[str]) -> None:
         self._local = local_names
         self._renamed: dict[str, str] = {}
 
+    def _rename(self, name: str) -> str:
+        return self._renamed.setdefault(name, f"v{len(self._renamed)}")
+
     def visit_Name(self, node: ast.Name) -> ast.Name:
-        if node.id in self._local:
-            node.id = self._renamed.setdefault(node.id, f"v{len(self._renamed)}")
+        if node.id in self._local or node.id in self._renamed:
+            node.id = self._rename(node.id)
+        return node
+
+    def visit_arg(self, node: ast.arg) -> ast.arg:
+        node.arg = self._rename(node.arg)
+        return node
+
+    def visit_ExceptHandler(self, node: ast.ExceptHandler) -> ast.ExceptHandler:
+        if node.name is not None:
+            node.name = self._rename(node.name)
+        self.generic_visit(node)
         return node
 
     def visit_Constant(self, node: ast.Constant) -> ast.Constant:
