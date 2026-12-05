@@ -35,6 +35,8 @@ BANK = "naming"
 FAMILY = "rename"
 _SORT_CALLS = frozenset({"list", "dict", "set", "tuple", "str", "int", "float", "bool"})
 _SINGLE_LETTER = "a persistent object named as a placeholder: its name is one character"
+# Methods that store their argument into the receiver (a container): passing a loop target to one stores it.
+_STORING_METHODS = frozenset({"append", "appendleft", "add", "insert", "extend", "update", "setdefault"})
 
 Violation = tuple[str, str, str]  # (name, tier, rule)
 Binding = tuple[int, str | None]  # (line, static sort or None)
@@ -233,17 +235,18 @@ def _loop_targets(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[frozens
 
 
 def _used_persistently(name: str, body: list[ast.stmt]) -> bool:
-    """The loop makes its target persistent: it calls a method on it, assigns to its attributes, passes it to a call,
-    or stores it into a container."""
+    """The loop makes its target persistent: it calls a method on it, assigns to its attributes, stores it into an
+    attribute or container, or passes it to a storing method (append, add, insert, ...). Passing it to an ordinary call
+    stores nothing."""
     return any(_persistent_use(child, name) for statement in body for child in ast.walk(statement))
 
 
 def _persistent_use(child: ast.AST, name: str) -> bool:
     return (
         _method_call_on(child, name)
-        or _argument_of_call(child, name)
+        or _stored_by_method(child, name)
         or _attribute_store_on(child, name)
-        or _container_store_of(child, name)
+        or _stored_into(child, name)
     )
 
 
@@ -251,8 +254,11 @@ def _method_call_on(child: ast.AST, name: str) -> bool:
     return isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and _is_name(child.func.value, name)
 
 
-def _argument_of_call(child: ast.AST, name: str) -> bool:
-    if not isinstance(child, ast.Call):
+def _stored_by_method(child: ast.AST, name: str) -> bool:
+    """The name is an argument of a storing method call: container.append(name) stores it; f(name) does not."""
+    if not isinstance(child, ast.Call) or not isinstance(child.func, ast.Attribute):
+        return False
+    if child.func.attr not in _STORING_METHODS:
         return False
     values = [*child.args, *(keyword.value for keyword in child.keywords)]
     return any(_is_name(value, name) for value in values)
@@ -265,11 +271,12 @@ def _attribute_store_on(child: ast.AST, name: str) -> bool:
     return any(isinstance(target, ast.Attribute) and _is_name(target.value, name) for target in targets)
 
 
-def _container_store_of(child: ast.AST, name: str) -> bool:
+def _stored_into(child: ast.AST, name: str) -> bool:
+    """The name is the value assigned into a container item or an attribute: store[k] = name, obj.x = name."""
     return (
         isinstance(child, ast.Assign)
         and _is_name(child.value, name)
-        and any(isinstance(target, ast.Subscript) for target in child.targets)
+        and any(isinstance(target, (ast.Subscript, ast.Attribute)) for target in child.targets)
     )
 
 

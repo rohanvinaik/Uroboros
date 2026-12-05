@@ -142,6 +142,27 @@ def test_a_loop_storing_its_value_into_a_container_makes_the_value_persistent():
     assert "k (tier" not in vote.detail
 
 
+def test_a_loop_target_passed_to_an_ordinary_call_is_not_stored_so_it_is_a_placeholder():
+    source = "def run(xs, log):\n    for i in xs:\n        check(i)\n    return log\n"
+    vote = _vote(source, "run")
+    assert vote.code == "0"
+    assert vote.detail == "nothing persistent to read"
+
+
+def test_a_loop_target_stored_into_an_attribute_is_persistent():
+    source = "class Box:\n    def put(self, xs):\n        for i in xs:\n            self.last = i\n"
+    vote = _vote(source, "put")
+    assert vote.code == "-1"
+    assert "i (tier 2): a persistent object named as a placeholder" in vote.detail
+
+
+def test_a_loop_target_passed_to_a_storing_method_is_persistent():
+    source = "def gather(xs, seen):\n    for i in xs:\n        seen.insert(0, i)\n    return seen\n"
+    vote = _vote(source, "gather")
+    assert vote.code == "-1"
+    assert "i (tier 2)" in vote.detail
+
+
 def test_every_vote_code_is_in_the_taste_bank_table():
     source = "def count(xs):\n    t = 0\n    for x in xs:\n        t += 1\n    return t\n"
     for vote in bank_naming.votes(source, MODULE):
