@@ -1,5 +1,7 @@
 """Tests for uroboros/relations.py: named relations, instantiation and expansion (docs/INTENT_LANGUAGE.md)."""
 
+from typing import cast
+
 import pytest
 
 from uroboros.relations import Relation, expand, instantiate
@@ -31,7 +33,7 @@ def test_instantiate_is_capture_avoiding():
     # The parameter 'v' is replaced by a term with a free Var 'x', under a quantifier binding 'x'.
     rel = Relation("some_big", (("v", "int"),),
                    Quant("any", "x", "xs", Op("gt", (Var("x"), Role("v", "int")))))
-    out = instantiate(rel, (Var("x"),))
+    out = cast(Quant, instantiate(rel, (Var("x"),)))
     assert out.binder != "x"
     assert out.body == Op("gt", (Var(out.binder), Var("x")))
 

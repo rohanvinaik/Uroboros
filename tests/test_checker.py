@@ -1,5 +1,7 @@
 """Tests for uroboros/checker.py: one proposed entry checked into an obligation, or refused with its code."""
 
+from typing import cast
+
 from uroboros import codes, histories, proposal_expr
 from uroboros.brief import read_brief, roles_for
 from uroboros.checker import Entry, check
@@ -39,20 +41,20 @@ def test_admitted_expression_at_a_method_becomes_an_obligation():
     result = check(_entry(), brief, 1)
     assert result.code == "admitted" and result.detail == ""
     assert isinstance(result.obligation, Obligation)
-    assert result.obligation.id == "s1.1"
-    assert result.obligation.sign == "required"
-    assert result.obligation.status == "proposed"
-    assert result.obligation.scope == Scope(Unit("method", ("store", "DocStore", "get")), None)
-    assert result.obligation.provenance == Provenance("brief", (span.start, span.end))
-    assert result.obligation.body == Op("gt", (Op("len", (Role("key", "str"),)), Lit(0)))
+    assert cast(Obligation, result.obligation).id == "s1.1"
+    assert cast(Obligation, result.obligation).sign == "required"
+    assert cast(Obligation, result.obligation).status == "proposed"
+    assert cast(Obligation, result.obligation).scope == Scope(Unit("method", ("store", "DocStore", "get")), None)
+    assert cast(Obligation, result.obligation).provenance == Provenance("brief", (span.start, span.end))
+    assert cast(Obligation, result.obligation).body == Op("gt", (Op("len", (Role("key", "str"),)), Lit(0)))
 
 
 def test_expression_at_a_function_sees_its_parameters_and_result():
     brief = _brief()
     result = check(_entry(scope="store.total", body="result >= 0 and len(xs) > 0"), brief, 2)
     assert result.code == "admitted"
-    assert result.obligation.id == "s1.2"
-    assert result.obligation.scope.unit == Unit("function", ("store", "total"))
+    assert cast(Obligation, result.obligation).id == "s1.2"
+    assert cast(Obligation, result.obligation).scope.unit == Unit("function", ("store", "total"))
 
 
 def test_class_scope_expression_sees_no_roles():
@@ -66,7 +68,7 @@ def test_module_scope_expression_sees_no_roles_and_may_be_closed():
     brief = _brief()
     result = check(_entry(scope="store", body="1 == 1"), brief, 1)
     assert result.code == "admitted"
-    assert result.obligation.scope.unit == Unit("module", ("store",))
+    assert cast(Obligation, result.obligation).scope.unit == Unit("module", ("store",))
     refused = check(_entry(scope="store", body="xs"), brief, 1)
     assert refused.code == "undeclared_call"
 
@@ -74,7 +76,7 @@ def test_module_scope_expression_sees_no_roles_and_may_be_closed():
 def test_class_scope_unit_kind_is_class():
     result = check(_entry(scope="store.DocStore", body="1 == 1"), _brief(), 1)
     assert result.code == "admitted"
-    assert result.obligation.scope.unit == Unit("class", ("store", "DocStore"))
+    assert cast(Obligation, result.obligation).scope.unit == Unit("class", ("store", "DocStore"))
 
 
 def test_unknown_span_is_unsupported_form():
@@ -147,7 +149,7 @@ def test_history_at_a_method_scope_is_admitted_with_the_event_kept():
     body = 's = DocStore()\ns.put("k", 1)\n'
     result = check(_entry(scope="store.DocStore.put", event="e2", form="history", body=body), _brief(), 1)
     assert result.code == "admitted", result.detail
-    assert result.obligation.scope == Scope(Unit("method", ("store", "DocStore", "put")), "e2")
+    assert cast(Obligation, result.obligation).scope == Scope(Unit("method", ("store", "DocStore", "put")), "e2")
 
 
 def test_history_with_an_undeclared_callee_is_undeclared_call():
@@ -187,7 +189,7 @@ def test_history_event_must_be_an_event_of_the_history():
 def test_history_event_naming_a_call_of_the_history_is_kept():
     result = check(_entry(scope="store.DocStore", form="history", event="e2", body=_HISTORY), _brief(), 1)
     assert result.code == "admitted", result.detail
-    assert result.obligation.scope.event == "e2"
+    assert cast(Obligation, result.obligation).scope.event == "e2"
 
 
 def test_when_becomes_the_obligations_applicability():
@@ -195,13 +197,13 @@ def test_when_becomes_the_obligations_applicability():
     result = check(_entry(when="len(key) > 0", body="result >= 0"), brief, 1)
     assert result.code == "admitted", result.detail
     roles = roles_for(brief.declarations, ("store", "DocStore", "get"))
-    assert result.obligation.applicability == proposal_expr.parse_expr("len(key) > 0", roles).term
-    assert result.obligation.applicability != Lit(True)
+    assert cast(Obligation, result.obligation).applicability == proposal_expr.parse_expr("len(key) > 0", roles).term
+    assert cast(Obligation, result.obligation).applicability != Lit(True)
 
 
 def test_an_entry_with_no_when_keeps_the_true_applicability():
     result = check(_entry(), _brief(), 1)
-    assert result.obligation.applicability == Lit(True)
+    assert cast(Obligation, result.obligation).applicability == Lit(True)
 
 
 def test_a_bad_when_is_refused_with_its_detail_prefixed():
