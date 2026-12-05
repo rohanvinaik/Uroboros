@@ -3,8 +3,8 @@
 A block is a run of at least two consecutive statements in one body. That floor is Detective's statement minimum
 (`Detective/decompose.py:1081`, `find_extraction_candidates(min_statements=2)`). Detective's complexity floor
 (`decompose.py:32`, `_MIN_BLOCK_CC = 3`) is a separate gate for whether a block is worth extracting, and this bank does not
-apply it. Detective also caps block width at 20 statements (`decompose.py:31`); this bank applies no cap, a difference the
-rulings have not addressed. Its key is its structure after two reductions:
+apply it. Detective caps block width at 20 statements (`decompose.py:31`), and this bank mirrors that bound: a block is at
+most 19 statements wide, as Detective's exclusive enumeration bound gives. Its key is its structure after two reductions:
 local names are renamed by first occurrence (v0, v1, …), and each literal is replaced by a marker of its sort. Two blocks
 with the same key are alpha-equivalent: the same computation on different names and different values of one sort.
 
@@ -29,7 +29,10 @@ from uroboros.detective_banks import UNMEASURED, Region, Vote
 
 BANK = "duplication"
 FAMILY = "deduplicate"
-MIN_BLOCK = 2  # the statements in a block: the approved rule (rulings, 2026-12-05)
+MIN_BLOCK = 2  # the statements in a block: the approved rule (rulings, 2026-12-05); Detective's statement floor
+# Detective caps block width at 20 (decompose.py:31) to bound the enumeration's cost, and its enumeration stops before
+# start + 20 (decompose.py:1102, an exclusive bound): its widest block is 19 statements. This bank mirrors that bound.
+MAX_BLOCK_EXCLUSIVE = 20
 _STATEMENT_LISTS = ("body", "orelse", "finalbody")
 
 
@@ -101,7 +104,7 @@ def _blocks(
     """Every run of MIN_BLOCK or more consecutive statements in one body of the region, with its key and place."""
     for body in _bodies(node):
         for start in range(len(body)):
-            for stop in range(start + MIN_BLOCK, len(body) + 1):
+            for stop in range(start + MIN_BLOCK, min(len(body) + 1, start + MAX_BLOCK_EXCLUSIVE)):
                 block = body[start:stop]
                 place = Place(
                     path,
