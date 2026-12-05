@@ -558,3 +558,58 @@ There is no fixed grading set (prompts 272, 283). The existing stress corpus is 
 only. Rohan (prompt 244): "It's not an engineering "build target", it's a sanity check ... ALL the checks in our
 "stress-test" set should clear at basically ~100% completion without needing to test and build fixes for them
 specifically."
+
+### Results (2026-12-05)
+
+`tests/test_acceptance.py` drives `cli.main` end to end with the real planner, operators, separators, observer, compiler,
+graft, admission, controller and record. Only the reader (the reading a test supplies), the reviewer (confirms), GSE (unread)
+and the writer (a scripted sequence of replies) are replaced; Detective's standing runs only in the survivor check, scripted,
+with the adapter's own classification real; the banks and the instruments behind them are silent except in the form-verdict
+checks. Each check asserts on `<out>/record/run.jsonl` and the report.
+
+- A stated site producing a test: `test_a_stated_site_produces_a_test_that_separates_the_rival_the_brief_refuted`. The request
+  holds one test at `lo != hi`, observed `passed`; H0 equals L, H* and I_ext are empty, and no question is asked.
+- An open site producing a question: `test_an_open_site_produces_a_question_and_no_request_is_sent_before_it_is_answered`. One
+  `question` entry with kappa above 0, its rival ids and letters; no writer request and no `answer`; handed back with I_ext non-empty.
+- A worked example settling only its own history: `test_a_worked_example_settles_only_its_own_history`. The request holds the one
+  history as its only test; the only observation is that test, `passed`; every rival is settled by structure on it; no question; a
+  writer reply right on that history and wrong for every other name and amount is delivered. Not shown: a rival left unrefuted by
+  the example going to the person; on a confirmed, lifted history every generated rival is refuted on the history itself.
+- An unlifted history: `test_an_unlifted_history_is_refused_by_name_read_again_and_never_reaches_the_writer`. Two reader replies
+  checked `unlifted` with "the parameter is unannotated, so the literal has no declared role"; moves read, read, ask; no request
+  sent and no admission; handed back "not confirmed within the reading budget".
+- `out_of_scope`: not shown. `test_a_rival_whose_target_scope_does_not_apply_is_out_of_scope_and_reported_apart` is
+  `xfail(strict=True)`: `run._rival_states` asks each rival in the scope unit of its own target and `scope.applies(unit, unit)`
+  is always true, so no rival reaches `out_of_scope` through `cli.main` and the report's section is always empty.
+- A lost protected obligation rejecting a candidate whose raw count rose: `test_a_lost_protected_obligation_rejects_a_candidate_whose_raw_count_rose`.
+  The first candidate passes s1.1 and s2.1; the second passes s2.1, s3.1 and s4.1 (three, up from two) and loses s1.1; the record
+  holds a move `isolate` with warrant comparator `gained` and `lost`, only the first and the last candidates have an `admission`
+  entry, and the delivered module is the third.
+- A repeated request detected: `test_a_request_identical_to_an_earlier_one_with_the_state_unchanged_is_detected_and_not_sent`. A
+  `request` entry with `repeated: true` carries the request digest and state digest of an earlier sent one; the writer was called
+  once per sent request only; handed back "repeated request with nothing new to exclude".
+- The consequence of each form verdict, four tests. Constructive: `test_a_constructive_verdict_is_carried_out_as_a_gated_move_within_the_form_budget`,
+  a `form_move` with warrant form_controller `constructive`, the writer's request showing the move, the gating observation `passed`,
+  admission, delivered. Destructive: not shown; `test_a_destructive_verdict_blocks_its_move_family_for_the_region` is
+  `xfail(strict=True)`: `run._adopt` calls `form_controller.verdicts(votes)` with no fences and nothing builds one from the
+  brief or the declarations. Ambiguous: `test_an_ambiguous_verdict_does_not_block_delivery_and_is_a_named_residual`, no form move,
+  delivered, the residual "form: extract_function at form.widen is ambiguous" in the report. Silent: `test_a_silent_verdict_does_nothing`,
+  moves read, construct, deliver and no form residual.
+- A teacher answer carrying its attribution into the run record: `test_a_teacher_answer_carries_the_operator_as_its_authority_into_the_record`
+  and `test_a_teacher_answer_carries_the_person_as_its_authority_when_the_run_was_started_so`. Each `answer` entry holds
+  `authority` (`operator` or `person` as the run was started), the letter and the rival ids the preceding `question` named. The
+  final report's "settled by teacher" is empty once the answered rivals are regenerated; the attribution is in the record.
+- A surviving mutant with a witness input resolved as a test, a question or out: `test_a_surviving_mutant_with_a_witness_is_resolved_as_a_test_a_question_or_out`.
+  Three scripted survivors of `triple`, classified by the real adapter: n=20 `grounded_probe` (enrolled, the incumbent observed
+  `passed` on it); n=5 `question` (asked as `mult.triple(n=5)` with A: 15 and B: 16, the answer recorded with authority `operator`
+  and choice 15); n=-4 `outside_inputs` (the precondition n >= 0 is false there; no question, no test).
+
+Derivation, readings supplied: for each family (binding, domain, outcome, identity, selection, effects) a pair of contracts with
+one clause changed delivered, and the separating history and the writer request changed with the clause (binding: elapsed(0, 1)
+== 1 − 0 vs 0 − 1; domain: checks at 12, 10, 9 vs 11, 9, 10; outcome: raises IndexError vs ValueError; identity:
+tag_count(['s0','s0']) == len(set(…)) vs len(…); selection: best([0, 1]) == max vs min; effects: pop() == 1 vs 2 after pushing
+1 then 2). Point outcome ran in all; composition is L8.
+
+Prompt examples, held-out: kept only if they improved results on fresh sentences they were not built from: reader `when` 13/14
+vs 7/14 (kept); reader Counter 22/26 with and without (reverted, 535a7768); writer fee 12/14 vs 7/14 (kept); reviewer area and
+remaining 51/52 vs 50/52 (area alone) vs 48/52 (none) (kept). The held-out sets were discarded after the decision.
