@@ -23,10 +23,13 @@ Frozen interface (L4, unit 4):
     render(question) -> str: the calls; then "If the calls return:" and the observed values (only when there are some);
         then "A: ..." and "B: ..."; then "Which do you want: A or B?".
 
-    questions(plan, kappas, resolutions, brief, obligations) -> tuple[Question, ...]: one question per probe with κ > 0,
+    questions(plan, kappas, resolutions, generated, brief, obligations) -> tuple[Question, ...]: one question per probe with κ > 0,
         ordered by κ descending, ties in plan-separation order (kappas is resolvers.kappa's output, in that order).
         A question's rival_ids are the rivals with resolution pending_teacher that its probe separates, in plan order (exactly
-        what κ counts); its readings are those of the first of them. Its calls are for a history unit (("history", id), whose
+        what κ counts); its readings are those of the first of them. generated is the tuple of operators.Generated the plan
+        was made from: a history rival's obligation is looked up there by rival id. A rival whose calls differ from the
+        target's (a reorder): the question's calls are the rival's sequence; A states nothing for these calls ("states
+        nothing for the calls in this order"); B is the rival's first expectation, with the values observed before its event. Its calls are for a history unit (("history", id), whose
         HistoryObligation is among the obligations) or an expression unit. A kappas value that differs from the count of
         those rivals is a ValueError.
 
@@ -40,12 +43,14 @@ from uroboros import evaluate, histories, resolvers, review, separators, terms
 from uroboros.brief import Brief, roles_for
 from uroboros.evaluate import UNLISTED
 from uroboros.obligations import HistoryObligation
+from uroboros.operators import Generated
 from uroboros.proposal_expr import render_term
 
 UNLISTED_TEXT = "a value the brief never names"
 _ALLOWS_NOTHING = "allows no outcome for these calls"
 _NO_RETURN = "returns nothing (the call declares no return value)"
 _NO_EXPECTATION = "no expectation"
+_STATES_NOTHING = "states nothing for the calls in this order"
 
 
 @dataclass(frozen=True)
@@ -171,17 +176,25 @@ def _earlier_witness(separation: separators.Separation, index: int, earlier: fro
 
 def history_observed(separation: separators.Separation, index: int, obligation: HistoryObligation) -> str:
     """The earlier results' witness values at the event the readings first disagree at: "name = value" per line."""
-    event = _disagreement(separation, index)[1].event
+    return _observed_before(separation, index, obligation, _disagreement(separation, index)[1].event)
+
+
+def _observed_before(separation: separators.Separation, index: int, obligation: HistoryObligation, event: str) -> str:
     earlier = _earlier_witness(separation, index, _earlier_results(obligation, event))
     return "\n".join(f"{name} = {_value_text(value)}" for name, value in earlier)
+
+
+def _env(separation: separators.Separation, index: int, obligation: HistoryObligation, event: str) -> dict[str, object]:
+    """The observed values, by role, that substitute into an expectation at event (an unlisted value does not)."""
+    earlier = _earlier_witness(separation, index, _earlier_results(obligation, event))
+    return {name: value for name, value in earlier if value is not UNLISTED}
 
 
 def history_readings(separation: separators.Separation, index: int, obligation: HistoryObligation) -> tuple[Reading, Reading]:
     """Each reading's expectation at the first event where the readings disagree, with the earlier observed values
     substituted. An equation role == t with t closed is evaluated to "role == value"; anything else is rendered as its term."""
     position, expect = _disagreement(separation, index)
-    earlier = _earlier_results(obligation, expect.event)
-    env = {name: value for name, value in _earlier_witness(separation, index, earlier) if value is not UNLISTED}
+    env = _env(separation, index, obligation, expect.event)
     target = separation.target[index].expects
     rival = separation.rival[index].expects
     return (Reading("A", _side_text(target, position, obligation, env)),
@@ -248,29 +261,57 @@ def render(question: Question) -> str:
 
 
 def questions(plan: separators.Plan, kappas: tuple[tuple[separators.Probe, int], ...],
-              resolutions: tuple[resolvers.Resolution, ...], brief: Brief, obligations: tuple) -> tuple[Question, ...]:
+              resolutions: tuple[resolvers.Resolution, ...], generated: tuple[Generated, ...], brief: Brief,
+              obligations: tuple) -> tuple[Question, ...]:
     pending = {r.rival_id for r in resolutions if r.code == "pending_teacher"}
     ranked = sorted(((i, probe, k) for i, (probe, k) in enumerate(kappas) if k > 0), key=lambda t: (-t[2], t[0]))
-    return tuple(_question(plan, probe, k, pending, brief, obligations) for _i, probe, k in ranked)
+    return tuple(_question(plan, probe, k, pending, generated, brief, obligations) for _i, probe, k in ranked)
 
 
-def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pending: set[str], brief: Brief,
-              obligations: tuple) -> Question:
+def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pending: set[str],
+              generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> Question:
     separated = [(sep, sep.probes.index(probe)) for sep in plan.separations
                  if sep.rival_id in pending and probe in sep.probes]
     if len(separated) != kappa:
         raise ValueError(f"κ of {'.'.join(map(str, probe.unit))} is {kappa}, but {len(separated)} pending rivals are separated")
     first, index = separated[0]
-    history = probe.kind == "history"
-    ob = _history_of(probe, obligations) if history else None
-    return Question(
-        probe=probe,
-        kappa=kappa,
-        calls=calls_text(probe, ob, brief),
-        observed=_observed(first, index, probe, brief, ob),
-        readings=_readings(first, index, ob),
-        rival_ids=tuple(sep.rival_id for sep, _i in separated),
-    )
+    rival_ids = tuple(sep.rival_id for sep, _i in separated)
+    if probe.kind != "history":
+        return Question(probe, kappa, calls_text(probe, None, brief),
+                        observed_text(first, index, _outcome_roles(probe, brief, False)),
+                        expression_readings(first, index), rival_ids)
+    target = _history_of(probe, obligations)
+    rival = _rival_obligation(generated, first.rival_id)
+    if rival.history.calls != target.history.calls:
+        return _reordered(probe, kappa, first, index, rival, brief, rival_ids)
+    return Question(probe, kappa, calls_text(probe, target, brief), history_observed(first, index, target),
+                    history_readings(first, index, target), rival_ids)
+
+
+def _reordered(probe: separators.Probe, kappa: int, separation: separators.Separation, index: int,
+               rival: HistoryObligation, brief: Brief, rival_ids: tuple[str, ...]) -> Question:
+    """A rival with other calls than the target's: the question's calls are the rival's call sequence. A reading constrains
+    nothing on a call sequence it does not describe, so A states nothing for these calls; B is the rival's first expectation,
+    with the values observed before its event."""
+    expects = separation.rival[index].expects
+    if not expects:
+        observed, readings = "", (Reading("A", _STATES_NOTHING), Reading("B", _NO_EXPECTATION))
+    else:
+        event = expects[0].event
+        observed = _observed_before(separation, index, rival, event)
+        readings = (Reading("A", _STATES_NOTHING),
+                    Reading("B", _side_text(expects, 0, rival, _env(separation, index, rival, event))))
+    return Question(probe, kappa, calls_text(probe, rival, brief), observed, readings, rival_ids)
+
+
+def _rival_obligation(generated: tuple[Generated, ...], rival_id: str) -> HistoryObligation:
+    """The rival's obligation from the generated entries the plan was made from (the one source of truth)."""
+    for entry in generated:
+        if entry.code == "generated" and entry.rival is not None and entry.rival.id == rival_id:
+            if not isinstance(entry.rival.rival, HistoryObligation):
+                raise ValueError(f"the rival {rival_id} of a history probe is not a history")
+            return entry.rival.rival
+    raise ValueError(f"no generated rival {rival_id} for a history question")
 
 
 def _observed(separation: separators.Separation, index: int, probe: separators.Probe, brief: Brief,

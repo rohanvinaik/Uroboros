@@ -1,11 +1,14 @@
 """Tests for uroboros/questions.py: the parts of a question (L4, unit 4). The calls are Python on the brief's declarations;
 the observed values and the readings come from a separation's witness and predictions at a probe index."""
 
+import dataclasses
+
 import pytest
 
 from operator_fixtures import brief as docstore_brief
 from operator_fixtures import history_obligation, relation_term
-from uroboros import questions, resolvers, separators
+from uroboros import histories, questions, resolvers, separators
+from uroboros.operators import Generated, Rival
 from uroboros.rival_state import RivalState
 from uroboros.brief import read_brief
 from uroboros.evaluate import UNLISTED
@@ -162,7 +165,7 @@ def run(separations, open_ids, answers=()):
     states = tuple(RivalState(s.rival_id, "open_question", True, "") for s in separations if s.rival_id in open_ids)
     resolutions = resolvers.resolve(states, tuple(answers))
     kappas = resolvers.kappa(plan, states, resolutions)
-    return questions.questions(plan, kappas, resolutions, kv_brief(), ()), plan
+    return questions.questions(plan, kappas, resolutions, (), kv_brief(), ()), plan
 
 
 def test_questions_are_ordered_by_kappa_descending_and_ties_keep_the_enumeration_order():
@@ -227,7 +230,9 @@ def test_a_history_question_uses_its_history_obligation_for_the_calls():
     states = (RivalState("h", "open_question", True, ""),)
     resolutions = resolvers.resolve(states)
     kappas = resolvers.kappa(plan, states, resolutions)
-    [question] = questions.questions(plan, kappas, resolutions, docstore_brief(), (ob,))
+    rival_ob = dataclasses.replace(ob, history=histories.History(ob.history.calls, ()))
+    generated = (history_generated("h", rival_ob),)
+    [question] = questions.questions(plan, kappas, resolutions, generated, docstore_brief(), (ob,))
     assert question.calls.splitlines()[0] == "store = DocStore()  # e0"
     assert question.observed == ""
     assert [r.outcome for r in question.readings] == ["True", "no expectation"]
@@ -241,7 +246,7 @@ def test_a_history_probe_with_no_history_obligation_is_a_value_error():
     resolutions = resolvers.resolve(states)
     kappas = resolvers.kappa(plan, states, resolutions)
     with pytest.raises(ValueError):
-        questions.questions(plan, kappas, resolutions, docstore_brief(), ())
+        questions.questions(plan, kappas, resolutions, (), docstore_brief(), ())
 
 
 def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
@@ -255,7 +260,7 @@ def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
     states = (RivalState("a", "open_question", True, ""),)
     resolutions = resolvers.resolve(states)
     kappas = resolvers.kappa(plan, states, resolutions)
-    [question] = questions.questions(plan, kappas, resolutions, brief, ())
+    [question] = questions.questions(plan, kappas, resolutions, (), brief, ())
     assert question.calls == "history.size(n=3)"
     assert [r.outcome for r in question.readings] == ["returns 1", "returns 2"]
 
@@ -288,3 +293,40 @@ def test_each_history_call_line_names_its_event():
     probe = separators.Probe(("history", "h1"), (), "history")
     lines = questions.calls_text(probe, ob, docstore_brief()).splitlines()
     assert [line.rsplit("  # ", 1)[1] for line in lines] == ["e0", "e1", "e2", "e3", "e4"]
+
+
+def history_generated(rival_id, rival_ob):
+    """The generated entry of a history rival, as the plan was made from it."""
+    rival = Rival(rival_id, "hand", "test", rival_ob.id, "expect/0", rival_ob, (), "by hand")
+    return Generated("generated", "hand", rival_ob.id, rival, "by hand")
+
+
+def test_a_reordered_rival_asks_in_its_own_call_order_and_states_nothing_for_the_target_calls():
+    """A rival with other calls (reorder_effect): the calls are the rival's sequence, A states nothing for them, and B
+    is the rival's first expectation with the values observed before its event. No ValueError."""
+    target = history_obligation(assertion=relation_term())
+    reordered = dataclasses.replace(target, history=histories.History(
+        (target.history.calls[0], target.history.calls[1], target.history.calls[3], target.history.calls[2],
+         target.history.calls[4]),
+        target.history.expects))
+    probe = separators.Probe(("history", "h1"), (), "history")
+    expects = (Expect("e4", "assert", term=relation_term()),)
+    sep = separators.Separation("h", "separating", "narrowing", (probe,),
+                                (prediction(expects=expects, kind="allows"),),
+                                (prediction(expects=expects, kind="allows"),),
+                                ((("expiry_e1", 5), ("now_e2", 2), ("now_e3", 3), ("r", 99)),), "")
+    plan = separators.Plan((sep,), (), 0, True)
+    states = (RivalState("h", "open_question", True, ""),)
+    resolutions = resolvers.resolve(states)
+    kappas = resolvers.kappa(plan, states, resolutions)
+    generated = (history_generated("h", reordered),)
+    [question] = questions.questions(plan, kappas, resolutions, generated, docstore_brief(), (target,))
+    assert question.calls.splitlines() == [
+        "store = DocStore()  # e0",
+        "expiry_e1 = store.capture('k')  # e1",
+        "now_e3 = store.now()  # e3",
+        "now_e2 = store.now()  # e2",
+        "r = store.restore('k')  # e4",
+    ]
+    assert [r.outcome for r in question.readings] == ["states nothing for the calls in this order", "r == 6"]
+    assert question.observed == "expiry_e1 = 5\nnow_e2 = 2\nnow_e3 = 3"
