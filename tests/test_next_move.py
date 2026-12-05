@@ -364,6 +364,25 @@ def test_an_unrejected_unreached_candidate_is_still_a_prerequisite_repair():
                       transition=transition("same_rung", (), (1, 1)))) == "repair_prerequisite"
 
 
+def test_a_repeated_reconstruct_is_a_different_move_hand_back_naming_the_repeat():
+    refused = (Compiled("syntax", None, None, "bad", ("docs", "f")),)
+    stuck = base(candidate=candidate(SOURCE_V1, compiled=refused, compile_code="syntax"), repeated=True)
+    assert kinds(dataclasses.replace(stuck, repeated=False)) == "reconstruct"
+    move = next_move(stuck)
+    assert move.kind == "hand_back" and ("run_record", "repeated_request") in move.warrant
+    assert move.residuals[0] == "repeated request with nothing new to exclude"
+
+
+def test_a_repeated_first_request_is_hand_back_too():
+    move = next_move(base(repeated=True))
+    assert move.kind == "hand_back" and move.residuals[0] == "repeated request with nothing new to exclude"
+
+
+def test_a_repeated_request_over_a_contradicted_incumbent_is_a_repair_excluding_the_candidate_s_realization():
+    move = next_move(rejected(transition=None, repeated=True))
+    assert move.kind == "repair" and any("return n + 1" in text for text in move.exclusions)
+
+
 def test_a_repair_carries_the_kept_def_of_each_opened_slot_and_context_stays_the_rest():
     move = next_move(base(incumbent=contradicted(1)))
     assert move.current == ((("docs", "f"), "def f(n: int) -> int:\n    return n"),)

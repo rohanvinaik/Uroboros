@@ -706,7 +706,7 @@ def test_an_incomplete_reply_for_a_single_slot_has_nothing_left_to_narrow_and_co
     script = Script(DOUBLE, INC)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED, write=incomplete_first(script, times=9)))
     assert code == 1
-    assert "construction is exhausted" in json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
+    assert "repeated request with nothing new to exclude" in json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
 
 
 def test_an_attempt_that_admits_a_slot_not_admitted_before_is_progress_even_though_nothing_is_observed_yet(tmp_path):
