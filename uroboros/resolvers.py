@@ -11,6 +11,10 @@ Frozen interface (L4, unit 3):
         2. Corpus: unbuilt (L8). An open_question rival reaches it and is recorded with corpus "corpus_unmeasured".
         3. Teacher: an open_question rival with an Answer is settled_by_teacher with that answer; without one it is
            pending_teacher.
+        The resolvers answer which reading is intended, not what a state's consumer does next. So a fence at a settled site is
+        settled by the brief's authority (structure) whether or not its separating history has been run, and the rival states
+        observed and unreached (whose consumers are the transition comparator and repair_prerequisite, per BUILD_SPEC) are
+        settled by structure as well.
         A state no_separator, bounded or out_of_scope is settled by no resolver and has NO Resolution: it is a named
         residual for report.py (out_of_scope is kept for the unit whose scope it is, L8). An Answer for a rival that is
         not an open_question is a ValueError, as is a second Answer for one rival.
