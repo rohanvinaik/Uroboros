@@ -23,7 +23,8 @@ Frozen interface (L7, unit 7):
 
 The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
     1 remeasure, 2 read, 3 ask, 4 construct, (construction budget exhausted: hand_back, lead's decision 2026-12-06),
-    5 reconstruct, 6 repair_prerequisite, 7 isolate, 8 repair, 9 form_move,
+    5 reconstruct, 5b rejection (a rejected candidate's ladder repair, before 6), 6 repair_prerequisite, 7 isolate, 8 repair,
+    9 form_move,
     10 deliver, 11 hand_back (the last is also what is returned when nothing above is eligible).
 Each is one small function returning a Move or None; _ORDER lists them.
 
@@ -596,7 +597,24 @@ def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:
 
 # 6. repair_prerequisite.
 
+def _rejected(state: State) -> bool:
+    """The candidate is rejected by the ladder and is not an isolate case (gained and lost together)."""
+    transition = state.transition
+    if transition is None or state.candidate is None or accepts(transition, state.last_move):
+        return False
+    codes_seen = {code for _oid, code in transition.changes}
+    return not {"gained", "lost"} <= codes_seen
+
+
+def _rejection(state: State) -> Move | None:
+    """A rejected candidate outranks a prerequisite repair (lead's decision): the ladder path runs, the previous realization
+    excluded, or hand_back when nothing new can be excluded."""
+    return _repair(state) if _rejected(state) else None
+
+
 def _repair_prerequisite(state: State) -> Move | None:
+    if _rejected(state):
+        return None
     failing = tuple(o for o in _observations(state) if o.code in (observer.PREREQUISITE_FAILED, observer.UNREACHED))
     if not failing:
         return None
@@ -956,7 +974,7 @@ def _construction_stop(state: State) -> Move | None:
     return None
 
 
-_CONSTRUCTION_PHASE = (_reconstruct, _repair_prerequisite, _isolate, _repair)
+_CONSTRUCTION_PHASE = (_reconstruct, _rejection, _repair_prerequisite, _isolate, _repair)
 
 _ORDER = (
     _remeasure,
@@ -965,6 +983,7 @@ _ORDER = (
     _construct,
     _construction_stop,
     _reconstruct,
+    _rejection,
     _repair_prerequisite,
     _isolate,
     _repair,

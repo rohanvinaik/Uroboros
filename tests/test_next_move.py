@@ -343,6 +343,27 @@ def rejected(**overrides):
     return base(**fields)
 
 
+def test_a_rejected_candidate_that_is_unreached_is_repaired_with_its_realization_excluded_not_repaired_as_a_prerequisite():
+    unreached = candidate(SOURCE_V2, observations=(observation("unreached", 1),))
+    move = next_move(rejected(candidate=unreached, transition=transition("rung_down", (), (2, 1))))
+    assert move.kind == "repair" and ("comparator", "rung_down") in move.warrant
+    assert any("return n + 1" in text for text in move.exclusions)
+
+
+def test_a_rejected_unreached_candidate_with_nothing_new_to_exclude_is_hand_back():
+    unreached = candidate(SOURCE_V2, observations=(observation("unreached", 1),))
+    key = realization_key(__import__("ast").parse(SOURCE_V2).body[0])
+    move = next_move(rejected(candidate=unreached, transition=transition("rung_down", (), (2, 1)),
+                              excluded=((key, SOURCE_V2.split("\n\n\n")[0].strip()),)))
+    assert move.kind == "hand_back" and move.residuals[0].startswith("nothing new can be excluded")
+
+
+def test_an_unrejected_unreached_candidate_is_still_a_prerequisite_repair():
+    unreached = candidate(SOURCE_V2, observations=(observation("unreached", 1),))
+    assert kinds(base(incumbent=candidate(SOURCE_V1, observations=(observation("unreached", 1),)), candidate=unreached,
+                      transition=transition("same_rung", (), (1, 1)))) == "repair_prerequisite"
+
+
 def test_a_repair_carries_the_kept_def_of_each_opened_slot_and_context_stays_the_rest():
     move = next_move(base(incumbent=contradicted(1)))
     assert move.current == ((("docs", "f"), "def f(n: int) -> int:\n    return n"),)
