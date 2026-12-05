@@ -461,10 +461,61 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 | `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku | built |
 | `cli.py` | `build`: the command line, the real instruments, the outputs and the exit codes | Sonnet | built |
 | `run.py` | the run loop: the facts of a build, the State assembled from them, and each move carried out | Sonnet | built |
+| `episode.py` | the episode record: a pure, total encoder and decoder of every value reachable from `State`, the content-addressed object store, and the five entry kinds of `<out>/episode/episode.jsonl` (schema: [EPISODE.schema.json](EPISODE.schema.json)) | Sonnet | built |
 
 `render_enforcement.py` and `render_request.py` are the two renderings of one move: one derivation, N renderers
 (Communicating Determinism §9 item 8). They may differ in wording, never in content. There is no split between
 what the compiler enforces and what the writer is told (prompt 284).
+
+#### The episode record
+
+Rohan, 2026-12-05: "What I'm trying to do is what I've told you--produce a machine-readable record of the trace of what
+happened, the full problem-solving process, sequential actions, full history, etc, that is sufficient to record the entire
+problem-solving process, sufficient to then be used to later train a learning network of the type that I've laid out
+earlier, the law-driven problem-solving network that encodes the logic of coding." The reading he confirmed ("Yes,
+correct"): one complete episode per run whose every step records the state, the move and why it was chosen over the
+others, what every channel reported back, and how the state changed. Asked whether a step is a move or an instrument
+call: "Both of them". Prompt 878: the record keeps "what it tried vs what the state it was given at that stage was, and
+the *resultant* errors that remain". Communicating Determinism: absence is never rendered as emptiness, so an absent
+value is `null` in the episode.
+
+Every `uroboros build` writes `<out>/episode/` beside `record/run.jsonl`, which stays as it was: an append-only
+`episode.jsonl` and an `objects/` store. The design is the lead's, under that ruling.
+
+- **`objects/`** holds one file per object, `objects/<sha256>`, with exactly the bytes whose digest it is: source texts,
+  pytest sources, model message lists and raw replies as JSON, encoded State values. An entry names an object by its
+  digest; writing an existing digest is a no-op. A State object is the canonical JSON of `episode.encode(state)`.
+- **The encoding** is `episode.py`: pure and total over every type reachable from `state.State`, each object carrying a
+  `"type"` tag; tuples, sets and frozensets tagged so they decode exactly; non-finite floats tagged; `None` kept as
+  `null`; a value the encoder has no form for is tagged `opaque` with its class and repr, never dropped (no real State
+  holds one). `decode` is its inverse and imports only classes of this package. The round-trip test encodes the States a
+  real end-to-end run reads and checks each decodes to an equal value, field by field.
+- **The entries**, each `{"seq", "kind", ...}`: `header` (the format `uroboros-episode/1`, the brief and the declarations
+  as objects, the module, the authority, the ceiling, the timeouts, whether Detective runs, the model name and its Ollama
+  digest, the temperature, the revisions of Uroboros and Detective, the ruff version, the start time; whatever cannot be
+  read is `null`, never guessed); `step`, one per move, written when the move is chosen (the step number, the digest of
+  the State the controller read, the Move as encoded, and `eligibility`: every rule of `next_move`'s order with whether it
+  is eligible and why, from `next_move.eligibility`, which derives from the same order `next_move` reads); `call`, one per
+  instrument call (the step, the call number, the instrument, its inputs and outputs, the digest of the State assembled
+  after its result was taken into the run, and the delta from the entry before); `consequence`, closing the step (the
+  transition with its rungs, step code, gained, lost, protected and whether it was accepted; the budget counters that
+  moved and whether each counted as progress; the digest of the State after, and the delta from the step's State);
+  `outcome`, last (delivered, handed back or fault, the reason, the report as `report.json` has it, the paths of the files
+  written). A fault writes its outcome with the last line of the traceback and no report. Both granularities are kept:
+  the step and, inside it, each call, with its own State and delta.
+- **What the lead decided and Rohan did not rule on**: a call is written when its result is in the run's facts, so the
+  State after it shows what it changed (a reading gains its reply, its GSE and each review one by one; an accepted
+  candidate is the incumbent with its observations, then its verdicts, moves, standing and each measurement, one call
+  each); a result that changes no fact (a compile with every slot admitted, an isolate experiment that was dropped, a lint
+  fix not yet observed) is a call with an empty delta. The incumbent is observed on the tests a move enrolled inside the
+  step of that move, so a step's consequence is the State the next step reads. A rule of `next_move` that is not eligible
+  says its condition does not hold: the rules return no reason of their own. A State's delta lists, for each field whose
+  encoding differs, the items added and removed (a tuple field) or the two encodings.
+- **Added by the coder, to be ruled on**: the header also records the authority and whether Detective ran; `run.py`
+  keeps the last answer of `_rivals_and_plan` while its inputs are equal (a State is now assembled after every call, and
+  the planner is pure in those inputs; the whole suite is faster with it).
+
+The record is written by `episode.py`, wired in `run.py` and `cli.py`; its entries are validated against [EPISODE.schema.json](EPISODE.schema.json) by `tests/test_episode_schema.py`.
 
 ### L8 composition
 

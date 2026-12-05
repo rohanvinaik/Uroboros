@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "uroboros-episode/1",
+  "title": "One line of episode.jsonl",
+  "description": "An entry of the episode record (uroboros/episode.py; docs/BUILD_SPEC.md, The episode record). A run writes one header, then for each step a step entry, its call entries and a consequence entry, then one outcome. 'seq' counts the entries from 0. A digest names the file objects/<digest> of the episode directory, which holds exactly the bytes whose sha256 it is: a State digest names the canonical JSON of the encoded State (uroboros/episode.py, encode), a text digest the UTF-8 text. A 'ref' is a value standing for itself (a short text; an encoded value of at most 400 characters of canonical JSON; null, where the thing is absent) or {\"object\": digest} for a larger one. Absence is null, never an empty value.",
+  "oneOf": [
+    {"$ref": "#/$defs/header"},
+    {"$ref": "#/$defs/step"},
+    {"$ref": "#/$defs/call"},
+    {"$ref": "#/$defs/consequence"},
+    {"$ref": "#/$defs/outcome"}
+  ],
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nullable_text": {"type": ["string", "null"]},
+    "ref": {"description": "A short text, an encoded value, null, or {\"object\": digest}."},
+    "encoded": {"description": "A value as episode.encode gives it: JSON with a \"type\" tag on each object."},
+    "delta": {
+      "description": "For each State field whose encoding differs: the items added and removed when it is a tuple, {\"reordered\": true} when only the order differs, else its two encodings (each a ref).",
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {"type": "object", "properties": {"added": {"type": "array"}, "removed": {"type": "array"}}, "required": ["added", "removed"], "additionalProperties": false},
+          {"type": "object", "properties": {"reordered": {"const": true}}, "required": ["reordered"], "additionalProperties": false},
+          {"type": "object", "properties": {"before": {"$ref": "#/$defs/ref"}, "after": {"$ref": "#/$defs/ref"}}, "required": ["before", "after"], "additionalProperties": false}
+        ]
+      }
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "seq": {"const": 0},
+        "kind": {"const": "header"},
+        "format": {"const": "uroboros-episode/1"},
+        "brief": {"$ref": "#/$defs/digest"},
+        "declarations": {"$ref": "#/$defs/digest"},
+        "module": {"type": "string"},
+        "authority": {"enum": ["person", "operator"]},
+        "ceiling": {
+          "type": "object",
+          "properties": {"value": {"type": "integer", "minimum": 1}, "source": {"enum": ["flag", "env"]}},
+          "required": ["value", "source"], "additionalProperties": false
+        },
+        "timeouts": {
+          "type": "object",
+          "properties": {"model": {"type": "number"}, "test": {"type": "number"}, "detective": {"type": "number"}},
+          "required": ["model", "test", "detective"], "additionalProperties": false
+        },
+        "detective": {"type": "boolean"},
+        "model": {"type": "string"},
+        "model_digest": {"$ref": "#/$defs/nullable_text"},
+        "temperature": {"type": "number"},
+        "uroboros_rev": {"$ref": "#/$defs/nullable_text"},
+        "detective_rev": {"$ref": "#/$defs/nullable_text"},
+        "ruff": {"$ref": "#/$defs/nullable_text"},
+        "started": {"type": "string"}
+      },
+      "required": ["seq", "kind", "format", "brief", "declarations", "module", "authority", "ceiling", "timeouts", "detective", "model", "model_digest", "temperature", "uroboros_rev", "detective_rev", "ruff", "started"],
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "seq": {"type": "integer", "minimum": 1},
+        "kind": {"const": "step"},
+        "step": {"type": "integer", "minimum": 1},
+        "state": {"$ref": "#/$defs/digest"},
+        "decision": {"description": "The Move the controller chose, as episode.encode gives it (type uroboros.next_move.Move).", "$ref": "#/$defs/encoded"},
+        "eligibility": {
+          "description": "Every rule of next_move's fixed order, in order; the first eligible rule's move is the decision.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"rule": {"type": "string"}, "eligible": {"type": "boolean"}, "reason": {"type": "string"}},
+            "required": ["rule", "eligible", "reason"], "additionalProperties": false
+          }
+        }
+      },
+      "required": ["seq", "kind", "step", "state", "decision", "eligibility"],
+      "additionalProperties": false
+    },
+    "call": {
+      "type": "object",
+      "properties": {
+        "seq": {"type": "integer", "minimum": 1},
+        "kind": {"const": "call"},
+        "step": {"type": "integer", "minimum": 1},
+        "call": {"type": "integer", "minimum": 1},
+        "instrument": {"type": "string"},
+        "inputs": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ref"}},
+        "outputs": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ref"}},
+        "state_after": {"$ref": "#/$defs/digest"},
+        "delta": {"$ref": "#/$defs/delta"}
+      },
+      "required": ["seq", "kind", "step", "call", "instrument", "inputs", "outputs", "state_after", "delta"],
+      "additionalProperties": false
+    },
+    "transition": {
+      "type": "object",
+      "properties": {
+        "rung_before": {"type": ["integer", "null"]},
+        "rung_after": {"type": ["integer", "null"]},
+        "step": {"type": ["string", "null"]},
+        "gained": {"type": "array", "items": {"type": "string"}},
+        "lost": {"type": "array", "items": {"type": "string"}},
+        "protected": {"type": "array", "items": {"type": "string"}},
+        "changes": {"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2}},
+        "reasons": {"type": "array", "items": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2}},
+        "accepted": {"type": "boolean"}
+      },
+      "required": ["rung_before", "rung_after", "step", "gained", "lost", "protected", "changes", "reasons", "accepted"],
+      "additionalProperties": false
+    },
+    "consequence": {
+      "type": "object",
+      "properties": {
+        "seq": {"type": "integer", "minimum": 1},
+        "kind": {"const": "consequence"},
+        "step": {"type": "integer", "minimum": 1},
+        "transition": {"anyOf": [{"$ref": "#/$defs/transition"}, {"type": "null"}]},
+        "counters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "counter": {"enum": ["construction", "reading", "form"]},
+              "before": {"type": "integer", "minimum": 0},
+              "after": {"type": "integer", "minimum": 0},
+              "progress": {"type": "boolean"}
+            },
+            "required": ["counter", "before", "after", "progress"], "additionalProperties": false
+          }
+        },
+        "state_after": {"$ref": "#/$defs/digest"},
+        "delta": {"$ref": "#/$defs/delta"}
+      },
+      "required": ["seq", "kind", "step", "transition", "counters", "state_after", "delta"],
+      "additionalProperties": false
+    },
+    "outcome": {
+      "type": "object",
+      "properties": {
+        "seq": {"type": "integer", "minimum": 1},
+        "kind": {"const": "outcome"},
+        "outcome": {"enum": ["delivered", "handed_back", "fault"]},
+        "reason": {"type": "string"},
+        "report": {"description": "report.json as written; null in a fault, which writes none.", "type": ["object", "null"]},
+        "files": {"type": "array", "items": {"type": "string"}}
+      },
+      "required": ["seq", "kind", "outcome", "reason", "report", "files"],
+      "additionalProperties": false
+    }
+  }
+}
