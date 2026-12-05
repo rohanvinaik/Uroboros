@@ -820,3 +820,13 @@ def test_narrowing_to_a_method_or_a_function_opens_just_that_one():
     reply = WriterReply("reply_incomplete", "", (), tuple(slot.path for slot in slots[1:]), REPLY)
     move = next_move(base(form_plan=plan, writer_reply=reply))
     assert [slot.path[-1] for slot in move.slots] == ["push"]
+
+
+def test_a_reconstruct_after_a_compiler_refusal_never_opens_an_init_alone_either():
+    slots, plan = class_plan()
+    refused = (Compiled("declaration", None, None, "wrong signature", slots[0].path),)
+    move = next_move(base(form_plan=plan, candidate=candidate(SOURCE_V1, compiled=refused, compile_code="declaration")))
+    assert move.kind == "reconstruct" and [slot.path[-1] for slot in move.slots] == ["__init__", "push"]
+    both = (refused[0], Compiled("syntax", None, None, "bad", slots[2].path))
+    again = next_move(base(form_plan=plan, candidate=candidate(SOURCE_V1, compiled=both, compile_code="declaration")))
+    assert [slot.path[-1] for slot in again.slots] == ["__init__", "pop"]

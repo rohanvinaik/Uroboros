@@ -655,6 +655,8 @@ def _reconstruct(state: State) -> Move | None:
         warrant.append(("writer", "reply_incomplete"))
     elif missing:
         warrant.append(("writer", "replied"))
+    if not incomplete:
+        slots = _not_init_alone(state, slots)
     return _move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
                  context=_context(state, slots), refusals=refusals, current=_current(state, slots))
 
@@ -668,6 +670,20 @@ def _narrowed(state: State, slots: tuple[Slot, ...]) -> tuple[Slot, ...]:
     methods = [s for s in _form_slots(state) if s.path[:2] == first.path[:2] and len(s.path) == 3 and s.path[2] != "__init__"]
     wanted = [s for s in methods if s in slots]
     return (first,) + tuple((wanted or methods)[:1])
+
+
+def _not_init_alone(state: State, slots: tuple[Slot, ...]) -> tuple[Slot, ...]:
+    """A reconstruct never opens a class's __init__ without a method of that class: when none of its methods is among the slots,
+    the first method of the class is opened with it (the lead's decision, 2026-12-05, as for narrowing)."""
+    extra: list[Slot] = []
+    for slot in slots:
+        if len(slot.path) != 3 or slot.path[2] != "__init__":
+            continue
+        if any(s.path[:2] == slot.path[:2] and s.path[2] != "__init__" for s in slots if len(s.path) == 3):
+            continue
+        methods = [s for s in _form_slots(state) if s.path[:2] == slot.path[:2] and len(s.path) == 3 and s.path[2] != "__init__"]
+        extra.extend(methods[:1])
+    return slots + tuple(extra)
 
 
 def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:
