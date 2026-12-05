@@ -131,8 +131,18 @@ def test_every_template_transform_is_a_family_with_paradigm_and_budget_banks():
         assert FAMILY_BANKS[transform] == ("language/paradigm fit", "budget")
 
 
-def test_exempt_families_are_exactly_lint_fix_and_rename():
-    assert form_controller.EXEMPT == frozenset({"lint_fix", "rename"})
+def test_exempt_families_are_exactly_lint_fix_rename_and_deduplicate():
+    assert form_controller.EXEMPT == frozenset({"lint_fix", "rename", "deduplicate"})
+
+
+def test_one_duplication_smell_is_constructive_deduplicate_on_the_exemption():
+    verdict = only(verdicts((smell("duplication", "deduplicate"),)))
+    assert (verdict.family, verdict.code, verdict.detail) == ("deduplicate", "constructive", EXEMPT_DETAIL)
+
+
+def test_a_fence_still_makes_a_duplication_smell_destructive():
+    verdict = only(verdicts((smell("duplication", "deduplicate"),), (fence("deduplicate"),)))
+    assert (verdict.family, verdict.code) == ("deduplicate", "destructive")
 
 
 def test_every_verdict_code_is_in_the_form_controller_table():

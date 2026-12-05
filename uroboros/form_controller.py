@@ -4,8 +4,8 @@ docs/BUILD_SPEC.md, L6).
 Each bank votes on a region (detective_banks.Vote). A −1 supports the move family its vote names; a clean, abstaining or
 unmeasured vote orients to 0 (Detective's orient_for_change). A fence is an authored form obligation against a family in a
 region, and it carries its warrant (Detective: opposition needs a warrant). The verdict per region and family is Detective's
-controller.controller_verdict, used exactly, except for the families in EXEMPT: a naming or lint finding is a deterministic
-structural fact against a fixed standard, so it goes straight to its gated move (rulings, 2026-12-05).
+controller.controller_verdict, used exactly, except for the families in EXEMPT: a naming, lint or duplication finding is a
+deterministic structural fact against a fixed standard, so it goes straight to its gated move (rulings, 2026-12-05).
 
 Frozen interface (L6, unit 1):
     FAMILY_BANKS: family -> the banks whose −1 supports it, in the order verdicts reports them.
@@ -25,7 +25,10 @@ from Detective.templates import TEMPLATE_GRAMMAR
 
 from uroboros.detective_banks import Vote
 
-EXEMPT_DETAIL = "deterministic finding: exempt from the two-bank rule (rulings, 2026-12-05)"
+EXEMPT_DETAIL = (
+    "deterministic finding: exempt from the two-bank rule (rulings, 2026-12-05: naming and lint surface; "
+    "rulings, 2026-12-05: duplication)"
+)
 _VOTE_VALUE = {"-1": -1, "+1": 1, "0": 0}  # unmeasured and any other code read as 0 (see _supports)
 _PARADIGM_AND_BUDGET = ("language/paradigm fit", "budget")
 _TEMPLATE_FAMILIES = {transform: _PARADIGM_AND_BUDGET for transform, _gate in TEMPLATE_GRAMMAR.values()}
@@ -38,7 +41,9 @@ FAMILY_BANKS: dict[str, tuple[str, ...]] = {
     "rename": ("naming",),
     **_TEMPLATE_FAMILIES,
 }
-EXEMPT: frozenset[str] = frozenset({"lint_fix", "rename"})
+# The exempt families: naming and lint surface (2026-12-05), and duplication (2026-12-05: "I can accept that
+# expansion as well").
+EXEMPT: frozenset[str] = frozenset({"lint_fix", "rename", "deduplicate"})
 
 
 @dataclass(frozen=True)
