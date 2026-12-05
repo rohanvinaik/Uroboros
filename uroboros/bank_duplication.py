@@ -1,6 +1,10 @@
 """The duplication bank (docs/FORM.md, The banks; docs/BUILD_SPEC.md, L6; DETERMINISTIC_SICP §4.1).
 
-A block is a run of at least two consecutive statements in one body. Its key is its structure after two reductions:
+A block is a run of at least two consecutive statements in one body. That floor is Detective's statement minimum
+(`Detective/decompose.py:1081`, `find_extraction_candidates(min_statements=2)`). Detective's complexity floor
+(`decompose.py:32`, `_MIN_BLOCK_CC = 3`) is a separate gate for whether a block is worth extracting, and this bank does not
+apply it. Detective also caps block width at 20 statements (`decompose.py:31`); this bank applies no cap, a difference the
+rulings have not addressed. Its key is its structure after two reductions:
 local names are renamed by first occurrence (v0, v1, …), and each literal is replaced by a marker of its sort. Two blocks
 with the same key are alpha-equivalent: the same computation on different names and different values of one sort.
 
