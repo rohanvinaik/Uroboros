@@ -130,14 +130,14 @@ _VERDICT = {
 class Probe:
     unit: tuple[str, ...]
     assignment: tuple[tuple[str, object], ...]
-    kind: str = "expression"
+    kind: str
 
 
 @dataclass(frozen=True)
 class Prediction:
     allowed: tuple[object, ...]
     expects: tuple[histories.Expect, ...]
-    kind: str = "allows"
+    kind: str
 
 
 @dataclass(frozen=True)
@@ -541,7 +541,8 @@ class _History:
         return _holds(premises, claim, self.context, domains, self.ceiling)
 
     def predictions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
-        return Prediction((), self._grounded(self.target, assignment)), Prediction((), self._grounded(rival, assignment))
+        return (Prediction((), self._grounded(self.target, assignment), "allows"),
+                Prediction((), self._grounded(rival, assignment), "allows"))
 
     @staticmethod
     def _grounded(ob: HistoryObligation, assignment: dict[str, object]) -> tuple[histories.Expect, ...]:

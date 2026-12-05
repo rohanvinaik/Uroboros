@@ -555,3 +555,13 @@ def test_a_bounded_rival_makes_sigma_an_upper_bound():
     planned = plan((named, target), (rival, other), kv_brief(), 20)
     assert [s.code for s in planned.separations][0] == "bounded"
     assert planned.exact is False
+
+
+def test_a_probe_and_a_prediction_have_no_default_kind():
+    """A missing kind is refused, so it cannot silently mean "expression" or "allows" (Communicating Determinism §9.7)."""
+    import pytest
+
+    with pytest.raises(TypeError):
+        Probe(("docs", "size"), (("n", 3),))
+    with pytest.raises(TypeError):
+        separators.Prediction((1,), ())

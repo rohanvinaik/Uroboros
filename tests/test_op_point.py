@@ -18,7 +18,7 @@ INT = "int"
 
 
 def expression_probe(**assignment):
-    return separators.Probe(("docs", "size"), tuple(assignment.items()))
+    return separators.Probe(("docs", "size"), tuple(assignment.items()), "expression")
 
 
 def history_probe():
@@ -57,7 +57,7 @@ def test_an_expression_point_rival_changes_the_body_at_exactly_the_probed_input(
 def test_the_expression_rival_site_joins_several_assignments_in_role_order():
     ob = dataclasses.replace(expression_obligation(body=Op("lt", (Role("a", INT), Role("b", INT)))),
                              scope=Scope(Unit("function", ("docs", "pick"))))
-    probe = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)))
+    probe = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression")
     [entry] = generated(op_point.point_rivals((ob,), (probe,), docstore_brief()))
     assert entry.rival.site == "point/a=1,b=2"
     assert entry.rival.rival.body.args[0] == Op("and", (Op("eq", (Role("a", INT), Lit(1))),
@@ -74,7 +74,7 @@ def test_each_probe_of_an_expression_unit_gives_one_rival_and_the_ids_are_distin
 
 def test_a_probe_of_another_unit_does_not_ground_an_expression_obligation():
     ob = expression_obligation()
-    other = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)))
+    other = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression")
     [entry] = op_point.point_rivals((ob,), (other,), docstore_brief())
     assert entry.code == "inapplicable"
     assert entry.detail == "no grounded history for this obligation"
