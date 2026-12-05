@@ -501,7 +501,7 @@ Every `uroboros build` writes `<out>/episode/` beside `record/run.jsonl`, which 
   transition with its rungs, step code, gained, lost, protected and whether it was accepted; the budget counters that
   moved and whether each counted as progress; the digest of the State after, and the delta from the step's State);
   `outcome`, last (delivered, handed back or fault, the reason, the report as `report.json` has it, the paths of the files
-  written). A fault writes its outcome with the last line of the traceback and no report. Both granularities are kept:
+  written). Every step, call and consequence also carries `run_facts`, the run's own memory outside the State that steers it (what was remeasured, asked, kept, pending, resolved); a consequence carries `unsent_request` when the step's request repeated an earlier one and was not sent; a writer call carries the Enforcement its request was rendered with; a person call carries every raw line typed for it, the invalid ones too; a model call carries the reply as it came back (content unblanked for any done_reason, thinking, timings, token counts). A fault writes its outcome with the last line of the traceback and no report. Both granularities are kept:
   the step and, inside it, each call, with its own State and delta.
 - **What the lead decided and Rohan did not rule on**: a call is written when its result is in the run's facts, so the
   State after it shows what it changed (a reading gains its reply, its GSE and each review one by one; an accepted

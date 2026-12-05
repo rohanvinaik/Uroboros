@@ -27,6 +27,9 @@ class Reply:
     reply_tokens: int | None  # Ollama eval_count
     request: dict  # the exact JSON payload sent
     error: str | None  # the transport or HTTP error text when unavailable, else None
+    content: str | None = None  # the message content as Ollama returned it, kept whatever the done_reason (text is "" when unavailable)
+    thinking: str | None = None  # the message's thinking text, when Ollama returned one
+    timings: dict | None = None  # Ollama's duration fields (total, load, prompt eval, eval), when it returned any
 
 
 def classify(done_reason: str | None, error: str | None) -> str:
@@ -98,11 +101,21 @@ def _unavailable(payload: dict, error: str) -> Reply:
     )
 
 
+TIMING_KEYS = ("total_duration", "load_duration", "prompt_eval_duration", "eval_duration")
+
+
+def _timings(body: dict) -> dict | None:
+    found = {key: body[key] for key in TIMING_KEYS if key in body}
+    return found or None
+
+
 def _from_body(payload: dict, body: dict) -> Reply:
     message = body.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str):
         return _unavailable(payload, "response has no message.content")
+    thinking = message.get("thinking") if isinstance(message, dict) and isinstance(message.get("thinking"), str) else None
+    timings = _timings(body)
     done_reason = body.get("done_reason")
     code = classify(done_reason, None)
     if code == "unavailable":
@@ -115,6 +128,9 @@ def _from_body(payload: dict, body: dict) -> Reply:
             reply_tokens=body.get("eval_count"),
             request=payload,
             error=f"done_reason: {done_reason}",
+            content=content,
+            thinking=thinking,
+            timings=timings,
         )
     return Reply(
         code=code,
@@ -124,6 +140,9 @@ def _from_body(payload: dict, body: dict) -> Reply:
         reply_tokens=body.get("eval_count"),
         request=payload,
         error=None,
+        content=content,
+        thinking=thinking,
+        timings=timings,
     )
 
 

@@ -254,6 +254,7 @@ class Episode:
     entered: Any = None  # the encoded State the open step began with
     transition: dict | None = None
     counters: list = field(default_factory=list)
+    unsent: dict | None = None  # a request the open step did not send because it repeated an earlier one
 
 
 def open_episode(directory: Path) -> Episode:
@@ -324,7 +325,7 @@ def _temperature() -> float:
     return inspect.signature(model_client.chat).parameters["temperature"].default
 
 
-def begin_step(episode: Episode, state: State, move: Move, trace: tuple[Eligibility, ...]) -> dict:
+def begin_step(episode: Episode, state: State, move: Move, trace: tuple[Eligibility, ...], facts: dict | None = None) -> dict:
     if episode.open:
         raise RuntimeError("a step is open: its consequence is not written")
     digest, data = _state_object(episode, state)
@@ -332,14 +333,14 @@ def begin_step(episode: Episode, state: State, move: Move, trace: tuple[Eligibil
     episode.call = 0
     episode.open = True
     episode.last = episode.entered = data
-    episode.transition, episode.counters = None, []
+    episode.transition, episode.counters, episode.unsent = None, [], None
     return _append(episode, "step", {
-        "step": episode.step, "state": digest, "decision": encode(move),
+        "step": episode.step, "state": digest, "decision": encode(move), "run_facts": _facts(episode, facts),
         "eligibility": [{"rule": e.rule, "eligible": e.eligible, "reason": e.reason} for e in trace],
     })
 
 
-def call(episode: Episode, instrument: str, inputs: dict, outputs: dict, state: State) -> dict:
+def call(episode: Episode, instrument: str, inputs: dict, outputs: dict, state: State, facts: dict | None = None) -> dict:
     """One instrument call of the open step, written when its result is in the run's facts: state is assembled from them then."""
     if not episode.open:
         raise RuntimeError(f"the {instrument} call is outside a step")
@@ -351,8 +352,19 @@ def call(episode: Episode, instrument: str, inputs: dict, outputs: dict, state: 
         "step": episode.step, "call": episode.call, "instrument": instrument,
         "inputs": {name: ref(episode, item) for name, item in inputs.items()},
         "outputs": {name: ref(episode, item) for name, item in outputs.items()},
-        "state_after": digest, "delta": changed,
+        "state_after": digest, "delta": changed, "run_facts": _facts(episode, facts),
     })
+
+
+def _facts(episode: Episode, facts: dict | None) -> Any:
+    """The run's own facts outside the State that steer it (the loop's memory: what was remeasured, asked, kept, pending,
+    resolved), as one encoded value; null when the caller gave none."""
+    return None if facts is None else ref_encoded(episode, encode(facts))
+
+
+def note_unsent(episode: Episode, request: str, request_digest: str, state_digest: str, kind: str) -> None:
+    """The open step's request that was not sent, because an earlier one was identical with the State unchanged."""
+    episode.unsent = {"request": ref(episode, request), "request_digest": request_digest, "state_digest": state_digest, "kind": kind}
 
 
 def summary(changed: Any) -> dict:
@@ -377,13 +389,13 @@ def note_counter(episode: Episode, name: str, before: int, after: int, progresse
     episode.counters.append({"counter": name, "before": before, "after": after, "progress": progressed})
 
 
-def end_step(episode: Episode, state: State) -> dict:
+def end_step(episode: Episode, state: State, facts: dict | None = None) -> dict:
     digest, data = _state_object(episode, state)
     changed = delta(episode, episode.entered, data)
     episode.open, episode.last = False, data
     return _append(episode, "consequence", {
         "step": episode.step, "transition": episode.transition, "counters": episode.counters or None,
-        "state_after": digest, "delta": changed,
+        "unsent_request": episode.unsent, "state_after": digest, "delta": changed, "run_facts": _facts(episode, facts),
     })
 
 

@@ -179,6 +179,7 @@ class Run:
     enforcement: Enforcement | None = None
     attempt: next_move.Move | None = None
     remeasured: list[str] = field(default_factory=list)
+    typed: list[str] = field(default_factory=list)  # the raw lines read from the person for the question being asked
     episode: episodes.Episode | None = None
     planned: tuple[Any, Any] | None = None  # the last (inputs, result) of _rivals_and_plan: it is pure in its inputs
 
@@ -221,8 +222,21 @@ def _took(run: Run, instrument: str, inputs: dict, outputs: dict) -> State | Non
     if run.episode is None:
         return None
     after = assemble(run)
-    episodes.call(run.episode, instrument, inputs, outputs, after)
+    episodes.call(run.episode, instrument, inputs, outputs, after, _facts(run))
     return after
+
+
+def _facts(run: Run) -> dict:
+    """The run's facts outside the State that steer its behaviour: the loop's own memory."""
+    return {"remeasured": run.remeasured, "asked": sorted(run.asked), "kept": run.kept, "pending": run.pending,
+            "resolved": run.resolved, "resolved_fates": run.resolved_fates, "request": run.request,
+            "attempt": None if run.attempt is None else run.attempt.kind}
+
+
+def _reply_record(reply: Any) -> dict:
+    """A model reply as it came back: its code, done_reason, token counts, error, the content unblanked, the thinking and the timings."""
+    names = ("code", "done_reason", "prompt_tokens", "reply_tokens", "error", "content", "thinking", "timings")
+    return {name: getattr(reply, name, None) for name in names}
 
 
 def _took_called(run: Run, called: Called | None) -> None:
@@ -418,12 +432,12 @@ def drive(run: Run) -> Finish:
 
 def _begin_step(run: Run, current: State, move: next_move.Move) -> None:
     if run.episode is not None:
-        episodes.begin_step(run.episode, current, move, next_move.eligibility(current))
+        episodes.begin_step(run.episode, current, move, next_move.eligibility(current), _facts(run))
 
 
 def _end_step(run: Run, current: State) -> None:
     if run.episode is not None:
-        episodes.end_step(run.episode, current)
+        episodes.end_step(run.episode, current, _facts(run))
 
 
 def _ready(run: Run) -> State:
@@ -488,7 +502,7 @@ def _read_span(run: Run, span: Span) -> None:
     _took(run, "reader", {"span": span.id, "num_predict": _allowance(messages), "timeout": opts.model_timeout,
                           "previous": previous, "messages": _messages(proposed.reply),
                           "temperature": _temperature(proposed.reply)},
-          {"result": proposed, "checked": checked})
+          {"result": proposed, "checked": checked, "reply": _reply_record(proposed.reply)})
     gse = run.instruments.read_gse(span.text, timeout=opts.model_timeout)
     run.readings[span.id] = SpanReading(span.id, proposed, checked, (), gse)
     _took(run, "gse", {"text": span.text, "timeout": opts.model_timeout}, {"result": gse})
@@ -511,7 +525,8 @@ def _review_one(run: Run, span: Span, c: Any, gse: Any, proposed: Any, checked: 
     run.readings[span.id] = SpanReading(span.id, proposed, checked, held + (verdict,), gse)
     _took(run, "reviewer", {"span": span.id, "obligation": c.obligation, "num_predict": _allowance(asked),
                             "timeout": opts.model_timeout, "messages": _messages(verdict.reply),
-                            "temperature": _temperature(verdict.reply)}, {"result": verdict})
+                            "temperature": _temperature(verdict.reply)},
+          {"result": verdict, "reply": _reply_record(verdict.reply)})
     return verdict
 
 
@@ -569,9 +584,10 @@ def _ask(run: Run, current: State, move: next_move.Move) -> Finish | None:
 
 
 def _took_person(run: Run, text: str, question: questions.Question, letter: str | None) -> None:
-    """The person's answer (or the operator's, as the run's authority says), once it is in the run's facts."""
+    """The person's answer (or the operator's, as the run's authority says), once it is in the run's facts, with every raw line
+    typed for it, the invalid ones too."""
     _took(run, "person", {"question": text, "letters": [FIRST_LETTER] + [name for name, _ in question.letters],
-                          "authority": run.options.authority}, {"letter": letter})
+                          "authority": run.options.authority, "typed": tuple(run.typed)}, {"letter": letter})
 
 
 def _ask_residual(run: Run, current: State) -> Finish | None:
@@ -642,11 +658,13 @@ def _chosen_obligation(run: Run, residual, value: Any, number: int) -> Obligatio
 
 def _letter(run: Run, text: str, question: questions.Question) -> str | None:
     valid = (FIRST_LETTER,) + tuple(letter for letter, _ in question.letters)
+    run.typed = []
     while True:
         print(text, file=run.stdout, flush=True)
         line = run.stdin.readline()
         if line == "":
             return None
+        run.typed.append(line)
         letter = line.strip().upper()
         if letter in valid:
             return letter
@@ -692,6 +710,8 @@ def _write(run: Run, current: State, move: next_move.Move) -> Finish | None:
     request_digest, state_digest = record.digest(request), _state_digest(run, current)
     if record.is_repeated(run.record, request_digest, state_digest):
         _log(run, "request", request_digest=request_digest, state_digest=state_digest, repeated=True, kind=move.kind)
+        if run.episode is not None:
+            episodes.note_unsent(run.episode, request, request_digest, state_digest, move.kind)
         run.repeated = True
         _count(run, move, False)
         return None
@@ -748,7 +768,8 @@ def _took_writer(run: Run, move: next_move.Move, enforcement: Enforcement, reply
     _took(run, "writer", {"request": run.request, "slots": [_dotted(slot.path) for slot in enforcement.slots],
                           "num_predict": _slots_allowance(move, run.options.module, run.brief),
                           "timeout": run.options.model_timeout, "messages": _messages(reply.reply),
-                          "temperature": _temperature(reply.reply)}, {"result": reply})
+                          "temperature": _temperature(reply.reply),
+                          "enforcement": enforcement}, {"result": reply, "reply": _reply_record(reply.reply)})
 
 
 def _took_compile(run: Run, enforcement: Enforcement, reply: Any, compiled: tuple[Compiled, ...]) -> None:

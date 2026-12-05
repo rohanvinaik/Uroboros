@@ -539,3 +539,80 @@ def test_each_isolate_experiment_records_what_it_grafted_its_transition_and_whet
     assert dropped["outputs"]["reason"].startswith("it lost ")
     assert kept["outputs"]["reason"] is None
     assert dropped["delta"] == {} and "incumbent" in kept["delta"]
+
+
+# Facts the first record left out.
+
+def test_the_writer_call_holds_the_enforcement_its_request_was_rendered_with(tmp_path):
+    out = delivered(tmp_path)
+    call = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "writer")
+    enforcement = episode.decode(resolved(out, call["inputs"]["enforcement"]))
+    assert type(enforcement).__name__ == "Enforcement" and "def test_0" in enforcement.pytest_source
+    assert enforcement.refusals == () and enforcement.step is None and len(enforcement.slots) == 2
+
+
+def test_the_person_call_holds_every_raw_line_typed_the_invalid_ones_too(tmp_path):
+    entries = {**scenario.REQUIRED, **scenario.OPEN}
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), entries)
+    code, out, _ = scenario.build(tmp_path, tools, stdin="what\nA\n", brief=scenario.BRIEF + " The sign of inc's result is left open.")
+    person = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "person")
+    assert code == 0 and person["inputs"]["typed"] == {"type": "tuple", "items": ["what\n", "A\n"]} and person["outputs"] == {"letter": "A"}
+
+
+def test_an_answerless_end_of_input_records_the_lines_read_before_it(tmp_path):
+    entries = {**scenario.REQUIRED, **scenario.OPEN}
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), entries)
+    code, out, _ = scenario.build(tmp_path, tools, stdin="nope\n", brief=scenario.BRIEF + " The sign of inc's result is left open.")
+    person = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "person")
+    assert code == 1 and person["inputs"]["typed"] == {"type": "tuple", "items": ["nope\n"]} and person["outputs"] == {"letter": None}
+
+
+def repeated_run(tmp_path):
+    script = scenario.Script("def broken(:\n")
+    entries = {**scenario.REQUIRED, "triple returns three times n.": [("required", "calc.triple", "result == n * 3")]}
+    declarations = scenario.DECLARATIONS + "def triple(n: int) -> int: ...\n"
+    code, out, _ = scenario.build(tmp_path, scenario.instruments(script, entries),
+                                  brief=scenario.BRIEF + " triple returns three times n.", declarations=declarations)
+    return code, out, script
+
+
+def test_a_request_that_was_not_sent_because_it_repeated_is_on_its_step(tmp_path):
+    code, out, script = repeated_run(tmp_path)
+    assert code == 1
+    unsent = [e for e in entries_of(out) if e["kind"] == "consequence" and e["unsent_request"] is not None]
+    assert len(unsent) == 1
+    held = unsent[0]["unsent_request"]
+    assert set(held) == {"request", "request_digest", "state_digest", "kind"}
+    assert object_bytes(out, held["request"]["object"]).decode() in script.requests
+    others = [e for e in entries_of(out) if e["kind"] == "consequence" and e["unsent_request"] is None]
+    assert others
+
+
+def test_every_step_call_and_consequence_holds_the_run_facts_outside_the_state_that_steer_the_run(tmp_path):
+    out = delivered(tmp_path)
+    names = {"remeasured", "asked", "kept", "pending", "resolved", "resolved_fates"}
+    for entry in entries_of(out):
+        if entry["kind"] in ("step", "call", "consequence"):
+            facts = episode.decode(resolved(out, entry["run_facts"]))
+            assert names <= set(facts), entry["kind"]
+    calls = [e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "compiler"]
+    after = episode.decode(resolved(out, calls[0]["run_facts"]))
+    assert after["pending"] == {} and after["kept"] == {}
+
+
+def test_a_model_call_records_the_reply_as_it_came_back_thinking_timings_and_content(tmp_path):
+    import dataclasses as dc
+
+    seen = dc.replace(scenario.REPLY, content="raw", thinking="ponder", timings={"eval_duration": 3})
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        found = tuple(scenario.Entry(span.id, sign, scope, None, "expr", body, None)
+                      for sign, scope, body in scenario.REQUIRED.get(span.text, ()))
+        return scenario.ReaderResult("reader", "proposed", found, seen)
+
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED, propose=propose)
+    code, out, _ = scenario.build(tmp_path, tools)
+    reader = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "reader")
+    reply = episode.decode(resolved(out, reader["outputs"]["reply"]))
+    assert code == 0 and reply["content"] == "raw" and reply["thinking"] == "ponder" and reply["timings"] == {"eval_duration": 3}
+    assert reply["done_reason"] == "stop" and reply["code"] == "replied"

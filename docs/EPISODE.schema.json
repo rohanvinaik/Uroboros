@@ -78,6 +78,7 @@
         "kind": {"const": "step"},
         "step": {"type": "integer", "minimum": 1},
         "state": {"$ref": "#/$defs/digest"},
+        "run_facts": {"description": "The run's own facts outside the State that steer it (remeasured, asked, kept, pending, resolved, resolved_fates, request, attempt), as an encoded dict (a ref).", "$ref": "#/$defs/ref"},
         "decision": {"description": "The Move the controller chose, as episode.encode gives it (type uroboros.next_move.Move).", "$ref": "#/$defs/encoded"},
         "eligibility": {
           "description": "Every rule of next_move's fixed order, in order; the first eligible rule's move is the decision.",
@@ -89,7 +90,7 @@
           }
         }
       },
-      "required": ["seq", "kind", "step", "state", "decision", "eligibility"],
+      "required": ["seq", "kind", "step", "state", "decision", "run_facts", "eligibility"],
       "additionalProperties": false
     },
     "call": {
@@ -103,9 +104,10 @@
         "inputs": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ref"}},
         "outputs": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ref"}},
         "state_after": {"$ref": "#/$defs/digest"},
-        "delta": {"$ref": "#/$defs/delta"}
+        "delta": {"$ref": "#/$defs/delta"},
+        "run_facts": {"$ref": "#/$defs/ref"}
       },
-      "required": ["seq", "kind", "step", "call", "instrument", "inputs", "outputs", "state_after", "delta"],
+      "required": ["seq", "kind", "step", "call", "instrument", "inputs", "outputs", "state_after", "delta", "run_facts"],
       "additionalProperties": false
     },
     "transition": {
@@ -144,10 +146,19 @@
             "required": ["counter", "before", "after", "progress"], "additionalProperties": false
           }
         },
+        "unsent_request": {
+          "description": "A request this step did not send because an earlier one was identical with the State unchanged; null when it sent or needed none.",
+          "anyOf": [
+            {"type": "object", "properties": {"request": {"$ref": "#/$defs/ref"}, "request_digest": {"type": "string"}, "state_digest": {"type": "string"}, "kind": {"type": "string"}},
+             "required": ["request", "request_digest", "state_digest", "kind"], "additionalProperties": false},
+            {"type": "null"}
+          ]
+        },
         "state_after": {"$ref": "#/$defs/digest"},
-        "delta": {"$ref": "#/$defs/delta"}
+        "delta": {"$ref": "#/$defs/delta"},
+        "run_facts": {"$ref": "#/$defs/ref"}
       },
-      "required": ["seq", "kind", "step", "transition", "counters", "state_after", "delta"],
+      "required": ["seq", "kind", "step", "transition", "counters", "unsent_request", "state_after", "delta", "run_facts"],
       "additionalProperties": false
     },
     "outcome": {

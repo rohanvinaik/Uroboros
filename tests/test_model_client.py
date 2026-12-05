@@ -187,3 +187,27 @@ def test_missing_done_reason_error_says_none(stub):
     reply = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
     assert reply.code == "unavailable"
     assert reply.error == "done_reason: None"
+
+
+def test_the_thinking_the_timings_and_the_content_as_returned_are_kept(stub):
+    _serve(stub, 200, {"message": {"content": "hi", "thinking": "let me think"}, "done_reason": "stop",
+                       "total_duration": 9, "load_duration": 1, "prompt_eval_duration": 2, "eval_duration": 3})
+    reply = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
+    assert reply.text == "hi" and reply.content == "hi" and reply.thinking == "let me think"
+    assert reply.timings == {"total_duration": 9, "load_duration": 1, "prompt_eval_duration": 2, "eval_duration": 3}
+
+
+def test_the_content_is_kept_unblanked_for_a_done_reason_that_makes_the_reply_unavailable(stub):
+    _serve(stub, 200, {"message": {"content": "partial", "thinking": "hmm"}, "done_reason": "load"})
+    reply = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
+    assert reply.code == "unavailable" and reply.text == "" and reply.content == "partial" and reply.thinking == "hmm"
+    assert reply.timings is None
+
+
+def test_what_did_not_come_back_is_none_not_empty(stub):
+    _serve(stub, 200, {"message": {"content": "x"}, "done_reason": "stop"})
+    reply = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
+    assert reply.thinking is None and reply.timings is None
+    stub.response = (500, b"{}")
+    down = chat(MESSAGES, num_predict=32, timeout=5, host=_url(stub))
+    assert down.content is None and down.thinking is None and down.timings is None
