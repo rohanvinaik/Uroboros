@@ -54,3 +54,11 @@ def test_generate_skips_proposed_obligations():
     checked = expression_obligation(body=Op("lt", (Role("n", "int"), Lit(10))), oid="p1")
     proposed = dataclasses.replace(checked, status="proposed")
     assert generate((proposed,), brief()) == ()
+
+
+def test_every_generated_code_is_an_operator_generator_code():
+    from uroboros import codes
+
+    obligation = expression_obligation(body=Op("lt", (Role("n", "int"), Lit(10))))
+    out = generate((obligation, history_obligation()), brief())
+    assert {g.code for g in out} <= set(codes.codes_of("operator_generator"))
