@@ -336,3 +336,41 @@ def test_a_value_outside_the_sorts_crosses_as_opaque_and_not_literal():
     observation = one(test, source, declarations)
     assert observation.events[0].literal is False
     assert isinstance(observation.events[0].value, str)
+
+
+def test_an_undefined_required_claim_is_contradicted_as_undetermined():
+    body = Op("eq", (result(), Role("z", "int")))
+    test = observer.Test("t1", expression_ob(DOUBLE, body), expression_probe(DOUBLE, [("n", 3)]))
+    observation = one(test)
+    assert observation.code == "contradicted"
+    assert observation.detail.startswith("undetermined: ") and "unbound: z" in observation.detail
+
+
+def test_an_undefined_forbidden_claim_is_contradicted_as_undetermined_not_passed():
+    body = Op("eq", (result(), Role("z", "int")))
+    obligation = dataclasses.replace(expression_ob(DOUBLE, body), sign="forbidden")
+    observation = one(observer.Test("t1", obligation, expression_probe(DOUBLE, [("n", 3)])))
+    assert observation.code == "contradicted"
+    assert observation.detail.startswith("undetermined: ")
+
+
+NON_LITERAL_SOURCE = SOURCE + "\nclass Opaque:\n    pass\n\ndef make(n):\n    return Opaque()\n"
+NON_LITERAL_DECLARATIONS = DECLARATIONS + "class Opaque: ...\ndef make(n: int) -> Opaque: ...\n"
+
+
+def test_a_required_history_on_a_non_literal_value_is_undetermined_not_violated():
+    calls = [Call("e0", None, "make", (Lit(3),), (), "o")]
+    obligation = history_ob(calls, [Expect("e0", "return", Lit(3))])
+    observation = one(observer.Test("t1", obligation, history_probe()), NON_LITERAL_SOURCE, NON_LITERAL_DECLARATIONS)
+    assert observation.code == "contradicted"
+    assert observation.detail.startswith("undetermined: ")
+
+
+def test_a_forbidden_history_whose_only_failure_is_undetermined_is_contradicted_not_passed():
+    calls = [Call("e0", None, "make", (Lit(3),), (), "o")]
+    scope = Scope(Unit("function", (MODULE, "make")))
+    obligation = HistoryObligation("h2", "forbidden", History(tuple(calls), (Expect("e0", "return", Lit(3)),)), (), (),
+                                   scope, "known", provenance())
+    observation = one(observer.Test("t1", obligation, history_probe("h2")), NON_LITERAL_SOURCE, NON_LITERAL_DECLARATIONS)
+    assert observation.code == "contradicted"
+    assert observation.detail.startswith("undetermined: ")

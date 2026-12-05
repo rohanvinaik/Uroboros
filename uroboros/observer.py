@@ -75,6 +75,7 @@ CONTRADICTED = "contradicted"
 UNREACHED = "unreached"
 PREREQUISITE_FAILED = "prerequisite_failed"
 UNAVAILABLE = "unavailable"
+UNDETERMINED = "undetermined"  # an internal check verdict: a check that cannot be decided, never a violation
 
 RUNNER_NAME = "uroboros_runner.py"
 MODULE_REF = "__uro_module__"
@@ -203,7 +204,7 @@ def _judge_expression(run: _Run, claim: terms.Term, returns: str | None, assignm
     if verdict is True:
         return PASSED, "the claim holds at this input"
     if isinstance(verdict, Undefined):
-        return CONTRADICTED, f"the claim is undefined: {verdict.reason}"
+        return CONTRADICTED, f"undetermined: {verdict.reason}"
     return CONTRADICTED, "the claim is false at this input"
 
 
@@ -302,10 +303,10 @@ def _check_return(expect: histories.Expect, event: Event, env: dict) -> tuple[st
     if event.channel != "return":
         return CONTRADICTED, f"expected a value at {expect.event}; the event was a {event.channel}"
     if not event.literal:
-        return CONTRADICTED, f"{expect.event} returned a value that is not a literal: {event.value}"
+        return UNDETERMINED, f"undetermined: {expect.event} returned a value that is not a literal: {event.value}"
     expected = evaluate(expect.term, env)
     if isinstance(expected, Undefined):
-        return CONTRADICTED, f"the expected value at {expect.event} is undefined: {expected.reason}"
+        return UNDETERMINED, f"undetermined: the expected value at {expect.event} is undefined: {expected.reason}"
     if values.same(event.value, expected):
         return PASSED, f"{expect.event} returned the expected value"
     return CONTRADICTED, f"{expect.event} returned {event.value!r}, expected {expected!r}"
@@ -316,7 +317,7 @@ def _check_assert(expect: histories.Expect, event: Event, env: dict) -> tuple[st
     if verdict is True:
         return PASSED, f"the assertion at {expect.event} holds"
     if isinstance(verdict, Undefined):
-        return CONTRADICTED, f"the assertion at {expect.event} is undefined: {verdict.reason}"
+        return UNDETERMINED, f"undetermined: the assertion at {expect.event} is undefined: {verdict.reason}"
     return CONTRADICTED, f"the assertion at {expect.event} is false"
 
 
@@ -333,24 +334,34 @@ def _env_at(history: histories.History, events, event_name: str, assignment) -> 
 
 
 def _combine(checks: list[tuple[str, str]]) -> tuple[str, str]:
-    """A required history: contradicted when an expectation fails, else unreached when one was not reached, else passed."""
-    for code in (CONTRADICTED, UNREACHED):
-        details = [detail for verdict, detail in checks if verdict == code]
-        if details:
-            return code, "; ".join(details)
+    """A required history (the lead's decision): any violated expectation contradicts; else any undetermined one
+    contradicts, with the detail "undetermined: ..."; else an unreached one is unreached; else passed."""
+    violated = [detail for verdict, detail in checks if verdict == CONTRADICTED]
+    if violated:
+        return CONTRADICTED, "; ".join(violated)
+    undetermined = [detail for verdict, detail in checks if verdict == UNDETERMINED]
+    if undetermined:
+        return CONTRADICTED, "; ".join(undetermined)
+    unreached = [detail for verdict, detail in checks if verdict == UNREACHED]
+    if unreached:
+        return UNREACHED, "; ".join(unreached)
     return PASSED, "every expectation held"
 
 
 def _combine_forbidden(checks: list[tuple[str, str]]) -> tuple[str, str]:
-    """A forbidden history (the lead's ruling): its body is the conjunction of the expectations, and the obligation
-    forbids it. Unreached when an expectation was not reached. Passed when at least one expectation is violated.
-    Contradicted when every expectation holds."""
-    unreached = [detail for verdict, detail in checks if verdict == UNREACHED]
-    if unreached:
-        return UNREACHED, "; ".join(unreached)
+    """A forbidden history (the lead's decision): its body is the conjunction of the expectations, and the obligation
+    forbids it. Any violated expectation is a definite failure of the body, so the forbidden history is not realized:
+    passed. Else any undetermined one contradicts, with the detail "undetermined: ...". Else an unreached one is
+    unreached. Else every expectation holds, and the forbidden history is realized: contradicted."""
     violated = [detail for verdict, detail in checks if verdict == CONTRADICTED]
     if violated:
         return PASSED, "the forbidden history is not realized: " + "; ".join(violated)
+    undetermined = [detail for verdict, detail in checks if verdict == UNDETERMINED]
+    if undetermined:
+        return CONTRADICTED, "; ".join(undetermined)
+    unreached = [detail for verdict, detail in checks if verdict == UNREACHED]
+    if unreached:
+        return UNREACHED, "; ".join(unreached)
     return CONTRADICTED, "every expectation of the forbidden history holds"
 
 
