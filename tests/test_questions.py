@@ -31,8 +31,8 @@ def separation(probes, witnesses=(), target=(), rival=()):
                                  tuple(witnesses), "")
 
 
-def prediction(allowed=(), expects=()):
-    return separators.Prediction(tuple(allowed), tuple(expects), "allows")
+def prediction(allowed=(), expects=(), kind="allows"):
+    return separators.Prediction(tuple(allowed), tuple(expects), kind)
 
 
 def test_a_function_call_is_the_module_dot_name_with_the_probe_inputs():
@@ -81,9 +81,9 @@ def test_an_expression_reading_lists_the_allowed_returns_or_says_one_or_none():
 
 def test_an_expression_reading_that_allows_nothing_and_one_that_allows_an_unnamed_value():
     probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
-    sep = separation([probe], target=[prediction(allowed=())], rival=[prediction(allowed=(4, UNLISTED))])
+    sep = separation([probe], target=[prediction(kind="allows_nothing")], rival=[prediction(allowed=(4, UNLISTED))])
     a, b = questions.readings_of(sep, 0, history=False)
-    assert a.outcome == "allows no return value"
+    assert a.outcome == "allows no outcome for these calls"
     assert b.outcome == "returns one of 4, a value the brief never names"
 
 
@@ -234,3 +234,26 @@ def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
     [question] = questions.questions(plan, kappas, resolutions, brief, ())
     assert question.calls == "history.size(n=3)"
     assert [r.outcome for r in question.readings] == ["returns 1", "returns 2"]
+
+
+def test_a_no_return_prediction_says_the_call_declares_no_return_value():
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    sep = separation([probe], target=[prediction(kind="no_return")], rival=[prediction(allowed=(2,))])
+    a, _b = questions.readings_of(sep, 0, history=False)
+    assert a.outcome == "returns nothing (the call declares no return value)"
+
+
+def test_the_three_prediction_kinds_read_differently_in_one_question():
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    outcomes = []
+    for kind, allowed in [("allows", (1,)), ("allows_nothing", ()), ("no_return", ())]:
+        sep = separation([probe], target=[prediction(allowed=allowed, kind=kind)], rival=[prediction(allowed=(2,))])
+        outcomes.append(questions.readings_of(sep, 0, history=False)[0].outcome)
+    assert len(set(outcomes)) == 3
+
+
+def test_an_allows_prediction_that_names_no_value_is_a_value_error():
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    sep = separation([probe], target=[prediction(allowed=())], rival=[prediction(allowed=(2,))])
+    with pytest.raises(ValueError):
+        questions.readings_of(sep, 0, history=False)

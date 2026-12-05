@@ -37,7 +37,8 @@ from uroboros.obligations import HistoryObligation
 from uroboros.proposal_expr import render_term
 
 UNLISTED_TEXT = "a value the brief never names"
-_NO_VALUE = "allows no return value"
+_ALLOWS_NOTHING = "allows no outcome for these calls"
+_NO_RETURN = "returns nothing (the call declares no return value)"
 _NO_EXPECTATION = "no expectation"
 
 
@@ -112,15 +113,22 @@ def readings_of(separation: separators.Separation, index: int, history: bool) ->
     target, rival = separation.target[index], separation.rival[index]
     if history:
         return Reading("A", _expects_text(target.expects)), Reading("B", _expects_text(rival.expects))
-    return Reading("A", _allowed_text(target.allowed)), Reading("B", _allowed_text(rival.allowed))
+    return Reading("A", _prediction_text(target)), Reading("B", _prediction_text(rival))
 
 
-def _allowed_text(allowed: tuple[object, ...]) -> str:
-    if not allowed:
-        return _NO_VALUE
-    if len(allowed) == 1:
-        return f"returns {_value_text(allowed[0])}"
-    return "returns one of " + ", ".join(_value_text(value) for value in allowed)
+def _prediction_text(prediction: separators.Prediction) -> str:
+    """Rendered by the prediction's kind: "allows", "allows_nothing" or "no_return" (each reads differently)."""
+    if prediction.kind == "no_return":
+        return _NO_RETURN
+    if prediction.kind == "allows_nothing":
+        return _ALLOWS_NOTHING
+    if prediction.kind != "allows":
+        raise ValueError(f"unknown prediction kind: {prediction.kind}")
+    if not prediction.allowed:
+        raise ValueError("an allows prediction names at least one value")
+    if len(prediction.allowed) == 1:
+        return f"returns {_value_text(prediction.allowed[0])}"
+    return "returns one of " + ", ".join(_value_text(value) for value in prediction.allowed)
 
 
 def _expects_text(expects: tuple[histories.Expect, ...]) -> str:
