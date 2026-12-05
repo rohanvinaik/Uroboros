@@ -23,6 +23,7 @@ Frozen interface (L1, unit 7):
 Standard library only.
 """
 
+import math
 import operator
 from dataclasses import dataclass
 
@@ -191,6 +192,8 @@ def _unlisted_op(name: str, args: list):
 
 
 def _apply_op(name: str, args: list):
+    if name in _INTERNAL:
+        return _apply_internal(name, args)
     if name in _BINARY:
         return _BINARY[name](*args)
     if name == "getitem":
@@ -212,6 +215,53 @@ def _apply_op(name: str, args: list):
     if name in _BUILTIN:
         return _BUILTIN[name](*args)
     raise ValueError(f"unknown operator: {name}")
+
+
+_INTERNAL = frozenset({"distinct", "floor", "ceil", "trunc", "round_half_up", "fmod"})
+
+_ROUNDERS = {"floor": math.floor, "ceil": math.ceil, "trunc": math.trunc}
+
+
+def _is_number(value) -> bool:
+    """An int or a float; a bool is not a number here (it is its own sort)."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _apply_internal(name: str, args: list):
+    """The internal operators (terms.OPS). A non-number is Undefined, not an exception; a list or tuple is required by
+    distinct, and any Python failure (a TypeError from distinct, a ValueError from fmod by zero) is caught by _op."""
+    if name == "distinct":
+        return _distinct(args[0])
+    if name == "fmod":
+        return _fmod(args[0], args[1])
+    return _rounding(name, args[0])
+
+
+def _rounding(name: str, value):
+    if not _is_number(value):
+        return Undefined(f"{name}: not a number")
+    if name == "round_half_up":
+        return math.floor(value + 0.5)
+    return _ROUNDERS[name](value)
+
+
+def _distinct(seq) -> list:
+    """The elements of a list or tuple, each kept at its first occurrence, equal by values.same."""
+    if not isinstance(seq, (list, tuple)):
+        raise TypeError("distinct takes a list or a tuple")
+    kept: list = []
+    for item in seq:
+        if not any(values.same(item, earlier) for earlier in kept):
+            kept.append(item)
+    return kept
+
+
+def _fmod(a, b):
+    """math.fmod; an int when both operands are ints."""
+    if not (_is_number(a) and _is_number(b)):
+        return Undefined("fmod: not a number")
+    result = math.fmod(a, b)
+    return int(result) if type(a) is int and type(b) is int else result
 
 
 def _member(item, container) -> bool:

@@ -5,6 +5,9 @@ Frozen interface (L1, unit 2):
     Quant(kind, binder, domain, body): frozen dataclasses. Term = Lit | Role | Var | Op | AtEvent | Apply | Quant.
     OPS: dict operator name -> arity (int), or None for variadic. Op.__post_init__ checks the name and the arity;
         and/or take at least 2 arguments, min/max at least 1, round 1 or 2. Quant.__post_init__ checks the kind.
+        Internal operators (L3): distinct, floor, ceil, trunc, round_half_up, fmod. They are in OPS so that the
+        operators can build them, and nothing else produces them: proposal_expr parses only its own approved subset.
+        evaluate.py gives them their values; render_term shows them as calls (distinct(x), fmod(a, b)).
     free_roles(term) -> frozenset[str]: the role names the term names (Role nodes, the role of each AtEvent, and the
         domain of each Quant). Apply contributes its arguments only; expand a term first to see a relation's roles.
     free_vars(term) -> frozenset[str]: Var names not bound by an enclosing Quant.
@@ -50,6 +53,14 @@ OPS: dict[str, int | None] = {
     "round": None,
     "min": None,
     "max": None,
+    # Internal (L3, docs/SEMANTIC_OPERATORS.md, Realization): only the operators produce these; proposal_expr never
+    # does (its own _BUILTINS list excludes them), so the reader cannot write them. They are rendered as calls.
+    "distinct": 1,
+    "floor": 1,
+    "ceil": 1,
+    "trunc": 1,
+    "round_half_up": 1,
+    "fmod": 2,
 }
 
 # The minimum and maximum argument counts for the variadic operators.

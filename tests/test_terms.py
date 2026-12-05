@@ -154,3 +154,15 @@ def test_at_events_collects_pairs_through_every_term_kind():
     term = Quant("all", "x", "xs", Op("eq", (AtEvent("a", "e1"), Apply("r", (AtEvent("b", "e2"), Var("x"))))))
     assert at_events(term) == frozenset({("a", "e1"), ("b", "e2")})
     assert at_events(Lit(1)) == frozenset()
+
+
+def test_internal_operators_have_arity_and_are_listed():
+    assert OPS["distinct"] == 1
+    assert OPS["floor"] == 1 and OPS["ceil"] == 1 and OPS["trunc"] == 1
+    assert OPS["round_half_up"] == 1
+    assert OPS["fmod"] == 2
+    with pytest.raises(ValueError):
+        Op("fmod", (Lit(1),))
+    with pytest.raises(ValueError):
+        Op("distinct", (Lit([1]), Lit([2])))
+    Op("floor", (Lit(1.5),))

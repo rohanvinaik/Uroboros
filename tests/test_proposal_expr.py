@@ -257,3 +257,9 @@ def test_render_term_refuses_apply_with_value_error():
 
     with pytest.raises(ValueError):
         render_term(Apply("rel", (Role("n", "int"),)))
+
+
+def test_render_term_shows_internal_operators_as_calls():
+    assert render_term(Op("distinct", (Role("xs", "list"),))) == "distinct(xs)"
+    assert render_term(Op("fmod", (Role("a", "int"), Lit(3)))) == "fmod(a, 3)"
+    assert render_term(Op("round_half_up", (Role("x", "float"),))) == "round_half_up(x)"

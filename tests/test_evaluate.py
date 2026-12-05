@@ -244,3 +244,46 @@ def test_a_value_outside_the_sorts_makes_eq_and_in_undefined():
 def test_an_unknown_relation_raises_value_error():
     with pytest.raises(ValueError):
         evaluate(Apply("nope", (Lit(1),)), {})
+
+
+def test_distinct_keeps_first_occurrence_by_values_same():
+    assert evaluate(Op("distinct", (Lit([1, True, 1.0, 2, 1, 2]),)), {}) == [1, True, 1.0, 2]
+    assert evaluate(Op("distinct", (Lit((3, 3)),)), {}) == [3]
+    assert evaluate(Op("distinct", (Lit([]),)), {}) == []
+
+
+def test_distinct_of_a_non_sequence_is_undefined():
+    result = evaluate(Op("distinct", (Lit("ab"),)), {})
+    assert isinstance(result, Undefined)
+
+
+def test_floor_ceil_trunc_on_numbers():
+    assert evaluate(Op("floor", (Lit(-1.5),)), {}) == -2
+    assert evaluate(Op("ceil", (Lit(-1.5),)), {}) == -1
+    assert evaluate(Op("trunc", (Lit(-1.5),)), {}) == -1
+    assert evaluate(Op("floor", (Lit(4),)), {}) == 4
+
+
+def test_floor_ceil_trunc_on_a_non_number_is_undefined():
+    for name in ("floor", "ceil", "trunc"):
+        assert isinstance(evaluate(Op(name, (Lit("2.5"),)), {}), Undefined)
+        assert isinstance(evaluate(Op(name, (Lit(True),)), {}), Undefined)
+
+
+def test_round_half_up_rounds_halves_upward():
+    assert evaluate(Op("round_half_up", (Lit(2.5),)), {}) == 3
+    assert evaluate(Op("round_half_up", (Lit(-2.5),)), {}) == -2
+    assert evaluate(Op("round_half_up", (Lit(2.4),)), {}) == 2
+    assert isinstance(evaluate(Op("round_half_up", (Lit(None),)), {}), Undefined)
+
+
+def test_fmod_is_math_fmod_and_an_int_for_ints():
+    assert evaluate(Op("fmod", (Lit(-7), Lit(3))), {}) == -1
+    assert type(evaluate(Op("fmod", (Lit(-7), Lit(3))), {})) is int
+    assert evaluate(Op("fmod", (Lit(7.5), Lit(2))), {}) == 1.5
+    assert type(evaluate(Op("fmod", (Lit(7.5), Lit(2))), {})) is float
+
+
+def test_fmod_by_zero_and_non_numbers_are_undefined():
+    assert isinstance(evaluate(Op("fmod", (Lit(1), Lit(0))), {}), Undefined)
+    assert isinstance(evaluate(Op("fmod", (Lit("a"), Lit(2))), {}), Undefined)
