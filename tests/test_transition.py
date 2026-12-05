@@ -89,7 +89,7 @@ def test_an_obligation_missing_from_the_candidate_is_not_protected():
     incumbent = admitted(out("o1", "passed"))
     result = compare(incumbent, Attempt("admitted", ()))
     assert result.protected == frozenset()
-    assert result.changes == (("o1", "still_open"),)
+    assert result.changes == ()
 
 
 def test_a_compiler_refusal_candidate_steps_down_the_ladder():
@@ -159,4 +159,17 @@ def test_an_admitted_attempt_with_no_outcomes_has_no_behaviour_verdict():
 def test_no_outcomes_on_either_side_gives_no_step():
     result = compare(admitted(out("o1", "passed")), Attempt("admitted", ()))
     assert result.rungs == (3, None)
+    assert result.step is None
+
+
+def test_an_unavailable_candidate_has_no_changes_and_no_step():
+    result = compare(admitted(out("o1", "passed")), admitted(out("o1", "unavailable")))
+    assert result.changes == ()
+    assert result.step is None
+    assert result.protected == frozenset({"o1"})
+
+
+def test_a_candidate_with_no_outcomes_has_no_changes():
+    result = compare(admitted(out("o1", "passed")), Attempt("admitted", ()))
+    assert result.changes == ()
     assert result.step is None

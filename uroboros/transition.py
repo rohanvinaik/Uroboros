@@ -77,11 +77,15 @@ def rung(attempt: Attempt) -> int | None:
 def compare(incumbent: Attempt | None, candidate: Attempt) -> Transition:
     candidate_rung = rung(candidate)
     if incumbent is None:
+        if candidate_rung is None:
+            return Transition((), None, frozenset(), (None, None))
         ids = _obligation_ids(candidate)
         passing_now = _passing(candidate)
         changes = tuple((oid, "gained" if oid in passing_now else "still_open") for oid in sorted(ids))
         return Transition(changes, None, frozenset(), (None, candidate_rung))
     protected = _protected(incumbent, candidate)
+    if candidate_rung is None:
+        return Transition((), None, protected, (rung(incumbent), None))
     before = _passing(incumbent)
     after = _passing(candidate)
     ids = _obligation_ids(incumbent) | _obligation_ids(candidate)
