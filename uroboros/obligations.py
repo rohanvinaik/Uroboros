@@ -27,7 +27,7 @@ from uroboros import histories
 from uroboros.scope import Scope
 from typing import Iterable
 
-from uroboros.terms import Lit, Term, free_roles
+from uroboros.terms import Lit, Term, at_events, free_roles
 
 SIGNS: tuple[str, ...] = ("required", "forbidden", "permitted", "open")
 STATUSES: tuple[str, ...] = ("proposed", "interpolated", "known")
@@ -101,8 +101,12 @@ def weakest(statuses: tuple[str, ...]) -> str:
 def is_precondition(obligation: Obligation, inputs: Iterable[str]) -> bool:
     """Whether a required or forbidden obligation constrains the inputs only: the roles its applicability and body name
     are all in inputs (the declared input names of its scope), and there is at least one. An open or permitted sign
-    constrains nothing, so it is never a precondition. The one derivation of "precondition" (the lead's decision)."""
+    constrains nothing, so it is never a precondition, and neither is one that reads a role at an event: that is state
+    after a call, not an input. The one derivation of "precondition" (the lead's decision)."""
     if obligation.sign not in ("required", "forbidden"):
+        return False
+    terms = (obligation.applicability, obligation.body)
+    if any(at_events(term) for term in terms):
         return False
     names = free_roles(obligation.applicability) | free_roles(obligation.body)
     return bool(names) and names <= frozenset(inputs)

@@ -5,7 +5,7 @@ import pytest
 from uroboros.histories import Call, History
 from uroboros.obligations import HistoryObligation, Obligation, Provenance, is_precondition, weakest
 from uroboros.scope import Scope, Unit
-from uroboros.terms import Lit, Op, Role
+from uroboros.terms import AtEvent, Lit, Op, Role
 
 SCOPE = Scope(Unit("method", ("store", "DocStore", "restore")))
 
@@ -124,3 +124,10 @@ def test_precondition_names_roles_in_applicability_and_body_and_all_of_them_are_
     assert is_precondition(_ob(body=Lit(True), applicability=Op("gt", (n, Lit(1)))), ["n"]) is True
     assert is_precondition(_ob(sign="open", body=Op("gt", (n, Lit(1)))), ["n"]) is False  # open is no constraint
     assert is_precondition(_ob(sign="permitted", body=Op("gt", (n, Lit(1)))), ["n"]) is False
+
+
+def test_an_expression_reading_a_role_at_an_event_is_never_a_precondition():
+    n = Role("n", "int")
+    assert is_precondition(_ob(body=Op("gt", (AtEvent("n", "e1"), Lit(1)))), ["n"]) is False  # state after a call
+    assert is_precondition(_ob(body=Op("gt", (n, Lit(1)))), ["n"]) is True
+    assert is_precondition(_ob(body=Lit(True), applicability=Op("gt", (AtEvent("n", "e1"), Lit(1)))), ["n"]) is False
