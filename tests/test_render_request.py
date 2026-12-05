@@ -218,3 +218,8 @@ def test_the_request_and_the_enforcement_agree_when_the_move_has_nothing_to_say(
     out = request(move, "docs", brief())
     assert out == 'Write the body of each function below so that every check under "Checks" holds.'
     assert enforce(move, "docs", brief()).slots == ()
+
+
+def test_the_request_shows_a_non_finite_check_value_as_python():
+    out = request(make("construct", tests=(make_test(("docs", "f"), float("inf"), "o1"),)), "docs", brief())
+    assert "result = docs.f(float('inf'))" in out

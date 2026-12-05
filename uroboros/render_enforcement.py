@@ -16,6 +16,10 @@ Frozen interface (L7, unit 8):
         2026-12-07: both renderings carry the same content; the consumer is the run record, which logs the enforcement with each
         request).
     enforce(move, module, brief) -> Enforcement.
+    python_value(value) -> str: a value as Python text: repr, except that a non-finite float is `float('nan')`, `float('inf')` or
+        `float('-inf')`, also inside a list, tuple, set, frozenset or dict (lead's decision, 2026-12-07). Every value this module
+        renders goes through it: the probe's arguments, and each literal of a claim or expectation term (so render_request, which
+        shows only histories_as_python, shows the same text).
     histories_as_python(move, module, brief) -> tuple[(test id, Python source), ...], one per test of the move, in order.
         An expression test: `result = <module>.<function>(<args>)` (a method: `obj = <module>.<Class>()` first, then the call
         on obj), then `assert <claim>`. The args are the probe's values: positional for positional-only and
@@ -31,12 +35,11 @@ A term that no Python form can state (a state read at an event, a named relation
 does for the same terms; so is a return expectation on a call that binds no result role, and a probe that is neither
 expression nor history. A move whose excluded text is not a def is a ValueError.
 
-Not rendered, and not decided here: a float nan or inf in a probe's value renders by repr (`nan`, `inf`), as render_term does.
-
 Standard library, and the package's own types.
 """
 
 import ast
+import math
 from dataclasses import dataclass
 
 from uroboros import histories, obligations, observer, proposal_expr, python_compiler, separators, terms
@@ -103,7 +106,49 @@ def _term_text(term: terms.Term, mapping: dict[str, terms.Term]) -> str:
     """The Python text of a term with the probe's values substituted."""
     if terms.at_events(term):
         raise ValueError("a term reads a state at an event: no Python form")
-    return proposal_expr.render_term(terms.substitute(term, mapping))
+    return proposal_expr.render_term(_pythonic(terms.substitute(term, mapping)))
+
+
+# Values as Python.
+
+def python_value(value: object) -> str:
+    if not _non_finite(value):
+        return repr(value)
+    if isinstance(value, float):
+        return f"float({repr(str(value))})"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{python_value(k)}: {python_value(v)}" for k, v in value.items()) + "}"
+    if isinstance(value, (set, frozenset)):
+        inner = "{" + ", ".join(python_value(item) for item in value) + "}"
+        return inner if isinstance(value, set) else f"frozenset({inner})"
+    items = [python_value(item) for item in value]  # type: ignore[attr-defined]
+    if isinstance(value, tuple):
+        return "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
+    return "[" + ", ".join(items) + "]"
+
+
+def _non_finite(value: object) -> bool:
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    if isinstance(value, dict):
+        return any(_non_finite(k) or _non_finite(v) for k, v in value.items())
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(_non_finite(item) for item in value)
+    return False
+
+
+def _pythonic(term: terms.Term) -> terms.Term:
+    """The term with each literal that repr cannot write as Python replaced by a role named for its Python text, which
+    render_term writes as that name."""
+    if isinstance(term, terms.Lit):
+        return terms.Role(python_value(term.value), "") if _non_finite(term.value) else term
+    if isinstance(term, terms.Op):
+        return terms.Op(term.name, tuple(_pythonic(arg) for arg in term.args))
+    if isinstance(term, terms.Apply):
+        return terms.Apply(term.relation, tuple(_pythonic(arg) for arg in term.args))
+    if isinstance(term, terms.Quant):
+        return terms.Quant(term.kind, term.binder, term.domain, _pythonic(term.body))
+    return term
 
 
 def _mapping(probe: separators.Probe) -> dict[str, terms.Term]:
@@ -139,8 +184,8 @@ def _return_role(brief: Brief, target: Callable) -> str | None:
 
 def _arguments(target: Callable, probe: separators.Probe) -> str:
     given = dict(probe.assignment)
-    positional = [repr(given[param.name]) for param in target.params if param.kind != "keyword_only" and param.name in given]
-    keyword = [f"{param.name}={given[param.name]!r}" for param in target.params if param.kind == "keyword_only" and param.name in given]
+    positional = [python_value(given[param.name]) for param in target.params if param.kind != "keyword_only" and param.name in given]
+    keyword = [f"{param.name}={python_value(given[param.name])}" for param in target.params if param.kind == "keyword_only" and param.name in given]
     return ", ".join(positional + keyword)
 
 

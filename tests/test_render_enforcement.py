@@ -15,7 +15,7 @@ from uroboros.histories import Call, Expect, History
 from uroboros.next_move import Move, Step
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.python_compiler import Slot, realization_key
-from uroboros.render_enforcement import Enforcement, enforce, histories_as_python
+from uroboros.render_enforcement import Enforcement, enforce, histories_as_python, python_value
 from uroboros.scope import Scope, Unit
 from uroboros.terms import AtEvent, Lit, Op, Role
 
@@ -30,6 +30,8 @@ class KV:
 def clamp(x: int, /, lo: int, *, hi: int) -> int: ...
 def note(n: int) -> None: ...
 def bare(n: int): ...
+def same(x: float) -> float: ...
+def pair(xs: list[float]) -> float: ...
 '''
 
 
@@ -222,3 +224,55 @@ def test_enforce_carries_the_step_and_the_refusals_of_the_move():
     carried = dataclasses.replace(plain, step=step, refusals=refusals)
     assert (enforce(plain, "kv", kv_brief()).step, enforce(plain, "kv", kv_brief()).refusals) == (None, ())
     assert (enforce(carried, "kv", kv_brief()).step, enforce(carried, "kv", kv_brief()).refusals) == (step, refusals)
+
+
+# Non-finite floats (lead's decision, 2026-12-07).
+
+NAN, INF = float("nan"), float("inf")
+
+
+@pytest.mark.parametrize("value,text", [
+    (NAN, "float('nan')"), (INF, "float('inf')"), (-INF, "float('-inf')"), (1.5, "1.5"), ("a", "'a'"),
+    ([1.0, INF], "[1.0, float('inf')]"), ((NAN,), "(float('nan'),)"), ((1.0, 2.0), "(1.0, 2.0)"),
+    ({"k": -INF}, "{'k': float('-inf')}"), (frozenset({INF}), "frozenset({float('inf')})"), (frozenset(), "frozenset()"),
+])
+def test_python_value_names_non_finite_floats_as_calls(value, text):
+    assert python_value(value) == text
+
+
+def test_a_probe_value_that_is_not_finite_renders_as_python():
+    test = expression_test(("kv", "same"), (("x", NAN),), Op("ne", (Role("result", "float"), Role("x", "float"))))
+    assert only([test]).splitlines() == ["result = kv.same(float('nan'))", "assert ((not True) or (result != float('nan')))"]
+
+
+def test_a_literal_in_the_claim_that_is_not_finite_renders_as_python():
+    test = expression_test(("kv", "same"), (("x", 1.0),), Op("lt", (Role("x", "float"), Lit(INF))))
+    assert only([test]).splitlines()[1] == "assert ((not True) or (1.0 < float('inf')))"
+
+
+def test_a_non_finite_value_inside_a_container_argument_renders_as_python():
+    test = expression_test(("kv", "pair"), (("xs", [1.0, -INF]),), Lit(True))
+    assert only([test]).splitlines()[0] == "result = kv.pair([1.0, float('-inf')])"
+
+
+def test_a_history_with_a_non_finite_value_renders_as_python():
+    history = History((Call("e0", None, "KV", (), (), "s"), Call("e1", "s", "put", (Role("k", "str"), Role("v", "float")), (), None)))
+    test = history_test(history, params=(("v", "float"),), grounding=(("v", NAN),))
+    assert only([test]).splitlines()[1] == "s.put(k, float('nan'))"
+
+
+def test_the_pytest_source_with_non_finite_values_runs():
+    first = expression_test(("kv", "same"), (("x", NAN),), Op("ne", (Role("result", "float"), Role("x", "float"))))
+    second = expression_test(("kv", "pair"), (("xs", [1.0, INF]),), Op("eq", (Role("result", "float"), Lit(INF))))
+    source = enforce(move([first, second]), "kv", kv_brief()).pytest_source
+    fake = types.ModuleType("kv")
+    fake.same = lambda x: x  # type: ignore[attr-defined]
+    fake.pair = lambda xs: max(xs)  # type: ignore[attr-defined]
+    sys.modules["kv"] = fake
+    try:
+        scope: dict = {}
+        exec(compile(source, "<pytest_source>", "exec"), scope)
+        scope["test_0"]()
+        scope["test_1"]()
+    finally:
+        del sys.modules["kv"]
