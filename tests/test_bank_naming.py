@@ -214,3 +214,24 @@ def test_a_comprehension_target_shadowing_a_persistent_local_is_a_placeholder_vi
     vote = _vote(source, "flag")
     assert vote.code == "-1"
     assert "count (tier 3): a placeholder shadowing a parameter or a persistent object" in vote.detail
+
+
+def test_a_snapshot_taken_before_a_rebinding_is_not_one_object_two_names():
+    source = (
+        "def step(n):\n"
+        "    count = len(n)\n"
+        "    old = count\n"
+        "    count = count + 1\n"
+        "    return old, count\n"
+    )
+    vote = _vote(source, "step")
+    assert vote.code != "-1"
+    assert "old" not in _names_in_violation(vote)
+    assert "count" not in _names_in_violation(vote)
+
+
+def test_a_copy_of_a_parameter_kept_while_the_parameter_is_rebound_is_not_a_second_name():
+    source = "def step(x):\n    orig = x\n    x = x + 1\n    return orig\n"
+    vote = _vote(source, "step")
+    assert vote.code != "-1"
+    assert "orig" not in _names_in_violation(vote)

@@ -123,7 +123,10 @@ def _tier1_copies(flow: _Flow) -> list[Violation]:
             "read afterwards",
         )
         for line, target, value in flow.aliases
-        if value in flow.params and target != value and target not in flow.params and _read_after(flow, target, line)
+        if value in flow.params
+        and target != value
+        and target not in flow.params
+        and _copy_read_unrebound(flow, target, value, line)
     ]
 
 
@@ -152,8 +155,7 @@ def _tier2_aliases(flow: _Flow) -> list[Violation]:
         if value in persistent
         and target not in flow.params
         and target != value
-        and _read_after(flow, target, line)
-        and _read_after(flow, value, line)
+        and _both_read_unrebound(flow, target, value, line)
     ]
 
 
@@ -174,8 +176,30 @@ def _tier3_shadowing(flow: _Flow) -> list[Violation]:
     ]
 
 
-def _read_after(flow: _Flow, name: str, line: int) -> bool:
-    return any(read > line for read in flow.loads.get(name, []))
+def _rebound_between(flow: _Flow, names: tuple[str, ...], after: int, through: int) -> bool:
+    """Whether any of the names is bound on a line after `after` and up to `through`. A binding in a branch counts, and a
+    binding on the read's own line counts: `x = x + 1` rebinds x before the statement's later reads."""
+    return any(after < bound <= through for name in names for bound, _sort in flow.bindings.get(name, []))
+
+
+def _copy_read_unrebound(flow: _Flow, target: str, value: str, line: int) -> bool:
+    """Whether the copy's name is read after the alias with neither name rebound between the alias and that read."""
+    return any(
+        read > line and not _rebound_between(flow, (target, value), line, read)
+        for read in flow.loads.get(target, [])
+    )
+
+
+def _both_read_unrebound(flow: _Flow, target: str, value: str, line: int) -> bool:
+    """Whether both names are read after the alias, with neither name rebound between the alias and those reads. Only
+    then is y = x one object under two names; a snapshot taken before a rebinding is two objects."""
+    return any(
+        read_target > line
+        and read_value > line
+        and not _rebound_between(flow, (target, value), line, max(read_target, read_value))
+        for read_target in flow.loads.get(target, [])
+        for read_value in flow.loads.get(value, [])
+    )
 
 
 def _two_sorts_read(flow: _Flow, name: str) -> bool:
