@@ -33,8 +33,44 @@ DIFFERENT = "def total(xs: list[int]) -> int:\n    s = 0\n    for x in xs:\n    
 UNANNOTATED = "def total(xs):\n    s = 0\n    for x in xs:\n        s += x\n    return s\n"
 
 
-def _votes(incumbent, candidate, timeout=60.0):
-    return bank_budget.votes(incumbent, candidate, MODULE, regions(candidate, MODULE), timeout=timeout)
+def _votes(incumbent, candidate, behaviour_preserved=True, timeout=60.0):
+    return bank_budget.votes(
+        incumbent,
+        candidate,
+        MODULE,
+        regions(candidate, MODULE),
+        behaviour_preserved=behaviour_preserved,
+        timeout=timeout,
+    )
+
+
+def test_behaviour_not_shown_preserved_is_unmeasured_and_no_child_runs(monkeypatch):
+    def no_child(*_args, **_kwargs):
+        raise AssertionError("a child must not run when behaviour is not shown preserved")
+
+    monkeypatch.setattr(bank_budget, "_child", no_child)
+    (vote,) = _votes(LINEAR, QUADRATIC, behaviour_preserved=False)
+    assert vote.code == "unmeasured"
+    assert vote.family is None
+    assert vote.detail == "behaviour not shown preserved"
+
+
+def test_behaviour_preserved_has_no_default_and_must_be_supplied():
+    with pytest.raises(TypeError):
+        bank_budget.votes(LINEAR, QUADRATIC, MODULE, regions(QUADRATIC, MODULE))
+
+
+def test_the_gate_argument_reaches_detective_as_the_supplied_value(monkeypatch):
+    seen = {}
+    real_run = bank_budget._run
+
+    def record(directory, payload, timeout):
+        seen["gate_preserved"] = payload["gate_preserved"]
+        return real_run(directory, payload, timeout)
+
+    monkeypatch.setattr(bank_budget, "_run", record)
+    _votes(LINEAR, QUADRATIC, behaviour_preserved=True)
+    assert seen["gate_preserved"] is True
 
 
 def test_no_incumbent_is_unmeasured_because_a_budget_claim_is_paired():

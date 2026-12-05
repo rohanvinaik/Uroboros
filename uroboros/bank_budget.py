@@ -7,7 +7,7 @@ count_opcodes).
 
 Candidate code runs only in a child process. Detective's instrument executes the functions it is given in the calling
 process, so this module hands it to a child: a runner (RUNNER) is written with the two sources into a fresh temporary
-directory and run as `python -I runner.py`, with resource limits, and the parent reads one JSON line back. A child that
+directory and run as `python -I runner.py`, with a CPU-time limit, and the parent reads one JSON line back. A child that
 fails, times out or prints nothing is a non-measurement.
 
 Behaviour: a budget claim is paired (DETERMINISTIC_SICP §7). With no incumbent, a region is unmeasured. A paired read
@@ -46,9 +46,6 @@ _GROWTH_ORDER = budget._CLASS_ORDER  # Detective's growth-class ordering, budget
 _RUNNER_NAME = "budget_runner.py"
 _INCUMBENT_NAME = "incumbent.py"
 _CANDIDATE_NAME = "candidate.py"
-_INCUMBENT_MODULE = "incumbent"
-_CANDIDATE_MODULE = "candidate"
-_MEMORY_CAP = 1 << 30  # one GiB of address space, as observer.py caps its children
 
 
 @dataclass(frozen=True)
@@ -65,12 +62,16 @@ def votes(
     module: str,
     regions: tuple[Region, ...],
     *,
+    behaviour_preserved: bool,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> tuple[Vote, ...]:
-    """One Vote per candidate region. No incumbent source, or no incumbent region at the same path, is unmeasured."""
+    """One Vote per candidate region. behaviour_preserved is the transition comparator's word (every protected obligation
+    preserved, none lost); it is required and has no default, and it is passed to Detective's gate argument. False is
+    unmeasured. No incumbent source, or no incumbent region at the same path, is unmeasured."""
     incumbent = _incumbent_nodes(incumbent_source, module)
     return tuple(
-        _region_vote(path, node, incumbent_source, incumbent, candidate_source, timeout) for path, node in regions
+        _region_vote(path, node, incumbent_source, incumbent, candidate_source, behaviour_preserved, timeout)
+        for path, node in regions
     )
 
 
@@ -89,7 +90,7 @@ def measure(
     kinds, note = _ladder(node)
     if kinds is None:
         return UNMEASURED, note
-    result, reason = _child("measure", None, source, node.name, kinds, timeout)
+    result, reason = _child("measure", None, source, node.name, kinds, timeout, True)
     if result is None:
         return UNMEASURED, reason
     growth = result["growth"]
@@ -114,8 +115,11 @@ def _region_vote(
     incumbent_source: str | None,
     incumbent: dict[tuple[str, ...], ast.FunctionDef | ast.AsyncFunctionDef],
     candidate_source: str,
+    behaviour_preserved: bool,
     timeout: float,
 ) -> Vote:
+    if not behaviour_preserved:
+        return _unmeasured(path, "behaviour not shown preserved")
     if incumbent_source is None:
         return _unmeasured(path, "no incumbent: a budget claim is paired (DETERMINISTIC_SICP §7)")
     if len(path) == 3:
@@ -125,7 +129,9 @@ def _region_vote(
     kinds, note = _ladder(node)
     if kinds is None:
         return _unmeasured(path, note)
-    result, reason = _child("pair", incumbent_source, candidate_source, node.name, kinds, timeout)
+    result, reason = _child(
+        "pair", incumbent_source, candidate_source, node.name, kinds, timeout, behaviour_preserved
+    )
     if result is None:
         return _unmeasured(path, reason)
     return _paired_vote(path, node, result)
@@ -188,9 +194,11 @@ def _child(
     name: str,
     kinds: tuple[str, ...],
     timeout: float,
+    gate_preserved: bool,
 ) -> tuple[dict | None, str]:
-    """Run one read in a fresh child. (result, "") on success; (None, reason) for any failure."""
-    payload = {"mode": mode, "name": name, "kinds": list(kinds), "cpu_seconds": timeout}
+    """Run one read in a fresh child. (result, "") on success; (None, reason) for any failure. gate_preserved is passed to
+    Detective's paired read as its gate argument; the measure mode does not pair, so it does not read it."""
+    payload = {"mode": mode, "name": name, "kinds": list(kinds), "cpu_seconds": timeout, "gate_preserved": gate_preserved}
     with tempfile.TemporaryDirectory(prefix="uroboros-budget-") as directory:
         _write(directory, _RUNNER_NAME, RUNNER)
         _write(directory, _CANDIDATE_NAME, candidate_source)
@@ -239,18 +247,12 @@ import json
 import resource
 import sys
 
-MEMORY_CAP = 1 << 30
-
 
 def _limits(cpu_seconds):
+    """A CPU-time limit for the child. No memory cap: on macOS setrlimit(RLIMIT_AS) is accepted but not enforced, so
+    a memory cap here would be a claim the platform does not keep. The wall-clock timeout in the parent bounds time."""
     seconds = int(cpu_seconds) + 2
     resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
-    try:
-        _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
-        cap = MEMORY_CAP if hard == resource.RLIM_INFINITY else min(MEMORY_CAP, hard)
-        resource.setrlimit(resource.RLIMIT_AS, (cap, hard))
-    except (ValueError, OSError):
-        pass
 
 
 def _load(name, path):
@@ -263,7 +265,7 @@ def _load(name, path):
 def _pair(budget, payload):
     incumbent = getattr(_load("incumbent", "incumbent.py"), payload["name"])
     candidate = getattr(_load("candidate", "candidate.py"), payload["name"])
-    read = budget.paired_budget_read(incumbent, candidate, tuple(payload["kinds"]), True)
+    read = budget.paired_budget_read(incumbent, candidate, tuple(payload["kinds"]), payload["gate_preserved"])
     return dataclasses.asdict(read)
 
 
