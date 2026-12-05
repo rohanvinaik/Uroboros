@@ -650,6 +650,15 @@ def test_an_input_condition_generates_no_test_whether_its_rival_is_settled_or_th
     assert [t.obligation.id for t in kept] == ["o2"]
 
 
+def test_an_obligation_ruled_out_by_a_precondition_is_a_conflict_handed_back_with_its_text():
+    condition = dataclasses.replace(target("o2"), body=Op("ge", (Role("n", "int"), Lit(0))))
+    plan = dataclasses.replace(settled_plan(), ruled_out=(("o1", "o2"),))
+    move = next_move(base(obligations=(target(), condition), plan=plan))
+    assert move.kind == "ask" and ("solver", "inconsistent") in move.warrant
+    assert move.residuals == ("o1 applies only where o2 says f is never called",)
+    assert move.spans == ("s1",)
+
+
 # matched_step.
 
 def kv_history():

@@ -36,7 +36,9 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       whose reader result is a writer-source reply_incomplete (lead's
       decision, 2026-12-05: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
       budget.reading_exhausted, when those spans go to ask.
-    - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories); a Detective
+    - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories);
+      plan.ruled_out (an obligation whose applicability only holds where a precondition says the function is never called:
+      the solver inconsistent, handed back with its text); a Detective
       Residual (open intent at a survivor's input); the spans left after the reading budget; a span whose latest review
       abstained; else the first of state.pending_questions (the highest kappa). A move built where questions.py builds one
       carries that Question; the others carry the text in residuals and the span ids in spans.
@@ -437,7 +439,7 @@ def _read(state: State) -> Move | None:
 # 3. ask.
 
 def _ask(state: State) -> Move | None:
-    for rule in (_ask_conflict, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
+    for rule in (_ask_conflict, _ask_ruled_out, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
         move = rule(state)
         if move is not None:
             return move
@@ -452,6 +454,20 @@ def _ask_conflict(state: State) -> Move | None:
         for probe, ids in state.plan.empty_target
     )
     spans = _distinct(span for _probe, ids in state.plan.empty_target for span in _spans_of(state, ids))
+    return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
+
+
+def _ask_ruled_out(state: State) -> Move | None:
+    """An obligation whose applicability only holds where a precondition says the function is never called (Rohan,
+    2026-12-05, "Agreed, yes"): a conflict between the two, handed back like any brief conflict."""
+    if state.plan is None or not state.plan.ruled_out:
+        return None
+    by_id = {ob.id: ob for ob in state.obligations}
+    texts = tuple(
+        f"{obligation_id} applies only where {precondition_id} says {by_id[obligation_id].scope.unit.path[-1]} is never called"
+        for obligation_id, precondition_id in state.plan.ruled_out
+    )
+    spans = _distinct(span for pair in state.plan.ruled_out for span in _spans_of(state, pair))
     return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
 
 

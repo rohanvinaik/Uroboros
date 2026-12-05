@@ -33,7 +33,7 @@ Frozen interface (L4):
         with the probes, predictions, witnesses and directions found kept, because a bounded item is never settled.
     Separation.void: "unsupported_query" when every probe was void and every void was the solver's unsupported_query, else ""
         (additive; the lead's decision, 2026-12-05). Plan.unsupported: the obligation ids all of whose rivals are so.
-    Plan(separations, cover, sigma, exact, empty_target, uncovered, unsupported, excluded_inputs): one Separation per generated rival, a minimum cover of the separable
+    Plan(separations, cover, sigma, exact, empty_target, uncovered, unsupported, excluded_inputs, ruled_out): one Separation per generated rival, a minimum cover of the separable
         rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
         bounded: sigma is then an upper bound). empty_target (the lead's decision): each probe at which the target's own
         set allows no outcome, with the solver's deciding obligation ids; the controller consumes it as a solver
@@ -117,6 +117,14 @@ The obligation being varied is not among the preconditions applied to its own ri
 are compared where they differ, as n > 50 against n > 100 at n = 60; the other confirmed preconditions still exclude
 probes. A history unit is its one obligation, so it has no other precondition.
 
+Ruled out (the lead's decision, Rohan 2026-12-05, "Agreed, yes"). An obligation whose applicability can hold only on
+inputs a confirmed precondition rules out ("clamp raises ValueError when low is greater than high" with "low is never
+greater than high") is a conflict between the two, never dropped silently: Plan.ruled_out lists (obligation id,
+precondition id). It is decided over the declared domain: the applicability and the preconditions are jointly
+unsatisfiable at every probe while the applicability alone is satisfiable at some. An applicability that overlaps the
+allowed inputs even partly is planned on the allowed part, no conflict. A precondition alone is named when it rules the
+applicability out by itself, else every precondition of the set is. Not decided when the probes were cut by the ceiling.
+
 σ. The minimum number of probes covering every separable rival of a unit (the lead's decision: a fence rival is
 covered only by a probe where it fences, which is a killing test; a narrowing rival by any probe that separates it): probe subsets by increasing size, at most
 ceiling subsets examined in all; if the search is cut, greedy (the probe covering the most uncovered rivals, ties by
@@ -192,6 +200,7 @@ class Plan:
     uncovered: tuple[str, ...] = ()
     unsupported: tuple[str, ...] = ()  # obligation ids whose rivals were all void for unsupported_query at every probe
     excluded_inputs: tuple[Probe, ...] = ()
+    ruled_out: tuple[tuple[str, str], ...] = ()
 
 
 # Terms and values.
@@ -455,6 +464,17 @@ class _Expression:
         """The claims of the target set that mention only input roles, the obligation being varied excepted."""
         names = [name for name, _sort in self.inputs]
         return [claim(ob) for ob in self.target_set if ob.id != varied and obligations.is_precondition(ob, names)]
+
+    def precondition_ids(self) -> list[tuple[str, Term]]:
+        """(id, claim) of each input condition of the target set."""
+        names = [name for name, _sort in self.inputs]
+        return [(ob.id, claim(ob)) for ob in self.target_set if obligations.is_precondition(ob, names)]
+
+    def conditioned(self) -> list[Obligation]:
+        """The obligations of the target set that are not input conditions and have an applicability to satisfy."""
+        names = [name for name, _sort in self.inputs]
+        return [ob for ob in self.target_set
+                if not obligations.is_precondition(ob, names) and ob.applicability != Lit(True)]
 
     def target_of(self, target_id: str) -> Obligation | None:
         return next((ob for ob in self.target_set if ob.id == target_id), None)
@@ -771,6 +791,28 @@ def _call_separation(unit: _Expression, rival_id: str, rival: Obligation, probes
                       "the readings differ only in whether the function is called at these inputs", each)
 
 
+def _holds_at(term: Any, env: dict[str, object], wanted: bool) -> bool:
+    try:
+        return evaluate(term, env) is wanted
+    except ValueError:
+        return False
+
+
+def _ruled_out(unit: _Expression, probes: tuple[Probe, ...]) -> list[tuple[str, str]]:
+    """(obligation id, precondition id) for each obligation whose applicability holds at some probe, and at none where
+    the preconditions hold: ruled out by them."""
+    conditions = unit.precondition_ids()
+    out: list[tuple[str, str]] = []
+    for ob in unit.conditioned():
+        envs = [dict(probe.assignment) for probe in probes]
+        live = [env for env in envs if _holds_at(ob.applicability, env, True)]
+        if not live or any(all(not _holds_at(c, env, False) for _i, c in conditions) for env in live):
+            continue
+        singles = [i for i, c in conditions if all(_holds_at(c, env, False) for env in live)]
+        out.extend((ob.id, i) for i in (singles[:1] or [i for i, _c in conditions]))
+    return out
+
+
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
                 registry: list[Probe], cut: bool, empties: dict[int, tuple[str, ...]],
                 skip: frozenset[int] = frozenset(), target_id: str = "") -> tuple[Separation, tuple[int, ...]]:
@@ -957,6 +999,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
     cover: list[Probe] = []
     empty: list[tuple[Probe, tuple[str, ...]]] = []
     outside: list[Probe] = []
+    ruled: list[tuple[str, str]] = []
     exact = True
     for key, entries in _groups(obligations, generated).items():
         unit = None if key is None else _build(brief, obligations, entries, ceiling)
@@ -964,16 +1007,17 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
             reason = unit or "the target obligation is not among the obligations"
             results.update({e.rival.id: _unplanned(e.rival.id, reason) for e in entries})  # type: ignore[union-attr]
             continue
-        chosen, unit_exact, unit_bounded, unit_results, unit_empty, unit_outside = _plan_unit(unit, entries, budget)
+        chosen, unit_exact, unit_bounded, unit_results, unit_empty, unit_outside, unit_ruled = _plan_unit(unit, entries, budget)
         results.update(unit_results)
         empty.extend(unit_empty)
         outside.extend(unit_outside)
+        ruled.extend(unit_ruled)
         cover.extend(chosen)
         exact = exact and unit_exact and not unit_bounded
     separations = tuple(results[e.rival.id] for e in generated if e.code == "generated" and e.rival is not None)
     uncovered = tuple(s.rival_id for s in separations if s.code == "bounded")
     return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered, _unsupported(generated, separations),
-                tuple(outside))
+                tuple(outside), tuple(ruled))
 
 
 def _unsupported(generated: tuple[Generated, ...], separations: tuple[Separation, ...]) -> tuple[str, ...]:
@@ -1019,5 +1063,6 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
     bounded = cut or any(s.code == "bounded" for s in results.values())
     empty = [(probes[i], empties[i]) for i in sorted(empties)]
     outside = [probes[i] for i in sorted(frozenset().union(*skips.values()))]
-    return [registry[i] for i in indexes], exact, bounded, results, empty, outside
+    ruled = _ruled_out(unit, probes) if isinstance(unit, _Expression) and probes and not cut else []
+    return [registry[i] for i in indexes], exact, bounded, results, empty, outside, ruled
 

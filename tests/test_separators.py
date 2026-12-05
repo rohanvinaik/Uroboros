@@ -409,6 +409,30 @@ def test_an_input_condition_rival_that_agrees_on_every_input_is_agreeing_and_an_
     assert only(plan((condition,), (differs,), kv_brief(), CEILING)).direction == "call_question"
 
 
+# An obligation a precondition rules out.
+
+def test_an_obligation_that_applies_only_where_a_precondition_says_never_is_ruled_out():
+    inside, below, above = clamp_obligations()
+    ordered = Obligation("ordered", "required", Op("le", (var("low"), var("high"))), inside.scope, "known",
+                         inside.provenance)
+    raises = dataclasses.replace(inside, id="raises", applicability=Op("gt", (var("low"), var("high"))),
+                                 body=eq(result(), Lit(0)))
+    planned = plan((inside, below, above, ordered, raises), (hand(inside, eq(result(), var("low"))),), clamp_brief(), CEILING)
+    assert planned.ruled_out == (("raises", "ordered"),)
+    without = plan((inside, below, above, raises), (hand(inside, eq(result(), var("low"))),), clamp_brief(), CEILING)
+    assert without.ruled_out == ()
+
+
+def test_an_applicability_that_overlaps_the_allowed_inputs_only_partly_is_planned_on_the_allowed_part():
+    inside, below, above = clamp_obligations()
+    ordered = Obligation("ordered", "required", Op("le", (var("low"), var("high"))), inside.scope, "known",
+                         inside.provenance)
+    partly = dataclasses.replace(inside, id="partly", applicability=Op("ge", (var("low"), Lit(1))),
+                                 body=eq(result(), Lit(0)))
+    planned = plan((inside, below, above, ordered, partly), (hand(inside, eq(result(), var("low"))),), clamp_brief(), CEILING)
+    assert planned.ruled_out == ()
+
+
 # Preconditions.
 
 def test_the_obligation_varied_is_not_a_precondition_for_its_own_rivals():
