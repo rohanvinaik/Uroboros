@@ -6,7 +6,7 @@ are in [SESSION_USER_PROMPTS.md](SESSION_USER_PROMPTS.md). What is built is mark
 Rulings: 2026-11-20 (prompt 093), 2026-11-21 (prompt 100), 2026-11-27 (prompts 103, 128, 132), 2026-11-28
 (prompt 188), 2026-11-30 (prompt 246), 2026-12-01 (prompts 270, 272), 2026-12-02 (prompts 282, 283, 284), and the
 2026-12-04 entries on the thesis, on taste as σ_form, on the five gaps, on the second review's decisions (budgets from σ), and on structural
-learning.
+learning, and the 2026-12-05 entries on negative specification and the two-sign layer.
 
 ## Two problems
 
@@ -69,6 +69,35 @@ out. Rohan (2026-12-04): "Yes, and these are the sorts of things that are import
 computer" isn't just a cute nickname." See [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
 
 The language the meaning is written in is [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). Form is [FORM.md](FORM.md).
+
+## Two signs
+
+Negative specification (`/Users/rohanvinaik/tools/Detective/docs/theory/NEGATIVE_SPECIFICATION.md`) is the second sign of the
+apparatus above. Rohan (2026-12-05): "your reading about "negative specification" is a very important element that we haven't
+yet built properly/fully. That's a key element of the semantic computer." Then: "We need to properly spec out then build this,
+as we did earlier for the whole uroboros project." On the lead's design, with the readings put to him: "Yes, approved, including
+your readings". The design is in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition, and the build is Phase 2S of
+[BUILD_SPEC.md](BUILD_SPEC.md). Four results of the theory carry it.
+
+- **Def 13.6 (Uroboros).** The fully automated form is two-sign Exact Specification Learning run backward: learners that drive
+  code to its complete two-sign teaching set, the target being σ(P, μ±) and not σ(P, μ) alone. Uroboros is the system that
+  definition names, so a build that knows only the positive sign pins half of what it is for.
+- **Def 4.1 (three regions).** The behavioural degrees of freedom of a function are DOF⁺ (pinned by a positive claim: a grounded
+  value, "the function returns y on x"), DOF⁻ (pinned by the negative fence: "no correct implementation produces (x, y)") and
+  DOF⁰ (the residual where no intent of either sign has a claim, so every value consistent with the other two is admissible).
+- **Prop 5.5 (collision).** A positive claim f(x) = y and a negative claim (x, y) ∈ C collide at the pair (x, y). Whether a
+  teaching set is inconsistent is decidable at the overlap points, and its detection is "the code analogue of mismatch repair". A
+  brief that allows no outcome at an input is therefore a collision to be repaired, not only a conflict to be handed back.
+- **Thm 6.2 (automation boundary).** The specification of DOF⁰ is computable without an oracle; the specification of the
+  two-sign teaching set is not, and no refinement of tooling removes that dependency. So at an input where several outcomes
+  are admissible and no reading of the brief differs, the writer chooses and the person is never asked. What the person must
+  supply is what pins, of either sign.
+
+The two consequences the design draws are the lead's readings, approved: a collision names its deciding premises and leaves the
+choice of repair to the person (TrialLedger, `docs/THEORY_OF_THE_CASE.md`: the deciding premises are named, inconsistent
+premises do not entail everything, and a user's choice remains a user's choice), and a negative survivor of Detective's two-sign
+standing is triaged by the person (Def 12.1), a finite list partitioned, never a pin of the mutant's value. Censors (Def 9.1,
+population-derived) are deferred to L8, where the corpus resolver lives. Nothing here is built until BUILD_SPEC's Phase 2S rows say so.
 
 ## σ is the budget
 
