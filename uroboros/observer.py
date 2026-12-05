@@ -63,6 +63,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+from typing import Any
 
 from uroboros import histories, obligations, proposal_expr, separators, terms, values
 from uroboros.brief import Brief, Callable, roles_for
@@ -421,11 +422,28 @@ def _event(record: dict) -> Event:
     if channel != "return":
         return Event(name, channel, value, False)
     if record["literal"]:
-        try:
-            return Event(name, channel, ast.literal_eval(value), True)
-        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-            pass
-    return Event(name, channel, value, False)
+        return Event(name, channel, _decode(value), True)
+    return Event(name, channel, value["opaque"], False)
+
+
+def _decode(node: Any) -> object:
+    """The exact value of a tagged node from the child (see _encode in RUNNER). _RunnerFault for a malformed node."""
+    try:
+        tag = node["t"]
+        if tag == "none":
+            return None
+        if tag in ("bool", "int", "str"):
+            return node["v"]
+        if tag == "float":
+            return float(node["v"])
+        if tag == "dict":
+            return {_decode(pair[0]): _decode(pair[1]) for pair in node["v"]}
+        if tag not in ("list", "tuple", "set", "frozenset"):
+            raise _RunnerFault(f"the child sent an unknown tag: {tag}")
+        items = [_decode(item) for item in node["v"]]
+    except (KeyError, TypeError, ValueError, IndexError) as exc:
+        raise _RunnerFault(f"the child sent a value that does not decode: {exc}") from None
+    return {"list": list, "tuple": tuple, "set": set, "frozenset": frozenset}[tag](items)
 
 
 RUNNER = r'''
@@ -447,17 +465,30 @@ class _Timeout(BaseException):
     pass
 
 
-_PLAIN = (int, bool, float, str, type(None), list, tuple, dict, set, frozenset)
+class _Opaque(Exception):
+    pass
 
 
-def _plain(value):
-    if type(value) not in _PLAIN:
-        return False
-    if isinstance(value, (list, tuple, set, frozenset)):
-        return all(_plain(item) for item in value)
-    if isinstance(value, dict):
-        return all(_plain(key) and _plain(item) for key, item in value.items())
-    return True
+def _encode(value):
+    """A values.SORTS value as tagged JSON: exact types, floats by repr (nan, inf and -inf included). Anything else
+    raises _Opaque."""
+    kind = type(value)
+    if value is None:
+        return {"t": "none"}
+    if kind is bool:
+        return {"t": "bool", "v": value}
+    if kind is int:
+        return {"t": "int", "v": value}
+    if kind is float:
+        return {"t": "float", "v": repr(value)}
+    if kind is str:
+        return {"t": "str", "v": value}
+    if kind in (list, tuple, set, frozenset):
+        tags = {list: "list", tuple: "tuple", set: "set", frozenset: "frozenset"}
+        return {"t": tags[kind], "v": [_encode(item) for item in value]}
+    if kind is dict:
+        return {"t": "dict", "v": [[_encode(key), _encode(item)] for key, item in value.items()]}
+    raise _Opaque()
 
 
 def _alarm(signum, frame):
@@ -483,10 +514,14 @@ def _record(name, outcome):
     if channel != "return":
         return {"event": name, "channel": channel, "value": payload, "literal": False}
     try:
+        return {"event": name, "channel": "return", "value": _encode(payload), "literal": True}
+    except _Opaque:
+        pass
+    try:
         text = repr(payload)
     except Exception as exc:
-        return {"event": name, "channel": "return", "value": "<repr failed: %s>" % type(exc).__name__, "literal": False}
-    return {"event": name, "channel": "return", "value": text, "literal": _plain(payload)}
+        text = "<repr failed: %s>" % type(exc).__name__
+    return {"event": name, "channel": "return", "value": {"opaque": text}, "literal": False}
 
 
 def _namespace(module):

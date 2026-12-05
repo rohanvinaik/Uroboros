@@ -5,7 +5,7 @@ import dataclasses
 
 import pytest
 
-from uroboros import codes, histories, observer, separators
+from uroboros import codes, histories, observer, separators, values
 from uroboros.brief import read_brief
 from uroboros.histories import Call, Expect, History
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
@@ -282,3 +282,57 @@ def test_the_memory_cap_is_reported_either_way():
     observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 3)])))
     assert observation.code == "passed"
     assert isinstance(observation.memory_capped, bool)
+
+
+EXACT_DECLARATIONS = '''
+def inf(n: int) -> float: ...
+def nan(n: int) -> float: ...
+def ninf(n: int) -> float: ...
+def fset(n: int) -> frozenset: ...
+def nest(n: int) -> dict: ...
+'''
+EXACT_SOURCE = '''
+import math
+
+def inf(n):
+    return math.inf
+
+def nan(n):
+    return math.nan
+
+def ninf(n):
+    return -math.inf
+
+def fset(n):
+    return frozenset({1, 2})
+
+def nest(n):
+    return {"a": [1, (2, 3)], "s": {4}, "n": None, "b": True}
+'''
+
+
+@pytest.mark.parametrize(("name", "expected", "sort"), [
+    ("inf", float("inf"), "float"),
+    ("nan", float("nan"), "float"),
+    ("ninf", float("-inf"), "float"),
+    ("fset", frozenset({1, 2}), "frozenset"),
+    ("nest", {"a": [1, (2, 3)], "s": {4}, "n": None, "b": True}, "dict"),
+])
+def test_a_returned_value_crosses_the_sandbox_exactly(name, expected, sort):
+    path = (MODULE, name)
+    body = Op("eq", (Role("result", sort), Lit(expected)))
+    test = observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 0)]))
+    observation = one(test, EXACT_SOURCE, EXACT_DECLARATIONS)
+    assert observation.code == "passed", observation.detail
+    assert observation.events[0].literal is True
+    assert values.same(observation.events[0].value, expected)
+
+
+def test_a_value_outside_the_sorts_crosses_as_opaque_and_not_literal():
+    source = "class Opaque:\n    pass\n\ndef make(n):\n    return Opaque()\n"
+    declarations = "class Opaque: ...\ndef make(n: int) -> Opaque: ...\n"
+    path = (MODULE, "make")
+    test = observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 0)]))
+    observation = one(test, source, declarations)
+    assert observation.events[0].literal is False
+    assert isinstance(observation.events[0].value, str)
