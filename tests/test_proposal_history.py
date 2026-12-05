@@ -1,5 +1,7 @@
 """Tests for uroboros/proposal_history.py: straight-line histories, their refusals, and assert extraction."""
 
+from typing import cast
+
 import pytest
 
 from uroboros import codes
@@ -48,7 +50,7 @@ def _parse(text: str):
         assert history is None
         assert detail != ""
     assert code in codes.codes_of("checker")
-    return code, history, detail
+    return code, cast(History, history), detail
 
 
 def test_approved_example_becomes_events_and_expectations():

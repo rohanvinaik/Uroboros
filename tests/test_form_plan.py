@@ -12,7 +12,7 @@ from uroboros.python_compiler import compile_reply
 from uroboros.relations import Relation
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Plan, Probe, Separation
-from uroboros.terms import Apply, Lit, Op, Quant, Role, Var
+from uroboros.terms import Apply, Lit, Op, Quant, Role, Term, Var
 
 DECLARATIONS = '''
 class Box:
@@ -28,7 +28,7 @@ SMALL = Relation("small", (("n", "int"),), Op("lt", (Role("n", "int"), Lit(10)))
 N = Role("n", "int")
 
 
-def ob(path, oid, body=Lit(True), status="known"):
+def ob(path, oid, body: Term = Lit(True), status="known"):
     unit = Unit("function", ("docs", path))
     return Obligation(oid, "required", body, Scope(unit), status, Provenance("brief", (0, 5)))
 

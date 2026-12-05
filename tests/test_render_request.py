@@ -2,6 +2,7 @@
 Determinism §9 item 8: the request and the enforcement of one move say the same things."""
 
 import re
+from typing import Any
 
 import pytest
 
@@ -44,7 +45,7 @@ TESTS = (make_test(("docs", "f"), 0, "o1"), make_test(("docs", "f"), 5, "o1"))
 
 
 def make(kind, **fields):
-    base = dict(warrant=(), step=None, slots=(F_SLOT,), tests=TESTS, exclusions=(), context=(), residuals=(), spans=(),
+    base: dict[str, Any] = dict(warrant=(), step=None, slots=(F_SLOT,), tests=TESTS, exclusions=(), context=(), residuals=(), spans=(),
                 question=None, form_move=None, refusals=())
     base.update(fields)
     return Move(kind, **base)
