@@ -1,5 +1,7 @@
 """Tests for uroboros/lifting.py: literals lifted to roles, co-reference, expectation literals and refusals."""
 
+from typing import cast
+
 from uroboros import codes
 from uroboros.brief import read_declarations
 from uroboros.histories import Call, Expect, History
@@ -53,7 +55,7 @@ assert s.size() == n - 1
 def _history(text):
     code, history, detail = parse_history(text, DECL)
     assert code == "admitted", detail
-    return history
+    return cast(History, history)
 
 
 def test_the_approved_example_lifts_its_literals():
@@ -62,14 +64,14 @@ def test_the_approved_example_lifts_its_literals():
     assert lifted.params == (("key_e1", "str"), ("value_e1", "int"))
     assert lifted.grounding == (("key_e1", "k"), ("value_e1", 1))
     assert codes.is_code("checker", lifted.code)
-    calls = {call.event: call for call in lifted.history.calls}
+    calls = {call.event: call for call in cast(History, lifted.history).calls}
     assert calls["e0"].args == ()
     assert calls["e1"].args == (Role("key_e1", "str"), Role("value_e1", "int"))
 
 
 def test_an_equal_literal_is_the_same_role_at_a_later_call():
     lifted = lift(_history(EXAMPLE), DECL)
-    calls = {call.name: call for call in lifted.history.calls}
+    calls = {call.name: call for call in cast(History, lifted.history).calls}
     assert calls["remove"].args == (Role("key_e1", "str"),)
     assert calls["get"].args == (Role("key_e1", "str"),)
     assert [name for name, _sort in lifted.params].count("key_e1") == 1
@@ -79,22 +81,22 @@ def test_equal_values_in_a_witness_are_one_thing_so_the_approved_example_reads_n
     # The distinct-values convention (rulings, 2026-12-04): the example reuses 1 for the stored value and the count,
     # so the 1 in `n - 1` is the lifted literal of value_e1.
     lifted = lift(_history(EXAMPLE), DECL)
-    (assertion,) = [expect for expect in lifted.history.expects if expect.kind == "assert"]
+    (assertion,) = [expect for expect in cast(History, lifted.history).expects if expect.kind == "assert"]
     assert assertion.term == Op("eq", (Role("_r1", "int"), Op("sub", (Role("n", "int"), Role("value_e1", "int")))))
 
 
 def test_an_expectation_literal_with_no_lifted_match_stays_a_constant():
     text = 's = DocStore()\ns.put("k", 5)\nassert s.size() == 0\n'
     lifted = lift(_history(text), DECL)
-    (assertion,) = lifted.history.expects
+    (assertion,) = cast(History, lifted.history).expects
     assert assertion.term == Op("eq", (Role("_r1", "int"), Lit(0)))
 
 
 def test_order_and_events_are_unchanged():
     history = _history(EXAMPLE)
     lifted = lift(history, DECL)
-    assert [(call.event, call.name) for call in lifted.history.calls] == [(call.event, call.name) for call in history.calls]
-    assert [(e.event, e.kind) for e in lifted.history.expects] == [(e.event, e.kind) for e in history.expects]
+    assert [(call.event, call.name) for call in cast(History, lifted.history).calls] == [(call.event, call.name) for call in history.calls]
+    assert [(e.event, e.kind) for e in cast(History, lifted.history).expects] == [(e.event, e.kind) for e in history.expects]
 
 
 def test_an_unannotated_parameter_is_unlifted():
@@ -139,7 +141,7 @@ def test_a_keyword_argument_fills_its_declared_parameter():
     lifted = lift(history, DECL)
     assert lifted.code == "admitted"
     assert lifted.params == (("a_e1", "int"), ("b_e1", "float"))
-    assert lifted.history.calls[0].kwargs == (("b", Role("b_e1", "float")),)
+    assert cast(History, lifted.history).calls[0].kwargs == (("b", Role("b_e1", "float")),)
 
 
 def test_equal_literals_of_different_role_sorts_are_different_roles():
@@ -166,7 +168,7 @@ def test_distinct_values_keep_the_count_a_constant():
     lifted = lift(_history(text), DECL)
     assert lifted.code == "admitted"
     assert lifted.grounding == (("key_e1", "k"), ("value_e1", 7))
-    (assertion,) = [expect for expect in lifted.history.expects if expect.kind == "assert"]
+    (assertion,) = [expect for expect in cast(History, lifted.history).expects if expect.kind == "assert"]
     assert assertion.term == Op("eq", (Role("_r1", "int"), Op("sub", (Role("n", "int"), Lit(1)))))
 
 
@@ -175,4 +177,4 @@ def test_a_lifted_role_name_that_collides_with_a_result_role_takes_a_suffix():
     lifted = lift(history, DECL)
     assert lifted.code == "admitted"
     assert lifted.params == (("x_e1_", "int"),)
-    assert lifted.history.calls[0].args == (Role("x_e1_", "int"),)
+    assert cast(History, lifted.history).calls[0].args == (Role("x_e1_", "int"),)

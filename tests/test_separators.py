@@ -2,6 +2,7 @@
 a grounded history says of them: separating (fence or narrowing), agreeing, no_probe, bounded; and σ."""
 
 import dataclasses
+from typing import Any, cast
 
 from operator_fixtures import brief as docstore_brief
 from operator_fixtures import history_obligation
@@ -113,7 +114,7 @@ def test_the_docstore_relation_is_separated_from_its_substitute_role_rival_by_a_
     matches = [g for g in generated_by("substitute_role", target, brief)
                if g.rival.rival.history.expects[0].term == wanted]  # type: ignore[union-attr]
     assert len(matches) == 1
-    planned = plan((target,), matches, brief, CEILING)
+    planned = plan((target,), cast(tuple, matches), brief, CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "fence")
     assert separation.probes == (Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")),)
@@ -129,7 +130,7 @@ def test_the_docstore_relation_is_decided_on_a_grounding_with_two_different_nows
     target = history_obligation()
     brief = docstore_brief()
     unit = separators._History(brief, target, [], CEILING)
-    rival = generated_by("substitute_role", target, brief)[0].rival.rival  # type: ignore[union-attr]
+    rival = cast(HistoryObligation, generated_by("substitute_role", target, brief)[0].rival.rival)  # type: ignore[union-attr]
     domains = unit._domains({}, (target, rival))
     assert len(domains["now_e2"].values) >= 2 and 0 in domains["now_e2"].values and 1 in domains["now_e2"].values
     decision = solver.decide(separators.claim(unit._as_obligation(rival)), (unit._as_obligation(target),),
@@ -184,8 +185,8 @@ def test_a_minus_b_against_b_minus_a_is_separated_thanks_to_fresh_values():
     planned = plan((target,), (hand(target, reversed_),), kv_brief(), CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "fence")
-    assert all(dict(probe.assignment)["a"] != dict(probe.assignment)["b"] for probe in separation.probes)
-    first = dict(separation.probes[0].assignment)
+    assert all(cast(dict[str, Any], dict(probe.assignment))["a"] != cast(dict[str, Any], dict(probe.assignment))["b"] for probe in separation.probes)
+    first = cast(dict[str, Any], dict(separation.probes[0].assignment))
     assert separation.target[0].allowed == (first["a"] - first["b"],)
     assert separation.rival[0].allowed == (first["b"] - first["a"],)
 
@@ -196,7 +197,7 @@ def test_a_boundary_rival_is_separated_at_the_boundary_value_only():
     planned = plan((target,), (hand(target, rival),), kv_brief(), CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "fence")
-    assert [dict(p.assignment)["x"] for p in separation.probes] == [9]
+    assert [cast(dict[str, Any], dict(p.assignment))["x"] for p in separation.probes] == [9]
     assert separation.target[0].allowed == (True,) and separation.rival[0].allowed == (False,)
 
 
@@ -221,7 +222,7 @@ def test_a_rival_the_inputs_alone_forbid_is_a_question_about_the_call():
     planned = plan((target,), (hand(target, Op("gt", (var("n"), Lit(200)))),), kv_brief(), CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "call_question")
-    assert [dict(p.assignment)["n"] for p in separation.probes] == [200]
+    assert [cast(dict[str, Any], dict(p.assignment))["n"] for p in separation.probes] == [200]
 
 
 def test_agreeing_needs_every_probe_decided_a_void_probe_makes_it_no_probe():
@@ -287,7 +288,7 @@ def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
     rival = eq(result(), Op("len", (var("ys", "list"),)))
     separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
     assert (separation.code, separation.direction) == ("separating", "fence")
-    assert [dict(p.assignment) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
+    assert [cast(dict[str, Any], dict(p.assignment)) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
 
 
 # The sequence a history probe runs.
@@ -365,7 +366,7 @@ def test_a_rival_that_agrees_only_where_the_target_allows_no_outcome_is_no_probe
     planned = plan((target, other), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
     separation = only(planned)
     assert separation.code == "no_probe" and separation.detail == "the target allows no outcome at any probe"
-    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [1, 2, 0]
+    assert [cast(dict[str, Any], dict(p.assignment))["n"] for p, _ids in planned.empty_target] == [1, 2, 0]
     assert all(ids == ("o1", "o2") for _p, ids in planned.empty_target)
 
 
@@ -374,7 +375,7 @@ def test_a_real_agreement_elsewhere_keeps_the_rival_agreeing_and_the_empty_probe
     other = dataclasses.replace(ob("size", eq(result(), Lit(2)), oid="o2"), applicability=eq(var("n"), Lit(2)))
     planned = plan((target, other), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
     assert only(planned).code == "agreeing"
-    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [2]
+    assert [cast(dict[str, Any], dict(p.assignment))["n"] for p, _ids in planned.empty_target] == [2]
 
 
 def test_every_probe_outside_the_declared_inputs_is_no_probe_and_listed():
@@ -395,7 +396,7 @@ def test_a_rival_of_an_input_condition_is_a_call_question_and_never_an_empty_tar
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "call_question")
     assert separation.directions == ("call_question",) * len(separation.probes)
-    assert all(dict(p.assignment)["a"] == dict(p.assignment)["b"] for p in separation.probes)
+    assert all(cast(dict[str, Any], dict(p.assignment))["a"] == cast(dict[str, Any], dict(p.assignment))["b"] for p in separation.probes)
     assert [x.kind for x in separation.target] == ["allows"] * len(separation.probes)
     assert [x.kind for x in separation.rival] == ["allows_nothing"] * len(separation.probes)
     assert planned.empty_target == () and planned.cover == () and planned.sigma == 0
@@ -453,7 +454,7 @@ def test_the_obligation_varied_is_not_a_precondition_for_its_own_rivals():
     planned = plan((named, target), (hand(target, Op("gt", (var("n"), Lit(50)))),), kv_brief(), CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "call_question")
-    assert 60 in [dict(p.assignment)["n"] for p in separation.probes]
+    assert 60 in [cast(dict[str, Any], dict(p.assignment))["n"] for p in separation.probes]
     assert planned.excluded_inputs == ()
 
 
@@ -462,8 +463,8 @@ def test_another_precondition_still_excludes_probes_for_a_rival_of_the_varied_ob
     target = ob("size", Op("gt", (var("n"), Lit(100))))
     guard = ob("size", Op("gt", (var("n"), Lit(70))), oid="guard")
     planned = plan((named, target, guard), (hand(target, Op("gt", (var("n"), Lit(50)))),), kv_brief(), CEILING)
-    assert 60 in [dict(p.assignment)["n"] for p in planned.excluded_inputs]
-    assert 60 not in [dict(p.assignment)["n"] for p in only(planned).probes]
+    assert 60 in [cast(dict[str, Any], dict(p.assignment))["n"] for p in planned.excluded_inputs]
+    assert 60 not in [cast(dict[str, Any], dict(p.assignment))["n"] for p in only(planned).probes]
 
 CLAMP = "def clamp(value: int, low: int, high: int) -> int: ...\n"
 
@@ -492,7 +493,7 @@ def test_a_conflict_among_obligations_that_mention_the_result_is_reported_at_the
     planned = plan((inside, below, above), (rival,), clamp_brief(), CEILING)
     assert planned.empty_target and planned.excluded_inputs == ()
     for probe, ids in planned.empty_target:
-        a = dict(probe.assignment)
+        a = cast(dict[str, Any], dict(probe.assignment))
         assert a["low"] > a["high"] and a["high"] < a["value"] < a["low"]
         assert ids == ("above", "below")
 
@@ -504,7 +505,7 @@ def test_an_obligation_over_the_inputs_alone_excludes_its_probes_instead_of_repo
     planned = plan((inside, below, above, ordered), (hand(inside, eq(result(), var("low"))),), clamp_brief(), CEILING)
     assert planned.empty_target == ()
     assert planned.excluded_inputs
-    assert all(dict(p.assignment)["low"] > dict(p.assignment)["high"] for p in planned.excluded_inputs)
+    assert all(cast(dict[str, Any], dict(p.assignment))["low"] > cast(dict[str, Any], dict(p.assignment))["high"] for p in planned.excluded_inputs)
     assert only(planned).code == "separating"
 
 
@@ -516,7 +517,7 @@ def test_each_separating_probe_has_its_own_direction_and_one_fence_makes_the_riv
     target = dataclasses.replace(target, body=Op("in", (result(), Lit((1, 2)))))
     rival = eq(result(), Op("ifelse", (eq(var("n"), Lit(0)), Lit(3), Lit(1))))
     separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
-    by_n = {dict(p.assignment)["n"]: d for p, d in zip(separation.probes, separation.directions)}
+    by_n = {cast(dict[str, Any], dict(p.assignment))["n"]: d for p, d in zip(separation.probes, separation.directions)}
     assert len(separation.directions) == len(separation.probes)
     assert by_n[0] == "fence" and by_n[1] == "narrowing"
     assert (separation.code, separation.direction) == ("separating", "fence")
@@ -526,7 +527,7 @@ def test_a_fence_rival_is_covered_only_by_a_probe_where_it_fences():
     target = ob("size", Op("in", (result(), Lit((1, 2)))))
     rival = eq(result(), Op("ifelse", (eq(var("n"), Lit(0)), Lit(3), Lit(1))))
     planned = plan((target,), (hand(target, rival),), kv_brief(), CEILING)
-    assert [dict(p.assignment)["n"] for p in planned.cover] == [0]
+    assert [cast(dict[str, Any], dict(p.assignment))["n"] for p in planned.cover] == [0]
 
 
 def test_a_narrowing_rival_is_covered_by_any_probe_that_separates_it():
@@ -670,7 +671,7 @@ def test_the_witness_grounding_is_the_first_probe_and_a_probe_that_separates_cov
     out = generated_by("drop_effect", target, kv_brief())
     planned = plan((target,), out, kv_brief(), CEILING)
     separation = only(planned)
-    assert [dict(p.assignment)["k"] for p in separation.probes] == ["a", "s0"]
+    assert [cast(dict[str, Any], dict(p.assignment))["k"] for p in separation.probes] == ["a", "s0"]
     assert planned.cover == (separation.probes[0],) and planned.sigma == 1
 
 
@@ -711,7 +712,7 @@ def test_sigma_is_one_when_one_probe_separates_every_rival():
     planned = plan((target,), rivals, kv_brief(), CEILING)
     assert [s.code for s in planned.separations] == ["separating", "separating"]
     assert planned.sigma == 1 and planned.exact is True
-    assert [dict(p.assignment)["x"] for p in planned.cover] == [9]
+    assert [cast(dict[str, Any], dict(p.assignment))["x"] for p in planned.cover] == [9]
 
 
 def test_sigma_is_exact_when_the_search_fits_the_ceiling():
@@ -719,14 +720,14 @@ def test_sigma_is_exact_when_the_search_fits_the_ceiling():
     planned = plan((target,), rivals, kv_brief(), 100)
     assert [s.code for s in planned.separations] == ["separating"] * 5
     assert (planned.sigma, planned.exact) == (5, True)
-    assert sorted(dict(p.assignment)["x"] for p in planned.cover) == [1, 2, 3, 4, 5]
+    assert sorted(cast(dict[str, Any], dict(p.assignment))["x"] for p in planned.cover) == [1, 2, 3, 4, 5]
 
 
 def test_sigma_falls_back_to_greedy_and_is_not_exact_when_the_search_is_cut():
     target, rivals = exclusive_rivals(5)
     planned = plan((target,), rivals, kv_brief(), 20)
     assert (planned.sigma, planned.exact) == (5, False)
-    assert sorted(dict(p.assignment)["x"] for p in planned.cover) == [1, 2, 3, 4, 5]
+    assert sorted(cast(dict[str, Any], dict(p.assignment))["x"] for p in planned.cover) == [1, 2, 3, 4, 5]
 
 
 def test_probes_of_different_units_never_cover_each_other():
@@ -753,11 +754,11 @@ def test_a_probe_and_a_prediction_have_no_default_kind():
     import pytest
 
     with pytest.raises(TypeError):
-        Probe(("docs", "size"), (("n", 3),))
+        Probe(("docs", "size"), (("n", 3),))  # pyright: ignore[reportCallIssue] -- deliberate: omits the required kind and events, to check the refusal
     with pytest.raises(TypeError):
-        separators.Prediction((1,), ())
+        separators.Prediction((1,), ())  # pyright: ignore[reportCallIssue] -- deliberate: omits the required kind, to check the refusal
     with pytest.raises(TypeError):
-        Probe(("docs", "size"), (("n", 3),), "expression")  # the events are required too
+        Probe(("docs", "size"), (("n", 3),), "expression")  # the events are required too  # pyright: ignore[reportCallIssue] -- deliberate: omits the required events
 
 
 # A probe's identity.

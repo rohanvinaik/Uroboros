@@ -1,5 +1,7 @@
 """Tests for uroboros/obligations.py: signs, statuses, authority and the weakest status (docs/INTENT_LANGUAGE.md)."""
 
+from typing import Any
+
 import pytest
 
 from uroboros.histories import Call, History
@@ -11,7 +13,7 @@ SCOPE = Scope(Unit("method", ("store", "DocStore", "restore")))
 
 
 def _ob(**over):
-    fields = dict(id="o1", sign="required", body=Lit(True), scope=SCOPE, status="known",
+    fields: dict[str, Any] = dict(id="o1", sign="required", body=Lit(True), scope=SCOPE, status="known",
                   provenance=Provenance("brief", (0, 10)))
     fields.update(over)
     return Obligation(**fields)
@@ -82,7 +84,7 @@ def _history():
 
 
 def _hob(**over):
-    fields = dict(id="h1", sign="required", history=_history(), params=(("xs_e1", "list"),),
+    fields: dict[str, Any] = dict(id="h1", sign="required", history=_history(), params=(("xs_e1", "list"),),
                   grounding=(("xs_e1", [1, 2]),), scope=SCOPE, status="known",
                   provenance=Provenance("brief", (0, 10)))
     fields.update(over)
