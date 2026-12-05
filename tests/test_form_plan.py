@@ -4,8 +4,10 @@ and reads the plan: no_structure, entangled, independent, a relation seam, and t
 import pytest
 
 from uroboros.brief import read_brief
+from uroboros.form_plan import Unit as FormUnit
 from uroboros.form_plan import plan_form
-from uroboros.obligations import Obligation, Provenance
+from uroboros.histories import Call, History
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.operators import Generated, Rival
 from uroboros.python_compiler import compile_reply
 from uroboros.relations import Relation
@@ -222,3 +224,41 @@ def test_a_callable_with_no_header_is_refused_never_given_an_empty_slot():
     broken = Brief(BRIEF.text, BRIEF.spans, Declarations("docs", (replace(base, header=None),)))
     with pytest.raises(ValueError, match="pick"):
         plan_form((), (), Plan((), (), 0, True), broken, {})
+
+
+def hprobe(n, events=("put", "get")):
+    return Probe(("history", "h1"), (("k", n),), "history", events)
+
+
+def history_ob(oid, path=("docs", "Box"), kind="class", status="known"):
+    history = History((Call("e1", None, "put"),))
+    return HistoryObligation(oid, "required", history, (), (), Scope(Unit(kind, path)), status,
+                             Provenance("brief", (0, 5)))
+
+
+
+
+def test_history_rivals_sharing_a_probe_make_an_entangled_unit():
+    rivals = [rival("h1", 1, hprobe(0), hprobe(1)), rival("h1", 2, hprobe(1))]
+    form = run([history_ob("h1")], rivals)
+    assert form.units == (FormUnit(("docs", "Box"), "entangled", (("op:h1:body:1", "op:h1:body:2"),)),)
+    assert by_path(form, "docs", "size").code == "no_structure"
+
+
+def test_history_rivals_with_disjoint_probes_make_an_independent_unit():
+    rivals = [rival("h1", 1, hprobe(0)), rival("h2", 1, hprobe(1))]
+    form = run([history_ob("h1"), history_ob("h2")], rivals)
+    assert form.units == (FormUnit(("docs", "Box"), "independent", (("op:h1:body:1",), ("op:h2:body:1",))),)
+
+
+def test_a_scope_with_confirmed_history_obligations_but_no_rivals_is_no_structure():
+    form = run([history_ob("h1", ("docs",), "module"), history_ob("h2", status="proposed")], [])
+    assert form.units == (FormUnit(("docs",), "no_structure", ()),)
+
+
+def test_units_are_per_scope_and_leave_callable_groups_alone():
+    obs = [history_ob("h1"), history_ob("h2", ("docs",), "module"), ob("size", "o1")]
+    rivals = [rival("h1", 1, hprobe(0)), rival("h2", 1, hprobe(0)), rival("o1", 1, probe(0))]
+    form = run(obs, rivals)
+    assert [(u.path, u.code) for u in form.units] == [(("docs", "Box"), "entangled"), (("docs",), "entangled")]
+    assert by_path(form, "docs", "size").groups == (("op:o1:body:1",),)

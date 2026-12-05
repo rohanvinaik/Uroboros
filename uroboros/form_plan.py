@@ -10,8 +10,13 @@ Frozen interface (L6, unit 1; the design is the lead's, from FORM.md):
     Procedure(slot, kind, code, groups, seam_with): frozen dataclass. slot is a python_compiler.Slot. kind is "callable"
         or "relation". code is a form_planner code. groups holds the rival ids of each group, in plan order.
         seam_with is, for a relation with code seam, the dotted paths of the callables it is seamed from; else ().
-    FormPlan(procedures): frozen dataclass; each declared callable in declaration order, each followed by its relation
-        procedures. A class's constructor is not a slot.
+    FormPlan(procedures, units): frozen dataclass; procedures are each declared callable in declaration order, each
+        followed by its relation procedures. A class's constructor is not a slot.
+    Unit(path, code, groups): frozen dataclass (the lead's decision). A HistoryObligation's scope is a class or a module,
+        not one callable, so its rivals reach no callable's groups. units holds, for each scope path that has confirmed
+        history obligations (in order of first appearance), the code and groups of the rivals generated from them, by
+        the same rule as a callable's: rivals linked by a shared separating probe (a history probe carries its
+        events), no_structure, entangled or independent. A callable keeps the groups of its own expression obligations.
     plan_form(obligations, generated, plan, brief, relations) -> FormPlan.
 
 Procedures. Every declared function and method is a procedure. Every named relation that some confirmed obligation
@@ -45,7 +50,7 @@ from dataclasses import dataclass
 
 from uroboros import operators, python_compiler
 from uroboros.brief import Brief, Callable
-from uroboros.obligations import Obligation
+from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.relations import Relation
 from uroboros.separators import Plan, Probe, Separation
 from uroboros.terms import Apply, Op, Quant, Term
@@ -67,8 +72,16 @@ class Procedure:
 
 
 @dataclass(frozen=True)
+class Unit:
+    path: tuple[str, ...]
+    code: str
+    groups: tuple[tuple[str, ...], ...]
+
+
+@dataclass(frozen=True)
 class FormPlan:
     procedures: tuple[Procedure, ...]
+    units: tuple[Unit, ...]
 
 
 def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
@@ -87,27 +100,41 @@ def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
             if name not in emitted:
                 emitted.add(name)
                 procedures.append(_relation_procedure(module, relations[name], appliers[name], separating, owners))
-    return FormPlan(tuple(procedures))
+    return FormPlan(tuple(procedures), _history_units(obligations, separating, owners))
 
 
 @dataclass(frozen=True)
-class _Unit:
+class _Callable:
     declared: Callable
     mine: tuple[Obligation, ...]
     rivals: tuple[Separation, ...]
 
 
 def _unit(declared: Callable, mine: tuple[Obligation, ...], separating: tuple[Separation, ...],
-          owners: dict[str, str]) -> _Unit:
-    return _Unit(declared, mine, _rivals_of(separating, owners, {ob.id for ob in mine}))
+          owners: dict[str, str]) -> _Callable:
+    return _Callable(declared, mine, _rivals_of(separating, owners, {ob.id for ob in mine}))
 
 
-def _appliers(units: list[_Unit], relations: dict[str, Relation]) -> dict[str, list[_Unit]]:
-    found: dict[str, list[_Unit]] = {}
+def _appliers(units: list[_Callable], relations: dict[str, Relation]) -> dict[str, list[_Callable]]:
+    found: dict[str, list[_Callable]] = {}
     for unit in units:
         for name in _relation_names(unit.mine, relations):
             found.setdefault(name, []).append(unit)
     return found
+
+
+# History units.
+
+def _history_units(obligations: tuple, separating: tuple[Separation, ...], owners: dict[str, str]) -> tuple[Unit, ...]:
+    by_path: dict[tuple[str, ...], set[str]] = {}
+    for ob in obligations:
+        if isinstance(ob, HistoryObligation) and ob.status in _CONFIRMED:
+            by_path.setdefault(ob.scope.unit.path, set()).add(ob.id)
+    units = []
+    for path, ids in by_path.items():
+        rivals = _rivals_of(separating, owners, ids)
+        units.append(Unit(path, _code(rivals), _groups(rivals)))
+    return tuple(units)
 
 
 # Which rivals belong to what.
@@ -152,7 +179,7 @@ def _applied_in(term: Term) -> tuple[str, ...]:
     return ()
 
 
-def _relation_procedure(module: str, relation: Relation, appliers: list[_Unit],
+def _relation_procedure(module: str, relation: Relation, appliers: list[_Callable],
                         separating: tuple[Separation, ...], owners: dict[str, str]) -> Procedure:
     applying = {ob.id for unit in appliers for ob in unit.mine if relation.name in _applied(ob)}
     own = _rivals_of(separating, owners, applying)
