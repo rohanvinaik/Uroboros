@@ -1,0 +1,142 @@
+"""Tests for uroboros/review.py: the rendered proposal, the messages, the schema and the verdict, with a fake chat."""
+
+import dataclasses
+import json
+
+from uroboros import model_client
+from uroboros.brief import read_brief
+from uroboros.checker import Entry, check
+from uroboros.obligations import HistoryObligation, Obligation
+from uroboros.review import VERDICTS, render_proposal, review, review_messages, review_schema
+from uroboros.terms import Lit, Op, Role
+
+SOURCE = '''
+class DocStore:
+    def __init__(self, capacity: int = 8) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def size(self) -> int: ...
+    def get(self, key: str) -> int: ...
+    def remove(self, key: str) -> None: ...
+'''
+
+TEXT = "The store keeps each key. Its size never goes below zero."
+
+_HISTORY = (
+    's.put("k", 7)\n'
+    "n = s.size()\n"
+    's.remove("k")\n'
+    'with raises(KeyError): s.get("k")\n'
+    "assert s.size() == n - 1\n"
+)
+
+
+def _brief():
+    return read_brief(TEXT, "store", SOURCE)
+
+
+def _obligation(**changes) -> Obligation:
+    brief = _brief()
+    entry = Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0")
+    made = check(entry, brief, 1).obligation
+    return dataclasses.replace(made, **changes) if changes else made
+
+
+def _history_obligation() -> HistoryObligation:
+    brief = _brief()
+    entry = Entry("s2", "forbidden", "store.DocStore", None, "history", _HISTORY)
+    result = check(entry, brief, 1)
+    assert result.code == "admitted", result.detail
+    return result.obligation
+
+
+class _Chat:
+    def __init__(self, reply: model_client.Reply):
+        self.reply = reply
+        self.calls: list[dict] = []
+
+    def __call__(self, messages, **kwargs):
+        self.calls.append({"messages": messages, **kwargs})
+        return self.reply
+
+
+def _reply(code: str, text: str = "", error: str | None = None) -> model_client.Reply:
+    return model_client.Reply(code=code, text=text, done_reason=None, prompt_tokens=None, reply_tokens=None,
+                              request={}, error=error)
+
+
+def _verdict(verdict: str, reason: str = "It says that.") -> str:
+    return json.dumps({"verdict": verdict, "reason": reason})
+
+
+def test_expression_proposal_renders_sign_scope_and_body():
+    assert render_proposal(_obligation()) == "sign: required\nscope: store.DocStore.get\nbody: (len(key) > 0)"
+
+
+def test_anchored_obligation_names_its_event_and_a_nontrivial_applicability_as_when():
+    made = _obligation(
+        scope=dataclasses.replace(_obligation().scope, event="e2"),
+        applicability=Op("eq", (Role("key", "str"), Lit("k"))),
+    )
+    assert render_proposal(made) == (
+        "sign: required\nscope: store.DocStore.get at e2\nwhen: (key == 'k')\nbody: (len(key) > 0)"
+    )
+
+
+def test_history_proposal_renders_python_calls_raises_asserts_and_grounding():
+    text = render_proposal(_history_obligation())
+    lines = text.splitlines()
+    assert lines[:3] == ["sign: forbidden", "scope: store.DocStore", "history:"]
+    assert "s = DocStore()" in lines
+    assert "s.put(key_e1, value_e1)" in lines
+    assert "with raises(KeyError):" in lines
+    assert "    s.get(key_e1)" in lines
+    assert "grounding:" in lines
+    assert "key_e1 = 'k'" in lines and "value_e1 = 7" in lines
+    assert lines[-1] == "each role stands for any value of its sort; the history is read for all such values."
+    assert any(line.startswith("assert ") for line in lines)
+
+
+def test_review_messages_hold_the_span_declarations_and_the_proposal_only():
+    brief = _brief()
+    obligation = _obligation()
+    messages = review_messages(brief, brief.spans[0], obligation)
+    assert [message["role"] for message in messages] == ["system", "user"]
+    user = messages[1]["content"]
+    assert brief.spans[0].text in user
+    assert "    def get(self, key: str) -> int: ..." in user
+    assert render_proposal(obligation) in user
+    assert brief.spans[1].text not in user
+    assert "no more and no less" in messages[0]["content"]
+
+
+def test_schema_has_the_three_verdicts_and_a_reason():
+    schema = review_schema()
+    assert schema["properties"]["verdict"]["enum"] == list(VERDICTS) == ["confirmed", "dissent", "abstained"]
+    assert schema["properties"]["reason"]["type"] == "string"
+    assert schema["required"] == ["verdict", "reason"]
+
+
+def test_confirmed_dissent_and_abstained_verdicts_come_back_from_the_reviewer():
+    brief = _brief()
+    for verdict in VERDICTS:
+        chat = _Chat(_reply("replied", _verdict(verdict, "One sentence.")))
+        result = review(brief, brief.spans[0], _obligation(), num_predict=200, timeout=30.0, chat=chat)
+        assert (result.source, result.code, result.reason) == ("reviewer", verdict, "One sentence.")
+        call = chat.calls[0]
+        assert call["think"] is False and call["format"] == review_schema()
+
+
+def test_reply_incomplete_and_unavailable_are_writer_faults():
+    brief = _brief()
+    for code in ("reply_incomplete", "unavailable"):
+        result = review(brief, brief.spans[0], _obligation(), num_predict=200, timeout=30.0,
+                        chat=_Chat(_reply(code)))
+        assert (result.source, result.code, result.reason) == ("writer", code, "")
+
+
+def test_malformed_or_unknown_verdict_is_an_instrument_fault():
+    brief = _brief()
+    for text in ("{oops", json.dumps({"verdict": "maybe", "reason": "x"}), json.dumps({"verdict": "confirmed"})):
+        result = review(brief, brief.spans[0], _obligation(), num_predict=200, timeout=30.0,
+                        chat=_Chat(_reply("replied", text)))
+        assert (result.source, result.code) == ("writer", "unavailable"), text

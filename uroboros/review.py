@@ -1,0 +1,145 @@
+"""The reviewer: a fresh call that judges whether one proposed obligation says what its sentence says (docs/RULINGS,
+2026-12-04 approval of the L2 reviewer; docs/BUILD_SPEC.md, L2).
+
+Frozen interface (L2, part 2):
+    ReviewResult(source, code, reason, reply): frozen dataclass. source is "reviewer" for a verdict (code "confirmed",
+        "dissent" or "abstained", with a one-sentence reason) or "writer" on an instrument fault (code is the model
+        client's writer code). reason is "" on a fault.
+    render_proposal(obligation) -> str: the proposal as Python-shaped text. An Obligation gives lines "sign:",
+        "scope:" (dotted path, " at <event>" when anchored), "when:" (omitted when the applicability is Lit(True)) and
+        "body:". A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
+        with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
+        sort, so the history is read for all such values.
+    review_messages(brief, span, obligation) -> list[dict]: a fresh conversation. The user message holds only the span
+        text, the declarations as Python headers and render_proposal(obligation). It never holds the reader's messages
+        or reply.
+    review_schema() -> dict: the JSON schema for the Ollama format field, required "verdict" and "reason".
+    review(brief, span, obligation, *, num_predict, timeout, chat=model_client.chat) -> ReviewResult. A reply that is
+        not "replied" is a writer fault. A reply that is not valid JSON of the schema's shape is an instrument fault:
+        source "writer", code "unavailable".
+
+Standard library only.
+"""
+
+import json
+from dataclasses import dataclass
+
+from uroboros import histories, model_client, obligations
+from uroboros.brief import Brief, Span
+from uroboros.reader import declaration_headers
+from uroboros.terms import Lit
+from uroboros.proposal_expr import render_term
+
+VERDICTS: tuple[str, ...] = ("confirmed", "dissent", "abstained")
+
+_SYSTEM = (
+    "You decide whether a proposed obligation says what one sentence of a request says, no more and no less, "
+    "including its sign. Answer confirmed if it says exactly that, dissent if it says something else or a different "
+    "sign, and abstained if you cannot decide. Give the reason in one sentence."
+)
+
+
+@dataclass(frozen=True)
+class ReviewResult:
+    source: str
+    code: str
+    reason: str
+    reply: model_client.Reply
+
+
+def render_proposal(obligation: obligations.Obligation | obligations.HistoryObligation) -> str:
+    if isinstance(obligation, obligations.HistoryObligation):
+        return _render_history(obligation)
+    lines = [f"sign: {obligation.sign}", f"scope: {_scope_text(obligation)}"]
+    if obligation.applicability != Lit(True):
+        lines.append(f"when: {render_term(obligation.applicability)}")
+    lines.append(f"body: {render_term(obligation.body)}")
+    return "\n".join(lines)
+
+
+def review_messages(brief: Brief, span: Span, obligation) -> list[dict]:
+    user = "\n\n".join([
+        f"Sentence:\n{span.text}",
+        f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
+        f"Proposed obligation:\n{render_proposal(obligation)}",
+    ])
+    return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+
+
+def review_schema() -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "verdict": {"type": "string", "enum": list(VERDICTS)},
+            "reason": {"type": "string"},
+        },
+        "required": ["verdict", "reason"],
+    }
+
+
+def review(brief: Brief, span: Span, obligation, *, num_predict: int, timeout: float,
+           chat=model_client.chat) -> ReviewResult:
+    reply = chat(review_messages(brief, span, obligation), num_predict=num_predict, timeout=timeout,
+                 format=review_schema(), think=False)
+    if reply.code != "replied":
+        return ReviewResult("writer", reply.code, "", reply)
+    verdict = _parse_reply(reply.text)
+    if verdict is None:
+        return ReviewResult("writer", "unavailable", "", reply)
+    code, reason = verdict
+    return ReviewResult("reviewer", code, reason, reply)
+
+
+def _parse_reply(text: str) -> tuple[str, str] | None:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    verdict, reason = data.get("verdict"), data.get("reason")
+    if verdict not in VERDICTS or not isinstance(reason, str):
+        return None
+    return verdict, reason
+
+
+def _scope_text(obligation) -> str:
+    path = ".".join(obligation.scope.unit.path)
+    if obligation.scope.event is None:
+        return path
+    return f"{path} at {obligation.scope.event}"
+
+
+def _render_history(obligation: obligations.HistoryObligation) -> str:
+    lines = [f"sign: {obligation.sign}", f"scope: {_scope_text(obligation)}", "history:"]
+    lines.extend(_history_lines(obligation.history))
+    lines.append("grounding:")
+    lines.extend(f"{role} = {value!r}" for role, value in obligation.grounding)
+    lines.append("each role stands for any value of its sort; the history is read for all such values.")
+    return "\n".join(lines)
+
+
+def _history_lines(history: histories.History) -> list[str]:
+    lines: list[str] = []
+    for call in history.calls:
+        expects = [expect for expect in history.expects if expect.event == call.event]
+        indent = ""
+        for expect in expects:
+            if expect.kind == "raise":
+                lines.append(f"{indent}with raises({expect.exception}):")
+                indent += "    "
+        lines.append(indent + _call_text(call))
+        for expect in expects:
+            if expect.kind == "assert" and expect.term is not None:
+                lines.append(f"assert {render_term(expect.term)}")
+            elif expect.kind == "return":
+                raise ValueError("a return expectation has no Python form in the history subset")
+    return lines
+
+
+def _call_text(call: histories.Call) -> str:
+    args = [render_term(arg) for arg in call.args]
+    args += [f"{name}={render_term(value)}" for name, value in call.kwargs]
+    target = f"{call.receiver}.{call.name}" if call.receiver is not None else call.name
+    text = f"{target}({', '.join(args)})"
+    return text if call.result is None else f"{call.result} = {text}"
