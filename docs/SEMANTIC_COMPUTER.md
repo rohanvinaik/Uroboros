@@ -7,7 +7,8 @@ success. This document describes the intended design. What is built is marked in
 Rulings: 2026-11-27 (prompts 103, 132), 2026-12-02 (prompt 284), 2026-12-01 (prompt 270), and the 2026-12-04
 entries on where judgement lives, on the reader, on the operator tables and the resolution of rivals, on taste,
 on the five gaps (the controller's moves, the ladder of error kinds, what the writer sees, survivors flowing back
-into meaning, the writer and run-record rows), on the examples, and on structural learning.
+into meaning, the writer and run-record rows), on the examples, and on structural learning; and 2026-12-05, on the stress levels
+and on negative specification (the two-sign partition).
 
 The theory is in [THESIS.md](THESIS.md). The language is in [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). The
 operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FORM.md](FORM.md). The build is in
@@ -70,9 +71,13 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 10. **Report.** Five quantities in place of one delivery rate (Knowability II, Definition 6.3, transposed): H₀,
     the rival meanings in the universe; L, those resolved by structure; L_ind, those the corpus resolver could
     resolve; H*, those still open; and I_ext, the teacher's queue, ordered by κ. Until the corpus resolver
-    exists, L_ind is reported `unmeasured`, never 0 (Communicating Determinism §9, items 5 and 7).
+    exists, L_ind is reported `unmeasured`, never 0 (Communicating Determinism §9, items 5 and 7). The report also carries the
+    two-sign counts: the inputs of each class of the partition, and the survivors by sign and fate.
 
 11. **Wiring guards.** Detective's `consumption` and `distinction` guards run over Uroboros's decisions.
+
+12. **Two-sign partition.** Each premise's sign at an input is computed. Each input of a unit is classed DOF⁺, DOF⁻, open,
+    DOF⁰ or collision, and the classes are routed. See The two-sign partition below.
 
 ## The controller's moves
 
@@ -81,8 +86,8 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 | Move | Called by | What it does |
 |---|---|---|
 | `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`) | The 4B proposes, or re-proposes, for the affected spans. |
-| `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. |
-| `construct` | the first request | One slot per procedure from the form plan, with tests from the separators at settled sites. |
+| `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; a collision with a repair (partition `collision`); a negative survivor no obligation speaks for (the triage question); reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. A collision with a repair is asked first, as one repair question; a collision with none is a conflict, handed back as before. |
+| `construct` | the first request | One slot per procedure from the form plan, with tests from the separators at settled sites: the pins of DOF⁺ inputs and the fences of DOF⁻ inputs. With `--from`, there is no first request: the existing code is the incumbent and the first move is `read`. |
 | `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `lost` without `gained`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung`, `rung_down`, `lost` or `repeated_request`, the previous realization is added to the excluded realizations, and the incumbent is kept. If nothing new can be excluded, the move is `hand_back`. |
 | `repair_prerequisite` | observer `prerequisite_failed`, or `unreached` | No behaviour verdict yet. The prerequisite is repaired. |
 | `reconstruct` | the compiler refused the reply; writer `reply_incomplete`; no admissible reply | The same slot, with the refusal and the excluded realization shown. After an incomplete reply the slot is narrowed. |
@@ -90,7 +95,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 | `remeasure` | observer `unavailable`; writer `unavailable`; any instrument fault, writer or observer | The instrument is fixed. No behaviour verdict. |
 | `form_move` | the form controller is constructive and the move is gated | The move is carried out as a construction experiment ([FORM.md](FORM.md)). |
 | `deliver` | a state condition: every enrolled obligation is `passed` on the incumbent, no question with κ > 0 is pending, no constructive form verdict with a gated move is pending, no authored form obligation is unmeasured or exceeded, and admission is `admitted` | Admission of the exact bytes. It carries named residuals, such as an ambiguous taste verdict. |
-| `hand_back` | admission `withheld`; `same_rung`, `rung_down`, `lost` or `repeated_request` with nothing new to exclude; the run reaches its boundary | The result is returned with its named residuals, and with the reason when admission was withheld. |
+| `hand_back` | admission `withheld`; `same_rung`, `rung_down`, `lost` or `repeated_request` with nothing new to exclude; a collision with no repair, or a repair question the person answers with the brief as written; the run reaches its boundary | The result is returned with its named residuals, and with the reason when admission was withheld. |
 
 The run reaches its boundary when no move is eligible or a budget is exhausted ([BUILD_SPEC.md](BUILD_SPEC.md)).
 The stop rule for `read` is in the Budgets there.
@@ -190,6 +195,123 @@ It is resolved by the rule above.
 Rohan (2026-12-04): "Yes, and these are the sorts of things that are important to get right, why "semantic
 computer" isn't just a cute nickname."
 
+## The two-sign partition
+
+Rohan, 2026-12-05: "your reading about "negative specification" is a very important element that we haven't yet built properly/fully.
+That's a key element of the semantic computer." Then: "We need to properly spec out then build this, as we did earlier for the
+whole uroboros project. Let's work out the spec so Haiku-level agents can plow through the build". The lead's design, with its readings put to him,
+was approved: "Yes, approved, including your readings". The theory is `/Users/rohanvinaik/tools/Detective/docs/theory/NEGATIVE_SPECIFICATION.md`
+(Def 4.1, Prop 5.5, Thm 6.2, Def 12.1); see [THESIS.md](THESIS.md), Two signs. What follows is that design; what is built is marked in
+BUILD_SPEC's Phase 2S table. Wording that is not Rohan's is marked the lead's decision.
+
+### The region table and its routing
+
+Per unit and probe, the allowed outcomes are propagated: from the confirmed premises of the unit, the outcomes of the return role that
+the solver does not refute at that input. Each input is then classed. Rohan's table, as approved:
+
+| Allowed outcomes at an input | Class | Route |
+|---|---|---|
+| one, pinned by a positive claim | DOF⁺ | a test |
+| a proper subset, cut by negative claims | DOF⁻ | a test of the fence |
+| several, an intent rival differs | open | a question, by κ |
+| several, no rival differs | DOF⁰ | the writer, never asked |
+| none | collision | a repair question, else hand-back |
+
+**Each premise's sign at an input is computed, not declared.** A premise declared `required` can be a negative claim: at an input where
+it holds, `result >= 0` allows many outcomes and forbids some, and `forbidden result == 5` allows all but one. A premise's sign at an
+input is read from the outcomes it allows by itself there, against the domain: one outcome, positive; a proper subset of several,
+negative; all of them, neutral (it says nothing at this input, as where its applicability is false); none, unsatisfiable. The
+domain is the planner's own at that probe (the values the premises name or compute, the fresh values, and `UNLISTED` when the sort
+is open), so a class is relative to the declared domain as σ is.
+
+The lead's decisions on the table (not Rohan's):
+
+- The table is read top to bottom in this order, and the first row that matches is the class: bounded, collision, DOF⁺, open,
+  DOF⁻, DOF⁰. A probe where the solver was cut by the ceiling has the class `bounded` and is never counted as settled. DOF⁺ needs
+  a domain of at least two outcomes, so a one-outcome domain pins nothing and is DOF⁰.
+- "A rival differs" means a rival whose resolution is `pending_teacher` and whose separation has this probe. Every pending rival of
+  a probe is recorded with its region whatever the class, so none is hidden. An `admissible` narrowing rival does not count: it is DOF⁰
+  by [NEGATIVE_SPECIFICATION.md](/Users/rohanvinaik/tools/Detective/docs/theory/NEGATIVE_SPECIFICATION.md) §4.
+- Routing is by the mechanisms that already exist. A test, for DOF⁺ and DOF⁻, is a test the separator planner's cover enrols (σ stays the
+  minimum cover: the partition does not add a test at every probe). A question, for open, is the question κ already orders. DOF⁰ is
+  asked nothing, which is what the existing resolvers do. The partition makes the class explicit and recorded, counts it, and adds
+  the one route that did not exist: collision.
+- Only expression units have regions. A history obligation has no allowed set; a unit with no return role has none.
+
+The partition is carried in the State and in the episode, with each premise's sign at each probe, so that a trained learner reads the
+classes and not only the moves. The report carries the two-sign counts.
+
+### Collision repair
+
+A collision is an input where the confirmed premises allow no outcome. That is Prop 5.5's inconsistency of a two-sign teaching set,
+"the code analogue of mismatch repair". Until now a collision was a conflict and the run handed back with its text. Now, where the
+brief's own premises pin the result by an expression, the collision is repaired by the person's choice (the solver names the deciding
+premises; the repair is left to the person, as TrialLedger leaves it).
+
+The reading approved: when a premise in the deciding group is `result == e`, the region R = not other[result := e] is built by
+substitution, and `op_repair` generates one rival per premise, "this premise yields on R", and one rival "R never occurs" (a
+precondition). One question at a witness in R separates them. The answer is a known obligation with its authority; otherwise the run
+hands back.
+
+In full (the steps are the lead's, under that reading):
+
+- The **group** is the deciding obligation ids the solver names at a collision; probes with the same group are one collision.
+- The **pinning premise** is the first premise of the group, in the order of the obligations, that is required, known or interpolated,
+  and whose body is `result == e` or `e == result`, with `e` reading inputs only.
+- **X** is the conjunction, in the group's order, of the claims of the group's other premises with the result role replaced by `e`.
+  **R** is `not X`: the inputs at which what the pinning premise says violates what the others say.
+- The rivals: for each premise of the group, that premise with its applicability conjoined with X (it applies only where X holds: it
+  yields on R); and one precondition whose body is X (R never occurs: the function is never called there). The witness is the group's
+  first collision probe, which lies in R.
+- The question shows the witness as concrete public calls. Reading A is the brief as written, which allows no outcome for those calls.
+  Each other reading is a rival with the outcome it predicts at the witness, or that the calls never happen.
+- The answer: a premise that yields replaces that premise by its yielding form, known, with the answer's authority and the span kept;
+  R never occurs adds the precondition, known, with that authority and no span; the brief as written is a hand back. Either way the run
+  records the authority, and a later plan finds any collision that remains and asks again for that group.
+- Where there is no pinning premise, or X reads anything but inputs, there is no repair: the collision is a conflict, handed back as before.
+
+What the repair does not decide. Which premise yields, or that R never occurs, is the person's. It does not decide what a premise
+that yields leaves at R: after the yield, the other premises govern R, and what they allow there is classed like any input (open, DOF⁻
+or DOF⁰). Whether the outcome there is the one the person meant is a further question the table asks only if a rival differs.
+
+### Negative survivors and triage
+
+Detective's `converge` runs a two-sign policy (`two_sign=True`; the CLI's `--two-sign`; Wesker's policy id carries `+neg`). Its μ⁻
+operators perturb the codomain: they replace a return with `None`, a constant, the argument, the previous call's value and so on
+(Wesker's `MU_MINUS_CATALOG`, Def 11.8). A μ⁻ mutant the suite does not kill is a **negative survivor**: an outcome the covering tests
+admit although no correct implementation may have produced it, or one the person never said was acceptable. It carries the sign
+`negative`; a survivor of the program-text operators carries `positive`. The sign is the survivor's category (`OUTPUT`, Wesker's
+`MutationCategory.OUTPUT`).
+
+A negative survivor is routed by the existing fates. A witness with an obligation speaking at it is grounded and becomes a probe for
+`point_outcome`, a test where the site is settled; outside the declared inputs, no witness and a witness the declarations cannot
+express stay as they are. A negative survivor at a witness where no obligation speaks is the intent residual of Knowability §10 and
+becomes a **triage question** (Def 12.1: the finite enumerated survivor set is partitioned by the operator): the calls, then
+
+- A: only y (the candidate's outcome). The answer is a known required obligation `result == y` for those inputs, with the answer's
+  authority, as for any residual.
+- B: y' (the perturbed outcome) is also acceptable. The answer is acknowledged free: DOF⁰ by the person. It adds no obligation and no
+  test, and it never pins y'. The survivor's fate is `acknowledged_free`, and it is reported.
+
+The two readings differ from a positive survivor's question, where B is the mutant's behaviour taken as intended and so is pinned.
+A negative survivor's B only says the outcome may be returned: it leaves the writer free there, which is what Thm 6.2 says DOF⁰ is.
+The unbuilt μ⁻ operators (`partial`, `unsupported` in the catalog) are named residuals of every run that used the two-sign standing,
+so that the absence of a survivor is not read as the absence of the probe.
+
+### Starting from existing code
+
+Rohan, 2026-12-05, on the stress levels: "Should work on prior states. The point of the CodeSignal-style approach is to test
+problem-solving in the form of an evolving and expanding specification set. Uroboros is meant to build a simpler/more high-level spec,
+then be able to problem-solve to reefactor to preserve earlier work while *changing* the spec in ways that are not contradictory."
+`uroboros build --from <file>` starts from existing code as the incumbent, and the levels of a task are chained in the stress corpus's
+RUN.md. The comparison basis is unchanged: an obligation the incumbent was observed to pass is protected (part 9), so a candidate that
+loses an obligation the earlier code satisfied is rejected whatever its raw count.
+
+### Deferred
+
+Censors (NEGATIVE_SPECIFICATION Def 9.1 to 9.5, population-derived negative constraints) are deferred to L8, which holds the corpus
+resolver: a censor is `UNVERIFIED` until it is spine-sourced and passes the admissibility test, and is never promoted by assertion.
+
 ## The source table
 
 This is the one place judgement lives. A source is used only for what its second column says.
@@ -211,7 +333,7 @@ This is the one place judgement lives. A source is used only for what its second
 | Compiler | whether a writer reply is admissible Python in the issued slot | behaviour | admitted, syntax, scope, declaration, excluded_realization |
 | Runtime observer | what this source did on this history | intent, and which rival a contradiction matches | passed, contradicted, unreached, prerequisite_failed, unavailable |
 | Budget measurement (an authored performance bound) | a deterministic operation count against the bound | behaviour | within_bound, exceeds_bound, unmeasured |
-| Detective/Wesker | mutation standing of the candidate against its tests | whether a distinction matters (the intent residual, Knowability §10 in `/Users/rohanvinaik/tools/Detective/docs/theory/operator_completeness/KNOWABILITY.md`) | Detective's own codes, carried unchanged |
+| Detective/Wesker | mutation standing of the candidate against its tests, under the two-sign policy also the μ⁻ survivors, each marked with its sign | whether a distinction matters (the intent residual, Knowability §10 in `/Users/rohanvinaik/tools/Detective/docs/theory/operator_completeness/KNOWABILITY.md`); whether a negative survivor's outcome is acceptable | Detective's own codes, carried unchanged |
 | Each taste bank (complexity, cohesion, overload, interface width, seam, regime, purity, γ-seam, duplication, organization, budget, language/paradigm fit, naming, lint surface) | its own vote on the candidate | anything gating behaviour | +1, 0, −1, unmeasured |
 | Form controller | which move family the banks agree on, by interference | whether the move preserves behaviour | constructive, destructive, ambiguous, silent |
 | Authored form (the brief states a layout or a performance bound) | a form obligation (gating, not advisory) | none | as for any obligation |
@@ -219,6 +341,8 @@ This is the one place judgement lives. A source is used only for what its second
 | Run record | what was issued and what came back, and the authority of each answer | whether the request was right | repeated_request |
 | Controller | the one next move | success or failure | read, ask, construct, repair, repair_prerequisite, reconstruct, isolate, remeasure, form_move, deliver, hand_back |
 | Admission | delivery of the exact bytes | none | admitted, withheld |
+| Sign (a premise at an input) | the outcomes a premise allows by itself at an input, against the domain: its computed sign | intent, and the declared sign | positive, negative, neutral, unsatisfiable |
+| Partition (a unit at an input) | the class of the input: pinned, fenced, open, free or colliding, from the confirmed premises and the pending rivals | which outcome is intended; which repair of a collision is intended | dof_plus, dof_minus, open, dof_zero, collision, bounded |
 
 The rival states `equivalent` and `no_separator` differ in remedy. `equivalent`: the rival agrees with the target
 everywhere on the declared domain; it is out. `no_separator`: no probe exists; find another probe, or hand back.
@@ -229,6 +353,9 @@ The three ladder-step codes (`rung_up`, `same_rung`, `rung_down`) are the lead's
 `repeated_request` is an identical request with nothing changed. It forces a different move (prompt 235). The
 writer's reply allowance is in proportion to the size of the open slots. The remedy for
 `reply_incomplete` is narrowing the slot, never unbounded doubling of the allowance (prompt 234).
+
+The two rows added by the two-sign layer, Sign and Partition, are the lead's names (2026-12-05); `dof_plus`, `dof_minus` and `dof_zero` are
+Rohan's DOF⁺, DOF⁻ and DOF⁰, and `collision` is the term of Prop 5.5.
 
 The code table described in [BUILD_SPEC.md](BUILD_SPEC.md) carries these codes without renaming. A code that is
 not in this table stops the unit that needs it, and goes to the lead.
