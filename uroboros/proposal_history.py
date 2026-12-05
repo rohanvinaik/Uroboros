@@ -108,7 +108,7 @@ def _implicit_instance(statements: list[ast.stmt], decl: brief.Declarations,
     bound: set[str] = set()
     for statement in statements:
         for receiver, method in _receiver_uses(statement):
-            if receiver in bound or (decl.module, receiver) in paths:
+            if receiver in bound or receiver == decl.module or (decl.module, receiver) in paths:
                 continue
             class_name = _sole_declaring_class(decl, paths, method)
             if class_name is not None:
@@ -211,7 +211,9 @@ class _Story:
         return event
 
     def _lookup(self, func: ast.expr) -> tuple[str | None, str, tuple[str, ...]] | None:
-        """(receiver, name, path) of a declared callee, else None."""
+        """(receiver, name, path) of a declared callee, else None. `<module>.<Name>` is the same callee as `<Name>`."""
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and self._is_module(func.value.id):
+            return self._lookup(ast.Name(id=func.attr, ctx=ast.Load()))
         if isinstance(func, ast.Name):
             path = (self.decl.module, func.id)
             return (None, func.id, path) if path in self.paths else None
@@ -219,6 +221,10 @@ class _Story:
             path = (self.decl.module, self.classes[func.value.id], func.attr)
             return (func.value.id, func.attr, path) if path in self.paths else None
         return None
+
+    def _is_module(self, name: str) -> bool:
+        """The module's own name, qualifying a declared name, unless a receiver or class of that name is bound."""
+        return name == self.decl.module and name not in self.classes and name not in self.sorts
 
     def _undeclared(self, func: ast.expr) -> _Refusal:
         """The refusal for an undeclared callee: the receiver name when it is unbound, else the callee's text."""

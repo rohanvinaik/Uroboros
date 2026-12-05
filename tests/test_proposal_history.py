@@ -268,3 +268,28 @@ def test_unbound_receiver_with_a_non_method_name_is_undeclared():
     code, _, detail = _parse("s.frobnicate()")
     assert code == "undeclared_call"
     assert detail == "s"
+
+
+def test_module_qualified_constructor_is_the_same_callee_as_the_bare_name():
+    bare = _parse("s = DocStore()\ns.size()")
+    qualified = _parse("s = store.DocStore()\ns.size()")
+    assert qualified[0] == "admitted"
+    assert qualified[1] == bare[1]
+
+
+def test_module_qualified_function_is_the_same_callee_as_the_bare_name():
+    bare = _parse("y = total([1])")
+    qualified = _parse("y = store.total([1])")
+    assert qualified[0] == "admitted"
+    assert qualified[1] == bare[1]
+
+
+def test_module_qualified_method_on_the_class_stays_undeclared_call():
+    code, _, detail = _parse("s = store.DocStore.size()")
+    assert code == "undeclared_call"
+    assert "store.DocStore.size" in detail
+
+
+def test_module_qualified_undeclared_name_is_undeclared_call():
+    code, _, detail = _parse("y = store.frobnicate(1)")
+    assert code == "undeclared_call"
