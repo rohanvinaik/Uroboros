@@ -1,5 +1,7 @@
 """Tests for uroboros/terms.py: terms, operator arity, free roles and variables, capture-avoiding substitution."""
 
+from typing import cast
+
 import pytest
 
 from uroboros.terms import OPS, AtEvent, Apply, Lit, Op, Quant, Role, Var, at_events, free_roles, free_vars, substitute
@@ -69,7 +71,7 @@ def test_substitution_reaches_into_apply_and_at_event():
 def test_substitution_avoids_capture_by_quantifier_binder():
     # Replacing the role 'k' with a term containing Var('x') under a quantifier that binds 'x' must rename the binder.
     term = Quant("all", "x", "xs", Op("eq", (Var("x"), Role("k", "int"))))
-    out = substitute(term, {"k": Var("x")})
+    out = cast(Quant, substitute(term, {"k": Var("x")}))
     assert out.binder != "x"
     assert free_vars(out) == frozenset({"x"})
     # The free Var from the replacement is still the outer x, and the bound one has been renamed.
@@ -80,7 +82,7 @@ def test_substitution_rejects_non_role_for_quantifier_domain():
     term = Quant("any", "x", "xs", Lit(True))
     with pytest.raises(ValueError):
         substitute(term, {"xs": Lit([1])})
-    renamed = substitute(term, {"xs": Role("ys", "list")})
+    renamed = cast(Quant, substitute(term, {"xs": Role("ys", "list")}))
     assert renamed.domain == "ys"
 
 
@@ -93,11 +95,11 @@ def test_capture_avoidance_with_a_nested_binder_named_like_the_fresh_name():
     # Renaming the outer x must not pick x_1, which the inner quantifier binds and the body reads.
     inner = Quant("all", "x_1", "ys", Op("eq", (Var("x"), Var("x_1"))))
     term = Quant("all", "x", "xs", Op("and", (inner, Op("eq", (Var("x"), Role("k", "int"))))))
-    out = substitute(term, {"k": Var("x")})
+    out = cast(Quant, substitute(term, {"k": Var("x")}))
     assert out.binder not in ("x", "x_1")
     # The outer's own reads follow the renamed binder; the inner reads of the outer and of x_1 stay distinct.
-    assert out.body.args[0] == Quant("all", "x_1", "ys", Op("eq", (Var(out.binder), Var("x_1"))))
-    assert out.body.args[1] == Op("eq", (Var(out.binder), Var("x")))
+    assert cast(Op, out.body).args[0] == Quant("all", "x_1", "ys", Op("eq", (Var(out.binder), Var("x_1"))))
+    assert cast(Op, out.body).args[1] == Op("eq", (Var(out.binder), Var("x")))
     assert free_vars(out) == frozenset({"x"})
 
 
@@ -105,24 +107,24 @@ def test_renaming_does_not_rewrite_an_inner_binder_of_the_same_name():
     # The inner quantifier rebinds x, so its x is its own and is left alone when the outer x is renamed.
     inner = Quant("any", "x", "ys", Op("eq", (Var("x"), Lit(0))))
     term = Quant("all", "x", "xs", Op("and", (inner, Op("eq", (Var("x"), Role("k", "int"))))))
-    out = substitute(term, {"k": Var("x")})
-    new_inner = out.body.args[0]
+    out = cast(Quant, substitute(term, {"k": Var("x")}))
+    new_inner = cast(Quant, cast(Op, out.body).args[0])
     # The inner may be renamed (it collides with the replacement's x) but its own reads follow its own binder.
     assert new_inner.body == Op("eq", (Var(new_inner.binder), Lit(0)))
-    assert out.body.args[1] == Op("eq", (Var(out.binder), Var("x")))
+    assert cast(Op, out.body).args[1] == Op("eq", (Var(out.binder), Var("x")))
     assert free_vars(out) == frozenset({"x"})
 
 
 def test_capture_avoidance_through_apply_arguments():
     term = Quant("all", "x", "xs", Apply("rel", (Var("x"), Role("k", "int"))))
-    out = substitute(term, {"k": Var("x")})
+    out = cast(Quant, substitute(term, {"k": Var("x")}))
     assert out.binder != "x"
     assert out.body == Apply("rel", (Var(out.binder), Var("x")))
 
 
 def test_capture_avoidance_with_a_compound_replacement():
     term = Quant("any", "x", "xs", Op("lt", (Var("x"), Role("k", "int"))))
-    out = substitute(term, {"k": Op("add", (Var("x"), Var("x_1")))})
+    out = cast(Quant, substitute(term, {"k": Op("add", (Var("x"), Var("x_1")))}))
     assert out.binder not in ("x", "x_1")
     assert free_vars(out) == frozenset({"x", "x_1"})
 
