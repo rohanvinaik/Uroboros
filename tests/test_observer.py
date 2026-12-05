@@ -1,0 +1,284 @@
+"""Tests for uroboros/observer.py: the runtime observer (L5, part 2, unit 1). Each case runs a real child process over a
+small source and checks the code, the events and the detail's cause. Timeouts are kept at one second or less."""
+
+import dataclasses
+
+import pytest
+
+from uroboros import codes, histories, observer, separators
+from uroboros.brief import read_brief
+from uroboros.histories import Call, Expect, History
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit, Op, Role
+
+MODULE = "store"
+DECLARATIONS = '''
+class Store:
+    def __init__(self) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def get(self, key: str) -> int: ...
+    def size(self) -> int: ...
+def double(n: int) -> int: ...
+def spin(n: int) -> int: ...
+def broken(n: int) -> int: ...
+def crash(n: int) -> int: ...
+'''
+SOURCE = '''
+class Store:
+    def __init__(self):
+        self.items = {}
+    def put(self, key, value):
+        self.items[key] = value
+    def get(self, key):
+        return self.items[key]
+    def size(self):
+        return len(self.items)
+
+def double(n):
+    return 2 * n
+
+def spin(n):
+    while True:
+        pass
+
+def broken(n):
+    return n
+
+def crash(n):
+    return n
+'''
+TIMEOUT = 1.0
+
+
+def brief(source=SOURCE, declarations=DECLARATIONS):
+    return read_brief("A key-value store, and some numbers.", MODULE, declarations)
+
+
+def provenance():
+    return Provenance("brief", (0, 5))
+
+
+def expression_ob(path, body, oid="o1", sign="required"):
+    scope = Scope(Unit("function", (MODULE, *path[1:])))
+    return Obligation(oid, sign, body, scope, "known", provenance())
+
+
+def expression_probe(path, assignment):
+    return separators.Probe(path, tuple(assignment), "expression", ())
+
+
+def history_ob(calls, expects, oid="h1"):
+    scope = Scope(Unit("function", (MODULE, "Store")))
+    return HistoryObligation(oid, "required", History(tuple(calls), tuple(expects)), (), (), scope, "known", provenance())
+
+
+def history_probe(oid="h1"):
+    return separators.Probe(("history", oid), (), "history", ())
+
+
+def run(tests, source=SOURCE, declarations=DECLARATIONS):
+    return observer.observe(source, MODULE, tuple(tests), brief(source, declarations), timeout=TIMEOUT)
+
+
+def one(test, source=SOURCE, declarations=DECLARATIONS):
+    (observation,) = run((test,), source, declarations)
+    return observation
+
+
+def result(sort="int"):
+    return Role("result", sort)
+
+
+STORE_PATH = (MODULE, "Store")
+DOUBLE = (MODULE, "double")
+
+
+def test_a_passing_expression_test_is_passed():
+    body = Op("eq", (result(), Op("mul", (Lit(2), Role("n", "int")))))
+    test = observer.Test("t1", expression_ob(DOUBLE, body), expression_probe(DOUBLE, [("n", 3)]))
+    observation = one(test)
+    assert observation.code == "passed"
+    assert observation.events[0].channel == "return"
+    assert observation.events[0].value == 6 and observation.events[0].literal is True
+    assert observation.test_id == "t1" and observation.obligation_id == "o1"
+
+
+def test_a_contradicting_expression_test_is_contradicted_with_the_claim_false():
+    body = Op("eq", (result(), Op("add", (Role("n", "int"), Lit(1)))))
+    test = observer.Test("t1", expression_ob(DOUBLE, body), expression_probe(DOUBLE, [("n", 3)]))
+    observation = one(test)
+    assert observation.code == "contradicted"
+    assert "false" in observation.detail
+
+
+def test_an_undefined_claim_is_contradicted_with_its_reason():
+    body = Op("eq", (result(), Role("z", "int")))
+    test = observer.Test("t1", expression_ob(DOUBLE, body), expression_probe(DOUBLE, [("n", 3)]))
+    observation = one(test)
+    assert observation.code == "contradicted"
+    assert "unbound: z" in observation.detail
+
+
+def test_a_non_literal_return_cannot_bind_the_result_role():
+    source = SOURCE + "\nclass Opaque:\n    pass\n\ndef make(n):\n    return Opaque()\n"
+    declarations = DECLARATIONS + "class Opaque: ...\ndef make(n: int) -> Opaque: ...\n"
+    path = (MODULE, "make")
+    body = Op("eq", (Role("result", "Opaque"), Lit(1)))
+    test = observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 3)]))
+    observation = one(test, source, declarations)
+    assert observation.code == "contradicted"
+    assert "unbound: result" in observation.detail
+
+
+def test_a_method_test_constructs_the_class_then_calls_the_method():
+    path = (MODULE, "Store", "size")
+    body = Op("eq", (result(), Lit(0)))
+    test = observer.Test("t1", expression_ob(path, body), expression_probe(path, []))
+    observation = one(test)
+    assert observation.code == "passed"
+    assert observation.events[0].value == 0
+
+
+def test_a_history_that_holds_is_passed():
+    calls = [
+        Call("e0", None, "Store", (), (), "s"),
+        Call("e1", "s", "put", (Lit("k"), Lit(1))),
+        Call("e2", "s", "size", (), (), "n"),
+        Call("e3", "s", "get", (Lit("k"),), (), "v"),
+    ]
+    expects = [Expect("e2", "return", Lit(1)), Expect("e3", "return", Lit(1))]
+    test = observer.Test("t1", history_ob(calls, expects), history_probe())
+    observation = one(test)
+    assert observation.code == "passed"
+    assert [event.event for event in observation.events] == ["e0", "e1", "e2", "e3"]
+    assert observation.events[3].value == 1 and observation.events[3].literal is True
+
+
+def test_a_history_contradicted_by_a_wrong_value():
+    calls = [
+        Call("e0", None, "Store", (), (), "s"),
+        Call("e1", "s", "put", (Lit("k"), Lit(1))),
+        Call("e2", "s", "get", (Lit("k"),), (), "v"),
+    ]
+    test = observer.Test("t1", history_ob(calls, [Expect("e2", "return", Lit(2))]), history_probe())
+    observation = one(test)
+    assert observation.code == "contradicted"
+    assert "expected 2" in observation.detail
+
+
+def test_a_history_contradicted_by_a_missing_raise():
+    calls = [
+        Call("e0", None, "Store", (), (), "s"),
+        Call("e1", "s", "put", (Lit("k"), Lit(1))),
+        Call("e2", "s", "get", (Lit("k"),), (), "v"),
+    ]
+    test = observer.Test("t1", history_ob(calls, [Expect("e2", "raise", exception="KeyError")]), history_probe())
+    observation = one(test)
+    assert observation.code == "contradicted"
+    assert "expected KeyError at e2" in observation.detail
+
+
+def test_a_history_with_an_unexpected_raise_leaves_later_expectations_unreached():
+    calls = [
+        Call("e0", None, "Store", (), (), "s"),
+        Call("e1", "s", "get", (Lit("missing"),), (), "v"),
+        Call("e2", "s", "size", (), (), "n"),
+    ]
+    test = observer.Test("t1", history_ob(calls, [Expect("e2", "return", Lit(0))]), history_probe())
+    observation = one(test)
+    assert observation.code == "unreached"
+    assert [event.channel for event in observation.events] == ["return", "raise"]
+
+
+def test_a_history_whose_first_call_raises_is_prerequisite_failed():
+    source = SOURCE.replace("    def __init__(self):\n        self.items = {}", "    def __init__(self):\n        raise ValueError('no')")
+    calls = [Call("e0", None, "Store", (), (), "s"), Call("e1", "s", "size", (), (), "n")]
+    test = observer.Test("t1", history_ob(calls, [Expect("e1", "return", Lit(0))]), history_probe())
+    observation = one(test, source)
+    assert observation.code == "prerequisite_failed"
+    assert observation.events[0].channel == "raise"
+
+
+def test_a_broken_import_is_prerequisite_failed():
+    source = "raise ImportError('broken on purpose')\n"
+    path = (MODULE, "double")
+    test = observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 3)]))
+    observation = one(test, source)
+    assert observation.code == "prerequisite_failed"
+    assert observation.events == ()
+    assert "broken on purpose" in observation.detail
+
+
+def test_a_call_that_loops_forever_is_contradicted_by_timeout():
+    path = (MODULE, "spin")
+    test = observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 3)]))
+    observation = one(test)
+    assert observation.code == "contradicted"
+    assert observation.events[0].channel == "timeout"
+
+
+def test_a_runner_that_exits_without_a_report_is_unavailable_with_its_stderr():
+    source = "import os, sys\nsys.stderr.write('last words\\n')\nos._exit(3)\n"
+    path = (MODULE, "crash")
+    test = observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 3)]))
+    observation = one(test, source)
+    assert observation.code == "unavailable"
+    assert observation.detail == "last words"
+
+
+def test_every_code_emitted_is_a_row_of_the_table():
+    emitted = {observer.PASSED, observer.CONTRADICTED, observer.UNREACHED, observer.PREREQUISITE_FAILED, observer.UNAVAILABLE}
+    assert emitted == set(codes.codes_of(observer.SOURCE))
+
+
+def forbidden_history(calls, expects, oid="h2"):
+    scope = Scope(Unit("function", (MODULE, "Store")))
+    return HistoryObligation(oid, "forbidden", History(tuple(calls), tuple(expects)), (), (), scope, "known", provenance())
+
+
+STORE_PUT_GET = [
+    Call("e0", None, "Store", (), (), "s"),
+    Call("e1", "s", "put", (Lit("k"), Lit(1))),
+    Call("e2", "s", "get", (Lit("k"),), (), "v"),
+]
+
+
+def test_a_forbidden_history_is_contradicted_when_every_expectation_holds():
+    obligation = forbidden_history(STORE_PUT_GET, [Expect("e2", "return", Lit(1))])
+    observation = one(observer.Test("t1", obligation, history_probe("h2")))
+    assert observation.code == "contradicted"
+    assert "every expectation" in observation.detail
+
+
+def test_a_forbidden_history_is_passed_when_an_expectation_is_violated():
+    obligation = forbidden_history(STORE_PUT_GET, [Expect("e2", "return", Lit(2))])
+    observation = one(observer.Test("t1", obligation, history_probe("h2")))
+    assert observation.code == "passed"
+    assert "not realized" in observation.detail
+
+
+def test_a_forbidden_history_with_an_unreached_expectation_is_unreached():
+    calls = [Call("e0", None, "Store", (), (), "s"), Call("e1", "s", "get", (Lit("missing"),), (), "v"),
+             Call("e2", "s", "size", (), (), "n")]
+    obligation = forbidden_history(calls, [Expect("e2", "return", Lit(0))])
+    observation = one(observer.Test("t1", obligation, history_probe("h2")))
+    assert observation.code == "unreached"
+
+
+@pytest.mark.parametrize("sign", ["open", "permitted"])
+def test_an_open_or_permitted_obligation_is_refused_as_a_test(sign):
+    path = (MODULE, "double")
+    body = Op("eq", (result(), Lit(6)))
+    ob = dataclasses.replace(expression_ob(path, body), sign=sign)
+    with pytest.raises(ValueError, match=sign):
+        observer.observe(SOURCE, MODULE, (observer.Test("t1", ob, expression_probe(path, [("n", 3)])),), brief(),
+                         timeout=TIMEOUT)
+
+
+def test_the_memory_cap_is_reported_either_way():
+    path = (MODULE, "double")
+    body = Op("eq", (result(), Op("mul", (Lit(2), Role("n", "int")))))
+    observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 3)])))
+    assert observation.code == "passed"
+    assert isinstance(observation.memory_capped, bool)

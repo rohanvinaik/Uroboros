@@ -1,0 +1,561 @@
+"""The runtime observer (docs/SEMANTIC_COMPUTER.md, The source table, "Runtime observer"; docs/BUILD_SPEC.md, L5).
+
+The observer reports what one source did on one history: passed, contradicted, unreached, prerequisite_failed or
+unavailable. It cannot establish intent, nor which rival a contradiction matches (the controller does that, from the
+planner's predictions). Its codes are the rows of codes.py under the source "observer".
+
+Frozen interface (L5, part 2, unit 1):
+    Test(id, obligation, probe): frozen dataclass. obligation is the obligations.Obligation (an expression probe) or the
+        obligations.HistoryObligation (a history probe) whose claim the test checks. probe is the separators.Probe
+        grounded on the candidate's inputs.
+    Event(event, channel, value, literal): frozen dataclass. event is "call" for an expression test, else the history
+        event name. channel is "return", "raise" or "timeout". value is the returned value (when literal), the repr of
+        the returned value (when not literal), the exception class name (raise), or None (timeout). literal is True when
+        value is the exact returned value: its repr round-trips through ast.literal_eval and every part of it is a
+        plain sort (values.SORTS). A raise or timeout is never literal.
+    Observation(test_id, obligation_id, code, events, detail, memory_capped): frozen dataclass. code is one of
+        codes.codes_of("observer"). events is () when no call ran (an import failure, a constructor failure, or a runner
+        failure). memory_capped is True when the child ran under its address-space soft limit (the lead's ruling: "not
+        capped" is recorded, never silent); False when the platform refused the limit, or the child reported nothing.
+    observe(source, module, tests, brief, *, timeout) -> tuple[Observation, ...]: one Observation per test, in order.
+        ValueError for a test whose obligation's sign is open or permitted: no test checks those (the lead's ruling).
+
+Sandbox (the lead's design for L5). The source is written as <module>.py into a fresh temporary directory, with the
+runner (RUNNER_NAME). Each test runs in its own child, `python -I runner plan`, with the directory as its working
+directory and first on sys.path, stdin closed and the limits of _limits. The whole child is limited to timeout times
+(the number of calls + 2) seconds: one per call, one for import and startup, one as margin (the lead's ruling). Its CPU
+time is limited to that total, and its address space to min(1 GiB, the hard limit), where the platform accepts it.
+Values cross the process boundary as repr text: a plan's inputs are evaluated in the child under a fixed namespace (no
+builtins beyond the ones the expression subset needs, plus nan and inf); the child reports each return as repr text with
+a literal flag, which the parent re-reads with ast.literal_eval. Each call runs under its own interval timer
+(signal.setitimer, a float of seconds: the per-call timeout); a call that exceeds it records channel "timeout" and the
+run stops.
+
+Judgement (the lead's brief, section "Unit 1"). An expression test takes the claim of its obligation: required is
+or(not applicability, body); forbidden is or(not applicability, not body). Open and permitted obligations are refused
+(see observe). The claim is evaluated with evaluate.evaluate over the probe's
+inputs plus the return role bound to the returned value, when that value is literal. True is passed; False, Undefined
+(with its reason in the detail) and a raise or timeout are contradicted. An import failure, or a constructor (method
+targets) that raises or does not return, is prerequisite_failed.
+
+A history test is judged by its expectations. The calls are rendered with the probe's inputs substituted, and run in
+order. After a raise at an event with a raise expectation, the run continues; after any other raise, or a timeout, it
+stops. An expectation whose event was not reached is unreached. A raise expectation holds when that event raised the
+named class. A return expectation holds when the event returned a literal value that values.same to the expected value.
+An assert expectation is evaluated over the inputs and the literal results of the events up to its own. Precedence:
+prerequisite_failed (the first call raised without a raise expectation, or the import failed), then contradicted, then
+unreached, then passed. A timeout at any event is contradicted, whatever the sign (my reading: a hang is not evidence that
+a forbidden history is realized). A forbidden history (the lead's ruling, from INTENT_LANGUAGE.md): its body is the
+conjunction of the expectations, and the obligation forbids it. Contradicted when every expectation holds; passed when at
+least one is violated; prerequisite_failed and unreached as for required.
+
+Any failure of the runner itself (no JSON line from the child, a child that did not start, or the whole-child time limit
+reached before any output) is unavailable, with the last line of the child's stderr in the detail.
+
+Standard library only.
+"""
+
+import ast
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass
+
+from uroboros import histories, obligations, proposal_expr, separators, terms, values
+from uroboros.brief import Brief, Callable, roles_for
+from uroboros.evaluate import Undefined, evaluate
+
+SOURCE = "observer"
+PASSED = "passed"
+CONTRADICTED = "contradicted"
+UNREACHED = "unreached"
+PREREQUISITE_FAILED = "prerequisite_failed"
+UNAVAILABLE = "unavailable"
+
+RUNNER_NAME = "uroboros_runner.py"
+MODULE_REF = "__uro_module__"
+_EXPRESSION_CALL = "call"
+
+
+@dataclass(frozen=True)
+class Test:
+    id: str
+    obligation: obligations.Obligation | obligations.HistoryObligation
+    probe: separators.Probe
+
+
+@dataclass(frozen=True)
+class Event:
+    event: str
+    channel: str
+    value: object
+    literal: bool
+
+
+@dataclass(frozen=True)
+class Observation:
+    test_id: str
+    obligation_id: str
+    code: str
+    events: tuple[Event, ...]
+    detail: str
+    memory_capped: bool
+
+
+@dataclass(frozen=True)
+class _Run:
+    import_error: str | None
+    prerequisite_error: str | None
+    events: tuple[Event, ...]
+    memory_capped: bool
+
+
+class _RunnerFault(Exception):
+    """The runner itself failed; the observation is unavailable, with this detail."""
+
+
+def observe(source: str, module: str, tests: tuple[Test, ...], brief: Brief, *, timeout: float) -> tuple[Observation, ...]:
+    for test in tests:
+        if test.obligation.sign not in ("required", "forbidden"):
+            raise ValueError(f"no test checks an obligation with the sign {test.obligation.sign!r}; open and permitted are not tests")
+    with tempfile.TemporaryDirectory() as directory:
+        _write_files(directory, module, source)
+        return tuple(_observe_one(directory, module, test, brief, timeout) for test in tests)
+
+
+def _write_files(directory: str, module: str, source: str) -> None:
+    _write(os.path.join(directory, f"{module}.py"), source)
+    _write(os.path.join(directory, RUNNER_NAME), RUNNER)
+
+
+def _write(path: str, text: str) -> None:
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def _observe_one(directory: str, module: str, test: Test, brief: Brief, timeout: float) -> Observation:
+    obligation_id = test.obligation.id
+    try:
+        if test.probe.kind == "expression":
+            return _expression_test(directory, module, test, brief, timeout)
+        if test.probe.kind == "history":
+            return _history_test(directory, module, test, timeout)
+    except _RunnerFault as fault:
+        return Observation(test.id, obligation_id, UNAVAILABLE, (), str(fault), False)
+    raise ValueError(f"no observer for probe kind {test.probe.kind!r}")
+
+
+# Expression tests.
+
+def _expression_test(directory: str, module: str, test: Test, brief: Brief, timeout: float) -> Observation:
+    if not isinstance(test.obligation, obligations.Obligation):
+        raise ValueError("an expression probe needs an expression obligation")
+    target = _callable(brief, test.probe.unit)
+    if target.kind == "class":
+        raise ValueError("a class is not an expression target; a constructor has no claim")
+    returns = _return_role(brief, target)
+    plan = {
+        "directory": directory,
+        "module": module,
+        "kind": "expression",
+        "timeout": timeout,
+        "target": list(target.path[1:]),
+        "kwargs": {role: repr(value) for role, value in test.probe.assignment},
+    }
+    run = _execute(directory, plan, timeout)
+    obligation = test.obligation
+    code, detail = _judge_expression(run, _claim(obligation), returns, test.probe.assignment)
+    return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped)
+
+
+def _callable(brief: Brief, path: tuple[str, ...]) -> Callable:
+    for candidate in brief.declarations.callables:
+        if candidate.path == path:
+            return candidate
+    raise ValueError(f"the probe's unit is not a declared callable: {path}")
+
+
+def _return_role(brief: Brief, target: Callable) -> str | None:
+    params = {param.name for param in target.params}
+    returns = [role for role in roles_for(brief.declarations, target.path) if role not in params]
+    return returns[0] if returns else None
+
+
+def _claim(obligation: obligations.Obligation) -> terms.Term:
+    """What the obligation constrains: required as or(not applicability, body), forbidden as
+    or(not applicability, not body). observe() admits no other sign."""
+    if obligation.sign == "forbidden":
+        return terms.Op("or", (terms.Op("not", (obligation.applicability,)), terms.Op("not", (obligation.body,))))
+    return terms.Op("or", (terms.Op("not", (obligation.applicability,)), obligation.body))
+
+
+def _judge_expression(run: _Run, claim: terms.Term, returns: str | None, assignment) -> tuple[str, str]:
+    prerequisite = _prerequisite(run)
+    if prerequisite is not None:
+        return prerequisite
+    if not run.events:
+        raise _RunnerFault("the child reported no event for the call")
+    event = run.events[0]
+    if event.channel == "timeout":
+        return CONTRADICTED, "the call timed out"
+    if event.channel == "raise":
+        return CONTRADICTED, f"the call raised {event.value}"
+    env = dict(assignment)
+    if event.literal and returns is not None:
+        env[returns] = event.value
+    verdict = evaluate(claim, env)
+    if verdict is True:
+        return PASSED, "the claim holds at this input"
+    if isinstance(verdict, Undefined):
+        return CONTRADICTED, f"the claim is undefined: {verdict.reason}"
+    return CONTRADICTED, "the claim is false at this input"
+
+
+def _prerequisite(run: _Run) -> tuple[str, str] | None:
+    if run.import_error is not None:
+        return PREREQUISITE_FAILED, f"the module did not import: {run.import_error}"
+    if run.prerequisite_error is not None:
+        return PREREQUISITE_FAILED, f"the callable could not be prepared: {run.prerequisite_error}"
+    return None
+
+
+# History tests.
+
+def _history_test(directory: str, module: str, test: Test, timeout: float) -> Observation:
+    obligation = test.obligation
+    if not isinstance(obligation, obligations.HistoryObligation):
+        raise ValueError("a history probe needs a history obligation")
+    plan = {
+        "directory": directory,
+        "module": module,
+        "kind": "history",
+        "timeout": timeout,
+        "steps": _steps(obligation, test.probe.assignment),
+    }
+    run = _execute(directory, plan, timeout)
+    code, detail = _judge_history(obligation, run, test.probe.assignment)
+    return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped)
+
+
+def _steps(obligation: obligations.HistoryObligation, assignment) -> list[dict]:
+    mapping = {role: terms.Lit(value) for role, value in assignment}
+    raising = {expect.event for expect in obligation.history.expects if expect.kind == "raise"}
+    return [
+        {
+            "event": call.event,
+            "call": _call_text(call, mapping),
+            "result": call.result,
+            "raises": call.event in raising,
+        }
+        for call in obligation.history.calls
+    ]
+
+
+def _call_text(call: histories.Call, mapping: dict) -> str:
+    owner = call.receiver if call.receiver is not None else MODULE_REF
+    args = [_render(arg, mapping) for arg in call.args]
+    args += [f"{name}={_render(value, mapping)}" for name, value in call.kwargs]
+    return f"{owner}.{call.name}({', '.join(args)})"
+
+
+def _render(term: terms.Term, mapping: dict) -> str:
+    if terms.at_events(term):
+        raise ValueError("an argument reads a state at an event: no Python form for the observer")
+    return proposal_expr.render_term(terms.substitute(term, mapping))
+
+
+def _judge_history(obligation: obligations.HistoryObligation, run: _Run, assignment) -> tuple[str, str]:
+    prerequisite = _prerequisite(run)
+    if prerequisite is not None:
+        return prerequisite
+    if not run.events:
+        raise _RunnerFault("the child reported no event for the history")
+    expected_raises = {expect.event for expect in obligation.history.expects if expect.kind == "raise"}
+    first = run.events[0]
+    if first.channel == "raise" and first.event not in expected_raises:
+        return PREREQUISITE_FAILED, f"the first call ({first.event}) raised {first.value}"
+    timeouts = [f"the call at {event.event} timed out" for event in run.events if event.channel == "timeout"]
+    if timeouts:
+        return CONTRADICTED, "; ".join(timeouts)
+    by_event = {event.event: event for event in run.events}
+    checks = [_check(expect, obligation.history, run.events, by_event, assignment) for expect in obligation.history.expects]
+    if obligation.sign == "forbidden":
+        return _combine_forbidden(checks)
+    return _combine(checks)
+
+
+def _check(expect, history: histories.History, events, by_event: dict, assignment) -> tuple[str, str]:
+    event = by_event.get(expect.event)
+    if event is None:
+        return UNREACHED, f"{expect.event} was not reached"
+    if expect.kind == "raise":
+        return _check_raise(expect, event)
+    env = _env_at(history, events, expect.event, assignment)
+    if expect.kind == "return":
+        return _check_return(expect, event, env)
+    return _check_assert(expect, event, env)
+
+
+def _check_raise(expect: histories.Expect, event: Event) -> tuple[str, str]:
+    if event.channel == "raise" and event.value == expect.exception:
+        return PASSED, f"{expect.event} raised {expect.exception}"
+    return CONTRADICTED, f"expected {expect.exception} at {expect.event}; the event was a {event.channel} ({event.value!r})"
+
+
+def _check_return(expect: histories.Expect, event: Event, env: dict) -> tuple[str, str]:
+    if event.channel != "return":
+        return CONTRADICTED, f"expected a value at {expect.event}; the event was a {event.channel}"
+    if not event.literal:
+        return CONTRADICTED, f"{expect.event} returned a value that is not a literal: {event.value}"
+    expected = evaluate(expect.term, env)
+    if isinstance(expected, Undefined):
+        return CONTRADICTED, f"the expected value at {expect.event} is undefined: {expected.reason}"
+    if values.same(event.value, expected):
+        return PASSED, f"{expect.event} returned the expected value"
+    return CONTRADICTED, f"{expect.event} returned {event.value!r}, expected {expected!r}"
+
+
+def _check_assert(expect: histories.Expect, event: Event, env: dict) -> tuple[str, str]:
+    verdict = evaluate(expect.term, env)
+    if verdict is True:
+        return PASSED, f"the assertion at {expect.event} holds"
+    if isinstance(verdict, Undefined):
+        return CONTRADICTED, f"the assertion at {expect.event} is undefined: {verdict.reason}"
+    return CONTRADICTED, f"the assertion at {expect.event} is false"
+
+
+def _env_at(history: histories.History, events, event_name: str, assignment) -> dict:
+    """The inputs, and the literal results of the returns up to and including the named event."""
+    role_of = {event: role for role, event in histories.bound_at(history).items()}
+    env = dict(assignment)
+    for event in events:
+        if event.channel == "return" and event.literal and event.event in role_of:
+            env[role_of[event.event]] = event.value
+        if event.event == event_name:
+            break
+    return env
+
+
+def _combine(checks: list[tuple[str, str]]) -> tuple[str, str]:
+    """A required history: contradicted when an expectation fails, else unreached when one was not reached, else passed."""
+    for code in (CONTRADICTED, UNREACHED):
+        details = [detail for verdict, detail in checks if verdict == code]
+        if details:
+            return code, "; ".join(details)
+    return PASSED, "every expectation held"
+
+
+def _combine_forbidden(checks: list[tuple[str, str]]) -> tuple[str, str]:
+    """A forbidden history (the lead's ruling): its body is the conjunction of the expectations, and the obligation
+    forbids it. Unreached when an expectation was not reached. Passed when at least one expectation is violated.
+    Contradicted when every expectation holds."""
+    unreached = [detail for verdict, detail in checks if verdict == UNREACHED]
+    if unreached:
+        return UNREACHED, "; ".join(unreached)
+    violated = [detail for verdict, detail in checks if verdict == CONTRADICTED]
+    if violated:
+        return PASSED, "the forbidden history is not realized: " + "; ".join(violated)
+    return CONTRADICTED, "every expectation of the forbidden history holds"
+
+
+# The child process.
+
+MEMORY_CAP = 1 << 30
+
+
+def _execute(directory: str, plan: dict, timeout: float) -> _Run:
+    calls = len(plan["steps"]) if plan["kind"] == "history" else 1
+    limit = timeout * (calls + 2)
+    report = _child_report(directory, plan, limit)
+    events = tuple(_event(record) for record in report.get("events", []))
+    return _Run(report.get("import_error"), report.get("prerequisite_error"), events, report.get("memory_capped") is True)
+
+
+def _child_report(directory: str, plan: dict, limit: float) -> dict:
+    runner = os.path.join(directory, RUNNER_NAME)
+    try:
+        done = subprocess.run(
+            [sys.executable, "-I", runner, json.dumps(plan)],
+            cwd=directory,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=limit,
+            preexec_fn=lambda: _limits(limit),
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise _RunnerFault(f"the child did not finish within {limit} s") from None
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise _RunnerFault(f"the child did not start: {exc}") from None
+    last = _last_line(done.stderr)
+    lines = done.stdout.strip().splitlines()
+    if not lines:
+        raise _RunnerFault(last or "the child printed no report")
+    try:
+        report = json.loads(lines[-1])
+    except ValueError:
+        raise _RunnerFault(last or "the child's report is not JSON") from None
+    if not isinstance(report, dict):
+        raise _RunnerFault(last or "the child's report is not an object")
+    return report
+
+
+def _limits(limit: float) -> None:
+    """CPU time for the whole child; an address-space soft limit of min(MEMORY_CAP, hard), where the platform accepts
+    it. Where it refuses, the child runs uncapped, and its report says so (memory_capped)."""
+    import resource
+
+    seconds = math.ceil(limit) + 1
+    resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
+    try:
+        _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+        cap = MEMORY_CAP if hard == resource.RLIM_INFINITY else min(MEMORY_CAP, hard)
+        resource.setrlimit(resource.RLIMIT_AS, (cap, hard))
+    except (ValueError, OSError):
+        pass
+
+
+def _last_line(text: str) -> str:
+    lines = text.strip().splitlines()
+    return lines[-1] if lines else ""
+
+
+def _event(record: dict) -> Event:
+    name, channel, value = record["event"], record["channel"], record["value"]
+    if channel != "return":
+        return Event(name, channel, value, False)
+    if record["literal"]:
+        try:
+            return Event(name, channel, ast.literal_eval(value), True)
+        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+            pass
+    return Event(name, channel, value, False)
+
+
+RUNNER = r'''
+"""The observer's child: runs one test's calls and prints one JSON report line (uroboros/observer.py)."""
+
+import ast
+import builtins
+import importlib
+import json
+import math
+import os
+import resource
+import signal
+import sys
+from functools import partial
+
+
+class _Timeout(BaseException):
+    pass
+
+
+_PLAIN = (int, bool, float, str, type(None), list, tuple, dict, set, frozenset)
+
+
+def _plain(value):
+    if type(value) not in _PLAIN:
+        return False
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return all(_plain(item) for item in value)
+    if isinstance(value, dict):
+        return all(_plain(key) and _plain(item) for key, item in value.items())
+    return True
+
+
+def _alarm(signum, frame):
+    raise _Timeout()
+
+
+def _guarded(timeout, action):
+    """(channel, payload): ("return", value), ("raise", class name) or ("timeout", None)."""
+    signal.signal(signal.SIGALRM, _alarm)
+    signal.setitimer(signal.ITIMER_REAL, timeout)
+    try:
+        return "return", action()
+    except _Timeout:
+        return "timeout", None
+    except BaseException as exc:
+        return "raise", type(exc).__name__
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+def _record(name, outcome):
+    channel, payload = outcome
+    if channel != "return":
+        return {"event": name, "channel": channel, "value": payload, "literal": False}
+    try:
+        text = repr(payload)
+    except Exception as exc:
+        return {"event": name, "channel": "return", "value": "<repr failed: %s>" % type(exc).__name__, "literal": False}
+    return {"event": name, "channel": "return", "value": text, "literal": _plain(payload)}
+
+
+def _namespace(module):
+    return {"__builtins__": builtins, "__uro_module__": module, "nan": math.nan, "inf": math.inf}
+
+
+def _expression(plan, module):
+    scope = _namespace(module)
+    kwargs = {name: eval(text, scope) for name, text in plan["kwargs"].items()}
+    target = plan["target"]
+    try:
+        owner = getattr(module, target[0])
+    except AttributeError as exc:
+        return [], "AttributeError: %s" % exc
+    if len(target) == 2:
+        built = _guarded(plan["timeout"], owner)
+        if built[0] != "return":
+            return [], "constructor %s: %s" % (built[0], built[1] or "no value")
+        try:
+            callee = getattr(built[1], target[1])
+        except AttributeError as exc:
+            return [], "AttributeError: %s" % exc
+    else:
+        callee = owner
+    return [_record("call", _guarded(plan["timeout"], lambda: callee(**kwargs)))], None
+
+
+def _history(plan, module):
+    scope = _namespace(module)
+    events = []
+    for step in plan["steps"]:
+        outcome = _guarded(plan["timeout"], partial(eval, step["call"], scope))
+        events.append(_record(step["event"], outcome))
+        channel = outcome[0]
+        if channel == "return" and step["result"] is not None:
+            scope[step["result"]] = outcome[1]
+        if channel == "timeout" or (channel == "raise" and not step["raises"]):
+            break
+    return events
+
+
+def _main():
+    plan = json.loads(sys.argv[1])
+    sys.path.insert(0, plan["directory"])
+    real_stdout = sys.stdout
+    sys.stdout = open(os.devnull, "w")
+    report = {"import_error": None, "prerequisite_error": None, "events": []}
+    soft, _hard = resource.getrlimit(resource.RLIMIT_AS)
+    report["memory_capped"] = 0 < soft <= 1 << 30
+    try:
+        module = importlib.import_module(plan["module"])
+    except BaseException as exc:
+        report["import_error"] = "%s: %s" % (type(exc).__name__, exc)
+    else:
+        if plan["kind"] == "expression":
+            report["events"], report["prerequisite_error"] = _expression(plan, module)
+        else:
+            report["events"] = _history(plan, module)
+    real_stdout.write(json.dumps(report) + "\n")
+    real_stdout.flush()
+
+
+_main()
+'''
