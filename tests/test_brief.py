@@ -231,8 +231,8 @@ def test_a_bound_comment_not_directly_above_a_declared_def_is_refused_naming_the
             read_declarations("m", source)
 
 
-def test_two_stacked_bound_comments_are_refused_at_the_first():
-    with pytest.raises(ValueError, match="line 1: a bound comment must be directly above a def"):
+def test_two_stacked_bound_comments_for_one_def_are_refused_at_the_second():
+    with pytest.raises(ValueError, match="line 2: a second bound for m.f"):
         read_declarations("m", "# bound: linear\n# bound: constant\ndef f(n: int) -> int: ...\n")
 
 
@@ -241,3 +241,45 @@ def test_a_bound_on_a_method_is_refused_naming_the_line_and_the_reason():
     with pytest.raises(ValueError, match=r"line 3: a bound on a method cannot be measured yet: the budget instrument needs "
                                          "a constructed receiver"):
         read_declarations("m", source)
+
+
+# Authored fences: `# fence: <family>` directly above a def or a method.
+
+FENCED = """
+# fence: rename
+# bound: linear
+# fence: extract_function
+@staticmethod
+def total(xs: list) -> int: ...
+
+class Store:
+    def __init__(self) -> None: ...
+    # fence: memoize
+    def size(self) -> int: ...
+"""
+
+
+def test_a_fence_comment_declares_a_fence_against_a_move_family_for_that_callable_and_stacks_with_a_bound():
+    declared = read_declarations("m", FENCED)
+    assert declared.fences == (
+        (("m", "total"), "rename", "declarations line 2: # fence: rename"),
+        (("m", "total"), "extract_function", "declarations line 4: # fence: extract_function"),
+        (("m", "Store", "size"), "memoize", "declarations line 10: # fence: memoize"),
+    )
+    assert declared.bounds == (AuthoredBound(("m", "total"), "linear"),)
+
+
+def test_the_fence_families_are_the_form_controllers():
+    from uroboros import brief as brief_module
+    from uroboros.form_controller import FAMILY_BANKS
+
+    assert set(brief_module.FENCE_FAMILIES) == set(FAMILY_BANKS) and len(brief_module.FENCE_FAMILIES) == len(FAMILY_BANKS)
+
+
+def test_a_misplaced_or_unknown_fence_is_refused_naming_the_line():
+    with pytest.raises(ValueError, match=r"line 2: unknown move family 'tidy'"):
+        read_declarations("m", "\n# fence: tidy\ndef f(n: int) -> int: ...\n")
+    with pytest.raises(ValueError, match="line 1: a fence comment must be directly above a def"):
+        read_declarations("m", "# fence: rename\n\ndef f(n: int) -> int: ...\n")
+    with pytest.raises(ValueError, match="line 2: a second fence against rename for m.f"):
+        read_declarations("m", "# fence: rename\n# fence: rename\ndef f(n: int) -> int: ...\n")

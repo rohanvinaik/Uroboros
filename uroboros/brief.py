@@ -17,7 +17,12 @@ Frozen interface (L2, part 1):
         exclude self. returns is the sort of the return annotation, "" if none; for a class, the class name.
     AuthoredBound(region, max_growth): an authored performance bound (the lead's decision; FORM.md: "The declaration form is
         fixed in the unit brief, for its exact syntax only"). GROWTH_CLASSES are Detective's growth classes.
-    Declarations(module, callables, bounds): bounds are the `# bound: <class>` comment lines of the declarations source,
+    Declarations(module, callables, bounds, fences): fences are (region path, family, warrant) from `# fence: <family>` comments
+        (the lead's decision; FORM.md: a fence is an authored form obligation against a move family, an authored must-not),
+        each in a run of comment lines directly above a declared def or method (decorators between allowed; it may stack with a
+        `# bound:` line); family is one of FENCE_FAMILIES (a test pins them to form_controller.FAMILY_BANKS) and the warrant is
+        "declarations line N: # fence: <family>". An unknown family, a misplaced comment or a repeated fence is a ValueError
+        naming the line. bounds are the `# bound: <class>` comment lines of the declarations source,
         each directly above a declared def (a function; decorators may sit between), read with tokenize because
         ast drops comments; the comment stays in the source. An unknown class or a comment not directly above a declared def
         (two stacked comments included), or a bound on a method (the budget instrument needs a constructed receiver, so
@@ -76,6 +81,12 @@ class Callable:
 
 
 GROWTH_CLASSES: tuple[str, ...] = ("constant", "sublinear", "linear", "superlinear", "quadratic_plus")
+# The move families a fence may name: the keys of form_controller.FAMILY_BANKS, repeated here because brief stays stdlib-only;
+# a test pins them equal.
+FENCE_FAMILIES: tuple[str, ...] = (
+    "extract_function", "deduplicate", "relocate", "lint_fix", "rename",
+    "memoize", "set_membership", "hoist_invariant", "closed_form", "direct_iteration",
+)
 
 
 @dataclass(frozen=True)
@@ -91,6 +102,7 @@ class Declarations:
     module: str
     callables: tuple[Callable, ...]
     bounds: tuple[AuthoredBound, ...] = ()
+    fences: tuple[tuple[tuple[str, ...], str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -127,7 +139,8 @@ def read_declarations(module: str, source: str) -> Declarations:
             callables.append(_function(module, node, source))
         elif isinstance(node, ast.ClassDef) and _is_public(node.name):
             callables.extend(_class(module, node, source))
-    return Declarations(module, tuple(callables), _bounds(module, tree, source))
+    bounds, fences = _directives(module, tree, source)
+    return Declarations(module, tuple(callables), bounds, fences)
 
 
 def roles_for(decl: Declarations, path: tuple[str, ...]) -> dict[str, str]:
@@ -149,35 +162,60 @@ def read_brief(text: str, module: str, declarations_source: str) -> Brief:
     return Brief(text, cut_spans(text), read_declarations(module, declarations_source))
 
 
-_BOUND = re.compile(r"#\s*bound:\s*(\S*)\s*$")
+_DIRECTIVE = re.compile(r"#\s*(bound|fence):\s*(\S*)\s*$")
+Fence = tuple[tuple[str, ...], str, str]
 
 
-def _bounds(module: str, tree: ast.Module, source: str) -> tuple[AuthoredBound, ...]:
-    """The `# bound: <class>` comments, each directly above a declared def (decorators between allowed). tokenize reads
-    them, since ast drops comments. An unknown class, or a comment not directly above a declared def, is a ValueError naming
-    the line."""
+def _directives(module: str, tree: ast.Module, source: str) -> tuple[tuple[AuthoredBound, ...], tuple[Fence, ...]]:
+    """The `# bound: <class>` and `# fence: <family>` comments, each in a run of such comment lines directly above a declared
+    def (decorators between the run and the def allowed; a bound and fences may stack). tokenize reads them, since ast drops
+    comments. An unknown class or family, a comment not directly above a declared def, a second bound for one def, a
+    bound on a method, or a repeated fence is a ValueError naming the line."""
     starts = _def_starts(module, tree)
-    found: dict[tuple[str, ...], AuthoredBound] = {}
-    for line, growth in _bound_comments(source):
-        if growth not in GROWTH_CLASSES:
-            raise ValueError(f"declarations line {line}: unknown growth class {growth!r}; one of {', '.join(GROWTH_CLASSES)}")
-        region = starts.get(line + 1)
+    comments = _directive_comments(source)
+    lines = {line for line, _kind, _value in comments}
+    bounds: dict[tuple[str, ...], AuthoredBound] = {}
+    fences: dict[tuple[tuple[str, ...], str], Fence] = {}
+    for line, kind, value in comments:
+        below = line + 1
+        while below in lines:
+            below += 1
+        region = starts.get(below)
         if region is None:
-            raise ValueError(f"declarations line {line}: a bound comment must be directly above a def")
-        if len(region) == 3:
-            raise ValueError(f"declarations line {line}: a bound on a method cannot be measured yet: "
-                             "the budget instrument needs a constructed receiver")
-        found[region] = AuthoredBound(region, growth)
-    return tuple(found.values())
+            raise ValueError(f"declarations line {line}: a {kind} comment must be directly above a def")
+        if kind == "bound":
+            _add_bound(bounds, line, region, value)
+        else:
+            _add_fence(fences, line, region, value)
+    return tuple(bounds.values()), tuple(fences.values())
 
 
-def _bound_comments(source: str) -> list[tuple[int, str]]:
+def _add_bound(found: dict[tuple[str, ...], AuthoredBound], line: int, region: tuple[str, ...], growth: str) -> None:
+    if growth not in GROWTH_CLASSES:
+        raise ValueError(f"declarations line {line}: unknown growth class {growth!r}; one of {', '.join(GROWTH_CLASSES)}")
+    if len(region) == 3:
+        raise ValueError(f"declarations line {line}: a bound on a method cannot be measured yet: "
+                         "the budget instrument needs a constructed receiver")
+    if region in found:
+        raise ValueError(f"declarations line {line}: a second bound for {'.'.join(region)}")
+    found[region] = AuthoredBound(region, growth)
+
+
+def _add_fence(found: dict[tuple[tuple[str, ...], str], Fence], line: int, region: tuple[str, ...], family: str) -> None:
+    if family not in FENCE_FAMILIES:
+        raise ValueError(f"declarations line {line}: unknown move family {family!r}; one of {', '.join(FENCE_FAMILIES)}")
+    if (region, family) in found:
+        raise ValueError(f"declarations line {line}: a second fence against {family} for {'.'.join(region)}")
+    found[(region, family)] = (region, family, f"declarations line {line}: # fence: {family}")
+
+
+def _directive_comments(source: str) -> list[tuple[int, str, str]]:
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
     except (tokenize.TokenError, IndentationError) as exc:
         raise ValueError(f"declarations do not tokenize: {exc}") from exc
-    matches = [(token.start[0], _BOUND.fullmatch(token.string.strip())) for token in tokens if token.type == tokenize.COMMENT]
-    return [(line, match.group(1)) for line, match in matches if match is not None]
+    matches = [(token.start[0], _DIRECTIVE.fullmatch(token.string.strip())) for token in tokens if token.type == tokenize.COMMENT]
+    return [(line, match.group(1), match.group(2)) for line, match in matches if match is not None]
 
 
 def _def_starts(module: str, tree: ast.Module) -> dict[int, tuple[str, ...]]:
