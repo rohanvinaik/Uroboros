@@ -181,3 +181,24 @@ def test_a_none_binding_is_the_absence_of_an_object_not_a_second_one():
     vote = _vote(source, "track")
     assert vote.code != "-1"
     assert "best" not in _names_in_violation(vote)
+
+
+def test_a_loop_target_whose_attribute_is_assigned_in_a_tuple_is_persistent():
+    source = "def pair(docs):\n    for d in docs:\n        d.a, d.b = 1, 2\n"
+    vote = _vote(source, "pair")
+    assert vote.code == "-1"
+    assert "d (tier 2)" in vote.detail
+
+
+def test_a_loop_target_whose_nested_attribute_is_assigned_is_persistent():
+    source = "def tag(docs, x):\n    for d in docs:\n        d.meta.tags = x\n"
+    vote = _vote(source, "tag")
+    assert vote.code == "-1"
+    assert "d (tier 2)" in vote.detail
+
+
+def test_a_loop_target_on_which_a_method_of_a_nested_attribute_is_called_is_persistent():
+    source = "def merge(docs, x):\n    for d in docs:\n        d.meta.update(x)\n"
+    vote = _vote(source, "merge")
+    assert vote.code == "-1"
+    assert "d (tier 2)" in vote.detail

@@ -26,6 +26,7 @@ Standard library and uroboros.detective_banks only.
 import ast
 import math
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from uroboros import detective_banks
@@ -252,7 +253,19 @@ def _persistent_use(child: ast.AST, name: str) -> bool:
 
 
 def _method_call_on(child: ast.AST, name: str) -> bool:
-    return isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute) and _is_name(child.func.value, name)
+    """A method is called on the name, or on an attribute chain rooted at it: d.m(), d.meta.update(...)."""
+    return (
+        isinstance(child, ast.Call)
+        and isinstance(child.func, ast.Attribute)
+        and _root_name(child.func.value) == name
+    )
+
+
+def _root_name(node: ast.AST) -> str | None:
+    """The name at the root of an attribute chain (d for d.meta.tags), or None when the chain is not rooted at a name."""
+    while isinstance(node, ast.Attribute):
+        node = node.value
+    return node.id if isinstance(node, ast.Name) else None
 
 
 def _stored_by_method(child: ast.AST, name: str) -> bool:
@@ -269,7 +282,20 @@ def _attribute_store_on(child: ast.AST, name: str) -> bool:
     if not isinstance(child, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
         return False
     targets = child.targets if isinstance(child, ast.Assign) else [child.target]
-    return any(isinstance(target, ast.Attribute) and _is_name(target.value, name) for target in targets)
+    return any(
+        isinstance(target, ast.Attribute) and _root_name(target.value) == name for target in _flat_targets(targets)
+    )
+
+
+def _flat_targets(targets: Sequence[ast.expr]) -> list[ast.expr]:
+    """The assignment targets with tuple and list targets opened: d.a, d.b = ... gives d.a and d.b."""
+    flat: list[ast.expr] = []
+    for target in targets:
+        if isinstance(target, (ast.Tuple, ast.List)):
+            flat.extend(_flat_targets(list(target.elts)))
+        else:
+            flat.append(target)
+    return flat
 
 
 def _stored_into(child: ast.AST, name: str) -> bool:
@@ -277,7 +303,7 @@ def _stored_into(child: ast.AST, name: str) -> bool:
     return (
         isinstance(child, ast.Assign)
         and _is_name(child.value, name)
-        and any(isinstance(target, (ast.Subscript, ast.Attribute)) for target in child.targets)
+        and any(isinstance(target, (ast.Subscript, ast.Attribute)) for target in _flat_targets(child.targets))
     )
 
 
