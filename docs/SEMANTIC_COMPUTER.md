@@ -236,7 +236,10 @@ The lead's decisions on the table (not Rohan's):
   minimum cover: the partition does not add a test at every probe). A question, for open, is the question κ already orders. DOF⁰ is
   asked nothing, which is what the existing resolvers do. The partition makes the class explicit and recorded, counts it, and adds
   the one route that did not exist: collision.
-- Only expression units have regions. A history obligation has no allowed set; a unit with no return role has none.
+- A unit with a generated rival has regions: an expression unit with a return role, and a history unit. At a history probe the outcomes
+  are the joint assignments of the result roles the history reads, each over the planner's domain, and the one premise is the history
+  itself, so its collision is a history that contradicts itself, which has no repair and is handed back as a conflict. Raise
+  expectations are fixed by the obligation and add no outcome dimension. A unit with no return role has no region.
 
 The partition is carried in the State and in the episode, with each premise's sign at each probe, so that a trained learner reads the
 classes and not only the moves. The report carries the two-sign counts.

@@ -575,7 +575,10 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
   boundary names the literal minus one), and a computed value the other premises name counts.
 - The classes are read in the order bounded, collision, DOF⁺, open, DOF⁻, DOF⁰; DOF⁺ needs a domain of at least two outcomes
   (unit 2). A probe's pending rivals are recorded whatever its class.
-- Only expression units that have at least one generated rival, and a return role, have regions. A history obligation has none.
+- Units that have at least one generated rival have regions: an expression unit with a return role, and a history unit. A history
+  probe's outcomes are the joint assignments of the result roles its body reads (and the `role@event` values), each role over the
+  planner's domain for it; its one premise is the history obligation, so its collision is a self-contradictory history, which has no
+  repair. Raise expectations are fixed by the obligation and add no outcome dimension (unit 2).
 - The partition adds no test: σ is the planner's minimum cover, unchanged. DOF⁺ and DOF⁻ are tested by the tests the cover already
   enrols; open is asked as κ already orders; DOF⁰ is asked nothing; collision is the new route.
 - Repair rivals are not in `State.generated`, not planned by `separators.plan`, and not counted in H₀. They are in `State.repairs`.
@@ -636,6 +639,8 @@ Frozen interface (additions to `obligations.py`; pure).
 claim(ob: Obligation) -> Term            # moved from separators.py unchanged; separators.claim now returns obligations.claim(ob)
 sign_at(obligation: Obligation, probe: separators.Probe | None, domain: tuple[object, ...], assignment: dict[str, object] | None = None) -> str
     one of codes.codes_of("sign"): positive, negative, silent
+sign_over(claim_term: Term, env: dict[str, object], outcomes: tuple[dict[str, object], ...]) -> str
+    the same decision over joint outcomes: each outcome is a dict of the outcome roles' values (a history probe's result roles); sign_at is sign_over with {result: v} for each v in domain
 ```
 
 `probe` is read only through `probe.assignment`; a caller that has no Probe passes `None` and the `assignment` dict (so `obligations.py` does not import `separators.py`, which imports it).
@@ -645,6 +650,8 @@ Algorithm of `sign_at`:
 1. `env = dict(probe.assignment)` (or `assignment`). `claim_term = claim(obligation)`. `unbound = free_roles(claim_term) - env.keys()`. When `unbound` is empty, the code is `silent` when the claim evaluates to True at `env` and `negative` otherwise (an input-only claim that is False cuts every outcome). More than one unbound role is a ValueError ("a premise names more than one outcome role"); the one unbound role is the result role.
 2. `allowed` = the members `v` of `domain` for which `evaluate.evaluate(claim_term, {**env, result: v})` is not `False` (a value for which the claim is True or Undefined is allowed, as the solver leaves an Undefined premise unconstrained). `evaluate.UNLISTED` is a member of `domain` like any other.
 3. `len(allowed) == len(domain)`: `silent`. Else `len(allowed) == 1`: `positive`. Else (a proper subset of two or more, or none): `negative`.
+
+`sign_over(claim_term, env, outcomes)` is steps 2 and 3 with `{**env, **outcome}` in place of `{**env, result: v}`, over `outcomes`; with `outcomes == ()` it is `silent`. `sign_at` computes its `domain` as `tuple({result: v} for v in domain)` and calls it.
 
 The solver's own enumeration is not used: sign_at is pure and cheap, and it agrees with `separators`' allowed sets because the two evaluate the same claim over the same domain (the lead's decision).
 
@@ -664,6 +671,7 @@ Tests that must fail before the unit exists (`tests/test_obligations.py`; obliga
 | required `n >= 5` (input-only, False at `n=0`) | `negative` |
 | required `result == n + 1` on a one-outcome domain `(1,)` | `silent` |
 | a claim with two unbound roles | ValueError |
+| `sign_over` on outcomes `({"a": 0, "b": 0}, {"a": 0, "b": 1}, {"a": 1, "b": 0}, {"a": 1, "b": 1})` | claim `a == b`: `negative`; claim `a == 0 and b == 1`: `positive`; claim `a >= 0`: `silent`; no outcomes: `silent` |
 | `separators.claim(ob) == obligations.claim(ob)` for each of the above | True; every existing test of `tests/test_separators.py` passes |
 
 #### Unit 2: `partition.py` (Sonnet)
@@ -678,9 +686,12 @@ Frozen interface.
 
 ```
 # separators.py, added:
-ProbeOutcome(probe: Probe, domain: tuple[object, ...], allowed: tuple[object, ...], deciding: tuple[str, ...], undecided: str)   # frozen
-    domain: the return role's domain at the probe (the planner's: named values, computed values, fresh values, and UNLISTED when open)
+ProbeOutcome(probe: Probe, domain: tuple[object, ...], allowed: tuple[object, ...], signs: tuple[tuple[str, str], ...],
+             deciding: tuple[str, ...], undecided: str)   # frozen
+    domain: an expression probe: the return role's domain at the probe (the planner's: named values, computed values, fresh values, and UNLISTED when open).
+            A history probe: the joint outcomes, each a tuple of (role key, value) pairs in sorted key order
     allowed: the members of domain the unit's confirmed obligations do not refute
+    signs: (obligation id, obligations.sign_at / sign_over code) for each premise, in obligation order
     deciding: the deciding ids of the first "inconsistent" Decision when allowed is empty, else ()
     undecided: "" or the first solver code among bounded, unsupported_query, out_of_scope that any of this probe's queries returned
 result_role(brief: Brief, path: tuple[str, ...]) -> tuple[str, str] | None
@@ -691,31 +702,40 @@ outcomes_at(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, 
 SOURCE = "partition"
 Region(probe: Probe, code: str, allowed: tuple[object, ...], domain: tuple[object, ...], signs: tuple[tuple[str, str], ...],
        deciding: tuple[str, ...], rival_ids: tuple[str, ...], detail: str)     # frozen; code in codes.codes_of("partition"), else ValueError
-    signs: (obligation id, obligations.sign_at code) for each required or forbidden confirmed obligation of the unit that is not a precondition, in obligation order
+    signs: the ProbeOutcome's, unchanged
 Group(ids: tuple[str, ...], regions: tuple[Region, ...])                        # frozen: one collision and its probes
 Partition(regions: tuple[Region, ...], collisions: tuple[Group, ...])           # frozen
-partition(outcomes: tuple[separators.ProbeOutcome, ...], plan: separators.Plan, resolutions: tuple[resolvers.Resolution, ...],
-          obligations: tuple, ceiling: int) -> Partition
+partition(outcomes: tuple[separators.ProbeOutcome, ...], plan: separators.Plan, resolutions: tuple[resolvers.Resolution, ...]) -> Partition
 ```
 
-Algorithm of `separators.outcomes_at` (the lead's decision throughout):
+Algorithm of `separators.outcomes_at` (the lead's decision throughout). For each `(key, entries)` of `_groups(obligations, generated)` (skip `key is None`), `unit = _build(brief, obligations, entries, ceiling)` (skip a `str`); `probes, _cut, _why = _enumerate(unit, ceiling)`.
 
-1. For each `(key, entries)` of `_groups(obligations, generated)`: skip `key is None` and a key whose first element is `"history"`.
-2. `unit = _build(brief, obligations, entries, ceiling)`; skip it when it is a `str` or when `unit.output is None` (no return role, no outcome to class).
-3. `probes, _cut, _why = _enumerate(unit, ceiling)`; drop the probes whose index is in `_excluded(unit, probes, "")` (outside the declared inputs).
-4. For each remaining probe: `domains = unit._domains(dict(probe.assignment), (unit.target_set,))`; `domain = unit._decided((), domains)[0]`; `(allowed, code, deciding) = unit._decided(unit.target_set, domains)`.
+An expression unit (key `("expression",) + path`):
+
+1. Skip the unit when `unit.output is None` (no return role, no outcome to class). Drop the probes whose index is in `_excluded(unit, probes, "")` (outside the declared inputs).
+2. For each remaining probe: `domains = unit._domains(dict(probe.assignment), (unit.target_set,))`; `domain = unit._decided((), domains)[0]`; `(allowed, code, deciding) = unit._decided(unit.target_set, domains)`.
    `_decided(premises, domains)` is the loop of `_Expression._allowed` returning the triple (the allowed outcomes; the first solver code among bounded, unsupported_query and out_of_scope that any `solver.decide` call returned, "" when none; the `deciding` ids of the first `inconsistent` Decision any call returned, () when none); `_allowed` becomes `self._decided(premises, domains)[0]`.
-5. `ProbeOutcome(probe, domain, allowed, deciding if allowed == () else (), code)`. Return all, in group order and then probe order.
+3. `signs = tuple((ob.id, obligations.sign_at(ob, probe, domain)) for ob in premises)`, `premises` being the required or forbidden known or interpolated obligations of `unit.target_set` that are not `obligations.is_precondition(ob, input names)`.
+4. `ProbeOutcome(probe, domain, allowed, signs, deciding if allowed == () else (), code)`.
+
+A history unit (key `("history", id)`; one HistoryObligation, its own premise, no preconditions; the planner computes a `Prediction` of its expectations per probe, and this is the allowed set those expectations describe over the result roles):
+
+5. For each probe: `domains = unit._domains(dict(probe.assignment), (unit.target,))`. `roles` = the keys of `domains` that are not probe inputs, in sorted order. If any has an empty domain (no sort) the probe's `undecided` is `"unsupported_query"` with `domain = allowed = ()`. If `prod(len(domains[k].values) + (0 if domains[k].closed else 1) for k in roles) > ceiling`, `undecided = "bounded"`, `domain = allowed = ()`. With `roles == ()` the one outcome is the empty assignment.
+6. `outcomes` = the product of the roles' domain values (and `evaluate.UNLISTED` for an open domain), each a dict; `domain = tuple(tuple(sorted(o.items())) for o in outcomes)` (keys are strings, so the sort is by key). `claim_term = obligations.claim(unit._as_obligation(unit.target))`; `allowed` = the members of `domain` whose outcome has `evaluate.evaluate(claim_term, {**dict(probe.assignment), **o})` not `False`.
+7. `signs = ((unit.target.id, obligations.sign_over(claim_term, dict(probe.assignment), outcomes)),)`. `deciding = (unit.target.id,)` when `allowed == ()`, else `()`. `undecided` as in step 5.
+8. Raise expectations are fixed by the obligation and are compared by the planner outside the solver; they add no outcome dimension, so a history with one is classed on its return roles (the lead's decision).
+
+Return the `ProbeOutcome`s of all units, in group order and then probe order.
 
 Algorithm of `partition.partition`:
 
 1. `pending` = the rival ids of the resolutions with code `pending_teacher`. `differing` = a dict from `separators.probe_key(probe)` to the rival ids, in plan order, of each separation of `plan.separations` with code `separating` and a rival id in `pending`, for each probe of that separation.
-2. For each outcome, in order: `signs = tuple((ob.id, obligations.sign_at(ob, outcome.probe, outcome.domain)) for ob in premises)`, `premises` being the required or forbidden known or interpolated obligations of the unit `outcome.probe.unit` that are not `obligations.is_precondition(ob, the callable's input names)`, in obligation order; `rival_ids = tuple(differing.get(probe_key(outcome.probe), ()))`.
+2. For each outcome, in order: `signs = outcome.signs`; `rival_ids = tuple(differing.get(probe_key(outcome.probe), ()))`.
 3. The code is the first that holds: `undecided != ""`: `bounded`; `allowed == ()`: `collision`; `len(allowed) == 1 and len(domain) >= 2`: `dof_plus`; `rival_ids != ()`: `open`; `len(allowed) < len(domain)`: `dof_minus`; else `dof_zero`.
 4. `deciding`: `outcome.deciding` for `collision`, `()` for `bounded`, else the ids of the signs that are not `silent`, in order. `detail`: `bounded`: `outcome.undecided`; else `f"{len(allowed)} of {len(domain)} outcomes allowed"`.
 5. `collisions`: the `collision` regions grouped by `frozenset(region.deciding)` (the solver's minimal deciding set is not guaranteed to come in one order, or to be the same choice, at every probe, so the same ids are one collision), in order of first appearance; each Group's `ids` is the first region's `deciding` and its `regions` are in region order. "The group's order" (here, in SEMANTIC_COMPUTER and in SEMANTIC_OPERATORS) is the order of the obligations in the State, not the solver's.
 
-Change in `run.assemble`, after `resolutions`: `key = (obligations, generated, ceiling)`; `outs = run.outcomed[1]` when `run.outcomed` is not None and its key equals `key`, else `separators.outcomes_at(...)` stored as `run.outcomed = (key, outs)` (`Run` gains `outcomed: tuple[Any, Any] | None = None`); `State(..., partition=partition.partition(outs, plan, resolutions, obligations, ceiling))`.
+Change in `run.assemble`, after `resolutions`: `key = (obligations, generated, ceiling)`; `outs = run.outcomed[1]` when `run.outcomed` is not None and its key equals `key`, else `separators.outcomes_at(...)` stored as `run.outcomed = (key, outs)` (`Run` gains `outcomed: tuple[Any, Any] | None = None`); `State(..., partition=partition.partition(outs, plan, resolutions))`.
 `State` gains `partition: Partition` at the end, with no default. Every site that builds a State gives it: `uroboros/run.py` (`assemble`) and the helper dicts `state(**overrides)` of `tests/test_report.py`, `tests/test_state.py` (which asserts `len(dataclasses.fields(State)) == 28`: it becomes 29) and `tests/test_next_move.py`, each `partition=Partition((), ())`. The episode's encoder is generic over dataclasses, so no case of its own is needed.
 
 Codes added. Partition: dof_plus, dof_minus, open, dof_zero, collision, bounded. Consumers. `op_repair.py` (unit 4), `next_move.py` (unit 6), `report.py` (unit 9), the episode.
@@ -734,6 +754,11 @@ Tests that must fail before the unit exists. Each builds its own contract with `
 | a one-outcome domain, by hand | `domain=(5,)`, `allowed=(5,)` | `dof_zero`, never `dof_plus` |
 | preconditions skip probes | `a1` plus required `n >= 10` | no region at a probe with `n < 10` |
 | no return role | `def g(n: int): ...`, required `n >= 0` | no region |
+| a history, pinned | the Ledger history of `tests/test_acceptance.py` (post 5 to ann, then `balance` returns 5), grounded at `amount=5` | at least one region is `dof_plus` with exactly one allowed outcome, in which the `balance` result role is 5; its sign is `positive`; `Region.probe.kind == "history"` |
+| a history, silent | a history obligation whose sign is open | `dof_zero` at each probe, signs `silent`; `open` where a rival is pending |
+| a history that contradicts itself | asserts `r == 1` and `r == 2` on one result role | `allowed == ()`, `collision`, `deciding == (its id,)`, and `Partition.collisions` has a Group for it; no Repair is made for it |
+| a history with an unnamed sort | a result role with no declared sort | `undecided == "unsupported_query"`, region `bounded`, detail `unsupported_query` |
+| a history over the ceiling | outcome space larger than `ceiling` | region `bounded`, never `dof_zero` |
 | one collision from two orders | regions whose `deciding` are `("a1", "a2")` and `("a2", "a1")` | one Group; two different sets: two Groups, in first-appearance order |
 | the State | `state.partition` of a real run (`cli.main`, `--no-detective`) | non-empty for a unit with generated rivals; every `Region.probe` a `separators.Probe`; `len(fields(State)) == 29` |
 | the episode | a real run with a collision, readings supplied | the State encodes and decodes equal (`UNLISTED` included); `episode.load_state` gives the same fields |
