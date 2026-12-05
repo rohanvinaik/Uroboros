@@ -122,3 +122,14 @@ def test_exact_type_does_not_retype_the_root_of_an_assert():
     ob = HistoryObligation(ob.id, ob.sign, History(ob.history.calls, expects), ob.params, ob.grounding, ob.scope, ob.status, ob.provenance)
     out = OPS["exact_type"].apply(ob, {})
     assert "expect/0" not in _sites(out)
+
+
+def test_exact_type_skips_a_float_that_overflows_for_a_huge_int():
+    out = OPS["exact_type"].apply(expression_obligation(body=Lit(10**400)), {})
+    assert [g.code for g in out] == ["inapplicable"]
+
+
+def test_exact_type_keeps_the_neighbours_that_do_convert_beside_an_overflowing_one():
+    out = OPS["exact_type"].apply(expression_obligation(body=Op("eq", (Lit(10**400), Lit(0)))), {})
+    sites = [g.rival.site for g in out if g.code == "generated"]
+    assert "body/1" in sites and "body/0" not in sites

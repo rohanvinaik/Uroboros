@@ -189,15 +189,24 @@ def vary_terms(
     for label, term, rebuild in _term_slots(ob):
         for path, sub in term_sites(term):
             site = _address(label, path)
-            for new in fn(term, path, sub):
+            try:
+                replacements = fn(term, path, sub)
+            except OverflowError as exc:
+                _record_skip(skipped, site, exc)
+                continue
+            for new in replacements:
                 try:
                     varied = rebuild(replace_at(term, path, new))
-                except ValueError as exc:
-                    if skipped is not None:
-                        skipped.append(f"{site}: {exc}")
+                except (ValueError, OverflowError) as exc:
+                    _record_skip(skipped, site, exc)
                     continue
                 variants.append((site, f"{site}: {_show(sub)} -> {_show(new)}", varied))
     return tuple(variants)
+
+
+def _record_skip(skipped: list[str] | None, site: str, exc: Exception) -> None:
+    if skipped is not None:
+        skipped.append(f"{site}: {exc}")
 
 
 def _term_slots(ob: Ob):

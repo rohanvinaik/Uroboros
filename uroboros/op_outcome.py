@@ -96,10 +96,20 @@ def exception_class(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
     return results("exception_class", FAMILY, ("raise",), ob, tuple(variants), skipped)
 
 
+def _float_or_none(value: int) -> float | None:
+    """The float of an int, or None when it is too large for a float (the variant is skipped)."""
+    try:
+        return float(value)
+    except OverflowError:
+        return None
+
+
 def _exact_values(value: object) -> tuple[object, ...]:
-    """The typed neighbours of a literal value (exact_type)."""
+    """The typed neighbours of a literal value (exact_type). An int too large for a float has no float neighbour."""
     if type(value) is int:
-        return (float(value), bool(value)) if value in (0, 1) else (float(value),)
+        as_float = _float_or_none(value)
+        neighbours: tuple[object, ...] = () if as_float is None else (as_float,)
+        return neighbours + (bool(value),) if value in (0, 1) else neighbours
     if type(value) is bool:
         return (int(value),)
     if type(value) is float and value.is_integer():

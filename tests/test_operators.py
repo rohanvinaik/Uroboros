@@ -165,3 +165,15 @@ def test_unsupported_is_one_generated_with_the_reason():
     ob = expression_obligation()
     out = unsupported("identity_key", ob, "the language declares no keys yet")
     assert out == (Generated("unsupported", "identity_key", "o1", None, "the language declares no keys yet"),)
+
+
+def test_vary_terms_skips_a_site_whose_replacement_overflows_and_names_it():
+    def overflowing(term, path, sub):
+        if path == ():
+            raise OverflowError("int too large to convert to float")
+        return ()
+
+    skipped: list[str] = []
+    variants = vary_terms(expression_obligation(body=Lit(1)), overflowing, skipped)
+    assert variants == ()
+    assert any(entry.startswith("body:") for entry in skipped)
