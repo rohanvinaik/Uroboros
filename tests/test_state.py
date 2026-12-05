@@ -132,3 +132,61 @@ def test_constructive_regions_count_the_incumbent_verdicts_that_are_constructive
 
 def test_with_no_incumbent_there_are_no_constructive_regions():
     assert state.constructive_regions(_state()) == 0
+
+
+def _rival_entry(target_id: str, rival_id: str):
+    from uroboros.operators import Generated, Rival
+
+    rival_ob = dataclasses.replace(_ob(target_id, "known", (0, 5)), id=rival_id)
+    rival = Rival(rival_id, "hand", "test", target_id, "body", rival_ob, (), "by hand")
+    return Generated("generated", "hand", target_id, rival, "by hand")
+
+
+def _separation(rival_id: str, probes, directions, code: str = "separating"):
+    from uroboros.separators import Separation
+
+    direction = None if code != "separating" else ("fence" if "fence" in directions else "narrowing")
+    return Separation(rival_id, code, direction, tuple(probes), (), (), (), "synthetic", tuple(directions))
+
+
+def _incumbent(*observations) -> Candidate:
+    from uroboros.observer import Observation
+
+    built = [Observation(tid, "o1", code, (), "", "limit_set") for tid, code in observations]
+    return dataclasses.replace(_candidate(), observations=tuple(built))
+
+
+def test_a_fence_rival_is_refuted_when_its_fencing_test_passed_on_the_incumbent():
+    from uroboros import observer
+    from uroboros.separators import Plan
+
+    probe = Probe(("docs", "f"), (("n", 0),), "expression", ())
+    plan = Plan((_separation("r1", (probe,), ("fence",)),), (probe,), 1, True)
+    incumbent = _incumbent((observer.test_id("o1", probe), "passed"))
+    value = _state(plan=plan, generated=(_rival_entry("o1", "r1"),), incumbent=incumbent)
+    assert state.refuted_on_incumbent(value) == frozenset({"r1"})
+    failing = _state(plan=plan, generated=(_rival_entry("o1", "r1"),),
+                     incumbent=_incumbent((observer.test_id("o1", probe), "contradicted")))
+    assert state.refuted_on_incumbent(failing) == frozenset()
+
+
+def test_a_narrowing_rival_is_never_refuted_even_when_its_test_passed():
+    from uroboros import observer
+    from uroboros.separators import Plan
+
+    probe = Probe(("docs", "f"), (("n", 0),), "expression", ())
+    plan = Plan((_separation("r1", (probe,), ("narrowing",)),), (probe,), 1, True)
+    value = _state(plan=plan, generated=(_rival_entry("o1", "r1"),),
+                   incumbent=_incumbent((observer.test_id("o1", probe), "passed")))
+    assert state.refuted_on_incumbent(value) == frozenset()
+
+
+def test_without_an_incumbent_or_a_plan_nothing_is_refuted():
+    assert state.refuted_on_incumbent(_state()) == frozenset()
+
+
+def test_questions_with_equal_kappa_follow_the_order_of_kappas():
+    a, c = _question(2, "a"), _question(2, "c")
+    kappas = ((c.probe, 2), (a.probe, 2))
+    pending = state.pending_questions(_state(questions=(a, c), kappas=kappas))
+    assert [q.rival_ids for q in pending] == [("c",), ("a",)]

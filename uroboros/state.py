@@ -16,17 +16,19 @@ Derivations and the lead's decisions (not rulings of Rohan's):
     - A confirmed obligation confirms the span whose (start, end) equals its provenance span (checker.py sets
       Provenance("brief", (span.start, span.end))). An obligation with no span confirms none.
     - A span with no SpanReading at all is unconfirmed, as is one read with an abstained reader.
-    - "κ order" is read as descending κ, the highest-κ question first, stable on ties.
+    - "κ order" is descending κ, the highest-κ question first; ties in the order resolvers.kappa returns (lead's decision,
+      2026-12-05).
 
-Not built: refuted_on_incumbent. A rival is refuted on the incumbent when its separating test passed there; no module
-maps a test to a rival (observer.Test and observer.Observation carry test ids and obligation ids only), so the helper
-waits for that mapping (docs/BUILD_SPEC.md; the report to the lead).
+refuted_on_incumbent(state) -> frozenset[str]: the rivals refuted on the incumbent. A fence rival is refuted at a probe
+    where it fences whose test (observer.test_id of the target obligation and the probe) has a passed observation on the
+    incumbent. A narrowing rival is never refuted (lead's decision, 2026-12-05).
 
 Standard library and the source modules' types only.
 """
 
 from dataclasses import dataclass
 
+from uroboros import observer
 from uroboros.admission import Admission
 from uroboros.bank_budget import AuthoredBound
 from uroboros.brief import Brief
@@ -121,8 +123,39 @@ def unconfirmed_spans(state: State) -> tuple[str, ...]:
 
 
 def pending_questions(state: State) -> tuple[Question, ...]:
+    order = [probe for probe, _ in state.kappas]
+
+    def position(question: Question) -> int:
+        return next((i for i, probe in enumerate(order) if probe == question.probe), len(order))
+
     open_questions = [question for question in state.questions if question.kappa > 0]
-    return tuple(sorted(open_questions, key=lambda question: -question.kappa))
+    return tuple(sorted(open_questions, key=lambda question: (-question.kappa, position(question))))
+
+
+def refuted_on_incumbent(state: State) -> frozenset[str]:
+    """The rivals whose separating test passed on the incumbent: a fence rival, at a probe where it fences, whose test
+    (observer.test_id of its target obligation and that probe) has a passed observation. A narrowing rival is never
+    refuted: no test kills it."""
+    if state.incumbent is None or state.plan is None:
+        return frozenset()
+    passed = {observation.test_id for observation in state.incumbent.observations if observation.code == observer.PASSED}
+    targets = {
+        entry.rival.id: entry.obligation_id
+        for entry in state.generated
+        if entry.code == "generated" and entry.rival is not None
+    }
+    refuted: set[str] = set()
+    for separation in state.plan.separations:
+        if separation.code != "separating":
+            continue
+        if separation.rival_id not in targets:
+            raise ValueError(f"no generated rival {separation.rival_id} for its separation")
+        target = targets[separation.rival_id]
+        for probe, direction in zip(separation.probes, separation.directions):
+            if direction == "fence" and observer.test_id(target, probe) in passed:
+                refuted.add(separation.rival_id)
+                break
+    return frozenset(refuted)
 
 
 def constructive_regions(state: State) -> int:
