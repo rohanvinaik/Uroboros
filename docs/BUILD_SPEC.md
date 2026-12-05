@@ -303,7 +303,7 @@ See [FORM.md](FORM.md).
 | Module | Concern | Tier | Built |
 |---|---|---|---|
 | `form_plan.py` | the form planner | Sonnet |  |
-| `detective_banks.py` | the adapter to Detective's eight built parsimony banks: complexity, cohesion, overload, interface width, seam, γ-seam, regime, purity | Haiku |  |
+| `detective_banks.py` | the adapter to Detective's eight built parsimony banks: complexity, cohesion, overload, interface width, seam, γ-seam, regime, purity | Haiku | built |
 | `bank_duplication.py` | the duplication bank | Haiku |  |
 | `bank_organization.py` | the organization bank | Haiku |  |
 | `bank_budget.py` | the budget bank: Detective's budget instrument (opcode counts on fixed inputs and a size ladder, growth class, paired disposition) read as a vote, and the authored performance bound's measurement | Haiku |  |
