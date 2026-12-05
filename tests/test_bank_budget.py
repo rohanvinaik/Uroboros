@@ -57,7 +57,8 @@ def test_behaviour_not_shown_preserved_is_unmeasured_and_no_child_runs(monkeypat
 
 def test_behaviour_preserved_has_no_default_and_must_be_supplied():
     with pytest.raises(TypeError):
-        bank_budget.votes(LINEAR, QUADRATIC, MODULE, regions(QUADRATIC, MODULE))
+        # deliberate: the call omits the required behaviour_preserved argument, to check that it is refused
+        bank_budget.votes(LINEAR, QUADRATIC, MODULE, regions(QUADRATIC, MODULE))  # pyright: ignore[reportCallIssue]
 
 
 def test_the_gate_argument_reaches_detective_as_the_supplied_value(monkeypatch):

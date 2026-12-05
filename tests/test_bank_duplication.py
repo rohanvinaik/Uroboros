@@ -3,6 +3,7 @@ first occurrence, literals reduced to their sort. A block repeated at a non-over
 "deduplicate"; a block that only overlaps itself does not."""
 
 import ast
+from typing import cast
 
 from uroboros import bank_duplication, codes
 from uroboros.bank_duplication import block_key
@@ -116,7 +117,7 @@ def test_a_region_with_no_block_of_two_statements_is_read_clean():
 def test_blocks_are_capped_at_detectives_width_bound_of_nineteen_statements():
     body = "".join(f"    v{i} = {i} + a\n" for i in range(30))
     source = f"def wide(a):\n{body}    return a\n"
-    node = ast.parse(source).body[0]
+    node = cast(ast.FunctionDef, ast.parse(source).body[0])
     widths = [len(place.statements) for _key, place in bank_duplication._blocks(("m", "wide"), node, frozenset({"a"}))]
     assert max(widths) == 19
     assert min(widths) == 2

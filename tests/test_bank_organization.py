@@ -26,6 +26,7 @@ def test_the_code_is_in_the_taste_bank_table():
 
 def test_the_docstring_explains_the_ruled_zero_as_the_not_measured_code():
     doc = bank_organization.__doc__
+    assert doc is not None
     assert "not-measured zero" in doc
     assert "never render identically" in doc
     assert "Rohan's ruling" not in doc

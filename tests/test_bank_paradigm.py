@@ -3,6 +3,7 @@ cases check the vote rule: a match is −1 with the template's transform as fami
 unmeasured."""
 
 import ast
+from typing import cast
 
 from uroboros import bank_paradigm, codes
 
@@ -52,6 +53,6 @@ def test_a_raising_recognizer_is_unmeasured_never_a_verdict(monkeypatch):
 
 
 def test_family_names_the_first_match_and_none_when_nothing_matches():
-    node = ast.parse(INDEXED).body[0]
+    node = cast(ast.FunctionDef, ast.parse(INDEXED).body[0])
     assert bank_paradigm.family(node) == "direct_iteration"
-    assert bank_paradigm.family(ast.parse(PLAIN).body[0]) is None
+    assert bank_paradigm.family(cast(ast.FunctionDef, ast.parse(PLAIN).body[0])) is None
