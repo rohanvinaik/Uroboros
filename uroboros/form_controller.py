@@ -129,7 +129,8 @@ def _exempt_code(supports: tuple[str, ...], fenced: tuple[str, ...]) -> tuple[st
     Reached only when the family has a support or a fence (see _family_verdict)."""
     if fenced:
         return "destructive", f"fenced by {len(fenced)} warrant(s) against an exempt finding"
-    assert supports, "an exempt family with no fence has a support"  # guaranteed by _family_verdict
+    if not supports:
+        raise ValueError("an exempt family with no fence must have a support")  # _family_verdict guarantees this
     return "constructive", EXEMPT_DETAIL
 
 

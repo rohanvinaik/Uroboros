@@ -57,7 +57,8 @@ def moves(verdicts: tuple[Verdict, ...], lint_fixable: frozenset[tuple[str, ...]
 
 
 def _move(verdict: Verdict, lint_fixable: frozenset[tuple[str, ...]]) -> Move:
-    assert verdict.family is not None, "a constructive verdict names its family"  # a silent verdict is never constructive
+    if verdict.family is None:
+        raise ValueError("a constructive verdict must name its family; a silent verdict is never constructive")
     mechanism, gate = _mechanism_and_gate(verdict.family, verdict.region, lint_fixable)
     return Move(verdict.region, verdict.family, mechanism, gate, verdict.detail)
 
