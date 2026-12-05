@@ -104,7 +104,9 @@ role (only inputs) constrains the inputs: it is a precondition. A probe where a 
 False lies outside the declared domain, and is skipped for every rival (neither void nor empty_target); it is listed
 in Plan.excluded_inputs. empty_target is reported only at probes where every precondition holds, so a conflict among
 obligations that mention the result is found, and "low is never greater than high" removes the low > high probes.
-For a history unit the precondition is the history's own claim, when it mentions no result role.
+The obligation being varied is not among the preconditions applied to its own rivals (the lead's decision): they
+are compared where they differ, as n > 50 against n > 100 at n = 60; the other confirmed preconditions still exclude
+probes. A history unit is its one obligation, so it has no other precondition.
 
 σ. The minimum number of probes covering every separable rival of a unit (the lead's decision: a fence rival is
 covered only by a probe where it fences, which is a killing test; a narrowing rival by any probe that separates it): probe subsets by increasing size, at most
@@ -448,10 +450,10 @@ class _Expression:
                 domains[key] = Domain(())
         return domains
 
-    def preconditions(self) -> list[Term]:
-        """The claims of the target set that mention only input roles."""
+    def preconditions(self, varied: str) -> list[Term]:
+        """The claims of the target set that mention only input roles, the obligation being varied excepted."""
         names = [name for name, _sort in self.inputs]
-        return [claim(ob) for ob in self.target_set if is_precondition(ob, names)]
+        return [claim(ob) for ob in self.target_set if ob.id != varied and is_precondition(ob, names)]
 
     def _readings(self, rival: Obligation) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
         """The target, the rival, the target's set and the rival's set, with an open target and its rival taken as
@@ -540,10 +542,9 @@ class _History:
             domains[key] = _domain_of(sort, pool, same_sort)
         return domains
 
-    def preconditions(self) -> list[Term]:
-        """The history's own claim, when it mentions only params."""
-        own = self._as_obligation(self.target)
-        return [claim(own)] if is_precondition(own, [name for name, _sort in self.params]) else []
+    def preconditions(self, varied: str) -> list[Term]:
+        """None: a history unit is its one obligation, which is the one varied."""
+        return []
 
     def _as_obligation(self, ob: HistoryObligation, open_as_required: bool = False) -> Obligation:
         """The history as one Obligation: the and of its asserts and, per return expectation, result == value. An
@@ -689,9 +690,10 @@ def _registered(registry: list[Probe], probe: Probe) -> int:
     return registry.index(probe)
 
 
-def _excluded(unit: _Unit, probes: tuple[Probe, ...]) -> frozenset[int]:
-    """The indexes of the probes where a precondition's claim is False: outside the declared domain."""
-    claims = unit.preconditions()
+def _excluded(unit: _Unit, probes: tuple[Probe, ...], varied: str) -> frozenset[int]:
+    """The indexes of the probes where a precondition's claim is False: outside the declared domain. The obligation
+    being varied is not among the preconditions."""
+    claims = unit.preconditions(varied)
     out: set[int] = set()
     for index, probe in enumerate(probes):
         env = dict(probe.assignment)
@@ -923,7 +925,7 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
     """The unit's cover, whether it is exact, whether any rival of the unit is bounded, and its Separations by id."""
     probes, cut, why = _enumerate(unit, unit.ceiling)
     registry = list(probes)
-    skip = _excluded(unit, probes)
+    skips: dict[str, frozenset[int]] = {}
     results: dict[str, Separation] = {}
     separated: list[tuple[int, ...]] = []
     empties: dict[int, tuple[str, ...]] = {}
@@ -933,6 +935,9 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
         if not probes:
             results[rival.id] = _unplanned(rival.id, why)
             continue
+        if entry.obligation_id not in skips:
+            skips[entry.obligation_id] = _excluded(unit, probes, entry.obligation_id)
+        skip = skips[entry.obligation_id]
         separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties, skip)
         results[rival.id] = separation
         if separation.code == "separating":
@@ -940,6 +945,6 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
     indexes, exact = unit_cover(separated, budget)
     bounded = cut or any(s.code == "bounded" for s in results.values())
     empty = [(probes[i], empties[i]) for i in sorted(empties)]
-    outside = [probes[i] for i in sorted(skip)]
+    outside = [probes[i] for i in sorted(frozenset().union(*skips.values()))]
     return [registry[i] for i in indexes], exact, bounded, results, empty, outside
 

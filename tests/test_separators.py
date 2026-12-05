@@ -377,14 +377,34 @@ def test_a_real_agreement_elsewhere_keeps_the_rival_agreeing_and_the_empty_probe
     assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [2]
 
 
-def test_both_readings_false_on_the_inputs_at_every_probe_lie_outside_the_declared_inputs():
-    target = ob("size", Op("gt", (var("n"), var("n"))))
-    planned = plan((target,), (hand(target, Op("lt", (var("n"), var("n")))),), kv_brief(), CEILING)
+def test_every_probe_outside_the_declared_inputs_is_no_probe_and_listed():
+    target = ob("size", eq(result(), Lit(1)))
+    guard = ob("size", Op("gt", (var("n"), var("n"))), oid="guard")
+    planned = plan((target, guard), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
     assert only(planned).code == "no_probe" and only(planned).detail == "every probe lies outside the declared inputs"
-    assert planned.empty_target == () and len(planned.excluded_inputs) == 1
+    assert planned.empty_target == () and len(planned.excluded_inputs) == 3
 
 
 # Preconditions.
+
+def test_the_obligation_varied_is_not_a_precondition_for_its_own_rivals():
+    """n > 50 against n > 100 differs at n = 60, where the target's own claim is False."""
+    named = ob("size", Op("in", (var("n"), Lit((60,)))), oid="names", sign="permitted")
+    target = ob("size", Op("gt", (var("n"), Lit(100))))
+    planned = plan((named, target), (hand(target, Op("gt", (var("n"), Lit(50)))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert 60 in [dict(p.assignment)["n"] for p in separation.probes]
+    assert planned.excluded_inputs == ()
+
+
+def test_another_precondition_still_excludes_probes_for_a_rival_of_the_varied_obligation():
+    named = ob("size", Op("in", (var("n"), Lit((60,)))), oid="names", sign="permitted")
+    target = ob("size", Op("gt", (var("n"), Lit(100))))
+    guard = ob("size", Op("gt", (var("n"), Lit(70))), oid="guard")
+    planned = plan((named, target, guard), (hand(target, Op("gt", (var("n"), Lit(50)))),), kv_brief(), CEILING)
+    assert 60 in [dict(p.assignment)["n"] for p in planned.excluded_inputs]
+    assert 60 not in [dict(p.assignment)["n"] for p in only(planned).probes]
 
 def test_is_precondition_names_roles_and_all_of_them_are_inputs():
     only_inputs = ob("size", Op("gt", (var("n"), Lit(1))))
