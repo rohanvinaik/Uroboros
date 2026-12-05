@@ -39,6 +39,7 @@ KINDS: tuple[str, ...] = (
     "standing",
     "survivor",
     "conflict",
+    "measurement",
     "question",
     "answer",
     "admission",

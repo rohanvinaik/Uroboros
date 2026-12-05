@@ -8,7 +8,7 @@ about Urobros itself": the person is read from a stream, and an answer carries t
 "A teacher answer is `known`, with the person, or the operator in their place, as authority" (BUILD_SPEC, Lead's decisions).
 
 Frozen interface (L7, run.py; the lead's brief for the build loop):
-    Instruments(propose, review, read_gse, write, observe, standing, grounded, votes, lint_fixable, lint_fix, decompose): every
+    Instruments(propose, review, read_gse, write, observe, standing, grounded, votes, measure, lint_fixable, lint_fix, decompose): every
         source the loop calls, as a parameter object. cli.real_instruments() gives the real ones; a test gives fakes.
     Options(module, authority, ceiling, model_timeout, test_timeout, detective_deadline, detective).
     Run: the facts accumulated so far, private and mutable. A fresh State is assembled from them on each step.
@@ -109,6 +109,7 @@ class Instruments:
     standing: Callable[..., Any]
     grounded: Callable[..., Any]
     votes: Callable[..., Any]
+    measure: Callable[..., Any]
     lint_fixable: Callable[[str, str], frozenset]
     lint_fix: Callable[[str, str], str | None]
     decompose: Callable[..., str | None]
@@ -150,6 +151,7 @@ class Run:
     probes: list[separators.Probe] = field(default_factory=list)
     residuals: list[Residual] = field(default_factory=list)
     survivors: list[Fate] = field(default_factory=list)
+    measurements: list[tuple[str, str]] = field(default_factory=list)
     incumbent: Candidate | None = None
     candidate: Candidate | None = None
     writer_reply: Any = None
@@ -224,8 +226,8 @@ def assemble(run: Run) -> State:
         excluded=tuple(run.excluded),
         residuals=tuple(run.residuals),
         unsupported=plan.unsupported,
-        authored=(),
-        measurements=(),
+        authored=tuple(run.brief.declarations.bounds),
+        measurements=tuple(run.measurements),
         counters=run.counters,
         ceiling=run.options.ceiling,
         repeated=run.repeated,
@@ -725,12 +727,26 @@ def _adopt(run: Run, candidate: Candidate, changed: Transition) -> None:
     moves = form_moves.moves(verdicts, run.instruments.lint_fixable(candidate.source, opts.module))
     standings = _stand(run, candidate)
     run.incumbent = dataclasses.replace(candidate, standings=standings, verdicts=verdicts, moves=moves)
+    _measure_bounds(run, range(len(run.brief.declarations.bounds)))
     run.candidate, run.transition = None, None
     run.kept.clear()
     run.pending = {}
     held = _admission(run.incumbent)
     assert held is not None
     _log(run, "admission", code=held.code, digest=held.digest, reasons=held.reasons)
+
+
+def _measure_bounds(run: Run, indexes) -> None:
+    """Each authored bound measured on the incumbent by the budget bank: the latest (code, detail) per bound is kept, and
+    each measurement is recorded (region, code, detail)."""
+    assert run.incumbent is not None
+    bounds = run.brief.declarations.bounds
+    run.measurements[:] = run.measurements[:len(bounds)] + [("unmeasured", "not measured yet")] * (len(bounds) - len(run.measurements))
+    for index in indexes:
+        bound = bounds[index]
+        code, detail = run.instruments.measure(bound, run.incumbent.source, run.options.module, timeout=run.options.test_timeout)
+        run.measurements[index] = (code, detail)
+        _log(run, "measurement", region=_dotted(bound.region), max_growth=bound.max_growth, code=code, detail=detail)
 
 
 def _stand(run: Run, candidate: Candidate) -> tuple:
@@ -851,7 +867,14 @@ def _remeasure(run: Run, current: State, move: next_move.Move) -> Finish | None:
     if "writer" in faulted and run.enforcement is not None and run.attempt is not None:
         return _send(run, run.attempt, run.enforcement, run.request)
     _reobserve(run, move)
+    _remeasure_bounds(run)
     return None
+
+
+def _remeasure_bounds(run: Run) -> None:
+    """The bounds still unmeasured on the incumbent are measured again, once per remeasure."""
+    if run.incumbent is not None:
+        _measure_bounds(run, [i for i, (code, _d) in enumerate(run.measurements) if code == "unmeasured"])
 
 
 def _reobserve(run: Run, move: next_move.Move) -> None:

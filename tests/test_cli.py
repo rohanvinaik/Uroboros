@@ -68,6 +68,7 @@ def instruments(script: Script, entries: dict, **overrides) -> run.Instruments:
         standing=lambda *args, **kwargs: (),
         grounded=lambda *args, **kwargs: ((), (), ()),
         votes=lambda *args, **kwargs: (),
+        measure=lambda bound, source, module, *, timeout: ("within_bound", "a fake measure"),
         lint_fixable=lambda source, module: frozenset(),
         lint_fix=lambda source, module: None,
         decompose=lambda *args, **kwargs: None,
@@ -510,6 +511,45 @@ def test_a_bad_bound_comment_refuses_to_start_naming_the_line(tmp_path, capsys):
     assert code == 2 and "declarations line 1: unknown growth class 'fast'" in capsys.readouterr().err
 
 
+# Authored performance bounds: the declarations' `# bound:` comments, measured on each accepted incumbent.
+
+def bounded_run(tmp_path, measure):
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(DECLARATIONS.replace("def inc(", "# bound: constant\ndef inc("), encoding="utf-8")
+    out = tmp_path / "out"
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     MODULE, "--out", str(out), "--ceiling", "1000", "--authority", "operator", "--test-timeout", "5"],
+                    stdin=io.StringIO(), stdout=io.StringIO(),
+                    instruments=instruments(Script(DOUBLE + "\n" + INC), REQUIRED, measure=measure))
+    return code, out
+
+
+def measurements(out):
+    return [e["payload"] for e in entries_of(out) if e["kind"] == "measurement"]
+
+
+def test_a_bound_within_its_class_is_measured_on_the_incumbent_and_the_run_delivers(tmp_path):
+    code, out = bounded_run(tmp_path, lambda bound, source, module, *, timeout: ("within_bound", "growth constant"))
+    assert code == 0
+    assert measurements(out)[0] == {"region": "calc.inc", "max_growth": "constant", "code": "within_bound", "detail": "growth constant"}
+    assert "no input form" not in (out / "report.txt").read_text(encoding="utf-8")
+
+
+def test_a_bound_that_is_exceeded_is_never_delivered(tmp_path):
+    code, out = bounded_run(tmp_path, lambda bound, source, module, *, timeout: ("exceeds_bound", "growth linear"))
+    assert code == 1 and (out / "calc.handed_back.py").exists() and not (out / "calc.py").exists()
+    assert {m["code"] for m in measurements(out)} == {"exceeds_bound"}
+    assert moves(out) == ["read", "construct", "repair", "repair", "hand_back"]  # the bound's step is repaired, never delivered
+
+
+def test_an_unmeasured_bound_is_remeasured_once_and_then_a_named_residual_hands_back(tmp_path):
+    code, out = bounded_run(tmp_path, lambda bound, source, module, *, timeout: ("unmeasured", "no ladder"))
+    assert code == 1 and moves(out) == ["read", "construct", "remeasure", "hand_back"]
+    assert [m["code"] for m in measurements(out)] == ["unmeasured", "unmeasured"]  # once on the incumbent, once by the remeasure
+    reason = json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
+    assert "the authored bound at calc.inc (growth no larger than constant) is unmeasured after a remeasure" in reason
+
+
 # Form moves: each mechanism, carried out and gated on the observer's tests.
 
 def smell(bank: str, family: str, region=("calc", "double")):
@@ -901,11 +941,6 @@ def test_a_chosen_outcome_that_is_not_a_literal_is_a_hand_back_naming_it(tmp_pat
     assert code == 1
     assert "<object object at 0x1> does not round-trip as a literal" in json.loads(
         (out / "report.json").read_text(encoding="utf-8"))["reason"]
-
-
-def test_every_report_names_the_missing_input_form_for_authored_bounds(tmp_path):
-    _, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
-    assert "authored bounds: no input form yet" in json.loads((out / "report.json").read_text(encoding="utf-8"))["residuals"]
 
 
 # jsonable.

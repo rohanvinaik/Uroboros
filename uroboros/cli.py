@@ -19,7 +19,8 @@ Frozen interface (L7, cli.py; the lead's brief for the build loop):
         <out>/report.txt and <out>/report.json hold the report. On hand_back: the incumbent, if any, is <out>/<module>.handed_back.py,
         with the report and its reason.
 
-The lead's decisions, not Rohan's rulings: every report names "authored bounds: no input form yet" as a residual; the values of
+The lead's decisions, not Rohan's rulings: the authored bounds are the `# bound: <class>` comments of the declarations file
+(brief.py), each measured on every accepted incumbent (run.py); the values of
 the three limits are recorded with the ceiling at the start of the run; an ask with no question (a brief conflict, spans
 left unread after the reading budget, a reviewer that abstained) is printed and the run hands back with its text as the
 reason, so the person revises the brief; a Detective residual is a question (run.py). The defaults of the three limits below (MODEL_TIMEOUT, TEST_TIMEOUT,
@@ -69,7 +70,6 @@ REFUSED = 2
 FAULT = 3
 EXIT_CODES = "exit codes: 0 delivered, 1 handed back, 2 refused to start, 3 fault of Uroboros itself (an uncaught exception, recorded)"
 RECORD_DIRECTORY = "record"
-NO_AUTHORED_BOUNDS = "authored bounds: no input form yet"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -178,7 +178,6 @@ def _hand_back(args: argparse.Namespace, finished: run.Finish) -> None:
 
 def _write_report(directory: Path, finished: run.Finish) -> None:
     made = report.report(finished.state, finished.outcome, finished.reason)
-    made = dataclasses.replace(made, residuals=made.residuals + (NO_AUTHORED_BOUNDS,))
     (directory / "report.txt").write_text(report.render(made), encoding="utf-8")
     (directory / "report.json").write_text(report.as_json(made), encoding="utf-8")
 
@@ -195,6 +194,7 @@ def real_instruments() -> run.Instruments:
         standing=detective_adapter.standing,
         grounded=detective_adapter.grounded,
         votes=_votes,
+        measure=bank_budget.measure,
         lint_fixable=_lint_fixable,
         lint_fix=_lint_fix,
         decompose=_decompose,

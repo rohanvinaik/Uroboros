@@ -331,7 +331,7 @@ L7 controller:
 - `report.py`: the derivations of H0, L, L_ind, H* and I_ext are the lead's, taken from the code table and the resolvers, not Rohan's words.
 - `report.py`: `admissible` is reported apart from H*, never folded into L.
 - `report.py`: `out_of_scope` is the rivals whose state is out_of_scope, reported apart from H*.
-- `cli.py`: every report names "authored bounds: no input form yet" as a residual, and the three limits are recorded with the ceiling at the start of the run.
+- `cli.py`: the three limits are recorded with the ceiling at the start of the run. The authored performance bounds are the `# bound: <class>` comment lines of the declarations file (`brief.py`: a comment directly above a def; the class one of Detective's growth classes; an unknown class or a misplaced comment refuses to start), measured on each accepted incumbent (`run.py`, a `measurement` record entry per bound).
 - `cli.py`: an ask with no question is printed, and the run hands back with its text as the reason, so the person revises the brief.
 - `cli.py`: the defaults of the three limits are properties of the instruments, not task budgets, which are σ's.
 
