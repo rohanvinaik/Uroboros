@@ -241,8 +241,17 @@ def _rounding(name: str, value):
     if not _is_number(value):
         return Undefined(f"{name}: not a number")
     if name == "round_half_up":
-        return math.floor(value + 0.5)
+        return _round_half_up(value)
     return _ROUNDERS[name](value)
+
+
+def _round_half_up(value):
+    """An int is its own rounding. A float rounds to the nearest integer, a half going up: floor, then one more when the
+    fraction is at least one half. The fraction x - floor(x) is exact for floats, so no sum rounds across the half."""
+    if isinstance(value, int):
+        return value
+    floor = math.floor(value)
+    return floor + 1 if value - floor >= 0.5 else floor
 
 
 def _distinct(seq) -> list:

@@ -300,3 +300,10 @@ def test_fmod_of_ints_takes_the_sign_of_the_dividend():
 def test_fmod_by_zero_and_non_numbers_are_undefined():
     assert isinstance(evaluate(Op("fmod", (Lit(1), Lit(0))), {}), Undefined)
     assert isinstance(evaluate(Op("fmod", (Lit("a"), Lit(2))), {}), Undefined)
+
+
+def test_round_half_up_is_exact_for_large_ints_and_floats_near_half():
+    assert evaluate(Op("round_half_up", (Lit(2**60 + 1),)), {}) == 2**60 + 1
+    assert evaluate(Op("round_half_up", (Lit(0.49999999999999994),)), {}) == 0
+    assert evaluate(Op("round_half_up", (Lit(2.5),)), {}) == 3
+    assert evaluate(Op("round_half_up", (Lit(-2.5),)), {}) == -2
