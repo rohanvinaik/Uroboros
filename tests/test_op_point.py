@@ -22,7 +22,7 @@ def expression_probe(**assignment):
 
 
 def history_probe():
-    return separators.Probe(("history", "h1"), (), "history", ())
+    return separators.Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4"))
 
 
 def generated(entries):
@@ -100,7 +100,7 @@ def test_a_history_point_rival_negates_each_assert_once_and_keeps_the_params_qua
 
 def test_a_history_point_rival_is_generated_once_however_many_probes_ground_it():
     ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
-    probes = (history_probe(), separators.Probe(("history", "h1"), (("k", 2),), "history", ()))
+    probes = (history_probe(), separators.Probe(("history", "h1"), (("k", 2),), "history", ("e0", "e1", "e2", "e3", "e4")))
     assert len(generated(op_point.point_rivals((ob,), probes, docstore_brief()))) == 1
 
 
