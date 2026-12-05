@@ -13,8 +13,9 @@ Frozen interface (L2, part 2):
         sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
         sort, so the history is read for all such values.
-    example_turns() -> list[dict]: the one fixed example pair (area over width and height, confirmed), before the real user message.
-    review_messages(brief, span, obligation, gse=None) -> list[dict]: a fresh conversation: the system message, the example pair, then
+    example_turns() -> list[dict]: the two fixed example pairs before the real user message: area over width and height, confirmed;
+        remaining over total and used, subtracted the other way, dissent.
+    review_messages(brief, span, obligation, gse=None) -> list[dict]: a fresh conversation: the system message, the example pairs, then
         the user message. The user message holds only the span
         text, the declarations as Python headers and render_proposal(obligation, input_names(...)). It never holds the reader's messages
         or reply. GSE is a cross-check for the reviewer (BUILD_SPEC, Codes and wiring): when gse_disagrees (GSE recovered a
@@ -32,6 +33,7 @@ Standard library only.
 
 import json
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from uroboros import histories, model_client, obligations
 from uroboros.brief import Brief, Span
@@ -97,23 +99,41 @@ def gse_disagrees(obligation, gse: GseResult | None) -> bool:
     return obligation.applicability == Lit(True) and any(p.get("kind") == "Conditional" for p in gse.propositions)
 
 
-_EXAMPLE_SOURCE = "def area(width: int, height: int) -> int: ...\n"
-_EXAMPLE_SENTENCE = "area returns width times height."
-_EXAMPLE_VERDICT = {"verdict": "confirmed",
-                    "reason": "The result equals width times height, which is what the sentence says area returns."}
+class _Example(NamedTuple):
+    module: str
+    source: str
+    sentence: str
+    scope: str
+    body: str
+    verdict: dict[str, str]
+
+
+_EXAMPLES: tuple[_Example, ...] = (
+    _Example("g", "def area(width: int, height: int) -> int: ...\n", "area returns width times height.", "g.area",
+             "result == width * height",
+             {"verdict": "confirmed",
+              "reason": "The result equals width times height, which is what the sentence says area returns."}),
+    _Example("h", "def remaining(total: int, used: int) -> int: ...\n", "remaining returns total minus used.", "h.remaining",
+             "result == used - total",
+             {"verdict": "dissent",
+              "reason": "The sentence says total minus used; the proposal subtracts in the other order."}),
+)
 
 
 def example_turns() -> list[dict]:
-    """The one fixed worked example, a prior user/assistant pair (the lead's decision, 2026-12-05): the user message built by
-    review_messages over a function of no tested brief, and a confirming answer. The reviewer stays a fresh call: nothing of
-    the run is in it."""
+    """The fixed worked examples, each a prior user/assistant pair (the lead's decision, 2026-12-05; Rohan: "Yes, approved"): a
+    confirmation (area) and a dissent (remaining, subtracted in the other order). Each user message is built by review_messages'
+    own rendering over a function of no tested brief. The reviewer stays a fresh call: nothing of the run is in them."""
     from uroboros.brief import read_brief
     from uroboros.checker import Entry, check
 
-    brief = read_brief(_EXAMPLE_SENTENCE, "g", _EXAMPLE_SOURCE)
-    obligation = check(Entry("s1", "required", "g.area", None, "expr", "result == width * height", None), brief, 1).obligation
-    return [{"role": "user", "content": _user_message(brief, brief.spans[0], obligation, None)},
-            {"role": "assistant", "content": json.dumps(_EXAMPLE_VERDICT)}]
+    turns: list[dict] = []
+    for example in _EXAMPLES:
+        brief = read_brief(example.sentence, example.module, example.source)
+        obligation = check(Entry("s1", "required", example.scope, None, "expr", example.body, None), brief, 1).obligation
+        turns.append({"role": "user", "content": _user_message(brief, brief.spans[0], obligation, None)})
+        turns.append({"role": "assistant", "content": json.dumps(example.verdict)})
+    return turns
 
 
 def review_messages(brief: Brief, span: Span, obligation, gse: GseResult | None = None) -> list[dict]:

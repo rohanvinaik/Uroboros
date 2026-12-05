@@ -138,7 +138,7 @@ def test_review_messages_hold_the_span_declarations_and_the_proposal_only():
     brief = _brief()
     obligation = _obligation()
     messages = review_messages(brief, brief.spans[0], obligation)
-    assert [message["role"] for message in messages] == ["system", "user", "assistant", "user"]
+    assert [message["role"] for message in messages] == ["system", "user", "assistant", "user", "assistant", "user"]
     user = messages[-1]["content"]
     assert brief.spans[0].text in user
     assert "    def get(self, key: str) -> int: ..." in user
@@ -232,7 +232,7 @@ def test_review_passes_gse_to_the_messages():
     assert seen[0].endswith(LINE)
 
 
-def test_one_fixed_example_pair_precedes_the_real_user_message_and_holds_nothing_of_the_run():
+def test_one_fixed_confirming_example_pair_precedes_the_real_user_message_and_holds_nothing_of_the_run():
     brief = _brief()
     messages = review_messages(brief, brief.spans[0], _obligation())
     example_user, example_answer = messages[1], messages[2]
@@ -243,3 +243,15 @@ def test_one_fixed_example_pair_precedes_the_real_user_message_and_holds_nothing
     assert json.loads(example_answer["content"]) == {
         "verdict": "confirmed", "reason": "The result equals width times height, which is what the sentence says area returns."}
     assert messages[1:3] == review_messages(brief, brief.spans[1], _obligation())[1:3]
+
+
+def test_a_second_pair_a_dissent_over_remaining_follows_the_area_pair_and_holds_nothing_of_the_run():
+    brief = _brief()
+    messages = review_messages(brief, brief.spans[0], _obligation())
+    assert messages[3]["content"] == (
+        "Sentence:\nremaining returns total minus used.\n\nDeclarations:\n```python\n"
+        "def remaining(total: int, used: int) -> int: ...\n```\n\nProposed obligation:\n"
+        "sign: required\nscope: h.remaining\nbody: (result == (used - total))")
+    assert json.loads(messages[4]["content"]) == {
+        "verdict": "dissent", "reason": "The sentence says total minus used; the proposal subtracts in the other order."}
+    assert messages[1:5] == review_messages(brief, brief.spans[1], _obligation())[1:5]
