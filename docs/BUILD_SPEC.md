@@ -283,7 +283,7 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 | `op_point.py` | `point_outcome`: its rivals are generated here, in L4, from the planner's grounded histories | Haiku | built |
 | `rival_state.py` | the typed state of each rival | Haiku | built |
 | `resolvers.py` | the resolvers in order, and κ | Haiku | built |
-| `questions.py` | a question: the separating history as concrete public calls, each reading's predicted outcome, asking which the person wants | Haiku |  |
+| `questions.py` | a question: the separating history as concrete public calls, each reading's predicted outcome, asking which the person wants | Haiku | built |
 
 ### L5 construction and observation
 
