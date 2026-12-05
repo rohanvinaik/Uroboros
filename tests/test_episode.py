@@ -349,7 +349,7 @@ def test_the_consequence_holds_the_transition_the_counter_that_moved_and_the_del
     assert counted and all(set(item) == {"counter", "before", "after", "progress"} for items in counted for item in items)
     assert {item["counter"] for items in counted for item in items} == {"construction"}
     assert any(item["progress"] is False for items in counted for item in items)
-    assert consequences[-1]["transition"] is None and consequences[-1]["counters"] == []
+    assert consequences[-1]["transition"] is None and consequences[-1]["counters"] is None
     assert "candidate" in rejected[0]["delta"] and "transition" in rejected[0]["delta"]
 
 
@@ -411,7 +411,7 @@ def test_a_form_move_s_lint_fix_and_the_observation_of_what_it_made_are_calls(tm
 def test_the_outcome_holds_the_report_as_report_json_has_it_and_the_files_that_exist(tmp_path):
     out = delivered(tmp_path)
     outcome = entries_of(out)[-1]
-    assert outcome["outcome"] == "delivered" and outcome["reason"] == ""
+    assert outcome["outcome"] == "delivered" and outcome["reason"] is None
     assert outcome["report"] == json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert outcome["files"] == [str(out / "calc.py"), str(out / "report.txt"), str(out / "report.json")]
 
@@ -436,7 +436,7 @@ def test_a_fault_still_writes_its_outcome_with_the_last_line_of_the_traceback_an
     outcome = entries[-1]
     assert outcome["kind"] == "outcome" and outcome["outcome"] == "fault"
     assert outcome["reason"] == "RuntimeError: the writer broke" and outcome["report"] is None
-    assert outcome["files"] == []
+    assert outcome["files"] is None
     assert entries[-2]["kind"] in ("call", "step")  # the open step has no consequence: it faulted
 
 
@@ -478,3 +478,12 @@ def test_the_messages_of_a_reply_are_the_ones_in_its_request_payload_and_none_wh
         request = {}
 
     assert run._messages(Reply()) == [{"role": "user", "content": "hi"}] and run._messages(Bare()) is None
+
+
+def test_no_top_level_field_of_any_entry_is_an_empty_string_or_list_standing_for_absence(tmp_path):
+    from test_episode_schema import episodes_to_check
+
+    for out in episodes_to_check(tmp_path):
+        for entry in entries_of(out):
+            for name, item in entry.items():
+                assert item != "" and item != [], (entry["kind"], name)

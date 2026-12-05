@@ -374,13 +374,15 @@ def end_step(episode: Episode, state: State) -> dict:
     changed = delta(episode, episode.entered, data)
     episode.open, episode.last = False, data
     return _append(episode, "consequence", {
-        "step": episode.step, "transition": episode.transition, "counters": episode.counters,
+        "step": episode.step, "transition": episode.transition, "counters": episode.counters or None,
         "state_after": digest, "delta": changed,
     })
 
 
-def outcome(episode: Episode, *, result: str, reason: str, report: dict | None, files: list[str]) -> dict:
-    return _append(episode, "outcome", {"outcome": result, "reason": reason, "report": report, "files": files})
+def outcome(episode: Episode, *, result: str, reason: str | None, report: dict | None, files: list[str] | None) -> dict:
+    """The last entry. A reason or a list of files that is empty is absent, so null."""
+    return _append(episode, "outcome", {"outcome": result, "reason": reason or None, "report": report,
+                                        "files": files or None})
 
 
 # The delta between two encoded States.
