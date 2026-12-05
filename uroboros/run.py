@@ -748,7 +748,8 @@ def _adopt(run: Run, candidate: Candidate, changed: Transition) -> None:
         o.code == observer.CONTRADICTED for o in candidate.observations)
     votes = run.instruments.votes(run.incumbent.source if run.incumbent else None, candidate.source, opts.module,
                                   behaviour_preserved=behaviour_preserved, timeout=opts.test_timeout)
-    verdicts = form_controller.verdicts(votes)
+    fences = tuple(form_controller.Fence(region, family, warrant) for region, family, warrant in run.brief.declarations.fences)
+    verdicts = form_controller.verdicts(votes, fences)
     moves = form_moves.moves(verdicts, run.instruments.lint_fixable(candidate.source, opts.module))
     standings = _stand(run, candidate)
     run.incumbent = dataclasses.replace(candidate, standings=standings, verdicts=verdicts, moves=moves)

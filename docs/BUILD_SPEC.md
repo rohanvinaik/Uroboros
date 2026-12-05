@@ -590,9 +590,10 @@ checks. Each check asserts on `<out>/record/run.jsonl` and the report.
   once per sent request only; handed back "repeated request with nothing new to exclude".
 - The consequence of each form verdict, four tests. Constructive: `test_a_constructive_verdict_is_carried_out_as_a_gated_move_within_the_form_budget`,
   a `form_move` with warrant form_controller `constructive`, the writer's request showing the move, the gating observation `passed`,
-  admission, delivered. Destructive: not shown; `test_a_destructive_verdict_blocks_its_move_family_for_the_region` is
-  `xfail(strict=True)`: `run._adopt` calls `form_controller.verdicts(votes)` with no fences and nothing builds one from the
-  brief or the declarations. Ambiguous: `test_an_ambiguous_verdict_does_not_block_delivery_and_is_a_named_residual`, no form move,
+  admission, delivered. Destructive: `test_a_destructive_verdict_blocks_its_move_family_for_the_region`, the declarations
+  carrying `# fence: rename` above the def (brief.py reads it into `Declarations.fences`; `run._adopt` passes each to
+  `form_controller.verdicts` as a `Fence`): the same naming smell that was carried out as a `form_move` is not, the moves are
+  read, construct, deliver, and the report names "form: rename at form.widen is destructive: declarations line 1: # fence: rename". Ambiguous: `test_an_ambiguous_verdict_does_not_block_delivery_and_is_a_named_residual`, no form move,
   delivered, the residual "form: extract_function at form.widen is ambiguous" in the report. Silent: `test_a_silent_verdict_does_nothing`,
   moves read, construct, deliver and no form residual.
 - A teacher answer carrying its attribution into the run record: `test_a_teacher_answer_carries_the_operator_as_its_authority_into_the_record`

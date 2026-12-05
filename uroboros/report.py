@@ -31,7 +31,8 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
     - coverage: every generated entry whose code is inapplicable, unsupported or bounded, kept whole.
     - survivors: each Detective survivor with its fate (detective_adapter.Fate: grounded_probe, question, outside_inputs or
         no_witness), so that a survivor resolved as a test, a question or out is visible (the lead's decision).
-    - residuals: the named residuals: Detective's intent residuals (state.residuals), ambiguous form verdicts in the incumbent,
+    - residuals: the named residuals: Detective's intent residuals (state.residuals), ambiguous and destructive form verdicts in the
+        incumbent (a destructive one with the warrant of its declared fence),
         authored performance bounds unmeasured or exceeded, bounded rival states, no_separator rivals ("no separating
         history: <rival id>"), unfinished form moves (a constructive verdict still on the incumbent: "unfinished form move:
         <region> <family>"), and generated entries unsupported or bounded.
@@ -152,6 +153,7 @@ def _residuals(state: State) -> tuple[str, ...]:
     return (
         tuple(_intent_text(residual) for residual in state.residuals)
         + _ambiguous_texts(state)
+        + _destructive_texts(state)
         + _bound_texts(state)
         + _unfinished_texts(state)
         + tuple(f"rival {r.rival_id}: bounded: {r.detail}" for r in state.rival_states if r.code == "bounded")
@@ -165,6 +167,17 @@ def _residuals(state: State) -> tuple[str, ...]:
 def _intent_text(residual) -> str:
     return (f"intent: no obligation speaks at {'.'.join(residual.function)}: the original gives {residual.original}, "
             f"a mutant gives {residual.mutant}")
+
+
+def _destructive_texts(state: State) -> tuple[str, ...]:
+    """Each destructive form verdict with its warrant: the declared fence that blocks the family for the region."""
+    if state.incumbent is None:
+        return ()
+    return tuple(
+        f"form: {verdict.family} at {'.'.join(verdict.region)} is destructive: {'; '.join(verdict.fences)}"
+        for verdict in state.incumbent.verdicts
+        if verdict.code == "destructive"
+    )
 
 
 def _ambiguous_texts(state: State) -> tuple[str, ...]:

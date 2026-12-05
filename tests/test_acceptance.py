@@ -315,16 +315,15 @@ def test_a_constructive_verdict_is_carried_out_as_a_gated_move_within_the_form_b
     assert not any(row.startswith("unfinished form move") for row in built.report["residuals"])
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "not shown: no destructive verdict can be produced through cli.main. A destructive verdict needs a fence (an authored form "
-    "obligation against a family in a region, form_controller.Fence), but run._adopt calls form_controller.verdicts(votes) with "
-    "no fences, and neither brief.py nor run.py builds one from the declarations or the brief; the record and the report name "
-    "no destructive verdict either"))
 def test_a_destructive_verdict_blocks_its_move_family_for_the_region(tmp_path):
-    built = form_build(tmp_path, [WIDEN, WIDEN_RENAMED], votes=smelling_until("# renamed", smell("naming", "rename")))
-    # the same smell under an authored fence against rename must carry out no move and be named a destructive verdict
-    assert "form_move" not in built.moves
-    assert any("destructive" in row for row in built.report["residuals"])
+    fenced = "# fence: rename\n" + DOUBLE_DECLARATIONS
+    built = build(tmp_path, module="form", brief=DOUBLE_BRIEF, declarations=fenced, readings=DOUBLE_READINGS,
+                  writes=[WIDEN, WIDEN_RENAMED], votes=smelling_until("# renamed", smell("naming", "rename")))
+    # the same smell that was carried out above, under an authored fence against rename: no move, a destructive verdict
+    assert built.code == 0 and built.moves == ["read", "construct", "deliver"] and len(built.requests) == 1
+    assert "# renamed" not in built.delivered("form")
+    assert any(row == "form: rename at form.widen is destructive: declarations line 1: # fence: rename"
+               for row in built.report["residuals"])
 
 
 def test_an_ambiguous_verdict_does_not_block_delivery_and_is_a_named_residual(tmp_path):
