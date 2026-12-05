@@ -33,9 +33,14 @@ from uroboros.proposal_expr import render_term
 VERDICTS: tuple[str, ...] = ("confirmed", "dissent", "abstained")
 
 _SYSTEM = (
-    "You decide whether a proposed obligation says what one sentence of a request says, no more and no less, "
-    "including its sign. Answer confirmed if it says exactly that, dissent if it says something else or a different "
-    "sign, and abstained if you cannot decide. Give the reason in one sentence."
+    "The sentence is the authority. Never judge whether the sentence is a good or correct requirement; judge only "
+    "whether the proposal says what the sentence says. "
+    "Read the proposal line by line. "
+    "Answer dissent when any line states something the sentence does not say, when the sentence states something "
+    "that no line covers, or when a line contradicts the sentence, including a sign that differs from the sentence's. "
+    "Answer confirmed when every line says what the sentence says and no part of the sentence is left uncovered. "
+    "Answer abstained if you cannot decide. "
+    "Name the line that decides the verdict in one sentence of reason."
 )
 
 

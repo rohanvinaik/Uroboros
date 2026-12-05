@@ -106,7 +106,14 @@ def test_review_messages_hold_the_span_declarations_and_the_proposal_only():
     assert "    def get(self, key: str) -> int: ..." in user
     assert render_proposal(obligation) in user
     assert brief.spans[1].text not in user
-    assert "no more and no less" in messages[0]["content"]
+    system = messages[0]["content"]
+    assert "The sentence is the authority." in system
+    assert "Never judge whether the sentence is a good or correct requirement" in system
+    assert "Read the proposal line by line." in system
+    assert "Answer dissent when any line states something the sentence does not say" in system
+    assert "when the sentence states something that no line covers" in system
+    assert "when a line contradicts the sentence" in system
+    assert "Name the line that decides the verdict in one sentence of reason." in system
 
 
 def test_schema_has_the_three_verdicts_and_a_reason():
