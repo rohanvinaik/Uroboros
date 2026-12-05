@@ -39,18 +39,18 @@ def prediction(allowed=(), expects=(), kind="allows"):
 
 
 def test_a_function_call_is_the_module_dot_name_with_the_probe_inputs():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     assert questions.calls_text(probe, None, kv_brief()) == "docs.size(n=3)"
 
 
 def test_a_method_call_names_its_receiver_in_a_comment_and_invents_no_constructor():
-    probe = separators.Probe(("docs", "KV", "get"), (("key", "k"),), "expression")
+    probe = separators.Probe(("docs", "KV", "get"), (("key", "k"),), "expression", ())
     assert questions.calls_text(probe, None, kv_brief()) == "# obj: an instance of docs.KV\nobj.get(key='k')"
 
 
 def test_a_history_calls_are_its_calls_with_the_params_replaced_and_no_expectations():
     ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     text = questions.calls_text(probe, ob, docstore_brief())
     assert "expect" not in text and "assert" not in text
     assert text.splitlines()[0] == "store = DocStore()  # e0"
@@ -58,24 +58,24 @@ def test_a_history_calls_are_its_calls_with_the_params_replaced_and_no_expectati
 
 
 def test_observed_values_are_the_result_roles_of_the_witness_and_not_the_inputs_or_event_keys():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     sep = separation([probe], witnesses=((("n", 3), ("result", 7), ("result@e1", 2)),))
     assert questions.observed_text(sep, 0) == "result = 7"
 
 
 def test_an_observed_value_nothing_names_is_said_so():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     sep = separation([probe], witnesses=((("result", UNLISTED),),))
     assert questions.observed_text(sep, 0) == "result = a value the brief never names"
 
 
 def test_no_witness_gives_no_observed_values():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     assert questions.observed_text(separation([probe], witnesses=()), 0) == ""
 
 
 def test_an_expression_reading_lists_the_allowed_returns_or_says_one_or_none():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     sep = separation([probe], target=[prediction(allowed=(1, 2))], rival=[prediction(allowed=(5,))])
     a, b = questions.expression_readings(sep, 0)
     assert (a.label, a.outcome) == ("A", "returns one of 1, 2")
@@ -83,7 +83,7 @@ def test_an_expression_reading_lists_the_allowed_returns_or_says_one_or_none():
 
 
 def test_an_expression_reading_that_allows_nothing_and_one_that_allows_an_unnamed_value():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     sep = separation([probe], target=[prediction(kind="allows_nothing")], rival=[prediction(allowed=(4, UNLISTED))])
     a, b = questions.expression_readings(sep, 0)
     assert a.outcome == "allows no outcome for these calls"
@@ -92,7 +92,7 @@ def test_an_expression_reading_that_allows_nothing_and_one_that_allows_an_unname
 
 def test_a_history_reading_at_the_first_disagreeing_event_is_a_raise_or_no_expectation():
     ob = history_obligation(assertion=None)
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     expects_a = (Expect("e2", "raise", exception="KeyError"), Expect("e4", "assert", term=Lit(True)))
     sep = separation([probe], target=[prediction(expects=expects_a, kind="allows")],
                      rival=[prediction(expects=(), kind="allows")])
@@ -104,7 +104,7 @@ def test_history_readings_evaluate_the_equation_at_the_observed_earlier_values()
     """r == now_e3 + (expiry_e1 - now_e2) against r == now_e3 + (now_e2 - expiry_e1); r is bound at e4, the event in
     question, so its value is not observed and not shown."""
     ob = history_obligation(assertion=relation_term())
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     rival_term = Op("eq", (Role("r", INT), Op("add", (Role("now_e3", INT),
                                                    Op("sub", (Role("now_e2", INT), Role("expiry_e1", INT)))))))
     sep = separation([probe], witnesses=((("expiry_e1", 5), ("now_e2", 2), ("now_e3", 3), ("r", 99)),),
@@ -117,7 +117,7 @@ def test_history_readings_evaluate_the_equation_at_the_observed_earlier_values()
 
 def test_a_history_equation_with_no_observed_values_is_rendered_as_its_term():
     ob = history_obligation(assertion=relation_term())
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     sep = separation([probe], target=[prediction(expects=(Expect("e4", "assert", term=relation_term()),), kind="allows")],
                      rival=[prediction(expects=(), kind="allows")])
     a, _b = questions.history_readings(sep, 0, ob)
@@ -126,7 +126,7 @@ def test_a_history_equation_with_no_observed_values_is_rendered_as_its_term():
 
 def test_render_gives_the_calls_then_the_observed_values_then_the_readings_and_the_one_question():
     question = questions.Question(
-        probe=separators.Probe(("docs", "size"), (("n", 3),), "expression"),
+        probe=separators.Probe(("docs", "size"), (("n", 3),), "expression", ()),
         kappa=2,
         calls="docs.size(n=3)",
         observed="result = 7",
@@ -139,7 +139,7 @@ def test_render_gives_the_calls_then_the_observed_values_then_the_readings_and_t
 
 
 def test_render_without_observed_values_has_no_return_heading():
-    question = questions.Question(separators.Probe(("docs", "size"), (), "expression"), 1, "docs.size()", "",
+    question = questions.Question(separators.Probe(("docs", "size"), (), "expression", ()), 1, "docs.size()", "",
                                   (questions.Reading("A", "returns 1"), questions.Reading("B", "returns 2")), ("r1",))
     assert questions.render(question) == "docs.size()\nA: returns 1\nB: returns 2\nWhich do you want: A or B?"
 
@@ -150,7 +150,7 @@ FN = ("docs", "size")
 
 
 def fn_probe(n):
-    return separators.Probe(FN, (("n", n),), "expression")
+    return separators.Probe(FN, (("n", n),), "expression", ())
 
 
 def pending_separation(rival_id, probes, first_allowed=(1,), second_allowed=(2,)):
@@ -214,7 +214,7 @@ def test_an_expression_units_return_role_is_not_an_observed_call_result():
 
 
 def test_a_history_units_call_result_is_observed_when_it_disagrees():
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(),), (prediction(),),
                                 ((("now_e2", 7), ("r", 3)),), "")
     assert questions.observed_text(sep, 0, frozenset()) == "now_e2 = 7\nr = 3"
@@ -222,7 +222,7 @@ def test_a_history_units_call_result_is_observed_when_it_disagrees():
 
 def test_a_history_question_uses_its_history_obligation_for_the_calls():
     ob = history_obligation(assertion=Lit(True))
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     sep = separators.Separation("h", "separating", "narrowing", (probe,),
                                 (prediction(expects=(Expect("e4", "assert", term=Lit(True)),)),),
                                 (prediction(expects=()),), ((),), "")
@@ -239,7 +239,7 @@ def test_a_history_question_uses_its_history_obligation_for_the_calls():
 
 
 def test_a_history_probe_with_no_history_obligation_is_a_value_error():
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(),), (prediction(),), ((),), "")
     plan = separators.Plan((sep,), (), 0, True)
     states = (RivalState("h", "open_question", True, ""),)
@@ -252,7 +252,7 @@ def test_a_history_probe_with_no_history_obligation_is_a_value_error():
 def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
     """An expression probe whose unit path begins with "history" is an expression question: the kind decides."""
     brief = read_brief("A history module.", "history", "def size(n: int) -> int: ...\n")
-    probe = separators.Probe(("history", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("history", "size"), (("n", 3),), "expression", ())
     target = prediction(allowed=(1,))
     rival = prediction(allowed=(2,))
     sep = separators.Separation("a", "separating", "narrowing", (probe,), (target,), (rival,), ((),), "")
@@ -266,14 +266,14 @@ def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
 
 
 def test_a_no_return_prediction_says_the_call_declares_no_return_value():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     sep = separation([probe], target=[prediction(kind="no_return")], rival=[prediction(allowed=(2,))])
     a, _b = questions.expression_readings(sep, 0)
     assert a.outcome == "returns nothing (the call declares no return value)"
 
 
 def test_the_three_prediction_kinds_read_differently_in_one_question():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     outcomes = []
     for kind, allowed in [("allows", (1,)), ("allows_nothing", ()), ("no_return", ())]:
         sep = separation([probe], target=[prediction(allowed=allowed, kind=kind)], rival=[prediction(allowed=(2,))])
@@ -282,7 +282,7 @@ def test_the_three_prediction_kinds_read_differently_in_one_question():
 
 
 def test_an_allows_prediction_that_names_no_value_is_a_value_error():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
+    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
     sep = separation([probe], target=[prediction(allowed=())], rival=[prediction(allowed=(2,))])
     with pytest.raises(ValueError):
         questions.expression_readings(sep, 0)
@@ -290,7 +290,7 @@ def test_an_allows_prediction_that_names_no_value_is_a_value_error():
 
 def test_each_history_call_line_names_its_event():
     ob = history_obligation(assertion=Lit(True))
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     lines = questions.calls_text(probe, ob, docstore_brief()).splitlines()
     assert [line.rsplit("  # ", 1)[1] for line in lines] == ["e0", "e1", "e2", "e3", "e4"]
 
@@ -309,7 +309,7 @@ def test_a_reordered_rival_asks_in_its_own_call_order_and_states_nothing_for_the
         (target.history.calls[0], target.history.calls[1], target.history.calls[3], target.history.calls[2],
          target.history.calls[4]),
         target.history.expects))
-    probe = separators.Probe(("history", "h1"), (), "history")
+    probe = separators.Probe(("history", "h1"), (), "history", ())
     expects = (Expect("e4", "assert", term=relation_term()),)
     sep = separators.Separation("h", "separating", "narrowing", (probe,),
                                 (prediction(expects=expects, kind="allows"),),

@@ -12,7 +12,7 @@ def state(rival_id, code, open_site=False):
 
 
 def probe(n):
-    return Probe(("docs", "size"), (("n", n),), "expression")
+    return Probe(("docs", "size"), (("n", n),), "expression", ())
 
 
 def separation(rival_id, probes=()):
@@ -131,7 +131,7 @@ def test_kappa_keeps_plan_order_of_probes():
 
 
 def test_kappa_takes_a_probe_whose_input_is_a_list_and_does_not_hash_it():
-    listed = Probe(("docs", "total"), (("xs", [1, 2]),), "expression")
+    listed = Probe(("docs", "total"), (("xs", [1, 2]),), "expression", ())
     states = (state("a", "open_question", True),)
     plan_ = plan(separation("a", (listed,)))
     assert resolvers.kappa(plan_, states, resolvers.resolve(states)) == ((listed, 1),)

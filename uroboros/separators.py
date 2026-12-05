@@ -7,7 +7,11 @@ separable rival (rulings, 2026-12-05, "Differ is decided by the solver on a grou
 domain, per sort").
 
 Frozen interface (L4):
-    Probe(unit, assignment, kind): frozen dataclass. kind is "expression" or "history" (the lead's decision): every
+    Probe(unit, assignment, kind, events): frozen dataclass. events (the lead's decision, no default): for a history
+        probe the event names in call order of the sequence the probe runs, the target's, or a rival's where its calls
+        differ (a reorder_effect rival is recorded on the sequence where its direction failed: the rival's for
+        "target entails rival" failing, the target's for "rival entails target" failing, so its probes and
+        directions are per sequence and covers never mix sequences); () for an expression probe. kind is "expression" or "history" (the lead's decision): every
         consumer branches on kind, never on unit[0] == "history". unit is the callable path of an expression unit, or
         ("history", obligation_id) of a history unit, which is only a key. assignment is (role, value) pairs in role order.
     Prediction(allowed, expects, kind): what one reading predicts at a probe. allowed: the return values an expression
@@ -131,6 +135,7 @@ class Probe:
     unit: tuple[str, ...]
     assignment: tuple[tuple[str, object], ...]
     kind: str
+    events: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -329,6 +334,7 @@ class Answer(NamedTuple):
     verdict: str
     witness: Witness
     empty: tuple[str, ...] | None = None
+    events: tuple[str, ...] | None = None
 
 
 def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains: dict[str, Domain],
@@ -357,6 +363,10 @@ def _as_required(ob: Any) -> Any:
     return replace(ob, sign="required")
 
 
+def _events_of(calls: tuple[histories.Call, ...]) -> tuple[str, ...]:
+    return tuple(call.event for call in calls)
+
+
 def _swapped(target_set: tuple[Obligation, ...], target_id: str, rival: Obligation) -> tuple[Obligation, ...]:
     return tuple(rival if ob.id == target_id else ob for ob in target_set)
 
@@ -382,6 +392,7 @@ class _Expression:
                  rivals: list[Obligation], ceiling: int):
         self.key = declared.path
         self.kind = "expression"
+        self.events: tuple[str, ...] = ()
         self.target_set = target_set
         self.target = next(ob for ob in target_set if ob.id == target_id)
         self.context = Unit("method" if declared.kind == "method" else "function", declared.path)
@@ -465,6 +476,7 @@ class _History:
     def __init__(self, brief: Brief, target: HistoryObligation, rivals: list[HistoryObligation], ceiling: int):
         self.key = ("history", target.id)
         self.kind = "history"
+        self.events = _events_of(target.history.calls)
         self.target = target
         self.ceiling = ceiling
         self.sorts = operators.role_table(target, brief)
@@ -518,7 +530,8 @@ class _History:
 
     def directions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
         if self._raises(self.target) != self._raises(rival):
-            return Answer("fails", ()), Answer("fails", ())
+            return (Answer("fails", (), None, _events_of(rival.history.calls)),
+                    Answer("fails", (), None, _events_of(self.target.history.calls)))
         domains = self._domains(assignment, (self.target, rival))
         sequences = [self.target.history.calls]
         if rival.history.calls != self.target.history.calls:
@@ -531,8 +544,11 @@ class _History:
         for calls in sequences:
             says_target = self.target.history.calls == calls
             says_rival = rival.history.calls == calls
-            forward.append(self._on(target if says_target else None, other if says_rival else None, domains))
-            backward.append(self._on(other if says_rival else None, target if says_target else None, domains))
+            ran = _events_of(calls)
+            forward.append(self._on(target if says_target else None, other if says_rival else None, domains)
+                           ._replace(events=ran))
+            backward.append(self._on(other if says_rival else None, target if says_target else None, domains)
+                            ._replace(events=ran))
         return _combined(forward), _combined(backward)
 
     def _on(self, premise: Obligation | None, described: Obligation | None, domains: dict[str, Domain]) -> Answer:
@@ -577,7 +593,7 @@ def _enumerate(unit: _Unit, ceiling: int) -> tuple[tuple[Probe, ...], bool, str]
     rest = (combo for combo in product(*(domain for _name, domain in roles)) if first is None or not _same(combo, first))
     total = grid + (0 if first is None or _within(first, roles) else 1)
     chosen = ([first] if first is not None else []) + list(islice(rest, ceiling - (1 if first is not None else 0)))
-    probes = tuple(Probe(unit.key, tuple(zip(names, combo)), unit.kind) for combo in chosen)
+    probes = tuple(Probe(unit.key, tuple(zip(names, combo)), unit.kind, unit.events) for combo in chosen)
     return probes, total > ceiling, ""
 
 
@@ -613,10 +629,33 @@ def _state(forward: Answer, backward: Answer) -> str:
     return "empty" if state == "agreeing" and forward.empty is not None else state
 
 
+def _failures(probe: Probe, forward: Answer, backward: Answer) -> list[tuple[Probe, str, Witness]]:
+    """The separating records of one probe: each failing direction on the sequence it failed on, a direction pair that
+    failed on one sequence being one record. fence if the rival-entails-target direction failed, else narrowing."""
+    groups: dict[tuple[str, ...], list[tuple[str, Answer]]] = {}
+    for name, answer in (("forward", forward), ("backward", backward)):
+        if answer.verdict == "fails":
+            groups.setdefault(probe.events if answer.events is None else answer.events, []).append((name, answer))
+    out = []
+    for events, members in groups.items():
+        direction = "fence" if any(name == "backward" for name, _a in members) else "narrowing"
+        witness = next((answer.witness for _n, answer in members if answer.witness), ())
+        out.append((dataclasses.replace(probe, events=events), direction, witness))
+    return out
+
+
+def _registered(registry: list[Probe], probe: Probe) -> int:
+    """The index of the probe in the unit's registry, added when new."""
+    if probe not in registry:
+        registry.append(probe)
+    return registry.index(probe)
+
+
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
-                cut: bool, empties: dict[int, tuple[str, ...]]) -> tuple[Separation, tuple[int, ...]]:
-    """The Separation of one rival over the unit's probes, and the indexes that cover it. The probes where the
-    target's own set allows no outcome are recorded in empties, by index."""
+                registry: list[Probe], cut: bool, empties: dict[int, tuple[str, ...]]) -> tuple[Separation, tuple[int, ...]]:
+    """The Separation of one rival over the unit's probes (the registry begins with them; a probe on another sequence
+    is added to it), and the indexes that cover it. The probes where the target's own set allows no outcome are recorded in
+    empties, by index."""
     found: list[int] = []
     each: list[str] = []
     witnesses: list[Witness] = []
@@ -628,12 +667,13 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
         if forward.empty is not None:
             empties.setdefault(index, forward.empty)
         if state == "separating":
-            found.append(index)
-            each.append("fence" if backward[0] == "fails" else "narrowing")
-            witnesses.append(forward[1] if forward[0] == "fails" and forward[1] else backward[1])
+            for record, direction, witness in _failures(probe, forward, backward):
+                found.append(_registered(registry, record))
+                each.append(direction)
+                witnesses.append(witness)
     if found:
         undecided = cut or any(state in ("bounded", "void") for state in states)
-        separation = _separating(unit, rival_id, rival, probes, found, tuple(each), tuple(witnesses))
+        separation = _separating(unit, rival_id, rival, registry, found, tuple(each), tuple(witnesses))
         if "fence" not in each and undecided:
             return dataclasses.replace(separation, code="bounded", direction=None, detail=_BOUNDED_NARROWING), ()
         return separation, _covering(found, tuple(each))
@@ -648,7 +688,7 @@ def _covering(found: list[int], each: tuple[str, ...]) -> tuple[int, ...]:
     return tuple(index for index, direction in zip(found, each) if direction == "fence")
 
 
-def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
+def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: list[Probe],
                 found: list[int], each: tuple[str, ...], witnesses: tuple[Witness, ...]) -> Separation:
     fenced = "fence" in each
     chosen = tuple(probes[i] for i in found)
@@ -806,6 +846,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
 def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
     """The unit's cover, whether it is exact, whether any rival of the unit is bounded, and its Separations by id."""
     probes, cut, why = _enumerate(unit, unit.ceiling)
+    registry = list(probes)
     results: dict[str, Separation] = {}
     separated: list[tuple[int, ...]] = []
     empties: dict[int, tuple[str, ...]] = {}
@@ -815,12 +856,12 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
         if not probes:
             results[rival.id] = _unplanned(rival.id, why)
             continue
-        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, cut, empties)
+        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties)
         results[rival.id] = separation
         if separation.code == "separating":
             separated.append(indexes)
     indexes, exact = _unit_cover(separated, budget)
     bounded = cut or any(s.code == "bounded" for s in results.values())
     empty = [(probes[i], empties[i]) for i in sorted(empties)]
-    return [probes[i] for i in indexes], exact, bounded, results, empty
+    return [registry[i] for i in indexes], exact, bounded, results, empty
 

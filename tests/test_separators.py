@@ -116,7 +116,7 @@ def test_the_docstore_relation_is_separated_from_its_substitute_role_rival_by_a_
     planned = plan((target,), matches, brief, CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "fence")
-    assert separation.probes == (Probe(("history", "h1"), (), "history"),)
+    assert separation.probes == (Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")),)
     assert separation.target[0].expects[0].term != separation.rival[0].expects[0].term
     witness = dict(separation.witnesses[0])
     assert witness["now_e2"] != witness["now_e3"] and "r" in witness
@@ -283,6 +283,47 @@ def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
     separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
     assert (separation.code, separation.direction) == ("separating", "fence")
     assert [dict(p.assignment) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
+
+
+# The sequence a history probe runs.
+
+def put_put_get():
+    calls = (
+        Call("e0", None, "KV", (), (), "store"),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "put", (Lit("k"), Lit(2)), (), None),
+        Call("e3", "store", "get", (Lit("k"),), (), "v"),
+    )
+    return kv_history([Expect("e3", "assert", term=eq(Role("v", INT), Lit(2)))], calls=calls)
+
+
+def test_a_history_probe_carries_the_events_of_the_sequence_it_runs_and_an_expression_probe_none():
+    target = put_put_get()
+    out = generated_by("drop_effect", target, kv_brief())
+    separation = only(plan((target,), out, kv_brief(), CEILING))
+    assert {p.events for p in separation.probes} == {("e0", "e1", "e2", "e3")}
+    expression = ob("size", Op("in", (result(), Lit((1, 2)))))
+    assert {p.events for p in only(plan((expression,), (hand(expression, eq(result(), Lit(1))),), kv_brief(), CEILING)).probes} == {()}
+
+
+def test_a_reordered_rival_is_recorded_on_the_sequence_where_each_direction_failed():
+    """The target entails nothing of the rival's sequence, and the rival nothing of the target's: its probes are on
+    both sequences, a fence on the target's and a narrowing on the rival's, and its cover is the fencing probe."""
+    target = put_put_get()
+    [reordered] = generated_by("reorder_effect", target, kv_brief())
+    planned = plan((target,), (reordered,), kv_brief(), CEILING)
+    separation = only(planned)
+    by_events = {p.events: d for p, d in zip(separation.probes, separation.directions)}
+    assert by_events == {("e0", "e2", "e1", "e3"): "narrowing", ("e0", "e1", "e2", "e3"): "fence"}
+    assert separation.direction == "fence"
+    assert [p.events for p in planned.cover] == [("e0", "e1", "e2", "e3")]
+
+
+def test_covers_never_mix_sequences():
+    target = put_put_get()
+    out = generated_by("reorder_effect", target, kv_brief()) + generated_by("drop_effect", target, kv_brief())
+    planned = plan((target,), out, kv_brief(), CEILING)
+    assert planned.sigma == 1 and planned.cover[0].events == ("e0", "e1", "e2", "e3")
 
 
 # The kind of a probe.
@@ -565,3 +606,5 @@ def test_a_probe_and_a_prediction_have_no_default_kind():
         Probe(("docs", "size"), (("n", 3),))
     with pytest.raises(TypeError):
         separators.Prediction((1,), ())
+    with pytest.raises(TypeError):
+        Probe(("docs", "size"), (("n", 3),), "expression")  # the events are required too

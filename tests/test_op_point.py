@@ -18,11 +18,11 @@ INT = "int"
 
 
 def expression_probe(**assignment):
-    return separators.Probe(("docs", "size"), tuple(assignment.items()), "expression")
+    return separators.Probe(("docs", "size"), tuple(assignment.items()), "expression", ())
 
 
 def history_probe():
-    return separators.Probe(("history", "h1"), (), "history")
+    return separators.Probe(("history", "h1"), (), "history", ())
 
 
 def generated(entries):
@@ -57,7 +57,7 @@ def test_an_expression_point_rival_changes_the_body_at_exactly_the_probed_input(
 def test_the_expression_rival_site_joins_several_assignments_in_role_order():
     ob = dataclasses.replace(expression_obligation(body=Op("lt", (Role("a", INT), Role("b", INT)))),
                              scope=Scope(Unit("function", ("docs", "pick"))))
-    probe = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression")
+    probe = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression", ())
     [entry] = generated(op_point.point_rivals((ob,), (probe,), docstore_brief()))
     assert entry.rival.site == "point/a=1,b=2"
     assert entry.rival.rival.body.args[0] == Op("and", (Op("eq", (Role("a", INT), Lit(1))),
@@ -74,7 +74,7 @@ def test_each_probe_of_an_expression_unit_gives_one_rival_and_the_ids_are_distin
 
 def test_a_probe_of_another_unit_does_not_ground_an_expression_obligation():
     ob = expression_obligation()
-    other = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression")
+    other = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression", ())
     [entry] = op_point.point_rivals((ob,), (other,), docstore_brief())
     assert entry.code == "inapplicable"
     assert entry.detail == "no grounded history for this obligation"
@@ -100,7 +100,7 @@ def test_a_history_point_rival_negates_each_assert_once_and_keeps_the_params_qua
 
 def test_a_history_point_rival_is_generated_once_however_many_probes_ground_it():
     ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
-    probes = (history_probe(), separators.Probe(("history", "h1"), (("k", 2),), "history"))
+    probes = (history_probe(), separators.Probe(("history", "h1"), (("k", 2),), "history", ()))
     assert len(generated(op_point.point_rivals((ob,), probes, docstore_brief()))) == 1
 
 
@@ -148,6 +148,6 @@ def test_a_history_with_no_probe_is_one_inapplicable_entry():
 def test_a_probe_grounds_a_history_only_by_its_kind_not_by_its_unit_path():
     """An expression unit whose path happens to read ("history", "h1") does not ground the history h1."""
     ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
-    lookalike = separators.Probe(("history", "h1"), (), "expression")
+    lookalike = separators.Probe(("history", "h1"), (), "expression", ())
     [entry] = op_point.point_rivals((ob,), (lookalike,), docstore_brief())
     assert entry.code == "inapplicable" and entry.detail == "no grounded history for this obligation"
