@@ -7,8 +7,7 @@ Frozen interface (L4, unit 3):
     Resolution(rival_id, code, corpus, answer): frozen dataclass. code is one of codes.codes_of("resolvers"). corpus is
         "corpus_unmeasured" for a rival that reached the corpus resolver, else "". answer is the Answer that settled it, or None.
     resolve(states, answers=()) -> tuple[Resolution, ...]: per rival, in the resolvers' order.
-        1. Structure (free): a state refuted_by_authority, observed, unreached, equivalent or admissible is
-           settled_by_structure.
+        1. Structure (free): a state refuted_by_authority, observed, unreached or equivalent is settled_by_structure.
         2. Corpus: unbuilt (L8). An open_question rival reaches it and is recorded with corpus "corpus_unmeasured".
         3. Teacher: an open_question rival with an Answer is settled_by_teacher with that answer; without one it is
            pending_teacher.
@@ -16,8 +15,9 @@ Frozen interface (L4, unit 3):
         settled by the brief's authority (structure) whether or not its separating history has been run, and the rival states
         observed and unreached (whose consumers are the transition comparator and repair_prerequisite, per BUILD_SPEC) are
         settled by structure as well.
-        A state no_separator, bounded or out_of_scope is settled by no resolver and has NO Resolution: it is a named
-        residual for report.py (out_of_scope is kept for the unit whose scope it is, L8). An Answer for a rival that is
+        A state admissible (a narrowing rival at a settled site, never folded into L), no_separator, bounded or out_of_scope
+        is settled by no resolver and has NO Resolution: report.py reports it apart (out_of_scope is kept for the unit whose
+        scope it is, L8). An Answer for a rival that is
         not an open_question is a ValueError, as is a second Answer for one rival.
     kappa(plan, states, resolutions) -> tuple[tuple[separators.Probe, int], ...]: for each probe of the plan's separations,
         the number of rivals whose Resolution is pending_teacher that the probe separates, as (probe, κ) pairs in plan
@@ -33,7 +33,7 @@ from uroboros import codes, obligations, separators
 from uroboros.rival_state import RivalState
 
 SOURCE = "resolvers"
-STRUCTURAL_STATES = ("refuted_by_authority", "observed", "unreached", "equivalent", "admissible")
+STRUCTURAL_STATES = ("refuted_by_authority", "observed", "unreached", "equivalent")
 CHOICES = ("target", "rival")
 CORPUS_UNMEASURED = "corpus_unmeasured"
 ANSWER_AUTHORITIES = tuple(a for a in obligations.AUTHORITIES if a != "brief")

@@ -25,15 +25,18 @@ def plan(*separations):
 
 def test_the_structural_states_are_settled_by_structure_and_have_no_corpus_or_answer():
     states = (state("a", "refuted_by_authority"), state("b", "observed"), state("c", "unreached"),
-              state("d", "equivalent"), state("e", "admissible"))
+              state("d", "equivalent"))
     out = resolvers.resolve(states)
     assert [(r.rival_id, r.code, r.corpus, r.answer) for r in out] == [
         ("a", "settled_by_structure", "", None),
         ("b", "settled_by_structure", "", None),
         ("c", "settled_by_structure", "", None),
         ("d", "settled_by_structure", "", None),
-        ("e", "settled_by_structure", "", None),
     ]
+
+
+def test_an_admissible_rival_is_never_folded_into_l_and_gets_no_resolution():
+    assert resolvers.resolve((state("e", "admissible"),)) == ()
 
 
 def test_an_open_question_reaches_the_corpus_unbuilt_and_is_pending_without_an_answer():
@@ -50,7 +53,7 @@ def test_an_open_question_with_an_answer_is_settled_by_the_teacher_with_that_ans
 
 
 def test_no_separator_bounded_and_out_of_scope_have_no_resolution():
-    states = (state("a", "no_separator"), state("b", "bounded"), state("c", "out_of_scope"))
+    states = (state("a", "no_separator"), state("b", "bounded"), state("c", "out_of_scope"), state("e", "admissible"))
     assert resolvers.resolve(states) == ()
 
 
