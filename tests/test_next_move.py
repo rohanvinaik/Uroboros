@@ -633,6 +633,23 @@ def test_a_permitted_or_open_history_has_no_witness_test():
     assert enrolled(base(obligations=(history,), generated=(), plan=None, rival_states=())) == ()
 
 
+def input_condition():
+    return dataclasses.replace(target(), body=Op("ge", (Role("n", "int"), Lit(0))))
+
+
+def test_an_input_condition_generates_no_test_whether_its_rival_is_settled_or_the_history_was_answered():
+    """n >= 0 narrows the declared inputs, so it is no obligation on the code: neither a fence of a settled rival of it
+    nor a question answered for it is a test (Rohan, 2026-12-05, "Agreed")."""
+    condition = input_condition()
+    assert enrolled(base(obligations=(condition,))) == ()
+    asked = Probe(("docs", "f"), (("n", 7),), "expression", ())
+    assert enrolled(base(obligations=(condition,), plan=None, rival_states=(), generated=(), answered=(("o1", asked),))) == ()
+    other = dataclasses.replace(target(), id="o2")
+    kept = enrolled(base(obligations=(condition, other), plan=None, rival_states=(), generated=(),
+                         answered=(("o1", asked), ("o2", asked))))
+    assert [t.obligation.id for t in kept] == ["o2"]
+
+
 # matched_step.
 
 def kv_history():

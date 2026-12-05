@@ -97,7 +97,8 @@ Standard library, and the package's own types.
 import ast
 from dataclasses import dataclass
 
-from uroboros import budget, codes, form_moves, graft, histories, observer, op_point, python_compiler, review, separators, values
+from uroboros import (budget, codes, form_moves, graft, histories, observer, obligations, op_point, python_compiler, review,
+                      separators, values)
 from uroboros.bank_budget import AuthoredBound
 from uroboros.detective_adapter import Residual
 from uroboros.evaluate import UNLISTED, Undefined, evaluate
@@ -259,11 +260,17 @@ def _rival_tests(state: State) -> tuple[observer.Test, ...]:
         if separation.rival_id not in targets:
             raise ValueError(f"no generated rival {separation.rival_id} for its separation")
         target = _obligation(state, targets[separation.rival_id])
-        if target.sign not in _TESTED_SIGNS:
+        if target.sign not in _TESTED_SIGNS or _is_input_condition(state, target):
             continue
         covered = [probe for probe in _fences(separation) if probe in state.plan.cover]
         tests.extend(observer.Test(observer.test_id(target, probe), target, probe) for probe in covered)
     return tuple(tests)
+
+
+def _is_input_condition(state: State, ob: Obligation | HistoryObligation) -> bool:
+    """An input condition narrows the declared inputs and is not an obligation on the code, so it generates no test
+    (Rohan, 2026-12-05, "Agreed"): its rivals are questions about whether the function is called there."""
+    return isinstance(ob, Obligation) and obligations.is_precondition(ob, review.input_names(state.brief, ob))
 
 
 def _fences(separation: separators.Separation) -> tuple[separators.Probe, ...]:
@@ -276,7 +283,7 @@ def _fences(separation: separators.Separation) -> tuple[separators.Probe, ...]:
 def _answered_tests(state: State) -> tuple[observer.Test, ...]:
     """The history an answer settled is a test of the chosen obligation (SEMANTIC_COMPUTER, Rival resolution), at the question's
     probe; for a residual answer, its witness probe. Only a required or forbidden confirmed obligation of the probe's kind."""
-    chosen = {ob.id: ob for ob in confirmed(state) if ob.sign in _TESTED_SIGNS}
+    chosen = {ob.id: ob for ob in confirmed(state) if ob.sign in _TESTED_SIGNS and not _is_input_condition(state, ob)}
     tests = []
     for obligation_id, probe in state.answered:
         ob = chosen.get(obligation_id)
