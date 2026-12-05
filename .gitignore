@@ -13,3 +13,15 @@ docs/SESSION_USER_PROMPTS.md
 
 # Rohan's rulings: verbatim quotes, kept locally, never pushed (ruling 2026-12-04)
 docs/rulings.md
+
+# run outputs of the earlier interpretation's experiments, superseded (2026-12-05)
+experiments/.sealed-contract-variation-20261130.60j2XoJF/
+experiments/contract-variation-20261130/blind-20261201/
+experiments/corpus-20261129-full-v3-41c271f/
+experiments/corpus-20261129-pilot-1922987-vs-41c271f/
+experiments/corpus-20261129-pilot-66722ab-vs-1922987/
+experiments/corpus-20261130-full-v3-b7a322e/
+experiments/corpus-20261130-repro-39-b7a322e/
+
+# stress-test run outputs
+experiments/stress-*/runs/
