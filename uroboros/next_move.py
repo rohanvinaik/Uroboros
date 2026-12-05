@@ -21,7 +21,8 @@ Frozen interface (L7, unit 7):
     matched_step(state, observation) -> Step | None.
 
 The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
-    1 remeasure, 2 read, 3 ask, 4 construct, 5 reconstruct, 6 repair_prerequisite, 7 isolate, 8 repair, 9 form_move,
+    1 remeasure, 2 read, 3 ask, 4 construct, (construction budget exhausted: hand_back, lead's decision 2026-12-06),
+    5 reconstruct, 6 repair_prerequisite, 7 isolate, 8 repair, 9 form_move,
     10 deliver, 11 hand_back (the last is also what is returned when nothing above is eligible).
 Each is one small function returning a Move or None; _ORDER lists them.
 
@@ -871,11 +872,25 @@ def _prerequisite_failures(state: State) -> bool:
 
 # The order.
 
+def _construction_stop(state: State) -> Move | None:
+    """The run reaches its boundary when a budget is exhausted (SEMANTIC_COMPUTER, the controller's moves; lead's decision,
+    2026-12-06): with the construction budget exhausted, a move of the construction phase (reconstruct, repair_prerequisite,
+    isolate, repair) is hand_back instead. Reading and asking have their own budgets; form_move and deliver are not preempted."""
+    if not _construction_exhausted(state):
+        return None
+    if any(rule(state) is not None for rule in _CONSTRUCTION_PHASE):
+        return _hand_back(state)
+    return None
+
+
+_CONSTRUCTION_PHASE = (_reconstruct, _repair_prerequisite, _isolate, _repair)
+
 _ORDER = (
     _remeasure,
     _read,
     _ask,
     _construct,
+    _construction_stop,
     _reconstruct,
     _repair_prerequisite,
     _isolate,

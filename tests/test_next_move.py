@@ -443,6 +443,29 @@ def test_an_exhausted_construction_budget_is_named_when_nothing_else_is_eligible
     assert "construction is exhausted: 1 consecutive non-progress attempts" in move.residuals
 
 
+def test_an_exhausted_construction_budget_preempts_every_construction_phase_move():
+    spent = Counters(construction=1)
+    refused = Compiled("syntax", None, None, "x", ("docs", "f"))
+    cases = {
+        "reconstruct": base(candidate=candidate(compiled=(refused,)), counters=spent),
+        "repair_prerequisite": base(candidate=candidate(observations=(observation("unreached"),)), counters=spent),
+        "isolate": base(incumbent=candidate(), candidate=candidate(SOURCE_V2),
+                        transition=transition("same_rung", (("o1", "gained"), ("o2", "lost")), (2, 2)), counters=spent),
+        "repair": base(incumbent=contradicted(1), counters=spent),
+    }
+    for name, state in cases.items():
+        move = next_move(state)
+        assert move.kind == "hand_back", name
+        assert "construction is exhausted: 1 consecutive non-progress attempts" in move.residuals, name
+        assert next_move(dataclasses.replace(state, counters=Counters())).kind == name, name
+
+
+def test_an_exhausted_construction_budget_does_not_preempt_read_ask_or_deliver():
+    spent = Counters(construction=1)
+    assert kinds(unconfirmed(counters=spent)) == "read"
+    assert kinds(passing(counters=spent)) == "deliver"
+
+
 def test_with_nothing_eligible_the_hand_back_says_so():
     move = next_move(base(incumbent=candidate(), plan=None))
     assert move.kind == "hand_back" and "an enrolled test has not passed on the incumbent" in move.residuals
