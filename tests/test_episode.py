@@ -508,3 +508,34 @@ def test_a_model_call_records_the_temperature_and_messages_of_its_actual_request
     assert reader["inputs"]["temperature"] == 0.0
     assert episode.decode(resolved(out, reader["inputs"]["messages"])) == [{"role": "user", "content": "hello"}]
     assert run._temperature(scenario.REPLY) is None
+
+
+def isolating_run(tmp_path):
+    """A run mid-way: an incumbent with double right and inc wrong, a candidate with double wrong and inc right, an open step."""
+    r, _edit = scenario.after_an_edit_that_gained_and_lost(tmp_path, scenario.instruments(scenario.Script(scenario.DOUBLE),
+                                                                                         scenario.REQUIRED))
+    r.episode = episode.open_episode(tmp_path / "episode")
+    current = run.assemble(r)
+    move = next_move.next_move(current)
+    assert move.kind == "isolate"
+    episode.header(r.episode, brief="b", declarations="d", module="calc", authority="operator", ceiling={}, timeouts={},
+                   detective=False, found=episode.unavailable())
+    episode.begin_step(r.episode, current, move, next_move.eligibility(current))
+    return r, current, move
+
+
+def test_each_isolate_experiment_records_what_it_grafted_its_transition_and_whether_it_was_dropped_and_why(tmp_path):
+    r, current, move = isolating_run(tmp_path)
+    assert run._EXECUTORS[move.kind](r, current, move) is None
+    entries = [json.loads(line) for line in (tmp_path / "episode" / "episode.jsonl").read_text().splitlines()]
+    calls = [e for e in entries if e["kind"] == "call"]
+    assert [c["instrument"] for c in calls][:2] == ["observer", "observer"]
+    dropped, kept = calls[0], calls[1]
+    assert dropped["outputs"]["dropped"] is True and kept["outputs"]["dropped"] is False
+    assert dropped["inputs"]["grafted"] == ["calc.double"] and kept["inputs"]["grafted"] == ["calc.inc"]
+    assert dropped["inputs"]["changed"] == ["calc.double", "calc.inc"]
+    lost, won = (episode.decode(resolved(tmp_path, call["outputs"]["transition"])) for call in (dropped, kept))
+    assert lost["lost"] and not lost["gained"] and won["gained"] and not won["lost"]
+    assert dropped["outputs"]["reason"].startswith("it lost ")
+    assert kept["outputs"]["reason"] is None
+    assert dropped["delta"] == {} and "incumbent" in kept["delta"]

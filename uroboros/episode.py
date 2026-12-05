@@ -355,16 +355,22 @@ def call(episode: Episode, instrument: str, inputs: dict, outputs: dict, state: 
     })
 
 
-def note_transition(episode: Episode, changed: Any, accepted: bool) -> None:
-    """The transition the open step's candidate made against the incumbent, and whether it was accepted."""
+def summary(changed: Any) -> dict:
+    """A transition as the record states it: its rungs, step code, the obligations gained and lost, the protected ones, every
+    change and the reasons."""
     codes_of = {oid: code for oid, code in changed.changes}
-    episode.transition = {
+    return {
         "rung_before": changed.rungs[0], "rung_after": changed.rungs[1], "step": changed.step,
         "gained": sorted(oid for oid, code in codes_of.items() if code == "gained"),
         "lost": sorted(oid for oid, code in codes_of.items() if code == "lost"),
         "protected": sorted(changed.protected), "changes": [list(pair) for pair in changed.changes],
-        "reasons": [list(pair) for pair in changed.reasons], "accepted": accepted,
+        "reasons": [list(pair) for pair in changed.reasons],
     }
+
+
+def note_transition(episode: Episode, changed: Any, accepted: bool) -> None:
+    """The transition the open step's candidate made against the incumbent, and whether it was accepted."""
+    episode.transition = {**summary(changed), "accepted": accepted}
 
 
 def note_counter(episode: Episode, name: str, before: int, after: int, progressed: bool) -> None:

@@ -975,14 +975,18 @@ def _isolate(run: Run, current: State, move: next_move.Move) -> Finish | None:
     run.attempt = move
     opts = run.options
     tried = run.candidate
+    edited = [_dotted(path) for path in graft.changed(run.incumbent.source, tried.source, opts.module)]
     for paths, source in graft.experiments(run.incumbent.source, tried.source, opts.module):
         observations = tuple(run.instruments.observe(source, opts.module, move.tests, run.brief, timeout=opts.test_timeout))
         _log_observations(run, observations)
         changed = transition.compare(run.incumbent.attempt, _attempt("admitted", observations))
         codes_seen = {code for _id, code in changed.changes}
-        called: Called = ("observer", {"source": source, "module": opts.module, "tests": move.tests, "timeout": opts.test_timeout},
-                          {"observations": observations})
-        if "gained" in codes_seen and "lost" not in codes_seen:
+        won = "gained" in codes_seen and "lost" not in codes_seen
+        called: Called = ("observer", {"source": source, "module": opts.module, "tests": move.tests, "timeout": opts.test_timeout,
+                                       "grafted": [_dotted(path) for path in paths], "changed": edited},
+                          {"observations": observations, "transition": _summary(changed), "dropped": not won,
+                           "reason": None if won else _dropped_because(changed, codes_seen)})
+        if won:
             run.enforcement = render_enforcement.enforce(move, opts.module, run.brief)
             _settle(run, Candidate(source, _digest_of(source), (), _attempt("admitted", observations), observations, (), (), ()),
                     called)
@@ -991,6 +995,18 @@ def _isolate(run: Run, current: State, move: next_move.Move) -> Finish | None:
     _exclude_changed(run, run.incumbent.source, tried.source)
     run.transition = None
     return None
+
+
+def _summary(changed: Transition) -> dict:
+    return episodes.summary(changed)
+
+
+def _dropped_because(changed: Transition, codes_seen: set[str]) -> str:
+    """Why an isolate experiment was dropped: it lost an obligation, or gained none."""
+    lost = sorted(oid for oid, code in changed.changes if code == "lost")
+    if "lost" in codes_seen:
+        return f"it lost {', '.join(lost)}"
+    return "it gained no obligation"
 
 
 def _exclude_changed(run: Run, incumbent: str, candidate: str) -> None:
