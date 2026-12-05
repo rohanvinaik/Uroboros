@@ -1,0 +1,190 @@
+"""The reader: one brief span read by the small model into proposed entries (docs/RULINGS, 2026-12-04 approval of the L2
+reader, the proposal forms and the expression subset; docs/BUILD_SPEC.md, L2).
+
+Frozen interface (L2, part 2):
+    ReaderResult(source, code, entries, reply): frozen dataclass. source is "reader" for a reading (code "proposed" or
+        "abstained") or "writer" on an instrument fault (code is the model client's writer code: "reply_incomplete" or
+        "unavailable"). entries are checker.Entry values, in the reply's order, each with span_id set to the span.
+    reader_messages(brief, span) -> list[dict]: a system message and a user message. The user message holds the span
+        text, the declarations as Python headers, the roles and sorts of each callable path, and the scope paths.
+        Nothing else: no other span, no prior reply.
+    reader_schema(brief) -> dict: the JSON schema for the Ollama format field. Required "entries" (objects with sign,
+        scope, event, form, body) and "abstain".
+    propose(brief, span, *, num_predict, timeout, chat=model_client.chat) -> ReaderResult. A reply that is not
+        "replied" is a writer fault with that code. A reply that is not valid JSON of the schema's shape is an
+        instrument fault: source "writer", code "unavailable" (a malformed structured reply is an instrument fault, not
+        a reading). abstain true or no entries is "abstained" with no entries. Otherwise "proposed".
+    declaration_headers(decl) -> str: the declarations as Python headers, shared with review.py.
+    scope_paths(decl) -> list[str]: the module and each callable path, dotted, in declaration order.
+
+Standard library only.
+"""
+
+import json
+from dataclasses import dataclass
+
+from uroboros import model_client, obligations
+from uroboros.brief import Callable, Declarations, Span, Brief, roles_for
+from uroboros.checker import FORMS, Entry
+
+ENTRY_KEYS: tuple[str, ...] = ("sign", "scope", "event", "form", "body")
+
+_OPERATIONS = (
+    "+ - * / // % and unary -; == != < <= > >=, chained, in, not in; and, or, not, x if c else y; "
+    "xs[i], d[k]; calls to len, min, max, abs, sorted, sum, round only; all(... for x in role) and "
+    "any(... for x in role)"
+)
+
+_SYSTEM = (
+    "You read one sentence of a request for Python code and propose the obligations it states. "
+    "Each entry has a sign: required means the sentence says the thing must happen; forbidden means it must not "
+    "happen; permitted means it may happen; open means the sentence leaves it undecided. "
+    "Each entry has a scope: one of the scope paths listed in the user message. An expression at a class or module "
+    "scope names no roles. "
+    "Each entry has an event: a short name for the call the entry is about, or null. "
+    "Each entry has a form. Form \"expr\" is one Python expression over the roles of its scope, using only these "
+    f"operations: {_OPERATIONS}. "
+    "Form \"history\" is straight-line Python: constructor and method calls on the declared classes, assignments of "
+    "their results, assert, and with raises(Name): around one call. "
+    "Equal values in a history mean the same thing, so use distinct values for distinct things. "
+    "Two approved examples. The expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
+    "The history form, for the sentence about a store that loses a key after it is put:\n"
+    's.put("k", 7)\n'
+    "n = s.size()\n"
+    's.remove("k")\n'
+    'with raises(KeyError): s.get("k")\n'
+    "assert s.size() == n - 1\n"
+    "If the sentence states no obligation, return no entries and set abstain to true. "
+    "Otherwise set abstain to false and return the entries. Return only the JSON the schema asks for."
+)
+
+
+@dataclass(frozen=True)
+class ReaderResult:
+    source: str
+    code: str
+    entries: tuple[Entry, ...]
+    reply: model_client.Reply
+
+
+def scope_paths(decl: Declarations) -> list[str]:
+    return [decl.module] + [".".join(callable_.path) for callable_ in decl.callables]
+
+
+def reader_messages(brief: Brief, span: Span) -> list[dict]:
+    user = "\n\n".join([
+        f"Sentence:\n{span.text}",
+        f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
+        f"Roles and sorts:\n{_roles_text(brief.declarations)}",
+        "Scopes: " + ", ".join(scope_paths(brief.declarations)),
+    ])
+    return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+
+
+def reader_schema(brief: Brief) -> dict:
+    entry = {
+        "type": "object",
+        "properties": {
+            "sign": {"type": "string", "enum": list(obligations.SIGNS)},
+            "scope": {"type": "string", "enum": scope_paths(brief.declarations)},
+            "event": {"type": ["string", "null"]},
+            "form": {"type": "string", "enum": list(FORMS)},
+            "body": {"type": "string"},
+        },
+        "required": list(ENTRY_KEYS),
+    }
+    return {
+        "type": "object",
+        "properties": {
+            "entries": {"type": "array", "items": entry},
+            "abstain": {"type": "boolean"},
+        },
+        "required": ["entries", "abstain"],
+    }
+
+
+def propose(brief: Brief, span: Span, *, num_predict: int, timeout: float,
+            chat=model_client.chat) -> ReaderResult:
+    reply = chat(reader_messages(brief, span), num_predict=num_predict, timeout=timeout,
+                 format=reader_schema(brief), think=False)
+    if reply.code != "replied":
+        return ReaderResult("writer", reply.code, (), reply)
+    parsed = _parse_reply(reply.text)
+    if parsed is None:
+        return ReaderResult("writer", "unavailable", (), reply)
+    abstain, raw = parsed
+    if abstain or not raw:
+        return ReaderResult("reader", "abstained", (), reply)
+    entries = tuple(_entry(span.id, item) for item in raw)
+    return ReaderResult("reader", "proposed", entries, reply)
+
+
+def declaration_headers(decl: Declarations) -> str:
+    lines: list[str] = []
+    for callable_ in decl.callables:
+        if callable_.kind == "class":
+            lines.append(f"class {callable_.path[-1]}:")
+            lines.append(f"    def __init__({_arguments(callable_, ['self'])}) -> None: ...")
+        elif callable_.kind == "method":
+            lines.append(f"    def {callable_.path[-1]}({_arguments(callable_, ['self'])}){_returns(callable_)}: ...")
+        else:
+            lines.append(f"def {callable_.path[-1]}({_arguments(callable_, [])}){_returns(callable_)}: ...")
+    return "\n".join(lines)
+
+
+def _arguments(callable_: Callable, leading: list[str]) -> str:
+    parts = list(leading)
+    for param in callable_.params:
+        text = param.name + (f": {_annotation(param.sort)}" if param.sort else "")
+        parts.append(text + (" = ..." if param.has_default else ""))
+    return ", ".join(parts)
+
+
+def _returns(callable_: Callable) -> str:
+    if callable_.returns == "":
+        return ""
+    return f" -> {_annotation(callable_.returns)}"
+
+
+def _annotation(sort: str) -> str:
+    return "None" if sort == "none" else sort
+
+
+def _roles_text(decl: Declarations) -> str:
+    lines = [f"{decl.module}: module, no names in an expression"]
+    for callable_ in decl.callables:
+        path = ".".join(callable_.path)
+        if callable_.kind == "class":
+            lines.append(f"{path}: class, no names in an expression")
+            continue
+        roles = roles_for(decl, callable_.path)
+        described = ", ".join(f"{name}: {sort or 'unannotated'}" for name, sort in roles.items())
+        lines.append(f"{path}: {described or 'no roles'}")
+    return "\n".join(lines)
+
+
+def _parse_reply(text: str) -> tuple[bool, list[dict]] | None:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    entries, abstain = data.get("entries"), data.get("abstain")
+    if not isinstance(entries, list) or not isinstance(abstain, bool):
+        return None
+    if not all(_valid_entry(item) for item in entries):
+        return None
+    return abstain, entries
+
+
+def _valid_entry(item: object) -> bool:
+    if not isinstance(item, dict) or not all(key in item for key in ENTRY_KEYS):
+        return False
+    strings = all(isinstance(item[key], str) for key in ("sign", "scope", "form", "body"))
+    return strings and (item["event"] is None or isinstance(item["event"], str))
+
+
+def _entry(span_id: str, item: dict) -> Entry:
+    return Entry(span_id=span_id, sign=item["sign"], scope=item["scope"], event=item["event"],
+                 form=item["form"], body=item["body"])

@@ -1,0 +1,168 @@
+"""Tests for uroboros/reader.py: the messages, the schema and the reading of one span, with a fake chat."""
+
+import json
+
+from uroboros import model_client
+from uroboros.brief import read_brief
+from uroboros.checker import Entry
+from uroboros.obligations import SIGNS
+from uroboros.reader import declaration_headers, propose, reader_messages, reader_schema, scope_paths
+
+SOURCE = '''
+class DocStore:
+    def __init__(self, capacity: int = 8) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def get(self, key: str) -> int: ...
+
+
+def total(xs: list) -> float: ...
+'''
+
+TEXT = "The store keeps each key. Its size never goes below zero."
+
+
+def _brief():
+    return read_brief(TEXT, "store", SOURCE)
+
+
+def _reply(code: str, text: str = "", error: str | None = None) -> model_client.Reply:
+    return model_client.Reply(code=code, text=text, done_reason=None, prompt_tokens=None, reply_tokens=None,
+                              request={}, error=error)
+
+
+class _Chat:
+    """A fake model_client.chat that returns one fixed reply and records the call."""
+
+    def __init__(self, reply: model_client.Reply):
+        self.reply = reply
+        self.calls: list[dict] = []
+
+    def __call__(self, messages, **kwargs):
+        self.calls.append({"messages": messages, **kwargs})
+        return self.reply
+
+
+def _json(entries: list, abstain: bool) -> str:
+    return json.dumps({"entries": entries, "abstain": abstain})
+
+
+_ENTRY = {"sign": "required", "scope": "store.DocStore.get", "event": None, "form": "expr", "body": "len(key) > 0"}
+
+
+def test_declaration_headers_are_python_headers():
+    headers = declaration_headers(_brief().declarations)
+    assert headers.splitlines() == [
+        "class DocStore:",
+        "    def __init__(self, capacity: int = ...) -> None: ...",
+        "    def put(self, key: str, value: int) -> None: ...",
+        "    def get(self, key: str) -> int: ...",
+        "def total(xs: list) -> float: ...",
+    ]
+
+
+def test_scope_paths_list_the_module_classes_and_callables():
+    assert scope_paths(_brief().declarations) == [
+        "store", "store.DocStore", "store.DocStore.put", "store.DocStore.get", "store.total",
+    ]
+
+
+def test_reader_messages_hold_the_span_declarations_and_roles_only():
+    brief = _brief()
+    messages = reader_messages(brief, brief.spans[0])
+    assert [message["role"] for message in messages] == ["system", "user"]
+    user = messages[1]["content"]
+    assert brief.spans[0].text in user
+    assert brief.spans[1].text not in user
+    assert "    def get(self, key: str) -> int: ..." in user
+    assert "store.DocStore.get: key: str, result: int" in user
+    assert "store.total: xs: list, result: float" in user
+    assert "store.DocStore: class, no names in an expression" in user
+
+
+def test_system_message_names_the_signs_the_operations_and_the_two_examples():
+    system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
+    for sign in SIGNS:
+        assert sign in system
+    assert "+ - * / // % and unary -" in system
+    assert "restored_expiry == restore_time + (original_expiry - capture_time)" in system
+    assert 's.put("k", 7)' in system
+    assert "assert s.size() == n - 1" in system
+    assert "abstain to true" in system
+
+
+def test_schema_enumerates_signs_scopes_and_forms_with_abstain_required():
+    schema = reader_schema(_brief())
+    entry = schema["properties"]["entries"]["items"]
+    assert entry["properties"]["sign"]["enum"] == list(SIGNS)
+    assert entry["properties"]["scope"]["enum"] == scope_paths(_brief().declarations)
+    assert entry["properties"]["form"]["enum"] == ["expr", "history"]
+    assert entry["properties"]["event"]["type"] == ["string", "null"]
+    assert set(entry["required"]) == {"sign", "scope", "event", "form", "body"}
+    assert schema["required"] == ["entries", "abstain"]
+
+
+def test_a_proposal_becomes_entries_carrying_the_span_id():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([_ENTRY], abstain=False)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert result.source == "reader" and result.code == "proposed"
+    assert result.entries == (Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0"),)
+    call = chat.calls[0]
+    assert call["think"] is False
+    assert call["num_predict"] == 400 and call["timeout"] == 30.0
+    assert call["format"] == reader_schema(brief)
+
+
+def test_abstain_true_is_abstained_with_no_entries():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([], abstain=True)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert (result.source, result.code, result.entries) == ("reader", "abstained", ())
+
+
+def test_no_entries_is_abstained_even_without_the_flag():
+    brief = _brief()
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0,
+                     chat=_Chat(_reply("replied", _json([], abstain=False))))
+    assert result.code == "abstained"
+
+
+def test_reply_incomplete_is_a_writer_fault():
+    brief = _brief()
+    result = propose(brief, brief.spans[0], num_predict=10, timeout=30.0, chat=_Chat(_reply("reply_incomplete")))
+    assert (result.source, result.code, result.entries) == ("writer", "reply_incomplete", ())
+
+
+def test_unavailable_is_a_writer_fault():
+    brief = _brief()
+    reply = _reply("unavailable", error="ConnectionRefusedError: refused")
+    result = propose(brief, brief.spans[0], num_predict=10, timeout=30.0, chat=_Chat(reply))
+    assert (result.source, result.code) == ("writer", "unavailable")
+    assert result.reply is reply
+
+
+def test_malformed_json_is_an_instrument_fault_reported_as_unavailable():
+    brief = _brief()
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=_Chat(_reply("replied", "{not json")))
+    assert (result.source, result.code) == ("writer", "unavailable")
+
+
+def test_wrong_shape_is_an_instrument_fault_reported_as_unavailable():
+    brief = _brief()
+    bad_shapes = [
+        json.dumps({"entries": "none", "abstain": False}),
+        json.dumps({"entries": [], "abstain": "no"}),
+        json.dumps({"entries": [{"sign": "required"}], "abstain": False}),
+        json.dumps([]),
+    ]
+    for text in bad_shapes:
+        result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=_Chat(_reply("replied", text)))
+        assert (result.source, result.code) == ("writer", "unavailable"), text
+
+
+def test_event_must_be_a_string_or_null():
+    brief = _brief()
+    bad = dict(_ENTRY, event=3)
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0,
+                     chat=_Chat(_reply("replied", _json([bad], abstain=False))))
+    assert result.code == "unavailable"
