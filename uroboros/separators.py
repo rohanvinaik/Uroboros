@@ -116,7 +116,7 @@ Standard library only.
 
 import dataclasses
 from dataclasses import dataclass, replace
-from typing import Any, NamedTuple
+from typing import Any, Iterable, NamedTuple
 from itertools import combinations, count, islice, product
 from math import prod
 
@@ -330,6 +330,13 @@ def _domain_of(sort: str, pool: list, fresh_wanted: int, closed_only: bool = Fal
 
 # Claims, and the solver's answer.
 
+def is_precondition(obligation: Obligation, inputs: Iterable[str]) -> bool:
+    """Whether the obligation constrains the inputs only: its claim names roles, and all of them are in inputs (the
+    declared input names of its scope). The one derivation of "precondition" (the lead's decision)."""
+    names = _keys(claim(obligation))
+    return bool(names) and names <= frozenset(inputs)
+
+
 def claim(ob: Obligation) -> Term:
     """What the obligation constrains, as a term."""
     if ob.sign == "required":
@@ -443,9 +450,8 @@ class _Expression:
 
     def preconditions(self) -> list[Term]:
         """The claims of the target set that mention only input roles."""
-        names = {name for name, _sort in self.inputs}
-        claims = [claim(ob) for ob in self.target_set]
-        return [c for c in claims if _keys(c) and _keys(c) <= names]
+        names = [name for name, _sort in self.inputs]
+        return [claim(ob) for ob in self.target_set if is_precondition(ob, names)]
 
     def _readings(self, rival: Obligation) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
         """The target, the rival, the target's set and the rival's set, with an open target and its rival taken as
@@ -536,9 +542,8 @@ class _History:
 
     def preconditions(self) -> list[Term]:
         """The history's own claim, when it mentions only params."""
-        own = claim(self._as_obligation(self.target))
-        names = {name for name, _sort in self.params}
-        return [own] if _keys(own) and _keys(own) <= names else []
+        own = self._as_obligation(self.target)
+        return [claim(own)] if is_precondition(own, [name for name, _sort in self.params]) else []
 
     def _as_obligation(self, ob: HistoryObligation, open_as_required: bool = False) -> Obligation:
         """The history as one Obligation: the and of its asserts and, per return expectation, result == value. An

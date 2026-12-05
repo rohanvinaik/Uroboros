@@ -386,6 +386,14 @@ def test_both_readings_false_on_the_inputs_at_every_probe_lie_outside_the_declar
 
 # Preconditions.
 
+def test_is_precondition_names_roles_and_all_of_them_are_inputs():
+    only_inputs = ob("size", Op("gt", (var("n"), Lit(1))))
+    assert separators.is_precondition(only_inputs, ["n"]) is True
+    assert separators.is_precondition(only_inputs, []) is False  # n is not a declared input
+    assert separators.is_precondition(ob("size", eq(result(), var("n"))), ["n"]) is False  # mentions the result
+    assert separators.is_precondition(ob("size", Lit(True)), ["n"]) is False  # names no role
+    assert separators.is_precondition(ob("size", Op("gt", (var("n"), Lit(1))), sign="permitted"), ["n"]) is False
+
 CLAMP = "def clamp(value: int, low: int, high: int) -> int: ...\n"
 
 
