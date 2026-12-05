@@ -250,6 +250,31 @@ def test_a_scope_that_is_no_declared_callable_is_no_probe():
     assert separation.code == "no_probe" and "not a declared callable" in separation.detail
 
 
+# Open obligations.
+
+def test_the_rival_of_an_open_obligation_is_compared_with_both_readings_taken_as_required():
+    target = ob("size", Op("ge", (result(), Lit(0))), sign="open")
+    planned = plan((target,), (hand(target, Op("gt", (result(), Lit(0)))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert separation.code == "separating"
+    assert dict(separation.witnesses[0])["result"] == 0
+    assert 0 in separation.target[0].allowed and 0 not in separation.rival[0].allowed
+
+
+def test_an_open_obligation_that_is_not_the_varied_one_contributes_no_premise():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    other = ob("size", eq(result(), Lit(1)), oid="o2", sign="open")
+    planned = plan((target, other), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    assert (only(planned).code, only(planned).direction) == ("separating", "narrowing")
+
+
+def test_an_open_history_is_compared_with_both_readings_taken_as_required():
+    target = kv_history([Expect("e2", "assert", term=eq(Role("v", INT), Lit(1)))], sign="open")
+    out = generated_by("drop_effect", target, kv_brief())
+    assert len(out) == 1
+    assert only(plan((target,), out, kv_brief(), CEILING)).code == "separating"
+
+
 # The ceiling.
 
 def many_values():

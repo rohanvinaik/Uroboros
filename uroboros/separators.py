@@ -63,6 +63,12 @@ Predictions. An expression unit's allowed values are those of the return role's 
 (or find inconsistent), and UNLISTED when a value no domain member names is not excluded. A history's are its
 expectations with the params replaced by the probe's values (terms.substitute).
 
+An obligation with the sign open constrains nothing to the solver, so both readings of a rival of one would agree
+trivially. When the target obligation is open, the target and the rival are each taken as required for that rival's
+comparison only (dataclasses.replace), so reading A is compared with reading B: a question at an open site shows each
+reading's predicted outcome, which needs each reading taken as holding. This is the lead's decision. Every other open
+obligation of the set still constrains nothing.
+
 σ. The minimum number of probes covering every separable rival of a unit: probe subsets by increasing size, at most
 ceiling subsets examined in all; if the search is cut, greedy (the probe covering the most uncovered rivals, ties by
 enumeration order) and exact is False.
@@ -70,7 +76,7 @@ enumeration order) and exact is False.
 Standard library only.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from itertools import combinations, count, islice, product
 from math import prod
@@ -281,6 +287,11 @@ def _combined(answers: list[Answer]) -> Answer:
     return "holds", ()
 
 
+def _as_required(ob: Any) -> Any:
+    """The obligation with the sign open replaced by required (dataclasses.replace)."""
+    return replace(ob, sign="required")
+
+
 def _swapped(target_set: tuple[Obligation, ...], target_id: str, rival: Obligation) -> tuple[Obligation, ...]:
     return tuple(rival if ob.id == target_id else ob for ob in target_set)
 
@@ -333,17 +344,25 @@ class _Expression:
                 domains[key] = Domain(())
         return domains
 
+    def _readings(self, rival: Obligation) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
+        """The target, the rival, the target's set and the rival's set, with an open target and its rival taken as
+        required for this comparison, so that reading A is compared with reading B."""
+        target = _as_required(self.target) if self.target.sign == "open" else self.target
+        varied = _as_required(rival) if self.target.sign == "open" else rival
+        return target, varied, _swapped(self.target_set, self.target.id, target), _swapped(
+            self.target_set, self.target.id, varied)
+
     def directions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
-        rival_set = _swapped(self.target_set, self.target.id, rival)
-        domains = self._domains(assignment, (self.target_set, (rival,), rival_set))
-        forward = _holds(self.target_set, _claim(rival), self.context, domains, self.ceiling)
-        backward = _holds(rival_set, _claim(self.target), self.context, domains, self.ceiling)
+        target, varied, target_set, rival_set = self._readings(rival)
+        domains = self._domains(assignment, (target_set, (varied,), rival_set))
+        forward = _holds(target_set, _claim(varied), self.context, domains, self.ceiling)
+        backward = _holds(rival_set, _claim(target), self.context, domains, self.ceiling)
         return forward, backward
 
     def predictions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
-        rival_set = _swapped(self.target_set, self.target.id, rival)
-        domains = self._domains(assignment, (self.target_set, (rival,), rival_set))
-        return (Prediction(self._allowed(self.target_set, domains), ()),
+        _target, varied, target_set, rival_set = self._readings(rival)
+        domains = self._domains(assignment, (target_set, (varied,), rival_set))
+        return (Prediction(self._allowed(target_set, domains), ()),
                 Prediction(self._allowed(rival_set, domains), ()))
 
     def _allowed(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]) -> tuple[object, ...]:
@@ -405,8 +424,9 @@ class _History:
             domains[key] = _domain_of(sort, pool, same_sort)
         return domains
 
-    def _as_obligation(self, ob: HistoryObligation) -> Obligation:
-        """The history as one Obligation: the and of its asserts and, per return expectation, result == value."""
+    def _as_obligation(self, ob: HistoryObligation, open_as_required: bool = False) -> Obligation:
+        """The history as one Obligation: the and of its asserts and, per return expectation, result == value. An
+        open sign is taken as required when open_as_required."""
         result_of = {call.event: call.result for call in ob.history.calls}
         parts: list[Term] = []
         for expect in ob.history.expects:
@@ -417,7 +437,8 @@ class _History:
                 if role is not None:
                     parts.append(Op("eq", (Role(role, self.sorts.get(role, "")), expect.term)))
         body = Lit(True) if not parts else parts[0] if len(parts) == 1 else Op("and", tuple(parts))
-        return Obligation(ob.id, ob.sign, body, ob.scope, ob.status, ob.provenance)
+        sign = "required" if open_as_required and ob.sign == "open" else ob.sign
+        return Obligation(ob.id, sign, body, ob.scope, ob.status, ob.provenance)
 
     @staticmethod
     def _raises(ob: HistoryObligation) -> frozenset[tuple[str, str | None]]:
@@ -430,7 +451,9 @@ class _History:
         sequences = [self.target.history.calls]
         if rival.history.calls != self.target.history.calls:
             sequences.append(rival.history.calls)
-        target, other = self._as_obligation(self.target), self._as_obligation(rival)
+        opened = self.target.sign == "open"
+        target = self._as_obligation(self.target, opened)
+        other = self._as_obligation(rival, opened)
         forward: list[Answer] = []
         backward: list[Answer] = []
         for calls in sequences:
