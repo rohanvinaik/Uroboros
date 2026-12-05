@@ -125,7 +125,7 @@ def _exact_values(value: object) -> tuple[object, ...]:
 
 def _exact_fn(root: Term, path: tuple[int, ...], sub: Term) -> tuple[Term, ...]:
     """A literal in a value position. Operands of and, or and not, and an ifelse condition are Boolean positions:
-    a literal there is a guard, not a meaning, so it is not retyped (2026-12-04 ruling on exact_type)."""
+    a literal there is a guard, not a meaning, so it is not retyped (the lead's decision, not a ruling of Rohan's)."""
     if not isinstance(sub, Lit):
         return ()
     if path:

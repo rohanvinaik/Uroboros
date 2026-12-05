@@ -215,7 +215,7 @@ produces one rival per variant.
 | op_domain | `change_sign` | any obligation whose sign is required, forbidden or permitted | each of the other two of those three | return, raise |
 | op_outcome | `return_or_raise` | histories: a raise expectation (→ remove it: the call returns); an assert reading the result role of a call (→ replace that assert by a raise expectation at that call, one variant per exception class named in the obligation's history) | as stated | raise, return |
 | op_outcome | `exception_class` | histories: a raise expectation of `X` | `X` → each of `KeyError`, `ValueError`, `IndexError`, `TypeError` other than `X` | raise |
-| op_outcome | `exact_type` | terms: `Lit` | int `v` → `float(v)`, and `bool(v)` if `v` in (0, 1); bool → int; integral float → int; list ↔ tuple; `None` → `[]`; `[]` → `None` | return |
+| op_outcome | `exact_type` | terms: `Lit`, except a literal in a Boolean position (an Obligation's applicability, an operand of `and`/`or`/`not`, an `ifelse` condition, the root of an assert term) (lead's decision) | int `v` → `float(v)` (skipped when too large for a float), and `bool(v)` if `v` in (0, 1); bool → int; integral float → int; list ↔ tuple; `None` → `[]`; `[]` → `None` | return |
 | op_outcome | `result_relation` | terms: `eq` whose one side is a literal `L`, when the obligation's terms name at least one other literal of `L`'s sort | `eq(t, L)` → `in(t, Lit(tuple of L and those literals))` | return |
 | op_identity | `count_unit` | terms: `len(t)` | `len(distinct(t))` | return |
 | op_identity | `identity_key` | — | unsupported: "the language declares no keys yet" | return |
