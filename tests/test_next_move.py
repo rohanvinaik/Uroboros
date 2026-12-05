@@ -569,6 +569,15 @@ def test_tests_for_takes_the_fence_probes_of_settled_rivals_only_and_deduplicate
     assert tests[0].obligation.id == "o1" and tests[0].probe == PROBE
 
 
+def test_tests_for_enrols_only_the_probes_of_the_plan_s_cover_where_a_rival_fences():
+    other = Probe(("docs", "f"), (("n", 7),), "expression", ())
+    both = Separation("r1", "separating", "fence", (PROBE, other), (), (), (), "", ("fence", "fence"))
+    plan = Plan((both,), (PROBE,), 1, True)
+    tests = enrolled(base(plan=plan, rival_states=(RivalState("r1", "refuted_by_authority", False, ""),),
+                          generated=(rival_entry("r1"),)))
+    assert [t.probe for t in tests] == [PROBE]
+
+
 def test_the_witness_test_of_a_history_obligation_has_the_probe_the_planner_makes_first():
     history = history_obligation()
     brief_ = dataclasses.replace(docstore_brief(), spans=(Span("s1", 0, 5, "x"),))

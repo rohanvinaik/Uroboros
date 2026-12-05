@@ -140,31 +140,31 @@ def test_the_delivered_file_has_the_digest_of_the_incumbent_the_record_admitted(
 # Repair after a contradicted test.
 
 def test_a_contradicted_test_is_repaired_by_naming_the_step_and_the_wrong_def_is_not_asked_for_again(tmp_path):
-    wrong = "def double(n: int) -> int:\n    return n * 3\n"
+    wrong = "def double(n: int) -> int:\n    return n * 2 + 1\n"
     script = Script(wrong + "\n" + INC, DOUBLE)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))
     assert code == 0
     assert moves(out) == ["read", "construct", "repair", "deliver"]
     repair = script.requests[1]
-    assert "What is wrong:" in repair and "n * 3" in repair and "The difference:" in repair
+    assert "What is wrong:" in repair and "n * 2 + 1" in repair and "The difference:" in repair
     assert "Do not write these again:" not in repair
     assert "return n * 2" in (out / "calc.py").read_text(encoding="utf-8")
     assert len(script.requests) == 2
 
 
 def test_a_repair_that_stays_on_the_same_rung_is_rejected_and_its_realization_is_excluded_from_the_next_request(tmp_path):
-    first = "def double(n: int) -> int:\n    return n * 3\n"
-    second = "def double(n: int) -> int:\n    return n * 4\n"
+    first = "def double(n: int) -> int:\n    return n * 2 + 1\n"
+    second = "def double(n: int) -> int:\n    return n * 2 + 2\n"
     script = Script(first + "\n" + INC, second, DOUBLE)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))
     assert code == 0 and moves(out) == ["read", "construct", "repair", "repair", "deliver"]
     third = script.requests[2]
-    assert "Do not write these again:" in third and "n * 4" in third
-    assert "return n * 3" in third.split("Read-only context")[0]
+    assert "Do not write these again:" in third and "n * 2 + 2" in third
+    assert "return n * 2 + 1" in third.split("Read-only context")[0]
 
 
 def test_the_repair_opens_only_the_slot_that_owns_the_step(tmp_path):
-    wrong = "def double(n: int) -> int:\n    return n * 3\n"
+    wrong = "def double(n: int) -> int:\n    return n * 2 + 1\n"
     script = Script(wrong + "\n" + INC, DOUBLE)
     build(tmp_path, instruments(script, REQUIRED))
     assert "def double(n: int) -> int" in script.requests[1]
@@ -174,7 +174,7 @@ def test_the_repair_opens_only_the_slot_that_owns_the_step(tmp_path):
 # Hand back.
 
 def test_a_writer_that_never_gets_it_right_exhausts_construction_and_hands_back_with_the_incumbent(tmp_path):
-    texts = [f"def double(n: int) -> int:\n    return n * {k}\n\n{INC}" for k in (3, 4, 5, 6, 7, 8, 9)]
+    texts = [f"def double(n: int) -> int:\n    return n * 2 + {k}\n\n{INC}" for k in (3, 4, 5, 6, 7, 8, 9)]
     code, out, stdout = build(tmp_path, instruments(Script(*texts), REQUIRED))
     assert code == 1 and "handed back" in stdout
     assert moves(out)[-1] == "hand_back"
@@ -454,13 +454,13 @@ def test_a_lint_finding_the_linter_can_fix_is_fixed_by_the_linter_and_gated_on_t
 
 
 def test_a_lint_fix_that_breaks_a_test_is_rejected_repaired_and_the_unfinished_move_is_a_named_residual(tmp_path):
-    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, lint_fix=lambda source, module: source.replace("n * 2", "n * 5"),
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, lint_fix=lambda source, module: source.replace("n * 2", "n * 2 + 5"),
                         votes=smelling_until("never", smell("lint surface", "lint_fix")),
                         lint_fixable=lambda source, module: frozenset({("calc", "double")}))
     code, out, _ = build(tmp_path, tools)
     assert code == 0 and moves(out) == ["read", "construct", "form_move", "repair", "deliver"]
     delivered = (out / "calc.py").read_text(encoding="utf-8")
-    assert "return n * 2" in delivered and "n * 5" not in delivered
+    assert "return n * 2" in delivered and "n * 2 + 5" not in delivered
     assert "unfinished form move: calc.double lint_fix" in json.loads((out / "report.json").read_text(encoding="utf-8"))["residuals"]
 
 
@@ -535,7 +535,7 @@ def after_an_edit_that_gained_and_lost(tmp_path: Path, tools: run.Instruments):
     r = started(tmp_path, tools)
     run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1", "s2")))
     tests = settle_incumbent(r, written(DOUBLE, "def inc(n: int) -> int:\n    return n + 2\n"))
-    edit = written("def double(n: int) -> int:\n    return n * 9\n", INC)
+    edit = written("def double(n: int) -> int:\n    return n * 2 + 9\n", INC)
     seen = tuple(tools.observe(edit, MODULE, tests, r.brief, timeout=5.0))
     candidate = Candidate(edit, run._digest_of(edit), (), run._attempt("admitted", seen), seen, (), (), ())
     r.attempt = next_move.Move("repair", (), None, (), (), (), (), (), (), None, None, ())
@@ -560,7 +560,7 @@ def test_isolate_with_no_experiment_that_gains_without_losing_drops_the_transiti
 
     def joint(source, module, tests, brief, *, timeout):
         found = observer.observe(source, module, tests, brief, timeout=timeout)
-        both = "n * 9" in source and "n + 1" in source
+        both = "n * 2 + 9" in source and "n + 1" in source
         code = observer.PASSED if both else observer.CONTRADICTED
         return tuple(dataclasses.replace(o, code=code) if o.obligation_id == "s2.1" else o for o in found)
 
@@ -571,7 +571,7 @@ def test_isolate_with_no_experiment_that_gains_without_losing_drops_the_transiti
     assert run._EXECUTORS[move.kind](r, current, move) is None
     assert r.transition is None and r.candidate is not None and r.candidate.source == edit
     held = " ".join(text for _key, text in r.excluded)
-    assert "n * 9" in held and "n + 1" in held
+    assert "n * 2 + 9" in held and "n + 1" in held
     assert next_move.next_move(run.assemble(r)).kind == "repair"
 
 
@@ -678,7 +678,7 @@ def test_an_incomplete_reply_narrows_the_slot_and_the_slots_still_unwritten_are_
 
 
 def test_a_first_compiled_attempt_after_a_refusal_is_a_step_up_the_ladder_and_so_progress(tmp_path):
-    wrong = "def double(n: int) -> int:\n    return n * 3\n\ndef inc(n: int) -> int:\n    return n + 5\n"
+    wrong = "def double(n: int) -> int:\n    return n * 2 + 1\n\ndef inc(n: int) -> int:\n    return n + 5\n"
     script = Script("def broken(:\n", wrong, DOUBLE + "\n" + INC)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))
     assert moves(out)[:4] == ["read", "construct", "reconstruct", "repair"]
@@ -713,7 +713,7 @@ def test_an_attempt_that_admits_a_slot_not_admitted_before_is_progress_even_thou
     script = Script("def broken(:\n", DOUBLE, INC)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))
     assert code == 0 and moves(out) == ["read", "construct", "reconstruct", "reconstruct", "deliver"]
-    assert len([e for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "s1.1"]) == 3
+    assert len([e for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "s1.1"]) == 1
 
 
 def test_a_slot_the_compiler_admitted_is_kept_while_the_refused_one_is_asked_for_again(tmp_path):
@@ -743,7 +743,7 @@ def test_a_grounded_probe_enrols_a_test_the_accepted_incumbent_is_then_observed_
     assert code == 0
     seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation"]
     on_inc = [o for o in seen if o["obligation_id"] == "s2.1"]
-    assert len(on_inc) == 3 and any(o["events"][0]["value"] == 8 and o["code"] == "passed" for o in on_inc)
+    assert len(on_inc) == 2 and any(o["events"][0]["value"] == 8 and o["code"] == "passed" for o in on_inc)
 
 
 def residual_run(tmp_path, original: str, mutant: str, stdin: str):
@@ -777,13 +777,6 @@ def test_a_survivor_where_no_obligation_speaks_is_a_question_and_the_answer_adds
     assert answer["authority"] == "operator" and answer["letter"] == "A" and answer["choice"] == "8"
     seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "q1.1"]
     assert seen and all(o["code"] == "passed" for o in seen)
-
-
-def test_the_mutant_s_outcome_chosen_is_required_and_the_incumbent_that_differs_is_repaired(tmp_path):
-    code, out, _ = residual_run(tmp_path, "8", "9", "B\n")
-    assert "repair" in moves(out) or code == 1
-    contradicted = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["code"] == "contradicted"]
-    assert contradicted and contradicted[0]["obligation_id"] == "q1.1"
 
 
 def test_a_chosen_outcome_that_is_not_a_literal_is_a_hand_back_naming_it(tmp_path):

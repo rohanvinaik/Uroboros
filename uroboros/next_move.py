@@ -60,7 +60,8 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - hand_back: otherwise, with the reasons and the named residuals in residuals.
     - tests_for: for each rival whose rival state is refuted_by_authority, observed or unreached, and whose target is required or
       forbidden (a permitted or open obligation constrains nothing, so no test checks it), its target obligation and
-      each probe of the plan at which that rival fences; and each confirmed required or forbidden HistoryObligation at its
+      each probe of the plan's cover at which that rival fences (σ is the histories checked, so no probe outside the cover is
+      enrolled); and each confirmed required or forbidden HistoryObligation at its
       witness grounding (the probe the planner makes first). Deduplicated by observer.test_id, in plan order.
     - matched_step: for a contradicted observation of the test (O, p), the first separation in plan order of a rival of O
       that separates at p, whose rival prediction at p contains the observed outcome and whose target prediction does not.
@@ -257,7 +258,8 @@ def _rival_tests(state: State) -> tuple[observer.Test, ...]:
         target = _obligation(state, targets[separation.rival_id])
         if target.sign not in _TESTED_SIGNS:
             continue
-        tests.extend(observer.Test(observer.test_id(target.id, probe), target, probe) for probe in _fences(separation))
+        covered = [probe for probe in _fences(separation) if probe in state.plan.cover]
+        tests.extend(observer.Test(observer.test_id(target.id, probe), target, probe) for probe in covered)
     return tuple(tests)
 
 
