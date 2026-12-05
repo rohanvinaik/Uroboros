@@ -24,11 +24,13 @@ Frozen interface (L4):
         the ceiling, none bounded by the solver, none void) and none fences; where a narrowing was found but some
         probe was undecided the code is bounded (detail: "narrowing on the probes decided; a fence may lie beyond"),
         with the probes, predictions, witnesses and directions found kept, because a bounded item is never settled.
-    Plan(separations, cover, sigma, exact, empty_target): one Separation per generated rival, a minimum cover of the separable
+    Plan(separations, cover, sigma, exact, empty_target, uncovered): one Separation per generated rival, a minimum cover of the separable
         rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
         bounded: sigma is then an upper bound). empty_target (the lead's decision): each probe at which the target's own
         set allows no outcome, with the solver's deciding obligation ids; the controller consumes it as a solver
-        inconsistent, which routes to ask.
+        inconsistent, which routes to ask. sigma is exactly (the lead's decision) the minimum cover of the separated
+        rivals, or, when the search is cut, the greedy cover as an upper bound on that minimum. A bounded rival is not
+        covered and may need more histories: uncovered holds the bounded rivals' ids.
     plan(obligations, generated, brief, ceiling) -> Plan. Only generated entries with code "generated" are planned.
 
 Units. An expression unit is a callable path. Its target set is every Obligation with status known or interpolated
@@ -151,6 +153,7 @@ class Plan:
     sigma: int
     exact: bool
     empty_target: tuple[tuple[Probe, tuple[str, ...]], ...] = ()
+    uncovered: tuple[str, ...] = ()
 
 
 # Terms and values.
@@ -781,7 +784,8 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
         cover.extend(chosen)
         exact = exact and unit_exact and not unit_bounded
     separations = tuple(results[e.rival.id] for e in generated if e.code == "generated" and e.rival is not None)
-    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty))
+    uncovered = tuple(s.rival_id for s in separations if s.code == "bounded")
+    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered)
 
 
 def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):

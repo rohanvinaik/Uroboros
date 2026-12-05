@@ -385,12 +385,13 @@ def test_a_rival_the_probe_cut_does_not_separate_is_bounded():
     assert (separation.code, separation.probes) == ("bounded", ())
     assert "cut" in separation.detail
     assert planned.exact is False
+    assert planned.uncovered == (separation.rival_id,)
 
 
 def test_with_the_ceiling_above_the_probes_the_same_rival_agrees():
     named, target, rival = many_values()
     planned = plan((named, target), (rival,), kv_brief(), CEILING)
-    assert only(planned).code == "agreeing" and planned.exact is True
+    assert only(planned).code == "agreeing" and planned.exact is True and planned.uncovered == ()
 
 
 def test_a_solver_ceiling_that_stops_a_probe_is_bounded():
