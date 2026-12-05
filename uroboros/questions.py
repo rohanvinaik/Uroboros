@@ -20,7 +20,7 @@ Frozen interface (L4, unit 4):
         then "A: ..." and "B: ..."; then "Which do you want: A or B?".
 
     questions(plan, kappas, resolutions, brief, obligations) -> tuple[Question, ...]: one question per probe with κ > 0,
-        ordered by κ descending, ties in the probe's enumeration order (kappas is resolvers.kappa's output, in that order).
+        ordered by κ descending, ties in plan-separation order (kappas is resolvers.kappa's output, in that order).
         A question's rival_ids are the rivals with resolution pending_teacher that its probe separates, in plan order (exactly
         what κ counts); its readings are those of the first of them. Its calls are for a history unit (("history", id), whose
         HistoryObligation is among the obligations) or an expression unit. A kappas value that differs from the count of
