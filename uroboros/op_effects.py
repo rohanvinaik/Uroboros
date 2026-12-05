@@ -15,7 +15,7 @@ Standard library only.
 
 from uroboros import histories, obligations
 from uroboros.operators import Generated, Operator, history_variant, results, with_history
-from uroboros.terms import Op
+from uroboros.terms import Op, Role
 
 FAMILY = "Effects, order and preservation"
 _FOOTPRINT = ("later_read",)
@@ -68,8 +68,10 @@ def _same_call(earlier: histories.Call, later: histories.Call) -> bool:
     )
 
 
-def _negated(ob: obligations.HistoryObligation, index: int):
-    """(site, description, expectations) for the negation of expectation index, or None for a return expectation."""
+def _negated(ob: obligations.HistoryObligation, index: int, roles: dict[str, str]):
+    """(site, description, expectations) for the negation of expectation index, or a reason (str) when the realization
+    table gives none. An assert is negated; a raise is removed; a return of call e becomes an assert at e that the
+    call's result role is not equal to the expected value."""
     expects = ob.history.expects
     expect = expects[index]
     site = f"expect/{index}"
@@ -78,7 +80,21 @@ def _negated(ob: obligations.HistoryObligation, index: int):
         return site, f"{site}: assert negated", expects[:index] + (new,) + expects[index + 1 :]
     if expect.kind == "raise":
         return site, f"{site}: raise {expect.exception} removed", expects[:index] + expects[index + 1 :]
-    return None
+    return _negated_return(ob, index, roles)
+
+
+def _negated_return(ob: obligations.HistoryObligation, index: int, roles: dict[str, str]):
+    expect = ob.history.expects[index]
+    site = f"expect/{index}"
+    call = next((c for c in ob.history.calls if c.event == expect.event), None)
+    if call is None or call.result is None:
+        return f"{site}: a return expectation of a call with no result role has no stated negation"
+    sort = roles.get(call.result, "")
+    if not sort or expect.term is None:
+        return f"{site}: the result role {call.result} has no sort to negate the return against"
+    equal = Op("eq", (Role(call.result, sort), expect.term))
+    new = histories.Expect(expect.event, "assert", term=Op("not", (equal,)))
+    return site, f"{site}: return of {call.result} negated", ob.history.expects[:index] + (new,) + ob.history.expects[index + 1 :]
 
 
 def _negation_operator(name: str, select):
@@ -87,21 +103,18 @@ def _negation_operator(name: str, select):
             return results(name, FAMILY, _FOOTPRINT, ob, ())
         variants: list = []
         skipped: list[str] = []
-        unstated: list[str] = []
+        reasons: list[str] = []
         for index in select(ob):
-            edit = _negated(ob, index)
-            if edit is None:
-                unstated.append(f"expect/{index}")
+            edit = _negated(ob, index, roles)
+            if isinstance(edit, str):
+                reasons.append(edit)
                 continue
             outcome = history_variant(ob, edit[2], edit[0], edit[1])
             if isinstance(outcome, str):
                 skipped.append(outcome)
             else:
                 variants.append(outcome)
-        extra = tuple(
-            Generated("unsupported", name, ob.id, None, f"{site}: a return expectation has no stated negation")
-            for site in unstated
-        )
+        extra = tuple(Generated("unsupported", name, ob.id, None, reason) for reason in reasons)
         if extra and not variants and not skipped:
             return extra
         return results(name, FAMILY, _FOOTPRINT, ob, tuple(variants), skipped) + extra

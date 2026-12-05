@@ -114,12 +114,30 @@ def test_repeat_policy_negates_expectations_after_a_repeated_call():
     assert out[0].rival.rival.history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(1))),))
 
 
-def test_return_expectation_has_no_negation_and_is_reported_unsupported():
+def test_return_expectation_negates_to_an_assert_that_the_result_is_not_the_value():
+    calls = [_ctor(), Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None), Call("e2", "store", "size", (), (), "n")]
+    expects = [Expect("e2", "return", term=Lit(1))]
+    out = OPS["drop_effect"].apply(_history(calls, expects), {"n": "int"})
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.site == "expect/0"
+    new = out[0].rival.rival.history.expects[0]
+    assert new == Expect("e2", "assert", term=Op("not", (Op("eq", (Role("n", "int"), Lit(1))),)))
+
+
+def test_return_expectation_of_a_call_without_a_result_role_stays_unsupported():
+    calls = [_ctor(), Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None), Call("e2", "store", "put", (Lit("k"), Lit(2)), (), None)]
+    expects = [Expect("e2", "return", term=Lit(None))]
+    out = OPS["drop_effect"].apply(_history(calls, expects), {})
+    assert _codes(out) == ["unsupported"]
+    assert "no result role" in out[0].detail
+
+
+def test_return_expectation_without_a_sort_for_its_result_stays_unsupported():
     calls = [_ctor(), Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None), Call("e2", "store", "size", (), (), "n")]
     expects = [Expect("e2", "return", term=Lit(1))]
     out = OPS["drop_effect"].apply(_history(calls, expects), {})
     assert _codes(out) == ["unsupported"]
-    assert "return expectation" in out[0].detail
+    assert "no sort" in out[0].detail
 
 
 def test_effect_target_and_return_phase_are_unsupported_on_histories_with_their_reason():
