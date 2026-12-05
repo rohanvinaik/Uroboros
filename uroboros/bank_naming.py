@@ -83,9 +83,9 @@ def _flow(node: ast.FunctionDef | ast.AsyncFunctionDef) -> _Flow:
     expression = _expression_names(node)
     loop_persistent, loop_placeholder = _loop_targets(node)
     bindings = _bindings(node)
-    loads = _loads(node, expression)
+    loads = _loads(node)
     params = frozenset(_params(node))
-    persistent_locals = _persistent_locals(bindings, loads, params, expression, loop_persistent | loop_placeholder)
+    persistent_locals = _persistent_locals(bindings, loads, params, loop_persistent | loop_placeholder)
     return _Flow(
         params=params,
         bindings=bindings,
@@ -194,12 +194,12 @@ def _persistent_locals(
     bindings: dict[str, list[Binding]],
     loads: dict[str, list[int]],
     params: frozenset[str],
-    expression: frozenset[str],
     loop_targets: frozenset[str],
 ) -> frozenset[str]:
-    """Local names bound in one statement and read in a later one, that are neither parameters, expression placeholders
-    nor loop targets."""
-    excluded = params | expression | loop_targets
+    """Local names bound in one statement and read in a later one, that are neither parameters nor loop targets. Classified
+    by binding site: a comprehension or lambda name is never a statement binding, so it does not leave the local's reads
+    out; a same-named comprehension target is then a placeholder shadowing this persistent local (tier 3)."""
+    excluded = params | loop_targets
     return frozenset(
         name
         for name, binds in bindings.items()
@@ -370,11 +370,11 @@ def _sort(value: ast.AST) -> str | None:
     return None
 
 
-def _loads(node: ast.FunctionDef | ast.AsyncFunctionDef, exclude: frozenset[str]) -> dict[str, list[int]]:
-    """Each name's read lines. Reads of expression-scoped names (lambda and comprehension) are not the region's reads."""
+def _loads(node: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, list[int]]:
+    """Each name's read lines, wherever the read is. A read inside an expression is still a read of the name it names."""
     found: dict[str, list[int]] = defaultdict(list)
     for child in ast.walk(node):
-        if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load) and child.id not in exclude:
+        if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load):
             found[child.id].append(child.lineno)
     return dict(found)
 

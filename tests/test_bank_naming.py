@@ -202,3 +202,15 @@ def test_a_loop_target_on_which_a_method_of_a_nested_attribute_is_called_is_pers
     vote = _vote(source, "merge")
     assert vote.code == "-1"
     assert "d (tier 2)" in vote.detail
+
+
+def test_a_comprehension_target_shadowing_a_persistent_local_is_a_placeholder_violation():
+    source = (
+        "def flag(rows):\n"
+        "    count = len(rows)\n"
+        "    flags = [count > 0 for count in rows]\n"
+        "    return count, flags\n"
+    )
+    vote = _vote(source, "flag")
+    assert vote.code == "-1"
+    assert "count (tier 3): a placeholder shadowing a parameter or a persistent object" in vote.detail
