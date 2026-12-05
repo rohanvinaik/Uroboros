@@ -22,6 +22,7 @@ excluded: the excluded realizations as (realization key, def source) pairs; the 
     def, the source its text, so a move always carries the text (lead's decision, 2026-12-05).
 last_move: the kind of the move issued before this state (a controller code), None at the first request. It is what makes
     "same_rung after a repair" decidable (lead's decision, 2026-12-05).
+survivors: each Detective survivor's fate (detective_adapter.Fate), so that the report shows what became of it (lead's decision).
 
 Derivations and the lead's decisions (not rulings of Rohan's):
     - A confirmed obligation confirms the span whose (start, end) equals its provenance span (checker.py sets
@@ -45,7 +46,7 @@ from uroboros.bank_budget import AuthoredBound
 from uroboros.brief import Brief
 from uroboros.budget import Ceiling, Counters
 from uroboros.checker import Checked
-from uroboros.detective_adapter import Residual, Standing
+from uroboros.detective_adapter import Fate, Residual, Standing
 from uroboros.form_controller import Verdict
 from uroboros.form_moves import Move
 from uroboros.form_plan import FormPlan
@@ -116,6 +117,7 @@ class State:
     repeated: bool
     admission: Admission | None
     last_move: str | None
+    survivors: tuple[Fate, ...]
 
 
 def confirmed(state: State) -> tuple:

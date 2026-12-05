@@ -126,14 +126,14 @@ def test_grounding_puts_a_survivor_under_a_speaking_obligation_as_a_probe():
     obligation = Obligation("o1", "required", Op("eq", (Role("result", "int"), Lit(2))),
                             Scope(Unit("function", DOUBLE)), "known", Provenance("brief", (0, 5)))
     standing_value = _standing_with(DOUBLE, [(3,)])
-    probes, residuals = detective_adapter.grounded((standing_value,), brief(), (obligation,))
+    probes, residuals, _fates = detective_adapter.grounded((standing_value,), brief(), (obligation,))
     assert residuals == ()
     assert probes == (separators.Probe(DOUBLE, (("n", 3),), "expression", ()),)
 
 
 def test_grounding_with_no_speaking_obligation_is_a_residual():
     standing_value = _standing_with(DOUBLE, [(3,)], original="6", mutant="9")
-    probes, residuals = detective_adapter.grounded((standing_value,), brief(), ())
+    probes, residuals, _fates = detective_adapter.grounded((standing_value,), brief(), ())
     assert probes == ()
     assert residuals == (detective_adapter.Residual(DOUBLE, separators.Probe(DOUBLE, (("n", 3),), "expression", ()), "6", "9"),)
 
@@ -141,25 +141,25 @@ def test_grounding_with_no_speaking_obligation_is_a_residual():
 def test_a_history_obligation_speaks_for_nothing_here():
     history = HistoryObligation("h1", "required", _empty_history(), (), (), Scope(Unit("function", DOUBLE)), "known",
                                 Provenance("brief", (0, 5)))
-    _probes, residuals = detective_adapter.grounded((_standing_with(DOUBLE, [(3,)]),), brief(), (history,))
+    _probes, residuals, _fates = detective_adapter.grounded((_standing_with(DOUBLE, [(3,)]),), brief(), (history,))
     assert len(residuals) == 1
 
 
 def test_an_arity_mismatch_is_not_grounded_and_stays_in_the_standing():
     arity = _standing_with(DOUBLE, [(3, 4)])
-    assert detective_adapter.grounded((arity,), brief(), ()) == ((), ())
+    assert detective_adapter.grounded((arity,), brief(), ())[:2] == ((), ())
 
 
 def test_a_list_argument_grounds_a_list_parameter():
     standing_value = _standing_with(PICK, [([1, 2],)])
-    probes, residuals = detective_adapter.grounded((standing_value,), brief(), ())
+    probes, residuals, _fates = detective_adapter.grounded((standing_value,), brief(), ())
     assert probes == ()
     assert residuals == (detective_adapter.Residual(PICK, separators.Probe(PICK, (("xs", [1, 2]),), "expression", ()), "6", "9"),)
 
 
 def test_a_list_argument_for_an_int_parameter_is_not_grounded():
     standing_value = _standing_with(DOUBLE, [([1, 2],)])
-    assert detective_adapter.grounded((standing_value,), brief(), ()) == ((), ())
+    assert detective_adapter.grounded((standing_value,), brief(), ())[:2] == ((), ())
 
 
 def test_a_parameter_with_no_declared_sort_takes_any_sort_in_values():
@@ -167,13 +167,13 @@ def test_a_parameter_with_no_declared_sort_takes_any_sort_in_values():
     undeclared = Callable(DOUBLE, "function", (Param("n", "", False),), "", "def double(n): ...")
     brief_value = Brief("", (), Declarations(MODULE, (undeclared,)))
     standing_value = _standing_with(DOUBLE, [((1, 2),)])
-    probes, residuals = detective_adapter.grounded((standing_value,), brief_value, ())
+    probes, residuals, _fates = detective_adapter.grounded((standing_value,), brief_value, ())
     assert residuals == (detective_adapter.Residual(DOUBLE, separators.Probe(DOUBLE, (("n", (1, 2)),), "expression", ()), "6", "9"),)
 
 
 def test_a_float_argument_does_not_ground_an_int_parameter():
     standing_value = _standing_with(DOUBLE, [(3.0,)])
-    assert detective_adapter.grounded((standing_value,), brief(), ()) == ((), ())
+    assert detective_adapter.grounded((standing_value,), brief(), ())[:2] == ((), ())
 
 
 def test_a_callable_outside_the_module_is_refused():
@@ -224,3 +224,38 @@ def test_the_subprocess_timeout_is_twice_the_deadline_so_detectives_own_cut_come
     stand(fake, deadline=7.0)
     _argv, kwargs = fake.calls[0]
     assert kwargs["timeout"] == 14.0
+
+
+# The fate of each survivor.
+
+def clamp_brief():
+    return read_brief("clamp", MODULE, "def clamp(value: int, low: int, high: int) -> int: ...\n")
+
+
+def clamp_obligations():
+    from uroboros.terms import Role as R
+    scope = Scope(Unit("function", (MODULE, "clamp")))
+    provenance = Provenance("brief", (0, 5))
+    value, low, high = R("value", "int"), R("low", "int"), R("high", "int")
+    ordered = Obligation("ordered", "required", Op("le", (low, high)), scope, "known", provenance)
+    inside = Obligation("inside", "required", Op("eq", (R("result", "int"), value)), scope, "known", provenance,
+                        Op("and", (Op("le", (low, value)), Op("le", (value, high)))))
+    return ordered, inside
+
+
+def test_each_survivor_has_a_fate_a_probe_a_question_outside_the_inputs_or_no_witness():
+    clamp = (MODULE, "clamp")
+    survivors = (
+        detective_adapter.Survivor("m0", "BOUNDARY", "", (0, 0, 1), "0", "1"),    # inside: the obligation speaks
+        detective_adapter.Survivor("m1", "BOUNDARY", "", (0, 0, -1), "0", "1"),   # low > high: outside the inputs
+        detective_adapter.Survivor("m2", "BOUNDARY", "", (5, 0, 1), "5", "6"),    # value above high: no applicability holds
+        detective_adapter.Survivor("m3", "BOUNDARY", "", None, None, None),        # equivalent as far as Detective found
+    )
+    standing_value = detective_adapter.Standing(clamp, 1, "gap_or_refusal", (), survivors, "")
+    ordered, inside = clamp_obligations()
+    probes, residuals, fates = detective_adapter.grounded((standing_value,), clamp_brief(), (ordered, inside))
+    assert [(f.mutant_id, f.fate) for f in fates] == [("m0", "grounded_probe"), ("m1", "outside_inputs"),
+                                                      ("m2", "question"), ("m3", "no_witness")]
+    assert fates[1].witness == (("value", 0), ("low", 0), ("high", -1)) and fates[3].witness is None
+    assert [p.assignment for p in probes] == [(("value", 0), ("low", 0), ("high", 1))]
+    assert [r.probe.assignment for r in residuals] == [(("value", 5), ("low", 0), ("high", 1))]

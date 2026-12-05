@@ -81,7 +81,7 @@ from uroboros import (
 )
 from uroboros.brief import Brief, Span
 from uroboros.budget import Ceiling, Counters
-from uroboros.detective_adapter import Residual
+from uroboros.detective_adapter import Fate, Residual
 from uroboros import terms, values
 from uroboros.brief import roles_for
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
@@ -149,6 +149,7 @@ class Run:
     asked: set[str] = field(default_factory=set)
     probes: list[separators.Probe] = field(default_factory=list)
     residuals: list[Residual] = field(default_factory=list)
+    survivors: list[Fate] = field(default_factory=list)
     incumbent: Candidate | None = None
     candidate: Candidate | None = None
     writer_reply: Any = None
@@ -230,6 +231,7 @@ def assemble(run: Run) -> State:
         repeated=run.repeated,
         admission=_admission(run.incumbent),
         last_move=run.last_move,
+        survivors=tuple(run.survivors),
     )
 
 
@@ -729,7 +731,11 @@ def _stand(run: Run, candidate: Candidate) -> tuple:
         _log(run, "standing", function=_dotted(s.function), exit_code=s.exit_code, exit_meaning=s.exit_meaning,
              causes=s.causes, survivors=len(s.survivors), detail=s.detail)
     held = tuple(ob for ob in _obligations(run) if ob.status in state.CONFIRMED_STATUSES)
-    probes, residuals = run.instruments.grounded(standings, run.brief, held)
+    probes, residuals, fates = run.instruments.grounded(standings, run.brief, held)
+    run.survivors[:] = fates
+    for fate in fates:
+        _log(run, "survivor", function=_dotted(fate.function), mutant_id=fate.mutant_id, category=fate.category,
+             witness=None if fate.witness is None else {name: repr(value) for name, value in fate.witness}, fate=fate.fate)
     run.probes.extend(p for p in probes if p not in run.probes)
     run.residuals.extend(r for r in residuals if r not in run.residuals)
     return standings

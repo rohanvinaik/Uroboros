@@ -68,6 +68,7 @@ def _state(**overrides) -> State:
         repeated=False,
         admission=None,
         last_move=None,
+        survivors=(),
     )
     fields.update(overrides)
     return State(**fields)
@@ -76,7 +77,7 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 26
+    assert len(dataclasses.fields(State)) == 27
 
 
 def test_state_is_frozen():

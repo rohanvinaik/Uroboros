@@ -15,7 +15,12 @@ Frozen interface (L5, part 2, unit 2):
         residual of Knowability §10. probe is an expression probe, events (). Its outcomes are the reprs as Detective
         gave them.
     standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
-    grounded(standings, brief, obligations) -> tuple[tuple[separators.Probe, ...], tuple[Residual, ...]]
+    grounded(standings, brief, obligations) -> (probes, residuals, fates), fates being one Fate per survivor.
+    Fate(function, mutant_id, category, witness, fate): fate is one of FATES (the lead's decision, so that BUILD_SPEC's
+        acceptance check "a Detective survivor is resolved as a test, a question, or out" is visible): grounded_probe (a
+        confirmed obligation speaks at the witness, inside the declared inputs), question (a Residual), outside_inputs (a
+        confirmed precondition is False at the witness: never a probe), no_witness (Detective gave no witness or outcome
+        that is expressible; equivalent as far as it found).
 
 standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective, the lead's decision), it writes
 <module>.py, tests/test_uroboros.py (the test source; the renderer that supplies it is L7) and the converge script. For each
@@ -35,7 +40,8 @@ come back as exact literals (standing reads their repr with ast.literal_eval), s
 standing as a scalar (the lead's decision, following the 2026-12-05 domain ruling's treatment of sorts). An argument that is not a literal, or of another sort, is not
 expressible, and the survivor is left in its Standing, with Detective's own code. Then (the lead's decision, from the source table:
 Detective cannot establish whether a distinction matters): if some confirmed obligation (status known or interpolated)
-of the callable has an applicability that evaluates True at the probe's inputs, the probe is returned as a probe, and it
+of the callable (an input condition does not speak: it narrows the inputs) has an applicability that evaluates True at the
+probe's inputs, the probe is returned as a probe, and it
 goes to op_point.point_rivals (a settled site becomes a test, an open site a question, an equivalent one is out).
 Otherwise no obligation speaks at that input, and the survivor is returned as a Residual, which becomes an ask. A
 HistoryObligation has no applicability and speaks for nothing here.
@@ -55,7 +61,7 @@ from pathlib import Path
 from uroboros import separators, values
 from uroboros.brief import Brief, Callable
 from uroboros.evaluate import evaluate
-from uroboros.obligations import Obligation
+from uroboros.obligations import Obligation, is_precondition
 
 TEST_PATH = os.path.join("tests", "test_uroboros.py")
 _CONFIRMED = ("known", "interpolated")
@@ -272,21 +278,63 @@ def _detail(payload: dict) -> str:
 
 # grounded: witnesses as probes, or residuals.
 
-def grounded(standings: tuple[Standing, ...], brief: Brief, obligations: tuple) -> tuple[tuple[separators.Probe, ...], tuple[Residual, ...]]:
+FATES = ("grounded_probe", "question", "outside_inputs", "no_witness")
+
+
+@dataclass(frozen=True)
+class Fate:
+    """What became of one survivor: its callable, mutant id and category, its witness as (role, value) pairs (None
+    when there is none), and its fate, one of FATES."""
+
+    function: tuple[str, ...]
+    mutant_id: str
+    category: str
+    witness: tuple[tuple[str, object], ...] | None
+    fate: str
+
+    def __post_init__(self):
+        if self.fate not in FATES:
+            raise ValueError(f"unknown survivor fate: {self.fate}")
+
+
+def grounded(standings: tuple[Standing, ...], brief: Brief, obligations: tuple
+             ) -> tuple[tuple[separators.Probe, ...], tuple[Residual, ...], tuple[Fate, ...]]:
     probes: list[separators.Probe] = []
     residuals: list[Residual] = []
+    fates: list[Fate] = []
     for stood in standings:
         target = _callable(brief, stood.function)
         for survivor in stood.survivors:
             assignment = _assignment(target, survivor.witness_args)
             if assignment is None or survivor.original is None or survivor.mutant is None:
+                fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "no_witness"))
                 continue
             probe = separators.Probe(target.path, assignment, "expression", ())
-            if _speaks(obligations, target.path, assignment):
+            fate = _fate(obligations, target, assignment)
+            fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, assignment, fate))
+            if fate == "grounded_probe":
                 probes.append(probe)
-            else:
+            elif fate == "question":
                 residuals.append(Residual(stood.function, probe, survivor.original, survivor.mutant))
-    return tuple(probes), tuple(residuals)
+    return tuple(probes), tuple(residuals), tuple(fates)
+
+
+def _fate(obligations: tuple, target: Callable, assignment: tuple[tuple[str, object], ...]) -> str:
+    """outside_inputs when a confirmed precondition is False at the witness (never a probe), else grounded_probe when a
+    confirmed obligation speaks there, else question."""
+    if _outside_inputs(obligations, target, assignment):
+        return "outside_inputs"
+    return "grounded_probe" if _speaks(obligations, target, assignment) else "question"
+
+
+def _outside_inputs(obligations: tuple, target: Callable, assignment: tuple[tuple[str, object], ...]) -> bool:
+    names = [param.name for param in target.params]
+    env = dict(assignment)
+    return any(
+        isinstance(ob, Obligation) and ob.status in _CONFIRMED and ob.scope.unit.path == target.path
+        and is_precondition(ob, names) and evaluate(separators.claim(ob), env) is False
+        for ob in obligations
+    )
 
 
 def _callable(brief: Brief, path: tuple[str, ...]) -> Callable:
@@ -319,13 +367,17 @@ def _expressible(sort: str, value: object) -> bool:
     return sort == "" or arg_sort == sort
 
 
-def _speaks(obligations: tuple, path: tuple[str, ...], assignment: tuple[tuple[str, object], ...]) -> bool:
-    """True when a confirmed expression obligation of the callable has an applicability that is True at the inputs."""
+def _speaks(obligations: tuple, target: Callable, assignment: tuple[tuple[str, object], ...]) -> bool:
+    """True when a confirmed expression obligation of the callable has an applicability that is True at the inputs. An
+    input condition says nothing about an outcome (it narrows the inputs), so it does not speak."""
     env = dict(assignment)
+    names = [param.name for param in target.params]
     for obligation in obligations:
         if not isinstance(obligation, Obligation):
             continue
-        if obligation.status not in _CONFIRMED or obligation.scope.unit.path != path:
+        if obligation.status not in _CONFIRMED or obligation.scope.unit.path != target.path:
+            continue
+        if is_precondition(obligation, names):
             continue
         if evaluate(obligation.applicability, env) is True:
             return True

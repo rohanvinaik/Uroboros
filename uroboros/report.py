@@ -29,6 +29,8 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
     - settled_by_teacher: (rival id, the answer's authority).
     - admissible: the rival states admissible; equivalent: the rival states equivalent.
     - coverage: every generated entry whose code is inapplicable, unsupported or bounded, kept whole.
+    - survivors: each Detective survivor with its fate (detective_adapter.Fate: grounded_probe, question, outside_inputs or
+        no_witness), so that a survivor resolved as a test, a question or out is visible (the lead's decision).
     - residuals: the named residuals: Detective's intent residuals (state.residuals), ambiguous form verdicts in the incumbent,
         authored performance bounds unmeasured or exceeded, bounded rival states, no_separator rivals ("no separating
         history: <rival id>"), unfinished form moves (a constructive verdict still on the incumbent: "unfinished form move:
@@ -73,6 +75,7 @@ class Report:
     residuals: tuple[str, ...]
     outcome: str
     reason: str
+    survivors: tuple[tuple[str, str, str, str, str], ...] = ()
 
 
 def report(state: State, outcome: str, reason: str) -> Report:
@@ -91,6 +94,7 @@ def report(state: State, outcome: str, reason: str) -> Report:
         residuals=_residuals(state),
         outcome=outcome,
         reason=reason,
+        survivors=_survivors(state),
     )
 
 
@@ -216,7 +220,22 @@ def render(report: Report) -> str:
     lines += _section("equivalent (out)", report.equivalent)
     lines += _section("coverage", [_coverage_text(row) for row in report.coverage])
     lines += _section("residuals", report.residuals)
+    lines += _section("survivors (Detective), by fate", [_survivor_text(row) for row in report.survivors])
     return "\n".join(lines)
+
+
+def _survivors(state: State) -> tuple[tuple[str, str, str, str, str], ...]:
+    """Each Detective survivor and what became of it: (function, mutant id, category, witness, fate)."""
+    return tuple(
+        (".".join(s.function), s.mutant_id, s.category,
+         "none" if s.witness is None else ", ".join(f"{name}={value!r}" for name, value in s.witness), s.fate)
+        for s in state.survivors
+    )
+
+
+def _survivor_text(row: tuple[str, str, str, str, str]) -> str:
+    function, mutant_id, category, witness, fate = row
+    return f"{function} {mutant_id} ({category}) at {witness}: {fate}"
 
 
 def _coverage_text(row: tuple[str, str, str, str]) -> str:

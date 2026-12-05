@@ -66,7 +66,7 @@ def instruments(script: Script, entries: dict, **overrides) -> run.Instruments:
         write=functools.partial(writer.write, chat=script.chat),
         observe=observer.observe,
         standing=lambda *args, **kwargs: (),
-        grounded=lambda *args, **kwargs: ((), ()),
+        grounded=lambda *args, **kwargs: ((), (), ()),
         votes=lambda *args, **kwargs: (),
         lint_fixable=lambda source, module: frozenset(),
         lint_fix=lambda source, module: None,
@@ -453,6 +453,30 @@ def test_with_detective_standing_runs_on_the_accepted_candidate_and_its_grounded
     assert [s["function"] for s in standings] == ["calc.double", "calc.inc"] and standings[0]["exit_meaning"] == "converged"
 
 
+def test_each_detective_survivor_is_logged_with_its_fate_and_listed_in_the_report(tmp_path):
+    def standing(source, module, test_source, functions, *, deadline):
+        survivors = (detective_adapter.Survivor("m1", "BOUNDARY", "", (3,), "4", "5"),
+                     detective_adapter.Survivor("m2", "BOUNDARY", "", None, None, None))
+        return tuple(detective_adapter.Standing(path, 1 if path[-1] == "inc" else 0, "gap_or_refusal", (),
+                                                survivors if path[-1] == "inc" else (), "") for path in functions)
+
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, standing=standing, grounded=detective_adapter.grounded)
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
+    out = tmp_path / "out"
+    stdout = io.StringIO()
+    cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+              MODULE, "--out", str(out), "--ceiling", "1000", "--authority", "operator", "--detective-deadline", "7",
+              "--test-timeout", "5"], stdin=io.StringIO(), stdout=stdout, instruments=tools)
+    logged = [e["payload"] for e in entries_of(out) if e["kind"] == "survivor"]
+    assert [(p["function"], p["mutant_id"], p["category"], p["fate"]) for p in logged[:2]] == [
+        ("calc.inc", "m1", "BOUNDARY", "grounded_probe"), ("calc.inc", "m2", "BOUNDARY", "no_witness")]
+    assert logged[0]["witness"] == {"n": "3"} and logged[1]["witness"] is None
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert ["calc.inc", "m1", "BOUNDARY", "n=3", "grounded_probe"] in report["survivors"]
+    assert "calc.inc m2 (BOUNDARY) at none: no_witness" in (out / "report.txt").read_text(encoding="utf-8")
+
+
 # Form moves: each mechanism, carried out and gated on the observer's tests.
 
 def smell(bank: str, family: str, region=("calc", "double")):
@@ -776,7 +800,7 @@ def test_a_grounded_probe_enrols_a_test_the_accepted_incumbent_is_then_observed_
     from uroboros import separators
 
     probe = separators.Probe(("calc", "inc"), (("n", 7),), "expression", ())
-    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=lambda *args, **kwargs: ((probe,), ()))
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=lambda *args, **kwargs: ((probe,), (), ()))
     (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
     (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
     out = tmp_path / "out"
@@ -798,9 +822,9 @@ def residual_run(tmp_path, original: str, mutant: str, stdin: str, entries=REQUI
 
     def grounded(*args, **kwargs):
         if given:
-            return (), ()
+            return (), (), ()
         given.append(1)
-        return (), (residual,)
+        return (), (residual,), ()
 
     tools = instruments(Script(*(texts or (DOUBLE + "\n" + INC,))), entries, grounded=grounded)
     (tmp_path / "brief.txt").write_text(brief, encoding="utf-8")

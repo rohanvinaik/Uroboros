@@ -23,7 +23,7 @@ def state(**overrides) -> State:
         brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
         kappas=(), questions=(), answers=(), answered=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
-        ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
+        ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
     )
     fields.update(overrides)
     return State(**fields)
