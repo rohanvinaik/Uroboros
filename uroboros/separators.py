@@ -24,9 +24,11 @@ Frozen interface (L4):
         the ceiling, none bounded by the solver, none void) and none fences; where a narrowing was found but some
         probe was undecided the code is bounded (detail: "narrowing on the probes decided; a fence may lie beyond"),
         with the probes, predictions, witnesses and directions found kept, because a bounded item is never settled.
-    Plan(separations, cover, sigma, exact): one Separation per generated rival, a minimum cover of the separable
+    Plan(separations, cover, sigma, exact, empty_target): one Separation per generated rival, a minimum cover of the separable
         rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
-        bounded: sigma is then an upper bound).
+        bounded: sigma is then an upper bound). empty_target (the lead's decision): each probe at which the target's own
+        set allows no outcome, with the solver's deciding obligation ids; the controller consumes it as a solver
+        inconsistent, which routes to ask.
     plan(obligations, generated, brief, ceiling) -> Plan. Only generated entries with code "generated" are planned.
 
 Units. An expression unit is a callable path. Its target set is every Obligation with status known or interpolated
@@ -75,7 +77,9 @@ reading's predicted outcome, which needs each reading taken as holding. This is 
 obligation of the set still constrains nothing.
 
 agreeing (the lead's decision) only when every probe was decided "holds" both ways: no probe void, none bounded,
-none cut. If none separates and some probe was void, it is no_probe, the count in the detail.
+none cut. A probe where the target's set allows no outcome is recorded in Plan.empty_target; the rival's agreement
+there is vacuous, so a rival whose only agreement is at such probes is no_probe, "the target allows no outcome at any
+probe". (A rival's own set allowing no outcome stays "holds": the approved n > 100 vs n > 200 narrowing.) If none separates and some probe was void, it is no_probe, the count in the detail.
 
 σ. The minimum number of probes covering every separable rival of a unit (the lead's decision: a fence rival is
 covered only by a probe where it fences, which is a killing test; a narrowing rival by any probe that separates it): probe subsets by increasing size, at most
@@ -87,7 +91,7 @@ Standard library only.
 
 import dataclasses
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, NamedTuple
 from itertools import combinations, count, islice, product
 from math import prod
 
@@ -144,6 +148,7 @@ class Plan:
     cover: tuple[Probe, ...]
     sigma: int
     exact: bool
+    empty_target: tuple[tuple[Probe, tuple[str, ...]], ...] = ()
 
 
 # Terms and values.
@@ -276,7 +281,15 @@ def _claim(ob: Obligation) -> Term:
 
 
 Witness = tuple[tuple[str, object], ...]
-Answer = tuple[str, Witness]
+
+
+class Answer(NamedTuple):
+    """One direction at one probe: the verdict, the solver's witness where the claim is false, and the deciding
+    obligation ids when the premise set allows no outcome there (None otherwise)."""
+
+    verdict: str
+    witness: Witness
+    empty: tuple[str, ...] | None = None
 
 
 def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains: dict[str, Domain],
@@ -286,16 +299,18 @@ def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains
     assert codes.is_code("solver", decision.code), decision.code
     found = (decision.witness or {}).get("negative")
     witness: Witness = () if found is None else tuple(sorted(found.items()))
-    return _VERDICT[decision.code], witness
+    empty = decision.deciding if decision.code == "inconsistent" else None
+    return Answer(_VERDICT[decision.code], witness, empty)
 
 
 def _combined(answers: list[Answer]) -> Answer:
     """One direction over several comparisons: fails if any fails (with its witness), else void, else bounded, else holds."""
+    empty = next((answer.empty for answer in answers if answer.empty is not None), None)
     for verdict in ("fails", "void", "bounded"):
         for answer in answers:
             if answer[0] == verdict:
-                return answer
-    return "holds", ()
+                return answer._replace(empty=empty)
+    return Answer("holds", (), empty)
 
 
 def _as_required(ob: Any) -> Any:
@@ -457,7 +472,7 @@ class _History:
 
     def directions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
         if self._raises(self.target) != self._raises(rival):
-            return ("fails", ()), ("fails", ())
+            return Answer("fails", ()), Answer("fails", ())
         domains = self._domains(assignment, (self.target, rival))
         sequences = [self.target.history.calls]
         if rival.history.calls != self.target.history.calls:
@@ -545,17 +560,26 @@ def _verdict(forward: Answer, backward: Answer) -> str:
 _BOUNDED_NARROWING = "narrowing on the probes decided; a fence may lie beyond"
 
 
+def _state(forward: Answer, backward: Answer) -> str:
+    """The probe's verdict; an agreement at a probe where the target allows no outcome is vacuous: "empty"."""
+    state = _verdict(forward, backward)
+    return "empty" if state == "agreeing" and forward.empty is not None else state
+
+
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
-                cut: bool) -> tuple[Separation, tuple[int, ...]]:
-    """The Separation of one rival over the unit's probes, and the indexes of its separating probes."""
+                cut: bool, empties: dict[int, tuple[str, ...]]) -> tuple[Separation, tuple[int, ...]]:
+    """The Separation of one rival over the unit's probes, and the indexes that cover it. The probes where the
+    target's own set allows no outcome are recorded in empties, by index."""
     found: list[int] = []
     each: list[str] = []
     witnesses: list[Witness] = []
     states: list[str] = []
     for index, probe in enumerate(probes):
         forward, backward = unit.directions(rival, dict(probe.assignment))  # type: ignore[arg-type]
-        state = _verdict(forward, backward)
+        state = _state(forward, backward)
         states.append(state)
+        if forward.empty is not None:
+            empties.setdefault(index, forward.empty)
         if state == "separating":
             found.append(index)
             each.append("fence" if backward[0] == "fails" else "narrowing")
@@ -599,6 +623,8 @@ def _unseparated(rival_id: str, states: list[str], cut: bool) -> Separation:
         return Separation(rival_id, "no_probe", None, (), (), (), (), why)
     if "agreeing" in states:
         return Separation(rival_id, "agreeing", None, (), (), (), (), "each entails the other on every probe")
+    if "empty" in states:
+        return Separation(rival_id, "no_probe", None, (), (), (), (), "the target allows no outcome at any probe")
     return Separation(rival_id, "no_probe", None, (), (), (), (), "no probe was decided")
 
 
@@ -712,6 +738,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
     results: dict[str, Separation] = {}
     budget = _Budget(ceiling)
     cover: list[Probe] = []
+    empty: list[tuple[Probe, tuple[str, ...]]] = []
     exact = True
     for key, entries in _groups(obligations, generated).items():
         unit = None if key is None else _build(brief, obligations, entries, ceiling)
@@ -719,12 +746,13 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
             reason = unit or "the target obligation is not among the obligations"
             results.update({e.rival.id: _unplanned(e.rival.id, reason) for e in entries})  # type: ignore[union-attr]
             continue
-        chosen, unit_exact, unit_bounded, unit_results = _plan_unit(unit, entries, budget)
+        chosen, unit_exact, unit_bounded, unit_results, unit_empty = _plan_unit(unit, entries, budget)
         results.update(unit_results)
+        empty.extend(unit_empty)
         cover.extend(chosen)
         exact = exact and unit_exact and not unit_bounded
     separations = tuple(results[e.rival.id] for e in generated if e.code == "generated" and e.rival is not None)
-    return Plan(separations, tuple(cover), len(cover), exact)
+    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty))
 
 
 def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
@@ -732,17 +760,19 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
     probes, cut, why = _enumerate(unit, unit.ceiling)
     results: dict[str, Separation] = {}
     separated: list[tuple[int, ...]] = []
+    empties: dict[int, tuple[str, ...]] = {}
     for entry in entries:
         rival = entry.rival
         assert rival is not None
         if not probes:
             results[rival.id] = _unplanned(rival.id, why)
             continue
-        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, cut)
+        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, cut, empties)
         results[rival.id] = separation
         if separation.code == "separating":
             separated.append(indexes)
     indexes, exact = _unit_cover(separated, budget)
     bounded = cut or any(s.code == "bounded" for s in results.values())
-    return [probes[i] for i in indexes], exact, bounded, results
+    empty = [(probes[i], empties[i]) for i in sorted(empties)]
+    return [probes[i] for i in indexes], exact, bounded, results, empty
 

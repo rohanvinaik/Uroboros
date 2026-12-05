@@ -222,10 +222,11 @@ def test_a_rival_the_inputs_alone_forbid_is_separating_narrowing():
     assert [dict(p.assignment)["n"] for p in separation.probes] == [200]
 
 
-def test_both_readings_inconsistent_at_every_probe_agree_vacuously():
+def test_both_readings_inconsistent_at_every_probe_is_no_probe_not_agreeing():
     target = ob("size", Op("gt", (var("n"), var("n"))))
     planned = plan((target,), (hand(target, Op("lt", (var("n"), var("n")))),), kv_brief(), CEILING)
-    assert only(planned).code == "agreeing"
+    assert only(planned).code == "no_probe"
+    assert len(planned.empty_target) == 1
 
 
 def test_agreeing_needs_every_probe_decided_a_void_probe_makes_it_no_probe():
@@ -258,6 +259,25 @@ def test_a_scope_that_is_no_declared_callable_is_no_probe():
     planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
     separation = only(planned)
     assert separation.code == "no_probe" and "not a declared callable" in separation.detail
+
+
+# A target that allows nothing.
+
+def test_a_rival_that_agrees_only_where_the_target_allows_no_outcome_is_no_probe():
+    target = ob("size", Op("gt", (var("n"), Lit(100))))
+    same = hand(target, Op("gt", (var("n"), Lit(100))))
+    planned = plan((target,), (same,), kv_brief(), CEILING)
+    separation = only(planned)
+    assert separation.code == "no_probe" and separation.detail == "the target allows no outcome at any probe"
+    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [100, 0]
+    assert all(ids == ("o1",) for _p, ids in planned.empty_target)
+
+
+def test_a_real_agreement_elsewhere_keeps_the_rival_agreeing_and_the_empty_probes_are_recorded():
+    target = ob("size", Op("lt", (var("n"), Lit(100))))
+    planned = plan((target,), (hand(target, Op("lt", (var("n"), Lit(100)))),), kv_brief(), CEILING)
+    assert only(planned).code == "agreeing"
+    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [100]
 
 
 # Direction per probe.
