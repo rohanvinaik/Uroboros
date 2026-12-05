@@ -44,8 +44,13 @@ def test_applied_alone_it_is_inapplicable_because_its_rivals_need_probes():
     assert [e.code for e in entries] == ["inapplicable"]
 
 
+def outcome_obligation():
+    """An obligation that mentions the result: it has an outcome to point at (an input condition has none)."""
+    return expression_obligation(body=Op("eq", (Role("result", INT), Role("n", INT))))
+
+
 def test_an_expression_point_rival_changes_the_body_at_exactly_the_probed_input():
-    ob = expression_obligation()
+    ob = outcome_obligation()
     entries = op_point.point_rivals((ob,), (expression_probe(n=3),), docstore_brief())
     [entry] = generated(entries)
     assert entry.rival.site == "point/n=3"
@@ -55,7 +60,7 @@ def test_an_expression_point_rival_changes_the_body_at_exactly_the_probed_input(
 
 
 def test_the_expression_rival_site_joins_several_assignments_in_role_order():
-    ob = dataclasses.replace(expression_obligation(body=Op("lt", (Role("a", INT), Role("b", INT)))),
+    ob = dataclasses.replace(expression_obligation(body=Op("eq", (Role("result", INT), Op("add", (Role("a", INT), Role("b", INT)))))),
                              scope=Scope(Unit("function", ("docs", "pick"))))
     probe = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression", ())
     [entry] = generated(op_point.point_rivals((ob,), (probe,), docstore_brief()))
@@ -65,15 +70,15 @@ def test_the_expression_rival_site_joins_several_assignments_in_role_order():
 
 
 def test_each_probe_of_an_expression_unit_gives_one_rival_and_the_ids_are_distinct():
-    ob = expression_obligation()
+    ob = outcome_obligation()
     probes = (expression_probe(n=1), expression_probe(n=2), expression_probe(n=3))
     entries = generated(op_point.point_rivals((ob,), probes, docstore_brief()))
     assert [e.rival.site for e in entries] == ["point/n=1", "point/n=2", "point/n=3"]
     assert len({e.rival.id for e in entries}) == 3
 
 
-def test_a_probe_of_another_unit_does_not_ground_an_expression_obligation():
-    ob = expression_obligation()
+def test_a_probe_of_another_unit_does_not_ground_an_outcome_obligation():
+    ob = outcome_obligation()
     other = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)), "expression", ())
     [entry] = op_point.point_rivals((ob,), (other,), docstore_brief())
     assert entry.code == "inapplicable"
@@ -151,3 +156,11 @@ def test_a_probe_grounds_a_history_only_by_its_kind_not_by_its_unit_path():
     lookalike = separators.Probe(("history", "h1"), (), "expression", ())
     [entry] = op_point.point_rivals((ob,), (lookalike,), docstore_brief())
     assert entry.code == "inapplicable" and entry.detail == "no grounded history for this obligation"
+
+
+def test_an_input_condition_has_no_point_rival():
+    condition = dataclasses.replace(expression_obligation(), body=Op("ge", (Role("n", INT), Lit(0))))
+    [entry] = op_point.point_rivals((condition,), (expression_probe(n=1),), docstore_brief())
+    assert (entry.code, entry.detail) == ("inapplicable", "an input condition has no outcome")
+    ordinary = expression_obligation(body=Op("eq", (Role("result", INT), Role("n", INT))))
+    assert [e.code for e in op_point.point_rivals((ordinary,), (expression_probe(n=1),), docstore_brief())] == ["generated"]

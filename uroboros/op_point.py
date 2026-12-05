@@ -16,6 +16,9 @@ Frozen interface (L4, unit 1):
           a call with result role r becomes assert not(eq(r, v)). Site "point/<event>/<index>". The rival does not depend
           on which probe grounded it, so it is generated once per obligation. A return whose call has no result role,
           or whose result role has no sort, is skipped, and the skip is recorded as an inapplicable entry.
+        - an expression obligation that is an input condition (obligations.is_precondition over the callable's declared
+          inputs): one inapplicable entry, "an input condition has no outcome" (the lead's decision): there is no outcome to
+          point at, only whether the function is called.
         - a confirmed obligation with no probe for it: one inapplicable entry.
         A ValueError building a variant skips that variant (recorded as above).
 
@@ -24,8 +27,8 @@ Standard library only.
 
 import dataclasses
 
-from uroboros import histories, operators, separators
-from uroboros.obligations import HistoryObligation, Obligation
+from uroboros import histories, operators, review, separators
+from uroboros.obligations import HistoryObligation, Obligation, is_precondition
 from uroboros.brief import Brief, roles_for
 from uroboros.operators import Generated, Operator
 from uroboros.proposal_expr import render_term
@@ -35,6 +38,7 @@ NAME = "point_outcome"
 FAMILY = "backstop"
 _CONFIRMED = ("known", "interpolated")
 _NO_PROBE = "no grounded history for this obligation"
+_INPUT_CONDITION = "an input condition has no outcome"
 _NEEDS_PROBES = "point_outcome rivals come from grounded histories (op_point.point_rivals), not from an obligation alone"
 
 
@@ -60,6 +64,8 @@ def point_rivals(obligations: tuple, probes: tuple[separators.Probe, ...], brief
 # Expression units: one rival per probe of the obligation's unit.
 
 def _expression_rivals(ob: Obligation, probes, brief: Brief) -> tuple[Generated, ...]:
+    if is_precondition(ob, review.input_names(brief, ob)):
+        return (Generated("inapplicable", NAME, ob.id, None, _INPUT_CONDITION),)
     mine = [probe for probe in probes if probe.kind == "expression" and probe.unit == tuple(ob.scope.unit.path)]
     if not mine:
         return (Generated("inapplicable", NAME, ob.id, None, _NO_PROBE),)
