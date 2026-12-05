@@ -152,6 +152,11 @@ The writer receives one request, a rendering of the one move.
   `get` returns, rivals that are not refuted on that exact history stay open and go to the person. The exception
   is an example whose lifted relation came through lifting cleanly and was confirmed by the independent reviewer
   against the brief. Its refutations count as stated.
+- Open design (2026-12-05). Under the split ruling of 2026-12-04, operators on a history act only on what it states, so
+  every rival they generate is refuted on the example's own history, and no rival about other inputs (such as what `get`
+  returns for a key never put) reaches the person. In this build those meanings are reported as unsupported operators
+  (`effect_target`, `return_phase`), with their reasons. Asking the person about them is open design, to be built with those
+  operators.
 
 Resolvers, tried in order:
 

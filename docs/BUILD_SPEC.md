@@ -574,7 +574,9 @@ checks. Each check asserts on `<out>/record/run.jsonl` and the report.
 - A worked example settling only its own history: `test_a_worked_example_settles_only_its_own_history`. The request holds the one
   history as its only test; the only observation is that test, `passed`; every rival is settled by structure on it; no question; a
   writer reply right on that history and wrong for every other name and amount is delivered. Not shown: a rival left unrefuted by
-  the example going to the person; on a confirmed, lifted history every generated rival is refuted on the history itself.
+  the example going to the person; on a confirmed, lifted history every generated rival is refuted on the history itself, and the
+  meanings about other inputs are reported as unsupported operators (`effect_target`, `return_phase`). Asking the person about
+  them is an open design (SEMANTIC_COMPUTER.md, Rival resolution, 2026-12-05), to be built with those operators.
 - An unlifted history: `test_an_unlifted_history_is_refused_by_name_read_again_and_never_reaches_the_writer`. Two reader replies
   checked `unlifted` with "the parameter is unannotated, so the literal has no declared role"; moves read, read, ask; no request
   sent and no admission; handed back "not confirmed within the reading budget".
