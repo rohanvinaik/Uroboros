@@ -260,7 +260,7 @@ def _rival_tests(state: State) -> tuple[observer.Test, ...]:
         if target.sign not in _TESTED_SIGNS:
             continue
         covered = [probe for probe in _fences(separation) if probe in state.plan.cover]
-        tests.extend(observer.Test(observer.test_id(target.id, probe), target, probe) for probe in covered)
+        tests.extend(observer.Test(observer.test_id(target, probe), target, probe) for probe in covered)
     return tuple(tests)
 
 
@@ -276,7 +276,7 @@ def _witness_tests(state: State) -> tuple[observer.Test, ...]:
     for ob in confirmed(state):
         if isinstance(ob, HistoryObligation) and ob.sign in _TESTED_SIGNS:
             probe = separators.Probe(("history", ob.id), tuple(ob.grounding), "history", histories.events(ob.history))
-            tests.append(observer.Test(observer.test_id(ob.id, probe), ob, probe))
+            tests.append(observer.Test(observer.test_id(ob, probe), ob, probe))
     return tuple(tests)
 
 
@@ -773,7 +773,7 @@ def matched_step(state: State, observation: observer.Observation) -> Step | None
 
 def _probe_index(separation: separators.Separation, test: observer.Test) -> int | None:
     for index, probe in enumerate(separation.probes):
-        if observer.test_id(test.obligation.id, probe) == test.id:
+        if observer.test_id(test.obligation, probe) == test.id:
             return index
     return None
 

@@ -163,11 +163,11 @@ def test_a_fence_rival_is_refuted_when_its_fencing_test_passed_on_the_incumbent(
 
     probe = Probe(("docs", "f"), (("n", 0),), "expression", ())
     plan = Plan((_separation("r1", (probe,), ("fence",)),), (probe,), 1, True)
-    incumbent = _incumbent((observer.test_id("o1", probe), "passed"))
-    value = _state(plan=plan, generated=(_rival_entry("o1", "r1"),), incumbent=incumbent)
+    incumbent = _incumbent((observer.test_id(_ob("o1", "known", (0, 5)), probe), "passed"))
+    value = _state(plan=plan, generated=(_rival_entry("o1", "r1"),), incumbent=incumbent, obligations=(_ob("o1", "known", (0, 5)),))
     assert state.refuted_on_incumbent(value) == frozenset({"r1"})
     failing = _state(plan=plan, generated=(_rival_entry("o1", "r1"),),
-                     incumbent=_incumbent((observer.test_id("o1", probe), "contradicted")))
+                     incumbent=_incumbent((observer.test_id(_ob("o1", "known", (0, 5)), probe), "contradicted")), obligations=(_ob("o1", "known", (0, 5)),))
     assert state.refuted_on_incumbent(failing) == frozenset()
 
 
@@ -178,7 +178,8 @@ def test_a_narrowing_rival_is_never_refuted_even_when_its_test_passed():
     probe = Probe(("docs", "f"), (("n", 0),), "expression", ())
     plan = Plan((_separation("r1", (probe,), ("narrowing",)),), (probe,), 1, True)
     value = _state(plan=plan, generated=(_rival_entry("o1", "r1"),),
-                   incumbent=_incumbent((observer.test_id("o1", probe), "passed")))
+                   incumbent=_incumbent((observer.test_id(_ob("o1", "known", (0, 5)), probe), "passed")),
+                   obligations=(_ob("o1", "known", (0, 5)),))
     assert state.refuted_on_incumbent(value) == frozenset()
 
 

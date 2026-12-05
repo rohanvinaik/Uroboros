@@ -97,12 +97,20 @@ class Test:
     probe: separators.Probe
 
 
-def test_id(obligation_id: str, probe: separators.Probe) -> str:
+def _meaning(obligation: obligations.Obligation | obligations.HistoryObligation) -> str:
+    """What the obligation claims: the claim of an expression obligation, the sign and history of a history obligation."""
+    if isinstance(obligation, obligations.HistoryObligation):
+        return repr((obligation.sign, obligation.history))
+    return repr(separators.claim(obligation))
+
+
+def test_id(obligation: obligations.Obligation | obligations.HistoryObligation, probe: separators.Probe) -> str:
     """The one derivation of a test's id (lead's decision, 2026-12-05): the obligation id, then "@" and the first 12 hex
-    characters of the sha256 of the probe's identity. Every producer of a Test uses it, so a Test and its Observation
-    can be matched to a rival's probe."""
-    identity = repr((probe.kind, probe.unit, probe.assignment, probe.events))
-    return f"{obligation_id}@" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
+    characters of the sha256 of the obligation's claim and the probe's identity. A test's identity includes its meaning (lead's
+    decision), so a reading replaced under the same id is a new test. Every producer of a Test uses it, so a Test and its
+    Observation can be matched to a rival's probe."""
+    identity = repr((_meaning(obligation), probe.kind, probe.unit, probe.assignment, probe.events))
+    return f"{obligation.id}@" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
 
 
 @dataclass(frozen=True)

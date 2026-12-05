@@ -37,7 +37,7 @@ def make_test(path, n, oid):
     ob = Obligation(oid, "required", Op("eq", (Role("result", "int"), Op("add", (Role("n", "int"), Lit(1))))),
                     Scope(Unit("function", path)), "known", Provenance("brief", (0, 5)))
     probe = separators.Probe(path, (("n", n),), "expression", ())
-    return observer.Test(observer.test_id(oid, probe), ob, probe)
+    return observer.Test(observer.test_id(ob, probe), ob, probe)
 
 
 TESTS = (make_test(("docs", "f"), 0, "o1"), make_test(("docs", "f"), 5, "o1"))

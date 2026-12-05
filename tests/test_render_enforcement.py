@@ -47,13 +47,13 @@ def expression_test(path, assignment, body, sign="required", applicability=None)
     ob = Obligation("o1", sign, body, Scope(Unit("function", path)), "known", Provenance("brief", SPAN),
                     Lit(True) if applicability is None else applicability)
     probe = separators.Probe(path, tuple(assignment), "expression", ())
-    return observer.Test(observer.test_id(ob.id, probe), ob, probe)
+    return observer.Test(observer.test_id(ob, probe), ob, probe)
 
 
 def history_test(history, params=(), grounding=(), sign="required"):
     ob = HistoryObligation("h1", sign, history, params, grounding, Scope(Unit("class", ("kv", "KV"))), "known", Provenance("brief", SPAN))
     probe = separators.Probe(("kv", "KV"), tuple(grounding), "history", ())
-    return observer.Test(observer.test_id(ob.id, probe), ob, probe)
+    return observer.Test(observer.test_id(ob, probe), ob, probe)
 
 
 def only(tests, brief=None, module="kv"):

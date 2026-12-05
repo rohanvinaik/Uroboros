@@ -504,8 +504,20 @@ def test_a_test_id_is_the_obligation_id_and_a_hash_of_the_probe_and_the_same_pro
     probe = separators.Probe(("docs", "size"), (("n", 0),), "expression", ())
     same = separators.Probe(("docs", "size"), (("n", 0),), "expression", ())
     other = separators.Probe(("docs", "size"), (("n", 1),), "expression", ())
-    identifier = observer.test_id("o1", probe)
+    one, two = _claiming("o1", 1), _claiming("o2", 1)
+    identifier = observer.test_id(one, probe)
     assert identifier.startswith("o1@") and len(identifier) == len("o1@") + 12
-    assert observer.test_id("o1", same) == identifier
-    assert observer.test_id("o1", other) != identifier
-    assert observer.test_id("o2", probe) != identifier
+    assert observer.test_id(one, same) == identifier
+    assert observer.test_id(one, other) != identifier
+    assert observer.test_id(two, probe) != identifier
+
+
+def _claiming(oid, constant):
+    return Obligation(oid, "required", Op("eq", (Role("result", "int"), Lit(constant))), Scope(Unit("function", ("docs", "size"))),
+                      "known", Provenance("brief", (0, 5)))
+
+
+def test_a_test_id_includes_the_claim_so_a_reading_replaced_under_the_same_id_is_a_new_test():
+    probe = separators.Probe(("docs", "size"), (("n", 0),), "expression", ())
+    assert observer.test_id(_claiming("o1", 1), probe) != observer.test_id(_claiming("o1", 2), probe)
+    assert observer.test_id(_claiming("o1", 1), probe) == observer.test_id(_claiming("o1", 1), probe)

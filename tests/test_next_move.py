@@ -80,7 +80,7 @@ def settled_plan():
 
 
 def f_test_id():
-    return observer.test_id("o1", PROBE)
+    return observer.test_id(target(), PROBE)
 
 
 def observation(code, value=0, tid=None):
@@ -287,7 +287,7 @@ def test_a_prerequisite_failure_or_an_unreached_test_is_repair_prerequisite_for_
 
 def test_a_history_prerequisite_failure_opens_the_callables_its_history_calls_in_call_order():
     history = history_obligation()
-    tid = observer.test_id("h1", separators.Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")))
+    tid = observer.test_id(history_obligation(), separators.Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")))
     seen = observer.Observation(tid, "h1", "unreached", (), "", "limit_set", ())
     slots = tuple(Slot(("docs", "DocStore", name), f"def {name}(self) -> int: ...") for name in ("restore", "now", "capture"))
     plan = FormPlan(tuple(Procedure(slot, "callable", "independent", (), ()) for slot in slots), ())
@@ -625,7 +625,7 @@ def test_the_witness_test_of_a_history_obligation_has_the_probe_the_planner_make
     planned = separators.plan((history,), tuple(entries[:1]), brief_, 5000)
     tests = enrolled(base(brief=brief_, obligations=(history,), generated=(), plan=None, rival_states=()))
     assert len(tests) == 1 and tests[0].probe == planned.separations[0].probes[0]
-    assert tests[0].id == observer.test_id("h1", planned.separations[0].probes[0])
+    assert tests[0].id == observer.test_id(history, planned.separations[0].probes[0])
 
 
 def test_a_permitted_or_open_history_has_no_witness_test():
@@ -635,11 +635,16 @@ def test_a_permitted_or_open_history_has_no_witness_test():
 
 # matched_step.
 
-def kv_state():
+def kv_history():
     calls = (Call("e0", None, "KV", (), (), "store"), Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
              Call("e2", "store", "get", (Lit("k"),), (), "v"))
-    history = HistoryObligation("h1", "required", History(calls, (Expect("e2", "assert", term=eq(Role("v", "int"), Lit(1))),)),
-                                (), (), Scope(Unit("function", ("docs", "f"))), "known", Provenance("brief", SPAN))
+    return HistoryObligation("h1", "required", History(calls, (Expect("e2", "assert", term=eq(Role("v", "int"), Lit(1))),)),
+                             (), (), Scope(Unit("function", ("docs", "f"))), "known", Provenance("brief", SPAN))
+
+
+def kv_state():
+    history = kv_history()
+    calls = history.history.calls
     rival_history = History(calls, (Expect("e2", "assert", term=eq(Role("v", "int"), Lit(2))),))
     rival_ob = dataclasses.replace(history, id="h1~1", history=rival_history)
     rival = Rival("hr", "hand", "test", "h1", "e2", rival_ob, (), "the get returns 2")
@@ -654,7 +659,7 @@ def kv_state():
 def history_observation(probe, value):
     events = (observer.Event("e0", "return", None, False), observer.Event("e1", "return", None, True),
               observer.Event("e2", "return", value, True))
-    return observer.Observation(observer.test_id("h1", probe), "h1", "contradicted", events, "", "limit_set", ())
+    return observer.Observation(observer.test_id(kv_history(), probe), "h1", "contradicted", events, "", "limit_set", ())
 
 
 def test_a_history_observation_matches_the_rival_whose_expectations_hold_on_the_events():

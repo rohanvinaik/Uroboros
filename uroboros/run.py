@@ -270,17 +270,17 @@ def _rival_states(plan: separators.Plan, generated: tuple, obligations: tuple, i
         target = by_id.get(entry.obligation_id)
         if target is None:
             raise ValueError(f"no obligation {entry.obligation_id} for a rival")
-        seen = _seen_on(incumbent, entry.obligation_id, separation)
+        seen = _seen_on(incumbent, target, separation)
         found.append(rival_state.state_of(separation, target, target.scope.unit, {separation.rival_id: seen} if seen else None))
     return tuple(found)
 
 
-def _seen_on(incumbent: Candidate | None, target_id: str, separation: separators.Separation) -> str | None:
+def _seen_on(incumbent: Candidate | None, target: Any, separation: separators.Separation) -> str | None:
     """observed when a fence test of the rival ran on the incumbent, unreached when that observation was unreached."""
     if incumbent is None or separation.code != "separating" or separation.direction != "fence":
         return None
     directions = separation.directions or (separation.direction,) * len(separation.probes)
-    ids = {observer.test_id(target_id, probe) for probe, direction in zip(separation.probes, directions) if direction == "fence"}
+    ids = {observer.test_id(target, probe) for probe, direction in zip(separation.probes, directions) if direction == "fence"}
     seen = [o for o in incumbent.observations if o.test_id in ids and o.code != observer.UNAVAILABLE]
     if not seen:
         return None

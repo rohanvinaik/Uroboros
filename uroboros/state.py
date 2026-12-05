@@ -152,13 +152,16 @@ def refuted_on_incumbent(state: State) -> frozenset[str]:
         for entry in state.generated
         if entry.code == "generated" and entry.rival is not None
     }
+    by_id = {ob.id: ob for ob in state.obligations}
     refuted: set[str] = set()
     for separation in state.plan.separations:
         if separation.code != "separating":
             continue
         if separation.rival_id not in targets:
             raise ValueError(f"no generated rival {separation.rival_id} for its separation")
-        target = targets[separation.rival_id]
+        target = by_id.get(targets[separation.rival_id])
+        if target is None:
+            raise ValueError(f"no obligation {targets[separation.rival_id]} for rival {separation.rival_id}")
         for probe, direction in zip(separation.probes, separation.directions):
             if direction == "fence" and observer.test_id(target, probe) in passed:
                 refuted.add(separation.rival_id)
