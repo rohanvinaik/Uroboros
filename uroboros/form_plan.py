@@ -10,10 +10,10 @@ Frozen interface (L6, unit 1; the design is the lead's, from FORM.md):
     Procedure(slot, kind, code, groups, seam_with): frozen dataclass. slot is a python_compiler.Slot. kind is "callable"
         or "relation". code is a form_planner code. groups holds the rival ids of each group, in plan order.
         seam_with is, for a relation with code seam, the dotted paths of the callables it is seamed from; else ().
-    FormPlan(procedures, units): frozen dataclass; procedures are each declared callable in declaration order, each
+    FormPlan(procedures, scopes): frozen dataclass; procedures are each declared callable in declaration order, each
         followed by its relation procedures. A class's constructor is not a slot.
-    Unit(path, code, groups): frozen dataclass (the lead's decision). A HistoryObligation's scope is a class or a module,
-        not one callable, so its rivals reach no callable's groups. units holds, for each scope path that has confirmed
+    ScopeStructure(path, code, groups): frozen dataclass (the lead's decision). A HistoryObligation's scope is a class or a module,
+        not one callable, so its rivals reach no callable's groups. scopes holds, for each scope path that has confirmed
         history obligations (in order of first appearance), the code and groups of the rivals generated from them, by
         the same rule as a callable's: rivals linked by a shared separating probe (a history probe carries its
         events), no_structure, entangled or independent. A callable keeps the groups of its own expression obligations.
@@ -72,7 +72,7 @@ class Procedure:
 
 
 @dataclass(frozen=True)
-class Unit:
+class ScopeStructure:
     path: tuple[str, ...]
     code: str
     groups: tuple[tuple[str, ...], ...]
@@ -81,7 +81,7 @@ class Unit:
 @dataclass(frozen=True)
 class FormPlan:
     procedures: tuple[Procedure, ...]
-    units: tuple[Unit, ...]
+    scopes: tuple[ScopeStructure, ...]
 
 
 def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
@@ -100,7 +100,7 @@ def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
             if name not in emitted:
                 emitted.add(name)
                 procedures.append(_relation_procedure(module, relations[name], appliers[name], separating, owners))
-    return FormPlan(tuple(procedures), _history_units(obligations, separating, owners))
+    return FormPlan(tuple(procedures), _history_scopes(obligations, separating, owners))
 
 
 @dataclass(frozen=True)
@@ -123,18 +123,19 @@ def _appliers(units: list[_Callable], relations: dict[str, Relation]) -> dict[st
     return found
 
 
-# History units.
+# History scopes.
 
-def _history_units(obligations: tuple, separating: tuple[Separation, ...], owners: dict[str, str]) -> tuple[Unit, ...]:
+def _history_scopes(obligations: tuple, separating: tuple[Separation, ...],
+                    owners: dict[str, str]) -> tuple[ScopeStructure, ...]:
     by_path: dict[tuple[str, ...], set[str]] = {}
     for ob in obligations:
         if isinstance(ob, HistoryObligation) and ob.status in _CONFIRMED:
             by_path.setdefault(ob.scope.unit.path, set()).add(ob.id)
-    units = []
+    found = []
     for path, ids in by_path.items():
         rivals = _rivals_of(separating, owners, ids)
-        units.append(Unit(path, _code(rivals), _groups(rivals)))
-    return tuple(units)
+        found.append(ScopeStructure(path, _code(rivals), _groups(rivals)))
+    return tuple(found)
 
 
 # Which rivals belong to what.
