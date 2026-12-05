@@ -337,7 +337,7 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 | `state.py` | assembly of all the source outputs | Haiku | built |
 | `next_move.py` | `next_move(state)`, a pure function returning one move | Sonnet | built |
 | `render_enforcement.py` | the move rendered as compiler enforcement | Sonnet |built |
-| `render_request.py` | the same move rendered as the writer request | Sonnet |  |
+| `render_request.py` | the same move rendered as the writer request | Sonnet |built |
 | `writer.py` | the writer call: one request, one reply, through `model_client.py` | Haiku | built |
 | `budget.py` | the σ-derived limits, the non-progress counters and the form budget | Haiku | built |
 | `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku | built |
