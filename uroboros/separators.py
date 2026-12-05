@@ -807,7 +807,7 @@ def _greedy_cover(covers: dict[int, frozenset[int]], universe: frozenset[int]) -
     return chosen
 
 
-def _unit_cover(separated: list[tuple[int, ...]], budget: _Budget) -> tuple[list[int], bool]:
+def unit_cover(separated: list[tuple[int, ...]], budget: _Budget) -> tuple[list[int], bool]:
     """The probe indexes covering every separable rival of a unit (separated: each one's separating probe indexes),
     and whether the cover is the minimum."""
     covers: dict[int, frozenset[int]] = {}
@@ -866,7 +866,7 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
         results[rival.id] = separation
         if separation.code == "separating":
             separated.append(indexes)
-    indexes, exact = _unit_cover(separated, budget)
+    indexes, exact = unit_cover(separated, budget)
     bounded = cut or any(s.code == "bounded" for s in results.values())
     empty = [(probes[i], empties[i]) for i in sorted(empties)]
     return [registry[i] for i in indexes], exact, bounded, results, empty
