@@ -16,9 +16,10 @@ Frozen interface (L2, part 1):
     AuthoredBound(region, max_growth): an authored performance bound (the lead's decision; FORM.md: "The declaration form is
         fixed in the unit brief, for its exact syntax only"). GROWTH_CLASSES are Detective's growth classes.
     Declarations(module, callables, bounds): bounds are the `# bound: <class>` comment lines of the declarations source,
-        each directly above a declared def (a function or a method; decorators may sit between), read with tokenize because
+        each directly above a declared def (a function; decorators may sit between), read with tokenize because
         ast drops comments; the comment stays in the source. An unknown class or a comment not directly above a declared def
-        (two stacked comments included) is a ValueError naming the line (the run refuses to start, exit 2).
+        (two stacked comments included), or a bound on a method (the budget instrument needs a constructed receiver, so
+        it could only ever be unmeasured: the lead's decision) is a ValueError naming the line (the run refuses to start, exit 2).
     (callables:) the top-level functions and classes with their methods. Names starting with
         "_" are skipped, except "__init__", which supplies the class's constructor params.
     read_declarations(module, source) -> Declarations: parses the header with ast; bodies ignored. ValueError on a
@@ -159,6 +160,9 @@ def _bounds(module: str, tree: ast.Module, source: str) -> tuple[AuthoredBound, 
         region = starts.get(line + 1)
         if region is None:
             raise ValueError(f"declarations line {line}: a bound comment must be directly above a def")
+        if len(region) == 3:
+            raise ValueError(f"declarations line {line}: a bound on a method cannot be measured yet: "
+                             "the budget instrument needs a constructed receiver")
         found[region] = AuthoredBound(region, growth)
     return tuple(found.values())
 

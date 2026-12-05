@@ -184,11 +184,12 @@ def test_a_callable_header_is_the_exact_def_text_with_an_ellipsis():
 
 BOUNDED = """
 # bound: linear
+@staticmethod
+@property
 def total(xs: list) -> int: ...
 
 class Store:
     def __init__(self) -> None: ...
-    # bound: constant
     @staticmethod
     @property
     def size(self) -> int: ...
@@ -198,7 +199,7 @@ class Store:
 
 def test_a_bound_comment_above_a_def_or_its_decorators_declares_a_bound_for_that_callable():
     declared = read_declarations("m", BOUNDED)
-    assert declared.bounds == (AuthoredBound(("m", "total"), "linear"), AuthoredBound(("m", "Store", "size"), "constant"))
+    assert declared.bounds == (AuthoredBound(("m", "total"), "linear"),)
     assert [c.path for c in declared.callables] == [("m", "total"), ("m", "Store"), ("m", "Store", "size"), ("m", "Store", "put")]
 
 
@@ -233,3 +234,10 @@ def test_a_bound_comment_not_directly_above_a_declared_def_is_refused_naming_the
 def test_two_stacked_bound_comments_are_refused_at_the_first():
     with pytest.raises(ValueError, match="line 1: a bound comment must be directly above a def"):
         read_declarations("m", "# bound: linear\n# bound: constant\ndef f(n: int) -> int: ...\n")
+
+
+def test_a_bound_on_a_method_is_refused_naming_the_line_and_the_reason():
+    source = "class Store:\n    def __init__(self) -> None: ...\n    # bound: linear\n    def put(self, key: str) -> None: ...\n"
+    with pytest.raises(ValueError, match=r"line 3: a bound on a method cannot be measured yet: the budget instrument needs "
+                                         "a constructed receiver"):
+        read_declarations("m", source)
