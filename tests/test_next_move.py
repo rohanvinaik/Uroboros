@@ -640,3 +640,9 @@ def test_a_history_no_rival_matches_falls_back_to_the_point_rival_at_the_first_v
 
 def test_an_observation_of_no_enrolled_test_matches_nothing():
     assert matched_step(base(), observation("contradicted", 1, tid="other@000")) is None
+
+
+def test_tests_for_enrols_only_required_and_forbidden_targets():
+    permitted = dataclasses.replace(target(), sign="permitted")
+    assert enrolled(base(obligations=(permitted,))) == ()
+    assert len(enrolled(base(obligations=(target(),)))) == 1

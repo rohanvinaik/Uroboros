@@ -208,6 +208,13 @@ def test_a_request_repeated_with_nothing_changed_is_recorded_and_the_writer_is_n
     assert moves(out)[-1] == "hand_back"
 
 
+def test_a_permitted_entry_constrains_nothing_so_no_test_checks_it_and_the_run_reaches_its_end(tmp_path):
+    entries = {**REQUIRED, "inc may return anything above ten.": [("permitted", "calc.inc", "result > 10")]}
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), brief=BRIEF + " inc may return anything above ten.")
+    assert code == 0 and moves(out) == ["read", "construct", "deliver"]
+    assert all(e["payload"]["obligation_id"] != "s3.1" for e in entries_of(out) if e["kind"] == "observation")
+
+
 # Questions: an open site asked of the person.
 
 def test_an_open_site_is_asked_and_letter_a_keeps_the_brief_s_reading_with_the_answer_attributed(tmp_path):
