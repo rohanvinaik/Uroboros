@@ -3,7 +3,7 @@
 Frozen interface (L3, unit 6): OPERATORS: count_unit, identity_key, vary_quantifier, alias_or_copy, output_order
 (family "Identity and multiplicity"). identity_key and alias_or_copy are unsupported until the language declares
 keys and handle writes; vary_quantifier reports the over-every-member-ever-added case as unsupported whenever a
-quantifier is present. Standard library only.
+quantifier is present. count_unit maps len(t) to len(distinct(t)) and len(distinct(t)) to len(t). Standard library only.
 """
 
 from uroboros.obligations import HistoryObligation
@@ -19,8 +19,13 @@ _EVER_ADDED = (
 
 
 def _count_fn(root: Term, path: tuple[int, ...], sub: Term) -> tuple[Term, ...]:
+    """len(t) -> len(distinct(t)), and len(distinct(t)) -> len(t): the same homolog both ways (Rohan, 2026-12-05, "Yes,
+    approved"), so a brief that counts distinct values has a rival that counts occurrences."""
     if isinstance(sub, Op) and sub.name == "len" and len(sub.args) == 1:
-        return (Op("len", (Op("distinct", (sub.args[0],)),)),)
+        inner = sub.args[0]
+        if isinstance(inner, Op) and inner.name == "distinct":
+            return (Op("len", (inner.args[0],)),)
+        return (Op("len", (Op("distinct", (inner,)),)),)
     return ()
 
 

@@ -217,7 +217,7 @@ produces one rival per variant.
 | op_outcome | `exception_class` | histories: a raise expectation of `X` | `X` → each of `KeyError`, `ValueError`, `IndexError`, `TypeError` other than `X` | raise |
 | op_outcome | `exact_type` | terms: `Lit`, except a literal in a Boolean position (an Obligation's applicability, an operand of `and`/`or`/`not`, an `ifelse` condition, the root of an assert term) (lead's decision) | int `v` → `float(v)` (skipped when too large for a float), and `bool(v)` if `v` in (0, 1); bool → int; integral float → int; list ↔ tuple; `None` → `[]`; `[]` → `None` | return |
 | op_outcome | `result_relation` | terms: `eq` whose one side is a literal `L`, when the obligation's terms name at least one other literal of `L`'s sort | `eq(t, L)` → `in(t, Lit(tuple of L and those literals))` | return |
-| op_identity | `count_unit` | terms: `len(t)` | `len(distinct(t))` | return |
+| op_identity | `count_unit` | terms: `len(t)`; `len(distinct(t))` | `len(t)` → `len(distinct(t))`; `len(distinct(t))` → `len(t)` (the same homolog both ways: Rohan, 2026-12-05, "Yes, approved") | return |
 | op_identity | `identity_key` | — | unsupported: "the language declares no keys yet" | return |
 | op_identity | `vary_quantifier` | terms: a quantifier | `all` ↔ `any` (over every member ever added is unsupported: said so in the detail when a quantifier is present) | return |
 | op_identity | `alias_or_copy` | — | unsupported: "histories carry no handle writes yet" | later_read |

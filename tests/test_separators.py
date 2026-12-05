@@ -814,6 +814,13 @@ def test_counting_the_tags_against_counting_the_distinct_ones_separates_at_a_lis
     assert ["s0", "s0"] in lists and [] not in lists
 
 
+def test_counting_distinct_tags_against_counting_all_of_them_separates_at_a_list_with_a_repeated_element():
+    """The identity A brief, "tag_count returns how many distinct tags": its count_unit rival counts duplicates too."""
+    separation = acceptance_plan("tag_count", Op("len", (Op("distinct", (var("tags", "list"),)),)), "count_unit")
+    assert separation.code == "separating"
+    assert ["s0", "s0"] in [dict(p.assignment)["tags"] for p in separation.probes]
+
+
 def test_the_largest_against_the_smallest_separates_at_a_two_element_list():
     separation = acceptance_plan("best", Op("max", (var("scores", "list"),)), "direction")
     assert separation.code == "separating"

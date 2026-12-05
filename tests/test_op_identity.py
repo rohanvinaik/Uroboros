@@ -43,6 +43,14 @@ def test_count_unit_counts_distinct_values():
     ]
 
 
+def test_count_unit_counts_occurrences_when_the_obligation_counts_distinct_values():
+    ob = expression_obligation(body=Op("eq", (Op("len", (Op("distinct", (Role("xs", "list"),)),)), Lit(2))))
+    out = OPS["count_unit"].apply(ob, {"xs": "list"})
+    assert [_obligation(g).body for g in out if g.code == "generated"] == [
+        Op("eq", (Op("len", (Role("xs", "list"),)), Lit(2)))
+    ]  # one rival: len(distinct(distinct(xs))) would be the same reading
+
+
 def test_count_unit_is_inapplicable_without_a_length():
     assert _codes(OPS["count_unit"].apply(expression_obligation(body=Lit(True)), {})) == ["inapplicable"]
 
