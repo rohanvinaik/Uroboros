@@ -61,7 +61,6 @@ reached before any output) is unavailable, with the last line of the child's std
 Standard library only.
 """
 
-import ast
 import hashlib
 import json
 import math
@@ -87,7 +86,6 @@ UNDETERMINED = "undetermined"  # an internal check verdict: a check that cannot 
 
 RUNNER_NAME = "uroboros_runner.py"
 MODULE_REF = "__uro_module__"
-_EXPRESSION_CALL = "call"
 
 
 @dataclass(frozen=True)
