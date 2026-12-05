@@ -16,7 +16,8 @@ Frozen interface (L5, part 2, unit 2):
         gave them.
     standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> (probes, residuals, fates), fates being one Fate per survivor.
-    Fate(function, mutant_id, category, witness, fate): fate is one of FATES (the lead's decision, so that BUILD_SPEC's
+    Fate(function, mutant_id, category, witness, fate, witness_text): witness_text is Detective's witness arguments as
+        their repr text (None when it gave none), whatever the fate, so that what could not be expressed shows. fate is one of FATES (the lead's decision, so that BUILD_SPEC's
         acceptance check "a Detective survivor is resolved as a test, a question, or out" is visible): grounded_probe (a
         confirmed obligation speaks at the witness, inside the declared inputs), question (a Residual), outside_inputs (a
         confirmed precondition is False at the witness: never a probe), no_witness (Detective gave no witness or
@@ -293,6 +294,7 @@ class Fate:
     category: str
     witness: tuple[tuple[str, object], ...] | None
     fate: str
+    witness_text: str | None
 
     def __post_init__(self):
         if self.fate not in FATES:
@@ -309,19 +311,26 @@ def grounded(standings: tuple[Standing, ...], brief: Brief, obligations: tuple
         for survivor in stood.survivors:
             assignment = _assignment(target, survivor.witness_args)
             if survivor.witness_args is None or survivor.original is None or survivor.mutant is None:
-                fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "no_witness"))
+                fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "no_witness", _text(survivor)))
                 continue
             if assignment is None:
-                fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "witness_inexpressible"))
+                fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "witness_inexpressible",
+                                  _text(survivor)))
                 continue
             probe = separators.Probe(target.path, assignment, "expression", ())
             fate = _fate(obligations, target, assignment)
-            fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, assignment, fate))
+            fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, assignment, fate, _text(survivor)))
             if fate == "grounded_probe":
                 probes.append(probe)
             elif fate == "question":
                 residuals.append(Residual(stood.function, probe, survivor.original, survivor.mutant))
     return tuple(probes), tuple(residuals), tuple(fates)
+
+
+def _text(survivor: Survivor) -> str | None:
+    """Detective's witness arguments as their repr text, None when Detective gave none: the arguments that could not be
+    expressed stay visible, and their absence is not the same."""
+    return None if survivor.witness_args is None else repr(survivor.witness_args)
 
 
 def _fate(obligations: tuple, target: Callable, assignment: tuple[tuple[str, object], ...]) -> str:

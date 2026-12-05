@@ -675,8 +675,8 @@ def test_a_ruled_out_check_the_ceiling_cut_is_a_named_residual_not_silence():
 def test_an_inexpressible_witness_is_a_named_residual_carried_by_deliver_and_hand_back():
     from uroboros.detective_adapter import Fate
 
-    fates = (Fate(("docs", "f"), "m0", "BOUNDARY", None, "witness_inexpressible"),
-             Fate(("docs", "f"), "m1", "BOUNDARY", None, "no_witness"))
+    fates = (Fate(("docs", "f"), "m0", "BOUNDARY", None, "witness_inexpressible", "([1, 2],)"),
+             Fate(("docs", "f"), "m1", "BOUNDARY", None, "no_witness", None))
     text = "survivor docs.f m0: Detective gave a witness the declarations cannot express"
     delivered = next_move(passing(survivors=fates))
     assert delivered.kind == "deliver" and text in delivered.residuals

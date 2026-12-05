@@ -748,7 +748,8 @@ def _stand(run: Run, candidate: Candidate) -> tuple:
     run.survivors[:] = fates
     for fate in fates:
         _log(run, "survivor", function=_dotted(fate.function), mutant_id=fate.mutant_id, category=fate.category,
-             witness=None if fate.witness is None else {name: repr(value) for name, value in fate.witness}, fate=fate.fate)
+             witness=None if fate.witness is None else {name: repr(value) for name, value in fate.witness},
+             witness_text=fate.witness_text, fate=fate.fate)
     run.probes.extend(p for p in probes if p not in run.probes)
     run.residuals.extend(r for r in residuals if r not in run.residuals)
     return standings

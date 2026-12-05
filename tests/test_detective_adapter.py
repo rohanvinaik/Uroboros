@@ -270,3 +270,4 @@ def test_a_witness_the_declarations_cannot_express_is_its_own_fate_not_no_witnes
     assert (probes, residuals) == ((), ())
     assert [(f.mutant_id, f.fate) for f in fates] == [("m0", "witness_inexpressible"), ("m1", "witness_inexpressible"),
                                                       ("m2", "no_witness")]
+    assert [f.witness_text for f in fates] == ["([1, 2],)", "(3, 4)", None]  # what could not be expressed stays visible

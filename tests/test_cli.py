@@ -458,7 +458,8 @@ def test_with_detective_standing_runs_on_the_accepted_candidate_and_its_grounded
 def test_each_detective_survivor_is_logged_with_its_fate_and_listed_in_the_report(tmp_path):
     def standing(source, module, test_source, functions, *, deadline):
         survivors = (detective_adapter.Survivor("m1", "BOUNDARY", "", (3,), "4", "5"),
-                     detective_adapter.Survivor("m2", "BOUNDARY", "", None, None, None))
+                     detective_adapter.Survivor("m2", "BOUNDARY", "", None, None, None),
+                     detective_adapter.Survivor("m3", "BOUNDARY", "", (3, 4), "4", "5"))
         return tuple(detective_adapter.Standing(path, 1 if path[-1] == "inc" else 0, "gap_or_refusal", (),
                                                 survivors if path[-1] == "inc" else (), "") for path in functions)
 
@@ -474,9 +475,13 @@ def test_each_detective_survivor_is_logged_with_its_fate_and_listed_in_the_repor
     assert [(p["function"], p["mutant_id"], p["category"], p["fate"]) for p in logged[:2]] == [
         ("calc.inc", "m1", "BOUNDARY", "grounded_probe"), ("calc.inc", "m2", "BOUNDARY", "no_witness")]
     assert logged[0]["witness"] == {"n": "3"} and logged[1]["witness"] is None
+    assert (logged[2]["fate"], logged[2]["witness"], logged[2]["witness_text"]) == ("witness_inexpressible", None, "(3, 4)")
+    assert logged[1]["witness_text"] is None  # no witness given: not the same as one that could not be expressed
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert ["calc.inc", "m1", "BOUNDARY", "n=3", "grounded_probe"] in report["survivors"]
-    assert "calc.inc m2 (BOUNDARY) at none: no_witness" in (out / "report.txt").read_text(encoding="utf-8")
+    text = (out / "report.txt").read_text(encoding="utf-8")
+    assert "calc.inc m2 (BOUNDARY) at none: no_witness" in text
+    assert "calc.inc m3 (BOUNDARY) at arguments (3, 4): witness_inexpressible" in text
 
 
 # Form moves: each mechanism, carried out and gated on the observer's tests.

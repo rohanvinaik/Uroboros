@@ -228,9 +228,16 @@ def _survivors(state: State) -> tuple[tuple[str, str, str, str, str], ...]:
     """Each Detective survivor and what became of it: (function, mutant id, category, witness, fate)."""
     return tuple(
         (".".join(s.function), s.mutant_id, s.category,
-         "none" if s.witness is None else ", ".join(f"{name}={value!r}" for name, value in s.witness), s.fate)
+         _witness_text(s), s.fate)
         for s in state.survivors
     )
+
+
+def _witness_text(fate) -> str:
+    """The witness as role=value pairs; Detective's raw arguments when they could not be expressed; "none" when it gave none."""
+    if fate.witness is not None:
+        return ", ".join(f"{name}={value!r}" for name, value in fate.witness)
+    return "none" if fate.witness_text is None else f"arguments {fate.witness_text}"
 
 
 def _survivor_text(row: tuple[str, str, str, str, str]) -> str:
