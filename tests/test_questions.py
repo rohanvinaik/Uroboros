@@ -402,3 +402,23 @@ def test_the_call_question_answers_are_the_ordinary_answers():
     q = call_question_run([Op("lt", (Role("a", INT), Role("b", INT)))])[0]
     assert [(a.rival_id, a.choice) for a in questions.answers_for(q, "A", "person")] == [("hand:1", "target")]
     assert [(a.rival_id, a.choice) for a in questions.answers_for(q, "B", "operator")] == [("hand:1", "chosen")]
+
+
+def test_a_probe_separated_by_a_call_rival_and_an_outcome_rival_gives_two_questions_the_call_first():
+    probe = fn_probe(3)
+    call = separators.Separation("c", "separating", "call_question", (probe,), (prediction(kind="allows"),),
+                                 (prediction(kind="allows_nothing"),), ((),), "", ("call_question",))
+    outcome = separators.Separation("o", "separating", "narrowing", (probe,), (prediction(allowed=(1,)),),
+                                    (prediction(allowed=(2,)),), ((("n", 3), ("result", 9)),), "", ("narrowing",))
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.scope import Scope, Unit
+
+    target = Obligation("t", "required", Op("ge", (Role("n", INT), Lit(0))), Scope(Unit("function", ("docs", "size"))), "known",
+                        Provenance("brief", (0, 5)))
+    rival_ob = dataclasses.replace(target, id="t~1", body=Op("gt", (Role("n", INT), Lit(0))))
+    generated = (Generated("generated", "hand", "t", Rival("c", "hand", "t", "t", "body", rival_ob, (), "d"), "d"),)
+    asked = _ask([outcome, call], probe, generated, kv_brief(), (target,))
+    assert [q.rival_ids for q in asked] == [("c",), ("o",)]
+    assert [q.kappa for q in asked] == [1, 1]
+    assert questions.render(asked[0]).startswith("Is docs.size ever called with n=3?")
+    assert questions.render(asked[1]).startswith("docs.size(n=3)")

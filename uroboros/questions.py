@@ -15,7 +15,9 @@ Frozen interface (L4, unit 4):
     A call_question rival (an input condition's rival: it differs only in whether the function is ever called) is asked
         as "Is <f> ever called with <args>?": A the brief's reading's answer, "yes" or "no", the reading in brackets
         ("A: yes (low <= high)"), and one letter per distinct rival answer-and-reading; answers_for is unchanged (the
-        chosen reading becomes required and known, with the authority of the answer).
+        chosen reading becomes required and known, with the authority of the answer). A probe separated by both a
+        call_question rival and an outcome rival gives two questions, the call first (the outcome only matters if the
+        call happens), each with its own rivals and its own κ.
     expression_readings(...) and history readings are built inside questions(): a reading renders by its prediction's
         kind ("returns one of ..." / "returns ..." / "allows no outcome for these calls" / "returns nothing (...)") for an
         expression unit. For a history probe a reading describes the probe's sequence only when its calls are that sequence;
@@ -288,21 +290,29 @@ def questions(plan: separators.Plan, kappas: tuple[tuple[separators.Probe, int],
               obligations: tuple) -> tuple[Question, ...]:
     pending = {r.rival_id for r in resolutions if r.code == "pending_teacher"}
     ranked = sorted(((i, probe, k) for i, (probe, k) in enumerate(kappas) if k > 0), key=lambda t: (-t[2], t[0]))
-    return tuple(_question(plan, probe, k, pending, generated, brief, obligations) for _i, probe, k in ranked)
+    return tuple(q for _i, probe, k in ranked
+                 for q in _questions_at(plan, probe, k, pending, generated, brief, obligations))
 
 
-def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pending: set[str],
-              generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> Question:
+def _questions_at(plan: separators.Plan, probe: separators.Probe, kappa: int, pending: set[str],
+                  generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> tuple[Question, ...]:
     separated = [(sep, sep.probes.index(probe)) for sep in plan.separations
                  if sep.rival_id in pending and probe in sep.probes]
     if len(separated) != kappa:
         raise ValueError(f"κ of {'.'.join(map(str, probe.unit))} is {kappa}, but {len(separated)} pending rivals are separated")
-    rival_ids = tuple(sep.rival_id for sep, _i in separated)
     if probe.kind == "history":
-        return _history_question(probe, kappa, separated, rival_ids, generated, brief, obligations)
-    if any(_is_call(sep, i) for sep, i in separated):
-        return _call_question(probe, kappa, separated, rival_ids, generated, brief, obligations)
-    return _expression_question(probe, kappa, separated, rival_ids, brief)
+        ids = tuple(sep.rival_id for sep, _i in separated)
+        return (_history_question(probe, kappa, separated, ids, generated, brief, obligations),)
+    called = [pair for pair in separated if _is_call(*pair)]
+    outcome = [pair for pair in separated if not _is_call(*pair)]
+    asked: list[Question] = []
+    if called:
+        ids = tuple(sep.rival_id for sep, _i in called)
+        asked.append(_call_question(probe, len(called), called, ids, generated, brief, obligations))
+    if outcome:
+        ids = tuple(sep.rival_id for sep, _i in outcome)
+        asked.append(_expression_question(probe, len(outcome), outcome, ids, brief))
+    return tuple(asked)
 
 
 def _is_call(separation: separators.Separation, index: int) -> bool:
@@ -313,8 +323,8 @@ def _call_question(probe: separators.Probe, kappa: int, separated: list, rival_i
                    generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> Question:
     """An input condition's rivals differ only in whether the function is ever called at these inputs: "Is <f> ever
     called with <args>?". A is the brief's reading's answer, "yes" or "no", with the reading in brackets; each distinct
-    rival answer-and-reading gets the next letter. Only the call_question rivals state readings (a rival of another
-    kind at the same probe stays in rival_ids and is "other" when a letter is chosen)."""
+    rival answer-and-reading gets the next letter. It carries only the call_question rivals: a probe that
+    other rivals separate too gives a second question for those (the lead's decision)."""
     asked = [(sep, i) for sep, i in separated if _is_call(sep, i)]
     by_rival = {e.rival.id: e for e in generated if e.code == "generated" and e.rival is not None}
     target = next(ob for ob in obligations if ob.id == by_rival[asked[0][0].rival_id].obligation_id)
