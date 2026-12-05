@@ -84,7 +84,7 @@ from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Residual
 from uroboros import terms, values
 from uroboros.brief import roles_for
-from uroboros.obligations import Obligation, Provenance
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.scope import Scope, Unit
 from uroboros.python_compiler import Compiled
 from uroboros.record import Record
@@ -377,8 +377,10 @@ def _allowance(messages: list[dict]) -> int:
 
 def _read_span(run: Run, span: Span) -> None:
     opts = run.options
-    proposed = run.instruments.propose(run.brief, span, num_predict=_allowance(reader.reader_messages(run.brief, span)),
-                                       timeout=opts.model_timeout)
+    previous = _previous_lines(run.readings.get(span.id))
+    messages = reader.reader_messages(run.brief, span, previous=previous)
+    proposed = run.instruments.propose(run.brief, span, num_predict=_allowance(messages), timeout=opts.model_timeout,
+                                       previous=previous)
     checked = tuple(checker.check(entry, run.brief, number) for number, entry in enumerate(proposed.entries, start=1))
     reviews = tuple(
         run.instruments.review(run.brief, span, c.obligation, timeout=opts.model_timeout,
@@ -390,6 +392,34 @@ def _read_span(run: Run, span: Span) -> None:
     _log(run, "reply", source="reader", span=span.id, code=proposed.code, entries=proposed.entries,
          checked=[(c.code, c.detail) for c in checked], reviews=[(r.source, r.code, r.reason) for r in reviews],
          gse=(gse.code, gse.detail))
+
+
+def _previous_lines(reading: SpanReading | None) -> tuple[str, ...]:
+    """The last proposal's refusals and dissents, one line each, for the re-read (lead's decision on Rohan's ruling of
+    2026-12-05). A checker refusal is shown in full; a reviewer's dissent only as a fact, never with its reason."""
+    if reading is None or reading.reader is None:
+        return ()
+    refused = [
+        f"{_one_line(entry.body)} — refused: {checked.code}: {checked.detail}"
+        for entry, checked in zip(reading.reader.entries, reading.checked) if checked.code != "admitted"
+    ]
+    admitted = [checked for checked in reading.checked if checked.code == "admitted"]
+    dissented = [
+        f"{_proposal_text(checked.obligation)} — an independent check found that this does not say "
+        "what the sentence says"
+        for checked, verdict in zip(admitted, reading.reviews)
+        if (verdict.source, verdict.code) == ("reviewer", "dissent")
+    ]
+    return tuple(refused + dissented)
+
+
+def _one_line(text: str) -> str:
+    return "; ".join(part.strip() for part in text.splitlines() if part.strip())
+
+
+def _proposal_text(obligation: object) -> str:
+    assert isinstance(obligation, (Obligation, HistoryObligation)), "an admitted entry carries an obligation"
+    return _one_line(review.render_proposal(obligation))
 
 
 # ask.

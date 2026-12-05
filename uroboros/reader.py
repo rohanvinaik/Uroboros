@@ -5,12 +5,14 @@ Frozen interface (L2, part 2):
     ReaderResult(source, code, entries, reply): frozen dataclass. source is "reader" for a reading (code "proposed" or
         "abstained") or "writer" on an instrument fault (code is the model client's writer code: "reply_incomplete" or
         "unavailable"). entries are checker.Entry values, in the reply's order, each with span_id set to the span.
-    reader_messages(brief, span) -> list[dict]: a system message and a user message. The user message holds the span
-        text, the declarations as Python headers, the roles and sorts of each callable path, and the scope paths.
-        Nothing else: no other span, no prior reply.
+    reader_messages(brief, span, *, previous=()) -> list[dict]: a system message and a user message. The user message
+        holds the span text, the declarations as Python headers, the roles and sorts of each callable path, and the scope
+        paths. When previous is non-empty (one line per refused or dissented entry of the span's last proposal, built by
+        run.py), it ends with "Your last proposal for this sentence was not accepted:" and those lines. Nothing else: no
+        other span, no earlier reply.
     reader_schema(brief) -> dict: the JSON schema for the Ollama format field. Required "entries" (objects with sign,
         scope, event, form, body, and an optional when: a string or null) and "abstain".
-    propose(brief, span, *, num_predict, timeout, chat=model_client.chat) -> ReaderResult. A reply that is not
+    propose(brief, span, *, num_predict, timeout, chat=model_client.chat, previous=()) -> ReaderResult. A reply that is not
         "replied" is a writer fault with that code. A reply that is not valid JSON of the schema's shape is an
         instrument fault: source "writer", code "unavailable" (a malformed structured reply is an instrument fault, not
         a reading). No entries is "abstained" with no entries. Entries with abstain true are kept and read as "proposed":
@@ -85,13 +87,16 @@ def scope_paths(decl: Declarations) -> list[str]:
     return [decl.module] + [".".join(callable_.path) for callable_ in decl.callables]
 
 
-def reader_messages(brief: Brief, span: Span) -> list[dict]:
-    user = "\n\n".join([
+def reader_messages(brief: Brief, span: Span, *, previous: tuple[str, ...] = ()) -> list[dict]:
+    parts = [
         f"Sentence:\n{span.text}",
         f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
         f"Roles and sorts:\n{_roles_text(brief.declarations)}",
         "Scopes: " + ", ".join(scope_paths(brief.declarations)),
-    ])
+    ]
+    if previous:
+        parts.append("Your last proposal for this sentence was not accepted:\n" + "\n".join(previous))
+    user = "\n\n".join(parts)
     return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
 
 
@@ -119,8 +124,8 @@ def reader_schema(brief: Brief) -> dict:
 
 
 def propose(brief: Brief, span: Span, *, num_predict: int, timeout: float,
-            chat=model_client.chat) -> ReaderResult:
-    reply = chat(reader_messages(brief, span), num_predict=num_predict, timeout=timeout,
+            chat=model_client.chat, previous: tuple[str, ...] = ()) -> ReaderResult:
+    reply = chat(reader_messages(brief, span, previous=previous), num_predict=num_predict, timeout=timeout,
                  format=reader_schema(brief), think=False)
     if reply.code != "replied":
         return ReaderResult("writer", reply.code, (), reply)

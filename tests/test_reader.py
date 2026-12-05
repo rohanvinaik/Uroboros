@@ -218,3 +218,23 @@ def test_event_must_be_a_string_or_null():
     result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0,
                      chat=_Chat(_reply("replied", _json([bad], abstain=False))))
     assert result.code == "unavailable"
+
+
+def test_a_re_read_user_message_ends_with_the_last_proposals_refusals():
+    brief = _brief()
+    lines = ("len(key) > 0 — refused: syntax: invalid syntax", "result == n — an independent check found it does not say so")
+    user = reader_messages(brief, brief.spans[0], previous=lines)[1]["content"]
+    assert user.endswith("Your last proposal for this sentence was not accepted:\n" + "\n".join(lines))
+
+
+def test_a_first_read_user_message_has_no_last_proposal_section():
+    brief = _brief()
+    user = reader_messages(brief, brief.spans[0])[1]["content"]
+    assert "Your last proposal" not in user
+
+
+def test_propose_passes_the_previous_lines_into_the_user_message():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([], abstain=True)))
+    propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat, previous=("a refused body",))
+    assert chat.calls[0]["messages"][1]["content"].endswith("was not accepted:\na refused body")

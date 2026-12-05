@@ -12,10 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from uroboros import budget, cli, detective_adapter, detective_banks, gse_reader, model_client, observer, record, run, writer
+from uroboros import budget, checker, cli, detective_adapter, detective_banks, gse_reader, model_client, observer, record, run, writer
+from uroboros.brief import read_brief
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
 from uroboros.review import ReviewResult
+from uroboros.state import SpanReading
 
 MODULE = "calc"
 DECLARATIONS = "def double(n: int) -> int: ...\ndef inc(n: int) -> int: ...\n"
@@ -45,7 +47,7 @@ class Script:
 
 
 def fake_propose(entries: dict):
-    def propose(brief, span, *, num_predict, timeout):
+    def propose(brief, span, *, num_predict, timeout, previous=()):
         found = tuple(Entry(span.id, sign, scope, None, "expr", body, None) for sign, scope, body in entries.get(span.text, ()))
         return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
 
@@ -862,3 +864,56 @@ def test_a_record_refuses_nothing_the_loop_writes(tmp_path):
     assert code == 0
     for entry in entries_of(out):
         assert entry["kind"] in record.KINDS
+
+
+REASON = "REVIEWER-REASON-SENTINEL: the body reads the wrong way round"
+
+
+def _reading(brief, entries: tuple[Entry, ...], verdicts: tuple) -> SpanReading:
+    checked = tuple(checker.check(entry, brief, number) for number, entry in enumerate(entries, start=1))
+    reader_result = ReaderResult("reader", "proposed", entries, REPLY)
+    return SpanReading(brief.spans[0].id, reader_result, checked, verdicts, None)
+
+
+def test_a_re_read_is_shown_each_refusal_with_its_detail_and_each_dissent_without_its_reason():
+    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
+    good = Entry(brief.spans[0].id, "required", "calc.double", None, "expr", "result == n * 2", None)
+    bad = Entry(brief.spans[0].id, "required", "calc.double", None, "expr", "result == n +", None)
+    reading = _reading(brief, (good, bad), (ReviewResult("reviewer", "dissent", REASON, REPLY),))
+    lines = run._previous_lines(reading)
+    assert len(lines) == 2
+    refused = checker.check(bad, brief, 2)
+    assert lines[0] == f"result == n + — refused: {refused.code}: {refused.detail}"
+    assert lines[1].startswith("sign: required; scope: calc.double; body:")
+    assert lines[1].endswith("— an independent check found that this does not say what the sentence says")
+    assert REASON not in "\n".join(lines)
+
+
+def test_a_reviewer_who_abstained_or_confirmed_adds_no_line_to_a_re_read():
+    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
+    good = Entry(brief.spans[0].id, "required", "calc.double", None, "expr", "result == n * 2", None)
+    for code in ("confirmed", "abstained"):
+        reading = _reading(brief, (good,), (ReviewResult("reviewer", code, REASON, REPLY),))
+        assert run._previous_lines(reading) == ()
+
+
+def test_a_first_read_passes_no_previous_and_a_second_read_passes_the_refusals(monkeypatch):
+    monkeypatch.setattr(run, "_log", lambda *args, **kwargs: None)
+    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
+    span = brief.spans[0]
+    passed: list[tuple[str, ...]] = []
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        passed.append(previous)
+        entries = (Entry(span.id, "required", "calc.double", None, "expr", "result == n +", None),) if len(passed) == 1 else ()
+        return ReaderResult("reader", "proposed" if entries else "abstained", entries, REPLY)
+
+    tools = instruments(Script(DOUBLE), {}, propose=propose)
+    state = run.Run(brief=brief, declarations_source=DECLARATIONS,
+                    options=run.Options(module=MODULE, authority="operator", ceiling=None, model_timeout=5.0,
+                                        test_timeout=5.0, detective_deadline=5.0, detective=False),
+                    instruments=tools, record=None, stdin=io.StringIO(), stdout=io.StringIO())
+    run._read_span(state, span)
+    run._read_span(state, span)
+    assert passed[0] == ()
+    assert len(passed[1]) == 1 and "— refused: syntax:" in passed[1][0]
