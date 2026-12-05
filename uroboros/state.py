@@ -12,6 +12,8 @@ are pure and read the state only.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
+measurements: one (code, detail) pair per authored bound, in the order of state.authored, as bank_budget.measure returns it;
+    code is within_bound, exceeds_bound or unmeasured (lead's decision, 2026-12-06).
 last_move: the kind of the move issued before this state (a controller code), None at the first request. It is what makes
     "same_rung after a repair" decidable (lead's decision, 2026-12-06).
 

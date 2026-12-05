@@ -72,9 +72,10 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
-Not built as written (stopped on, and reported to the lead; see the unit's report): the UNLISTED clause of matched_step (the planner's domain is
-private); the authored-bound pairing (state.measurements is undocumented; only a pair whose first element is within_bound,
-one per authored bound, counts as met).
+UNLISTED in matched_step (lead's decision, 2026-12-06): a prediction's UNLISTED member is skipped, never read as "a value the
+brief does not name", because the planner's domain of named values is private; erring toward op_point's rival is safe.
+Measurements (lead's decision, 2026-12-06): state.measurements holds one (code, detail) pair per authored bound, in
+state.authored order, as bank_budget.measure returns; deliver needs every code to be within_bound.
 
 Standard library, and the package's own types.
 """
