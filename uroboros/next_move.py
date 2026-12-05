@@ -597,7 +597,18 @@ def _owning_slots(state: State, obligation_ids: tuple[str, ...]) -> tuple[Slot, 
         found = _history_callees(state, obligation) if isinstance(obligation, HistoryObligation) else (tuple(obligation.scope.unit.path),)
         paths.extend(path for path in found if path not in paths)
     slots = _form_slots(state)
-    return tuple(slot for path in paths for slot in slots if slot.path == path)
+    return _with_init(state, tuple(slot for path in paths for slot in slots if slot.path == path))
+
+
+def _with_init(state: State, opened: tuple[Slot, ...]) -> tuple[Slot, ...]:
+    """When a method of a class with no declared __init__ is opened, that class's __init__(self) slot is opened too, first."""
+    inits = {slot.path[:2]: slot for slot in _form_slots(state) if len(slot.path) == 3 and slot.path[2] == "__init__"}
+    added: list[Slot] = []
+    for slot in opened:
+        init = inits.get(slot.path[:2]) if len(slot.path) == 3 and slot.path[2] != "__init__" else None
+        if init is not None and init not in opened and init not in added:
+            added.append(init)
+    return tuple(added) + opened
 
 
 def _history_callees(state: State, obligation: HistoryObligation) -> tuple[tuple[str, ...], ...]:
@@ -710,7 +721,7 @@ def _isolate(state: State) -> Move | None:
         return None
     module = state.brief.declarations.module
     edited = set(graft.changed(state.incumbent.source, state.candidate.source, module))
-    slots = tuple(slot for slot in _form_slots(state) if slot.path in edited)
+    slots = _with_init(state, tuple(slot for slot in _form_slots(state) if slot.path in edited))
     return _move(ISOLATE, (("comparator", "gained"), ("comparator", "lost")), slots=slots, tests=tests_for(state), current=_current(state, slots))
 
 
@@ -809,7 +820,7 @@ def _bound_step(state: State) -> tuple[Step, tuple[Slot, ...]] | None:
     step = Step("authored_bound", region, f"bound:{region}", f"growth no larger than {bound.max_growth}",
                 f"measured: {state.measurements[index][1]}",
                 f"the authored performance bound at {region} (growth no larger than {bound.max_growth}) is exceeded")
-    return step, tuple(slot for slot in _form_slots(state) if slot.path == tuple(bound.region))
+    return step, _with_init(state, tuple(slot for slot in _form_slots(state) if slot.path == tuple(bound.region)))
 
 
 # matched_step.
@@ -938,7 +949,7 @@ def _form_move(state: State) -> Move | None:
         return None
     chosen = incumbent.moves[0]
     region = tuple(chosen.region)
-    slots = tuple(slot for slot in _form_slots(state) if slot.path[: len(region)] == region)
+    slots = _with_init(state, tuple(slot for slot in _form_slots(state) if slot.path[: len(region)] == region))
     return _move(FORM_MOVE, (("form_controller", "constructive"),), slots=slots, tests=tests_for(state),
                  exclusions=_exclusions(state), context=_context(state, slots), form_move=chosen, current=_current(state, slots))
 

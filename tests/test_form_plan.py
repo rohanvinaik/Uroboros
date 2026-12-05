@@ -277,3 +277,12 @@ def test_rivals_sharing_a_probe_with_a_list_dict_or_set_value_are_grouped_by_the
         again = Probe(("docs", "total"), (("items", same),), "expression", ())
         other = Probe(("docs", "total"), (("items", "elsewhere"),), "expression", ())
         assert _groups((_sep("a", shared), _sep("b", again), _sep("c", other))) == (("a", "b"), ("c",))
+
+
+def test_a_class_with_no_init_has_an_init_self_procedure_before_its_first_method_and_one_with_an_init_does_not():
+    bare = read_brief("A stack.", "kv", "class Stack:\n    def push(self, item: int) -> None: ...\n    def pop(self) -> int: ...\n")
+    form = plan_form((), (), Plan((), (), 0, True), bare, {})
+    assert [p.slot.path for p in form.procedures] == [("kv", "Stack", "__init__"), ("kv", "Stack", "push"), ("kv", "Stack", "pop")]
+    assert form.procedures[0].slot.header == "def __init__(self) -> None: ..."
+    declared = read_brief("A stack.", "kv", "class Stack:\n    def __init__(self) -> None: ...\n    def push(self, item: int) -> None: ...\n")
+    assert [p.slot.path[-1] for p in plan_form((), (), Plan((), (), 0, True), declared, {}).procedures] == ["push"]

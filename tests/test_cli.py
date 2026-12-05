@@ -55,6 +55,16 @@ def fake_propose(entries: dict):
     return propose
 
 
+def fake_propose_forms(entries: dict):
+    """Like fake_propose, each entry (sign, scope, form, body)."""
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        found = tuple(Entry(span.id, sign, scope, None, form, body, None) for sign, scope, form, body in entries.get(span.text, ()))
+        return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
+
+    return propose
+
+
 def confirming(brief, span, obligation, *, num_predict, timeout, gse=None):
     return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
 
@@ -1021,3 +1031,36 @@ def test_a_first_read_passes_no_previous_and_a_second_read_passes_the_refusals(m
     run._read_span(state, span)
     assert passed[0] == ()
     assert len(passed[1]) == 1 and "— refused: syntax:" in passed[1][0]
+
+
+# A class that declares no __init__.
+
+STACK_DECLARATIONS = "class Stack:\n    def push(self, item: int) -> None: ...\n    def pop(self) -> int: ...\n"
+STACK_BRIEF = "After push(1) a pop returns 1. A pop on an empty stack raises IndexError."
+STACK_ENTRIES = {
+    "After push(1) a pop returns 1.": [("required", "calc.Stack", "history", "s = Stack()\ns.push(1)\nassert s.pop() == 1")],
+    "A pop on an empty stack raises IndexError.": [("required", "calc.Stack", "history",
+                                                    "s = Stack()\nwith raises(IndexError):\n    s.pop()")],
+}
+STACK = ("class Stack:\n    def __init__(self) -> None:\n        self.items = []\n\n"
+         "    def push(self, item: int) -> None:\n        self.items.append(item)\n\n"
+         "    def pop(self) -> int:\n        return self.items.pop()\n")
+
+
+def test_a_class_with_no_init_gets_an_init_slot_when_a_method_is_opened_and_its_writer_def_delivers(tmp_path):
+    script = Script(STACK)
+    tools = instruments(script, {}, propose=fake_propose_forms(STACK_ENTRIES))
+    code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
+    assert code == 0
+    first = script.requests[0]
+    assert "def __init__(self) -> None: ..." in first
+    assert "self.items = []" in (out / "calc.py").read_text(encoding="utf-8")
+
+
+def test_a_repair_of_one_method_opens_the_init_of_its_class_too(tmp_path):
+    broken = STACK.replace("return self.items.pop()", "return 0")
+    script = Script(broken, STACK)
+    tools = instruments(script, {}, propose=fake_propose_forms(STACK_ENTRIES))
+    code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
+    assert code == 0 and len(script.requests) == 2
+    assert "def __init__(self) -> None:" in script.requests[1].split("Checks:")[0]

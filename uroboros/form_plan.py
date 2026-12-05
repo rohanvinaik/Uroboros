@@ -19,7 +19,8 @@ Frozen interface (L6, unit 1; the design is the lead's, from FORM.md):
         events), no_structure, entangled or independent. A callable keeps the groups of its own expression obligations.
     plan_form(obligations, generated, plan, brief, relations) -> FormPlan.
 
-Procedures. Every declared function and method is a procedure. Every named relation that some confirmed obligation
+Procedures. Every declared function and method is a procedure. A declared class with no __init__ also has the procedure
+__init__(self), listed before its first method. Every named relation that some confirmed obligation
 (status known or interpolated, an Obligation whose scope path is the callable's path) of a callable applies, in its
 body or its applicability, at any depth, is a procedure of that callable's module, with path (module, relation.name),
 listed once, after the first callable that applies it. Its rivals are the rivals of every obligation that applies it. A relation applied by an obligation but absent from the
@@ -94,13 +95,30 @@ def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
     appliers = _appliers(units, relations)
     procedures: list[Procedure] = []
     emitted: set[str] = set()
+    constructed: set[tuple[str, ...]] = set()
     for unit in units:
+        procedures.extend(_init_procedure(brief, unit.declared, constructed))
         procedures.append(_callable_procedure(unit.declared, unit.rivals))
         for name in _relation_names(unit.mine, relations):
             if name not in emitted:
                 emitted.add(name)
                 procedures.append(_relation_procedure(module, relations[name], appliers[name], separating, owners))
     return FormPlan(tuple(procedures), _history_scopes(obligations, separating, owners))
+
+
+INIT_HEADER = "def __init__(self) -> None: ..."
+
+
+def _init_procedure(brief: Brief, declared: Callable, constructed: set[tuple[str, ...]]) -> list[Procedure]:
+    """A declared class with no __init__ gets an `__init__(self)` slot, no other parameter, before its first method (the lead's
+    decision, 2026-12-05): without one a method has nowhere to make the state it keeps."""
+    if declared.kind != "method" or declared.path[:2] in constructed:
+        return []
+    constructed.add(declared.path[:2])
+    cls = next((c for c in brief.declarations.callables if c.path == declared.path[:2] and c.kind == "class"), None)
+    if cls is None or cls.header is not None:
+        return []
+    return [Procedure(python_compiler.Slot(declared.path[:2] + ("__init__",), INIT_HEADER), "callable", NO_STRUCTURE, (), ())]
 
 
 @dataclass(frozen=True)
