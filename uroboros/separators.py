@@ -135,6 +135,7 @@ enumeration order) and exact is False.
 Standard library only.
 """
 
+import ast
 import dataclasses
 from dataclasses import dataclass, replace
 from typing import Any, Iterable, NamedTuple
@@ -334,38 +335,62 @@ def _fresh(sort: str, named: list, wanted: int) -> list:
     return out
 
 
-_CONTAINERS = {
-    "list": list,
-    "tuple": tuple,
-    "set": set,
-    "frozenset": frozenset,
-    "dict": lambda items: {item: item for item in items},
-}
+_SEQUENCES = {"list": list, "tuple": tuple, "set": set, "frozenset": frozenset}
+_CONTAINERS = frozenset(_SEQUENCES) | {"dict"}
 _EXHAUSTIVE = {"bool": (False, True), "none": (None,)}
 
 
-def _fresh_containers(sort: str, named: list, ints: list, wanted: int) -> list:
-    """Fresh containers of the sort, none of them named: [], [f0], [f0, f1], ... (a tuple, set or frozenset the same,
-    a dict {}, {f0: f0}, ...), f being fresh ints."""
-    make = _CONTAINERS[sort]
+def element_sorts(annotation: str) -> tuple[str, str]:
+    """The element sort of a declared container annotation (list[str] gives str), and for a dict its value sort; "int"
+    when the annotation gives none, or names a sort that has no fresh values."""
+    try:
+        node = ast.parse(annotation, mode="eval").body if annotation else None
+    except SyntaxError:
+        node = None
+    if not isinstance(node, ast.Subscript):
+        return "int", "int"
+    inner = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+    names = [item.id if isinstance(item, ast.Name) else "int" for item in inner]
+    first = names[0] if names else "int"
+    second = names[1] if len(names) > 1 and names[1] != "..." else first
+    return tuple(sort if sort in ("int", "float", "str", "bool") else "int" for sort in (first, second))  # type: ignore[return-value]
+
+
+def _fresh_elements(sort: str, pool: list) -> list:
+    """Two fresh element values of the sort: ints 0, 1; floats; strs s0, s1; a bool is False, True."""
+    if sort == "bool":
+        return [False, True]
+    return _fresh(sort, _of_sort(sort, pool), 2)
+
+
+def _fresh_containers(sort: str, named: list, pool: list, annotation: str) -> list:
+    """The four shapes of fresh containers, none of them named (the lead's decision): [], [f0], [f0, f1], [f0, f0]. A set
+    or frozenset has no repeat, so three: the same without [f0, f0]; a dict has {}, {f0: f0}, {f0: f0, f1: f1}. The
+    elements are fresh values of the declared element sort (list[str] gives "s0", "s1"; the dict's keys and values each
+    of theirs), else ints."""
+    key_sort, value_sort = element_sorts(annotation)
+    keys, items = _fresh_elements(key_sort, pool), _fresh_elements(value_sort, pool)
+    if sort == "dict":
+        shapes = [{}, {keys[0]: items[0]}, {keys[0]: items[0], keys[1]: items[1]}]
+    else:
+        make = _SEQUENCES[sort]
+        shapes = [make(), make(keys[:1]), make(keys[:2])] + ([make([keys[0], keys[0]])] if sort in ("list", "tuple") else [])
     out: list = []
-    for size in count():
-        if len(out) == wanted:
-            return out
-        candidate = make(_fresh("int", ints, size))
-        if not _has(candidate, named):
+    for candidate in shapes:
+        if not _has(candidate, named) and not _has(candidate, out):
             out.append(candidate)
     return out
 
 
-def _domain_values(sort: str, pool: list, fresh_wanted: int) -> tuple:
-    """The named values of the sort, then the fresh ones. bool is exactly (False, True) and none (None,). A sort
-    nothing can construct (a nominal class, or none declared) has its named values only."""
+def _domain_values(sort: str, pool: list, fresh_wanted: int, annotation: str = "") -> tuple:
+    """The named values of the sort, then the fresh ones. bool is exactly (False, True) and none (None,). A container
+    sort has its four fresh shapes whatever fresh_wanted is. A sort nothing can construct (a nominal class, or none
+    declared) has its named values only."""
     if sort in _EXHAUSTIVE:
         return _EXHAUSTIVE[sort]
     named = _of_sort(sort, pool)
     if sort in _CONTAINERS:
-        return tuple(named + _fresh_containers(sort, named, _of_sort("int", pool), fresh_wanted))
+        return tuple(named + _fresh_containers(sort, named, pool, annotation))
     return tuple(named + _fresh(sort, named, fresh_wanted))
 
 
@@ -461,6 +486,7 @@ class _Expression:
         self.target_set = target_set
         self.context = Unit("method" if declared.kind == "method" else "function", declared.path)
         self.inputs = [(param.name, param.sort) for param in declared.params]
+        self.annotations = {param.name: param.annotation for param in declared.params}
         names = {name for name, _sort in self.inputs}
         returned = [(name, sort) for name, sort in roles_for(brief.declarations, declared.path).items()
                     if name not in names]
@@ -471,7 +497,7 @@ class _Expression:
 
     def input_domains(self) -> list[tuple[str, tuple]]:
         wanted = {sort: sum(1 for _n, s in self.inputs if s == sort) for _name, sort in self.inputs}
-        return [(name, _domain_values(sort, self.named, wanted[sort])) for name, sort in self.inputs]
+        return [(name, _domain_values(sort, self.named, wanted[sort], self.annotations[name])) for name, sort in self.inputs]
 
     def _domains(self, assignment: dict[str, object], pair: tuple[tuple[Obligation, ...], ...]) -> dict[str, Domain]:
         term_list = [t for premises in pair for ob in premises for t in _obligation_terms(ob)]

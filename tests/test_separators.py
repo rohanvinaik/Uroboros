@@ -271,16 +271,28 @@ def test_a_scope_that_is_no_declared_callable_is_no_probe():
 
 # Fresh values of every non-exhaustive sort.
 
-def test_fresh_containers_are_the_empty_one_and_then_larger_ones():
+def test_fresh_containers_are_the_four_shapes_whatever_the_number_of_roles():
     domain = separators._domain_values
-    assert domain("list", [], 3) == ([], [0], [0, 1])
-    assert domain("tuple", [], 2) == ((), (0,))
-    assert domain("set", [], 2) == (set(), {0})
-    assert domain("frozenset", [], 2) == (frozenset(), frozenset({0}))
-    assert domain("dict", [], 3) == ({}, {0: 0}, {0: 0, 1: 1})
-    assert domain("list", [[]], 2) == ([], [0], [0, 1])  # the named [] is not fresh, and is not repeated
+    assert domain("list", [], 1) == ([], [0], [0, 1], [0, 0])
+    assert domain("list", [], 3) == domain("list", [], 1)
+    assert domain("tuple", [], 1) == ((), (0,), (0, 1), (0, 0))
+    assert domain("set", [], 1) == (set(), {0}, {0, 1})  # a set has no repeat
+    assert domain("frozenset", [], 1) == (frozenset(), frozenset({0}), frozenset({0, 1}))
+    assert domain("dict", [], 1) == ({}, {0: 0}, {0: 0, 1: 1})
+    assert domain("list", [[]], 1) == ([], [0], [0, 1], [0, 0])  # the named [] is not fresh, and is not repeated
     assert domain("none", [], 3) == (None,) and domain("bool", [], 3) == (False, True)
     assert domain("Widget", [], 3) == () and domain("", [], 3) == ()
+
+
+def test_the_elements_take_the_declared_element_sort():
+    domain = separators._domain_values
+    assert domain("list", [], 1, "list[str]") == ([], ["s0"], ["s0", "s1"], ["s0", "s0"])
+    assert domain("list", [], 1, "List[int]") == ([], [0], [0, 1], [0, 0])
+    assert domain("list", [], 1, "list[bool]") == ([], [False], [False, True], [False, False])
+    assert domain("dict", [], 1, "dict[str, int]") == ({}, {"s0": 0}, {"s0": 0, "s1": 1})
+    assert domain("tuple", [], 1, "tuple[float, ...]") == ((), (0.0,), (0.0, 1.0), (0.0, 0.0))
+    assert domain("list", [], 1, "list[Widget]") == ([], [0], [0, 1], [0, 0])  # an unconstructible element: ints
+    assert separators.element_sorts("") == ("int", "int") and separators.element_sorts("list") == ("int", "int")
 
 
 def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
@@ -288,7 +300,8 @@ def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
     rival = eq(result(), Op("len", (var("ys", "list"),)))
     separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
     assert (separation.code, separation.direction) == ("separating", "fence")
-    assert [cast(dict[str, Any], dict(p.assignment)) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
+    seen = [cast(dict[str, Any], dict(p.assignment)) for p in separation.probes]
+    assert {"xs": [], "ys": [0]} in seen and {"xs": [0], "ys": []} in seen and {"xs": [], "ys": []} not in seen
 
 
 # The sequence a history probe runs.
@@ -777,4 +790,31 @@ def test_probe_key_is_hashable_for_list_dict_and_set_values_and_exact_typed():
 def test_the_plan_of_a_list_valued_input_has_probes_a_set_of_keys_can_hold():
     target = ob("lens", eq(result(), Op("len", (var("xs", "list"),))))
     separation = only(plan((target,), (hand(target, eq(result(), Op("len", (var("ys", "list"),)))),), kv_brief(), CEILING))
-    assert len({separators.probe_key(p) for p in separation.probes}) == len(separation.probes) == 2
+    assert len({separators.probe_key(p) for p in separation.probes}) == len(separation.probes) == 10  # 4 x 4 lists, minus the 6 where the lengths agree
+
+
+# A container's domain is rich enough to separate counting and selecting.
+
+ACCEPTANCE = "def tag_count(tags: list[str]) -> int: ...\ndef best(scores: list[int]) -> int: ...\n"
+
+
+def acceptance_plan(path, body, operator):
+    brief = read_brief("x", "docs", ACCEPTANCE)
+    target = Obligation("o1", "required", eq(result(), body), Scope(Unit("function", ("docs", path))), "known",
+                        Provenance("brief", (0, 5)))
+    made = [g for g in generate((target,), brief) if g.operator == operator and g.code == "generated"][0]
+    return only(plan((target,), (made,), brief, CEILING))
+
+
+def test_counting_the_tags_against_counting_the_distinct_ones_separates_at_a_list_with_a_repeated_element():
+    """tag_count "how many tags" against its count_unit rival len(distinct(tags)): the old domain gave only []."""
+    separation = acceptance_plan("tag_count", Op("len", (var("tags", "list"),)), "count_unit")
+    assert separation.code == "separating"
+    lists = [dict(p.assignment)["tags"] for p in separation.probes]
+    assert ["s0", "s0"] in lists and [] not in lists
+
+
+def test_the_largest_against_the_smallest_separates_at_a_two_element_list():
+    separation = acceptance_plan("best", Op("max", (var("scores", "list"),)), "direction")
+    assert separation.code == "separating"
+    assert [0, 1] in [dict(p.assignment)["scores"] for p in separation.probes]
