@@ -11,7 +11,7 @@ Frozen interface (L4, unit 1):
         later Detective's survivors):
         - an expression obligation whose scope unit has probes: one rival per probe, its body changed at exactly that
           input assignment: ifelse(<and of eq(input, value)>, not(body), body). Site "point/k=v,...".
-        - a history obligation with probes (probe.unit == ("history", obligation.id)): one rival per expectation, its
+        - a history obligation with probes (probe.kind == "history" and probe.unit == ("history", obligation.id)): one rival per expectation, its
           history changed at that one expectation: an assert t becomes assert not(t); a raise is removed; a return v at
           a call with result role r becomes assert not(eq(r, v)). Site "point/<event>/<index>". The rival does not depend
           on which probe grounded it, so it is generated once per obligation. A return whose call has no result role,
@@ -60,7 +60,7 @@ def point_rivals(obligations: tuple, probes: tuple[separators.Probe, ...], brief
 # Expression units: one rival per probe of the obligation's unit.
 
 def _expression_rivals(ob: Obligation, probes, brief: Brief) -> tuple[Generated, ...]:
-    mine = [probe for probe in probes if probe.unit == tuple(ob.scope.unit.path)]
+    mine = [probe for probe in probes if probe.kind == "expression" and probe.unit == tuple(ob.scope.unit.path)]
     if not mine:
         return (Generated("inapplicable", NAME, ob.id, None, _NO_PROBE),)
     roles = roles_for(brief.declarations, tuple(ob.scope.unit.path))
@@ -100,7 +100,7 @@ def _conjunction(tests: list[Op]) -> Term:
 # History units: one rival per expectation of the history.
 
 def _history_rivals(ob: HistoryObligation, probes, brief: Brief) -> tuple[Generated, ...]:
-    if not any(probe.unit == ("history", ob.id) for probe in probes):
+    if not any(probe.kind == "history" and probe.unit == ("history", ob.id) for probe in probes):
         return (Generated("inapplicable", NAME, ob.id, None, _NO_PROBE),)
     sorts = operators.role_table(ob, brief)
     variants: list[tuple[str, str, operators.Ob]] = []

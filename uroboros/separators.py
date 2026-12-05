@@ -7,8 +7,9 @@ separable rival (rulings, 2026-12-05, "Differ is decided by the solver on a grou
 domain, per sort").
 
 Frozen interface (L4):
-    Probe(unit, assignment): frozen dataclass. unit is the callable path of an expression unit, or ("history",
-        obligation_id) of a history unit. assignment is (role, value) pairs in role order.
+    Probe(unit, assignment, kind): frozen dataclass. kind is "expression" or "history" (the lead's decision): every
+        consumer branches on kind, never on unit[0] == "history". unit is the callable path of an expression unit, or
+        ("history", obligation_id) of a history unit, which is only a key. assignment is (role, value) pairs in role order.
     Prediction(allowed, expects, kind): what one reading predicts at a probe. allowed: the return values an expression
         unit's reading allows (evaluate.UNLISTED stands for a value nothing names); expects: the grounded
         expectations of a history unit's reading, its raise expectations included. kind (the lead's decision, for
@@ -127,6 +128,7 @@ _VERDICT = {
 class Probe:
     unit: tuple[str, ...]
     assignment: tuple[tuple[str, object], ...]
+    kind: str = "expression"
 
 
 @dataclass(frozen=True)
@@ -377,6 +379,7 @@ class _Expression:
     def __init__(self, brief: Brief, declared: Callable, target_set: tuple[Obligation, ...], target_id: str,
                  rivals: list[Obligation], ceiling: int):
         self.key = declared.path
+        self.kind = "expression"
         self.target_set = target_set
         self.target = next(ob for ob in target_set if ob.id == target_id)
         self.context = Unit("method" if declared.kind == "method" else "function", declared.path)
@@ -459,6 +462,7 @@ class _History:
 
     def __init__(self, brief: Brief, target: HistoryObligation, rivals: list[HistoryObligation], ceiling: int):
         self.key = ("history", target.id)
+        self.kind = "history"
         self.target = target
         self.ceiling = ceiling
         self.sorts = operators.role_table(target, brief)
@@ -570,7 +574,7 @@ def _enumerate(unit: _Unit, ceiling: int) -> tuple[tuple[Probe, ...], bool, str]
     rest = (combo for combo in product(*(domain for _name, domain in roles)) if first is None or not _same(combo, first))
     total = grid + (0 if first is None or _within(first, roles) else 1)
     chosen = ([first] if first is not None else []) + list(islice(rest, ceiling - (1 if first is not None else 0)))
-    probes = tuple(Probe(unit.key, tuple(zip(names, combo))) for combo in chosen)
+    probes = tuple(Probe(unit.key, tuple(zip(names, combo)), unit.kind) for combo in chosen)
     return probes, total > ceiling, ""
 
 

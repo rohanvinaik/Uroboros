@@ -116,7 +116,7 @@ def test_the_docstore_relation_is_separated_from_its_substitute_role_rival_by_a_
     planned = plan((target,), matches, brief, CEILING)
     separation = only(planned)
     assert (separation.code, separation.direction) == ("separating", "fence")
-    assert separation.probes == (Probe(("history", "h1"), ()),)
+    assert separation.probes == (Probe(("history", "h1"), (), "history"),)
     assert separation.target[0].expects[0].term != separation.rival[0].expects[0].term
     witness = dict(separation.witnesses[0])
     assert witness["now_e2"] != witness["now_e3"] and "r" in witness
@@ -283,6 +283,18 @@ def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
     separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
     assert (separation.code, separation.direction) == ("separating", "fence")
     assert [dict(p.assignment) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
+
+
+# The kind of a probe.
+
+def test_a_probe_carries_its_kind_and_the_unit_path_is_only_a_key():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    expression = only(plan((target,), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING))
+    assert {p.kind for p in expression.probes} == {"expression"}
+    history = kv_history([Expect("e2", "assert", term=eq(Role("v", INT), Lit(1)))])
+    out = generated_by("drop_effect", history, kv_brief())
+    planned = plan((history,), out, kv_brief(), CEILING)
+    assert {p.kind for p in only(planned).probes} == {"history"} and planned.cover[0].kind == "history"
 
 
 # The kind of a prediction.
