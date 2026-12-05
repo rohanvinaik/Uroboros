@@ -280,7 +280,7 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 | Module | Concern | Tier | Built |
 |---|---|---|---|
 | `separators.py` | the planner: σ exactly by minimum cover within a bound, else a bound | Sonnet | built |
-| `op_point.py` | `point_outcome`: its rivals are generated here, in L4, from the planner's grounded histories | Haiku |  |
+| `op_point.py` | `point_outcome`: its rivals are generated here, in L4, from the planner's grounded histories | Haiku | built |
 | `rival_state.py` | the typed state of each rival | Haiku |  |
 | `resolvers.py` | the resolvers in order, and κ | Haiku |  |
 | `questions.py` | a question: the separating history as concrete public calls, each reading's predicted outcome, asking which the person wants | Haiku |  |

@@ -1,0 +1,145 @@
+"""Tests for uroboros/op_point.py: point_outcome, the backstop over grounded histories (L4, unit 1).
+
+A point rival of an expression unit changes the body at exactly one probe assignment. A point rival of a history unit
+changes one expectation. The rivals are generated from probes the planner grounded; no probe is an inapplicable entry."""
+
+import dataclasses
+
+from operator_fixtures import brief as docstore_brief
+from operator_fixtures import expression_obligation, history_obligation
+from uroboros import op_point, separators
+from uroboros.histories import Call, Expect
+from uroboros.obligations import Obligation, Provenance
+from uroboros.operators import Generated
+from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit, Op, Role
+
+INT = "int"
+
+
+def expression_probe(**assignment):
+    return separators.Probe(("docs", "size"), tuple(assignment.items()))
+
+
+def history_probe():
+    return separators.Probe(("history", "h1"), ())
+
+
+def generated(entries):
+    return [e for e in entries if e.code == "generated"]
+
+
+def inapplicable(entries):
+    return [e for e in entries if e.code == "inapplicable"]
+
+
+def test_the_operator_is_point_outcome_in_the_backstop_family_over_the_three_channels():
+    assert op_point.OPERATOR.name == "point_outcome"
+    assert op_point.OPERATOR.family == "backstop"
+    assert op_point.OPERATOR.footprint == ("return", "raise", "later_read")
+
+
+def test_applied_alone_it_is_inapplicable_because_its_rivals_need_probes():
+    entries = op_point.OPERATOR.apply(expression_obligation(), {"n": INT})
+    assert [e.code for e in entries] == ["inapplicable"]
+
+
+def test_an_expression_point_rival_changes_the_body_at_exactly_the_probed_input():
+    ob = expression_obligation()
+    entries = op_point.point_rivals((ob,), (expression_probe(n=3),), docstore_brief())
+    [entry] = generated(entries)
+    assert entry.rival.site == "point/n=3"
+    assert entry.rival.operator == "point_outcome"
+    body = entry.rival.rival.body
+    assert body == Op("ifelse", (Op("eq", (Role("n", INT), Lit(3))), Op("not", (ob.body,)), ob.body))
+
+
+def test_the_expression_rival_site_joins_several_assignments_in_role_order():
+    ob = dataclasses.replace(expression_obligation(body=Op("lt", (Role("a", INT), Role("b", INT)))),
+                             scope=Scope(Unit("function", ("docs", "pick"))))
+    probe = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)))
+    [entry] = generated(op_point.point_rivals((ob,), (probe,), docstore_brief()))
+    assert entry.rival.site == "point/a=1,b=2"
+    assert entry.rival.rival.body.args[0] == Op("and", (Op("eq", (Role("a", INT), Lit(1))),
+                                                         Op("eq", (Role("b", INT), Lit(2)))))
+
+
+def test_each_probe_of_an_expression_unit_gives_one_rival_and_the_ids_are_distinct():
+    ob = expression_obligation()
+    probes = (expression_probe(n=1), expression_probe(n=2), expression_probe(n=3))
+    entries = generated(op_point.point_rivals((ob,), probes, docstore_brief()))
+    assert [e.rival.site for e in entries] == ["point/n=1", "point/n=2", "point/n=3"]
+    assert len({e.rival.id for e in entries}) == 3
+
+
+def test_a_probe_of_another_unit_does_not_ground_an_expression_obligation():
+    ob = expression_obligation()
+    other = separators.Probe(("docs", "pick"), (("a", 1), ("b", 2)))
+    [entry] = op_point.point_rivals((ob,), (other,), docstore_brief())
+    assert entry.code == "inapplicable"
+    assert entry.detail == "no grounded history for this obligation"
+
+
+def test_a_proposed_obligation_gets_no_point_rival():
+    ob = Obligation("o1", "required", Lit(True), Scope(Unit("function", ("docs", "size"))), "proposed",
+                    Provenance("brief", (0, 5)))
+    assert op_point.point_rivals((ob,), (expression_probe(n=3),), docstore_brief()) == ()
+
+
+def test_a_history_point_rival_negates_each_assert_once_and_keeps_the_params_quantified():
+    ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
+    entries = op_point.point_rivals((ob,), (history_probe(),), docstore_brief())
+    [entry] = generated(entries)
+    assert entry.rival.site == "point/e4/0"
+    assert entry.rival.rival.history.expects == (
+        Expect("e4", "assert", term=Op("not", (Op("eq", (Role("r", INT), Lit(4))),))),
+    )
+    assert entry.rival.rival.params == ob.params
+    assert entry.rival.rival.grounding == ob.grounding
+
+
+def test_a_history_point_rival_is_generated_once_however_many_probes_ground_it():
+    ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
+    probes = (history_probe(), separators.Probe(("history", "h1"), (("k", 2),)))
+    assert len(generated(op_point.point_rivals((ob,), probes, docstore_brief()))) == 1
+
+
+def with_expects(ob, expects, calls=None):
+    history = dataclasses.replace(ob.history, expects=tuple(expects), calls=tuple(ob.history.calls if calls is None else calls))
+    return dataclasses.replace(ob, history=history)
+
+
+def test_a_history_return_becomes_an_assert_that_the_result_is_not_the_value():
+    ob = with_expects(history_obligation(assertion=None), [Expect("e2", "return", term=Lit(7))])
+    [entry] = generated(op_point.point_rivals((ob,), (history_probe(),), docstore_brief()))
+    assert entry.rival.site == "point/e2/0"
+    assert entry.rival.rival.history.expects == (
+        Expect("e2", "assert", term=Op("not", (Op("eq", (Role("now_e2", INT), Lit(7))),))),
+    )
+
+
+def test_a_return_at_a_call_with_no_result_role_is_skipped_and_the_skip_is_recorded():
+    calls = (
+        Call("e0", None, "DocStore", (), (), "store"),
+        Call("e2", "store", "now", (), (), None),
+    )
+    ob = with_expects(history_obligation(assertion=None), [Expect("e2", "return", term=Lit(7))], calls)
+    entries = op_point.point_rivals((ob,), (history_probe(),), docstore_brief())
+    assert generated(entries) == []
+    assert [e.code for e in entries] == ["inapplicable"]
+    assert "has no result role" in entries[0].detail
+
+
+def test_a_raise_expectation_is_removed_and_the_others_stay():
+    ob = with_expects(history_obligation(assertion=None),
+                      [Expect("e4", "raise", exception="KeyError"), Expect("e4", "assert", term=Lit(True))])
+    entries = generated(op_point.point_rivals((ob,), (history_probe(),), docstore_brief()))
+    assert [e.rival.site for e in entries] == ["point/e4/0", "point/e4/1"]
+    assert entries[0].rival.rival.history.expects == (Expect("e4", "assert", term=Lit(True)),)
+
+
+def test_a_history_with_no_probe_is_one_inapplicable_entry():
+    ob = history_obligation(assertion=Lit(True))
+    [entry] = op_point.point_rivals((ob,), (), docstore_brief())
+    assert entry.code == "inapplicable"
+    assert entry.detail == "no grounded history for this obligation"
