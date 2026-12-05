@@ -9,9 +9,11 @@ domain, per sort").
 Frozen interface (L4):
     Probe(unit, assignment): frozen dataclass. unit is the callable path of an expression unit, or ("history",
         obligation_id) of a history unit. assignment is (role, value) pairs in role order.
-    Prediction(allowed, expects): what one reading predicts at a probe. allowed: the return values an expression
+    Prediction(allowed, expects, kind): what one reading predicts at a probe. allowed: the return values an expression
         unit's reading allows (evaluate.UNLISTED stands for a value nothing names); expects: the grounded
-        expectations of a history unit's reading, its raise expectations included.
+        expectations of a history unit's reading, its raise expectations included. kind (the lead's decision, for
+        the questions to render each differently): "allows" (some return value is allowed; also a history's),
+        "allows_nothing" (the reading allows no outcome at this input), "no_return" (the unit declares no return role).
     Separation(rival_id, code, direction, probes, target, rival, witnesses, detail): code is one of
         codes.codes_of("separator_planner"). direction is "fence" when the rival allows what the target forbids
         (the target's test kills its realizations there) or "narrowing" when it only forbids what the target allows
@@ -131,6 +133,7 @@ class Probe:
 class Prediction:
     allowed: tuple[object, ...]
     expects: tuple[histories.Expect, ...]
+    kind: str = "allows"
 
 
 @dataclass(frozen=True)
@@ -420,8 +423,13 @@ class _Expression:
     def predictions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
         _target, varied, target_set, rival_set = self._readings(rival)
         domains = self._domains(assignment, (target_set, (varied,), rival_set))
-        return (Prediction(self._allowed(target_set, domains), ()),
-                Prediction(self._allowed(rival_set, domains), ()))
+        return self._prediction(target_set, domains), self._prediction(rival_set, domains)
+
+    def _prediction(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]) -> Prediction:
+        if self.output is None:
+            return Prediction((), (), "no_return")
+        allowed = self._allowed(premises, domains)
+        return Prediction(allowed, (), "allows" if allowed else "allows_nothing")
 
     def _allowed(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]) -> tuple[object, ...]:
         if self.output is None:

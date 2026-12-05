@@ -26,6 +26,7 @@ def pick(a: int, b: int) -> int: ...
 def size(n: int) -> int: ...
 def small(x: int) -> bool: ...
 def tag(s: str) -> int: ...
+def note(s: str): ...
 def opaque(thing: Widget) -> int: ...
 def lens(xs: list, ys: list) -> int: ...
 '''
@@ -282,6 +283,20 @@ def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
     separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
     assert (separation.code, separation.direction) == ("separating", "fence")
     assert [dict(p.assignment) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
+
+
+# The kind of a prediction.
+
+def test_a_prediction_says_whether_it_allows_a_value_nothing_or_has_no_return():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    nothing = eq(Lit(1), Lit(2))
+    separation = only(plan((target,), (hand(target, nothing),), kv_brief(), CEILING))
+    assert separation.target[0].kind == "allows" and separation.rival[0].kind == "allows_nothing"
+    assert separation.rival[0].allowed == ()
+    bare = ob("note", Op("ne", (var("s", "str"), Lit("a"))))
+    unreturned = only(plan((bare,), (hand(bare, Op("ne", (var("s", "str"), Lit("b")))),), kv_brief(), CEILING))
+    assert unreturned.code == "separating"
+    assert {unreturned.target[0].kind, unreturned.rival[0].kind} == {"no_return"}
 
 
 # A target that allows nothing.
