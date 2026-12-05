@@ -310,7 +310,7 @@ See [FORM.md](FORM.md).
 | `bank_paradigm.py` | the language/paradigm-fit bank: Detective's computation-shape templates read as a vote; a matched template names its move by Detective's TEMPLATE_GRAMMAR | Haiku | built |
 | `bank_lint.py` | the lint surface bank | Haiku | built |
 | `bank_naming.py` | the naming bank | Haiku | built |
-| `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |  |
+| `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku | built |
 | `form_moves.py` | the candidate moves, listed only. Rendering is L7's. A move uses Detective's deterministic transform where one exists, else a writer request rendered from the move by `render_request.py` | Haiku |  |
 
 The banks Detective has not built are built here, one flat module per bank. Rohan (2026-12-04): "I get your
