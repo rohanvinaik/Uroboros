@@ -78,6 +78,7 @@ def test_static_sort_of_roles_literals_and_shapes():
     assert static_sort(Op("add", (Role("n", "int"), Lit(None))), {}) is None
     assert static_sort(Op("getitem", (Role("xs", "list"), Lit(0))), {"xs": "list"}) is None
     assert static_sort(Var("v"), {}) is None
+    assert static_sort(Quant("any", "v", "xs", Lit(1)), {}) == "bool"
 
 
 def test_role_table_for_a_history_uses_params_and_declared_returns():

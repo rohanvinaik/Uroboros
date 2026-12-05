@@ -11,7 +11,7 @@ from uroboros.python_compiler import compile_reply
 from uroboros.relations import Relation
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Plan, Probe, Separation
-from uroboros.terms import Apply, Lit, Op, Role
+from uroboros.terms import Apply, Lit, Op, Quant, Role, Var
 
 DECLARATIONS = '''
 class Box:
@@ -206,3 +206,9 @@ def test_a_relation_seamed_from_every_applier_names_them_all():
     rivals = [rival("o1", 1, probe(0)), rival("o2", 1, probe(5))]
     small = by_path(run(obs, rivals, {"small": SMALL}), "docs", "small")
     assert (small.code, small.seam_with) == ("seam", ("docs.size", "docs.free"))
+
+
+def test_a_quantifier_relation_returns_bool():
+    every = Relation("every", (("xs", "list"),), Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0)))))
+    form = run([ob("size", "o1", Apply("every", ()))], [], {"every": every})
+    assert by_path(form, "docs", "every").slot.header == "def every(xs: list) -> bool: ..."

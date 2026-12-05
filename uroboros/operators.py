@@ -25,7 +25,7 @@ Frozen interface (L3, unit 2):
         truediv floordiv mod neg abs min max sum round floor ceil trunc round_half_up fmod) over int and float operands:
         truediv is "float"; floor, ceil, trunc, round_half_up and a one-argument round are "int" (as evaluate.py
         computes them); otherwise "int" when every operand is int, else "float"; any operand not settled as int or
-        float gives None. getitem, ifelse and Apply are None.
+        float gives None. a Quant is "bool" (the lead's decision: a quantifier is a predicate). getitem, ifelse and Apply are None.
     vary_terms(ob, fn, skipped=None) -> tuple[(site, description, varied obligation), ...]: for each term slot of the
         obligation (an Obligation's body and applicability; a HistoryObligation's assert and return terms), each
         subterm site, and each replacement fn(term, path, subterm) gives: a varied obligation. A replacement that makes
@@ -184,6 +184,8 @@ def static_sort(term: Term, roles: dict[str, str]) -> str | None:
             return None
     if isinstance(term, Op):
         return _op_sort(term, roles)
+    if isinstance(term, Quant):
+        return "bool"
     return None
 
 
