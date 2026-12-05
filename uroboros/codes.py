@@ -263,8 +263,8 @@ TABLE: dict[tuple[str, str], Row] = {
     ('rival_state', 'no_separator'): Row(
         'rival_state',
         'no_separator',
-        'find another probe, or hand back',
-        'hand_back',
+        'no history separates it: a named residual, carried by deliver and hand_back',
+        'report.py',
     ),
     ('rival_state', 'equivalent'): Row(
         'rival_state',

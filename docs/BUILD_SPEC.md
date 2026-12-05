@@ -79,7 +79,7 @@ table and the source table there.
 | Rival state | open_question | ask the person | `ask` |
 | Rival state | observed | compare with the incumbent | transition comparator |
 | Rival state | unreached | repair the prerequisite | `repair_prerequisite` |
-| Rival state | no_separator | find another probe, or hand back | `hand_back` |
+| Rival state | no_separator | no history separates it: a named residual, carried by deliver and hand_back | `report.py` |
 | Rival state | equivalent | out | none: the rival is dropped from H* |
 | Rival state | admissible | none: every realization of the rival satisfies the target at a settled site (DOF⁰, Negative Specification §4); reported apart from H* | report.py |
 | Rival state | out_of_scope | no action in this unit; kept for the unit whose scope it is (L8) | resolvers |
