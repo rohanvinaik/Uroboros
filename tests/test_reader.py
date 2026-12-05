@@ -96,7 +96,7 @@ def test_scope_paths_list_the_module_classes_and_callables():
 def test_reader_messages_hold_the_span_declarations_and_roles_only():
     brief = _brief()
     messages = reader_messages(brief, brief.spans[0])
-    assert [message["role"] for message in messages] == ["system"] + ["user", "assistant"] * 3 + ["user"]
+    assert [message["role"] for message in messages] == ["system"] + ["user", "assistant"] * 4 + ["user"]
     user = messages[-1]["content"]
     assert brief.spans[0].text in user
     assert brief.spans[1].text not in user
@@ -285,7 +285,7 @@ def test_each_example_answer_matches_its_own_schema_and_is_admitted_by_the_check
             assert result.code == "admitted", (example.sentence, result.detail)
 
 
-def test_three_example_pairs_precede_the_real_user_message_each_in_the_user_message_format():
+def test_four_example_pairs_precede_the_real_user_message_each_in_the_user_message_format():
     brief = _brief()
     messages = reader_messages(brief, brief.spans[0])
     for index, example in enumerate(reader._EXAMPLES):
@@ -298,3 +298,11 @@ def test_three_example_pairs_precede_the_real_user_message_each_in_the_user_mess
 def test_the_reader_s_rules_list_set_with_the_other_calls():
     system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
     assert "sorted, sum, round and set only" in system
+
+
+def test_the_fourth_example_is_a_counter_history_that_ends_in_an_assert():
+    counter = _example("After adding 3 and then 4")["entries"]
+    assert len(counter) == 1 and counter[0]["scope"] == "c.Counter" and counter[0]["form"] == "history"
+    assert counter[0]["body"] == "c = Counter()\nc.add(3)\nc.add(4)\nassert c.total() == 7"
+    example = reader._EXAMPLES[3]
+    assert example.module == "c" and "def add(self, n: int) -> None: ..." in example.source and "def total(self) -> int: ..." in example.source
