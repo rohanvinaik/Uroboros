@@ -14,6 +14,8 @@ are pure and read the state only.
 
 measurements: one (code, detail) pair per authored bound, in the order of state.authored, as bank_budget.measure returns it;
     code is within_bound, exceeds_bound or unmeasured (lead's decision, 2026-12-06).
+excluded: the excluded realizations as (realization key, def source) pairs; the key is python_compiler.realization_key of the
+    def, the source its text, so a move always carries the text (lead's decision, 2026-12-06).
 last_move: the kind of the move issued before this state (a controller code), None at the first request. It is what makes
     "same_rung after a repair" decidable (lead's decision, 2026-12-06).
 
@@ -99,7 +101,7 @@ class State:
     candidate: Candidate | None
     writer_reply: WriterReply | None
     transition: Transition | None
-    excluded: frozenset[str]
+    excluded: tuple[tuple[str, str], ...]
     residuals: tuple[Residual, ...]
     authored: tuple[AuthoredBound, ...]
     measurements: tuple[tuple[str, str], ...]

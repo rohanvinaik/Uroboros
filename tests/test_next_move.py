@@ -110,7 +110,7 @@ def base(**overrides) -> State:
         brief=brief(), readings=(), obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
         rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
         answers=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
-        excluded=frozenset(), residuals=(), authored=(), measurements=(), counters=Counters(),
+        excluded=(), residuals=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
     )
     fields.update(overrides)
@@ -254,11 +254,11 @@ def test_a_reply_with_missing_slots_reopens_only_the_missing_ones():
     assert move.kind == "reconstruct" and move.slots == (G_SLOT,)
 
 
-def test_a_reconstruct_shows_the_excluded_realization_as_def_text_when_a_held_source_has_it():
+def test_a_reconstruct_shows_every_excluded_realization_as_the_def_text_the_state_holds():
     key = realization_key(__import__("ast").parse(SOURCE_V1).body[0])
     reply = WriterReply("reply_incomplete", "", (), (("docs", "f"),), REPLY)
-    move = next_move(base(writer_reply=reply, incumbent=candidate(), excluded=frozenset({key, "unknown-key"})))
-    assert "def f(n: int) -> int:\n    return n" in move.exclusions and "unknown-key" in move.exclusions
+    move = next_move(base(writer_reply=reply, incumbent=candidate(), excluded=((key, "def f(n: int) -> int:\n    return n"), ("other-key", "def h():\n    return 0"))))
+    assert move.exclusions == ("def f(n: int) -> int:\n    return n", "def h():\n    return 0")
     assert move.context == ("def g(n: int) -> int:\n    return n * 2",)
 
 
@@ -351,7 +351,7 @@ def test_a_repeated_request_forces_a_repair_with_the_previous_realization_exclud
 
 def test_nothing_new_to_exclude_is_hand_back():
     key = realization_key(__import__("ast").parse(SOURCE_V2).body[0])
-    move = next_move(rejected(excluded=frozenset({key})))
+    move = next_move(rejected(excluded=((key, SOURCE_V2.split("\n\n\n")[0].strip()),)))
     assert move.kind == "hand_back" and ("comparator", "rung_down") in move.warrant
     assert move.residuals[0].startswith("nothing new can be excluded")
 

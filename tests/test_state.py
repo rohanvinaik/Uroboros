@@ -57,7 +57,7 @@ def _state(**overrides) -> State:
         candidate=None,
         writer_reply=None,
         transition=None,
-        excluded=frozenset(),
+        excluded=(),
         residuals=(),
         authored=(),
         measurements=(),

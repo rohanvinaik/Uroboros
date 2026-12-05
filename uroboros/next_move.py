@@ -448,14 +448,20 @@ def _context(state: State, opened: tuple[Slot, ...]) -> tuple[str, ...]:
     return tuple(text for path, (_key, text) in _definitions(base.source, module).items() if path not in taken)
 
 
-def _exclusions(state: State, extra: tuple[str, ...] = ()) -> tuple[str, ...]:
-    """The excluded realizations as def text where a held source has that realization, else as the key itself."""
-    module = state.brief.declarations.module
-    known: dict[str, str] = {}
-    for attempt in (state.candidate, state.incumbent):
-        if attempt is not None:
-            known.update({key: text for key, text in _definitions(attempt.source, module).values()})
-    return tuple(known.get(key, key) for key in sorted(state.excluded | frozenset(extra)))
+Excluded = tuple[tuple[str, str], ...]
+
+
+def _exclusions(state: State, extra: Excluded = ()) -> tuple[str, ...]:
+    """The def text of each excluded realization (lead's decision, 2026-12-06: state.excluded holds (realization key, def
+    source), so a move always carries the text), the new ones after the held ones, each realization once."""
+    seen: dict[str, str] = {}
+    for key, text in state.excluded + extra:
+        seen.setdefault(key, text)
+    return tuple(seen.values())
+
+
+def _excluded_keys(state: State) -> frozenset[str]:
+    return frozenset(key for key, _text in state.excluded)
 
 
 def _owning_slots(state: State, obligation_ids: tuple[str, ...]) -> tuple[Slot, ...]:
@@ -602,8 +608,8 @@ def _repair(state: State) -> Move | None:
 
 def _repair_rejecting(state: State, triggers: tuple[Pair, ...], step: Step, slots: tuple[Slot, ...]) -> Move:
     """A rejected candidate: the incumbent is kept, the previous realization is excluded; none new to exclude is hand_back."""
-    previous = _previous_keys(state, slots)
-    fresh = tuple(key for key in previous if key not in state.excluded)
+    held = _excluded_keys(state)
+    fresh = tuple((key, text) for key, text in _previous_defs(state, slots) if key not in held)
     if not fresh:
         return _move(HAND_BACK, triggers, step=step, residuals=("nothing new can be excluded: the previous realization is "
                                                                "already excluded, or none is held",) + _named_residuals(state))
@@ -611,16 +617,16 @@ def _repair_rejecting(state: State, triggers: tuple[Pair, ...], step: Step, slot
                  context=_context(state, slots))
 
 
-def _previous_keys(state: State, slots: tuple[Slot, ...]) -> tuple[str, ...]:
-    """The realization keys of the owning slots' defs: the candidate's, else the incumbent's."""
+def _previous_defs(state: State, slots: tuple[Slot, ...]) -> Excluded:
+    """The (realization key, def text) of the owning slots' defs: the candidate's, else the incumbent's."""
     module = state.brief.declarations.module
     for attempt in (state.candidate, state.incumbent):
         if attempt is None:
             continue
         held = _definitions(attempt.source, module)
-        keys = tuple(held[slot.path][0] for slot in slots if slot.path in held)
-        if keys:
-            return keys
+        found = tuple(held[slot.path] for slot in slots if slot.path in held)
+        if found:
+            return found
     return ()
 
 
