@@ -210,10 +210,10 @@ Modules and layers:
 
 Banks still to be designed:
 
-- Each of the seven banks Uroboros builds (γ-seam, duplication, organization, budget, language/paradigm fit, lint
-  surface, naming) gets a design from the lead before its unit brief: what it reads, and its vote
-  thresholds from structural rules or corpus-calibrated backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead shows
-  each design to Rohan first. They are not designed here.
+- Each of the four banks Uroboros builds (duplication, organization, lint surface, naming) gets a design from the
+  lead before its unit brief: what it reads, and its vote thresholds from structural rules or corpus-calibrated
+  backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead showed the four designs to Rohan, who approved them (rulings,
+  2026-12-05). They are not designed here.
 
 The writer's reply allowance is in proportion to the size of the open slots. The remedy for `reply_incomplete`
 is narrowing the slot (see Budgets).
@@ -303,12 +303,11 @@ See [FORM.md](FORM.md).
 | Module | Concern | Tier | Built |
 |---|---|---|---|
 | `form_plan.py` | the form planner | Sonnet |  |
-| `detective_banks.py` | the adapter to Detective's seven built banks: complexity, cohesion, overload, interface width, seam, regime, purity | Haiku |  |
-| `bank_gamma_seam.py` | the γ-seam bank | Haiku |  |
+| `detective_banks.py` | the adapter to Detective's eight built parsimony banks: complexity, cohesion, overload, interface width, seam, γ-seam, regime, purity | Haiku |  |
 | `bank_duplication.py` | the duplication bank | Haiku |  |
 | `bank_organization.py` | the organization bank | Haiku |  |
-| `bank_budget.py` | the budget bank | Haiku |  |
-| `bank_paradigm.py` | the language/paradigm-fit bank | Haiku |  |
+| `bank_budget.py` | the budget bank: Detective's budget instrument (opcode counts on fixed inputs and a size ladder, growth class, paired disposition) read as a vote, and the authored performance bound's measurement | Haiku |  |
+| `bank_paradigm.py` | the language/paradigm-fit bank: Detective's computation-shape templates read as a vote; a matched template names its move by Detective's TEMPLATE_GRAMMAR | Haiku |  |
 | `bank_lint.py` | the lint surface bank | Haiku |  |
 | `bank_naming.py` | the naming bank | Haiku |  |
 | `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |  |
@@ -323,9 +322,11 @@ operation."
 
 Other taste pieces that fit Uroboros may later move here from Detective. No action now.
 
-`DETERMINISTIC_SICP.md` §4.1 lists six unbuilt banks: γ-seam, duplication, organization, budget,
-language/paradigm fit and lint surface. All six are built here, with naming. Rohan confirmed the sixth,
-`bank_paradigm.py` (rulings, 2026-12-04): "Yes, agree on the sixth one also".
+`DETERMINISTIC_SICP.md` §4.1 marks six banks BUILD, but its §13 status ledger and Detective's code show three of them
+built: γ-seam (`parsimony.py`), budget (`budget.py`) and language/paradigm fit (`templates.py`). They come in through
+adapters (`detective_banks.py`, `bank_budget.py`, `bank_paradigm.py`), following Rohan's ruling that Detective's
+built pieces move here later, not now. Uroboros builds duplication, organization, lint surface and naming. Rohan
+approved their designs (rulings, 2026-12-05). This correction is the lead's (2026-12-05).
 
 ### L7 controller
 

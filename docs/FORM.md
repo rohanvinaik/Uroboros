@@ -49,27 +49,27 @@ The bank protocol is Detective's (`/Users/rohanvinaik/tools/Detective/docs/PARSI
 | seam | extraction candidates | built |
 | regime | entanglement of the behaviour | built |
 | purity | whether the function is pure | built |
-| γ-seam | the interface cost of a candidate split | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
+| γ-seam | the interface cost of a candidate split | built (`parsimony.py`) |
 | duplication | near-twins across the code | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
 | organization | placement against the module's declared role | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
-| budget | deterministic cost profile | `DETERMINISTIC_SICP.md` §4.1 and §7; built in Uroboros |
-| language/paradigm fit | the shape of the computation against the implementation idiom | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
+| budget | deterministic cost profile | built (`budget.py`) |
+| language/paradigm fit | the shape of the computation against the implementation idiom | built (`templates.py`) |
 | lint surface | density of pinned-linter findings | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
 | naming | role names against the contract | Uroboros's own |
 
 The banks Detective has not built are built in Uroboros, one flat module per bank, and `detective_banks.py`
-adapts the seven Detective has built ([BUILD_SPEC.md](BUILD_SPEC.md)). Rohan (2026-12-04): "I'd rather build in
+adapts the eight parsimony banks Detective has built; `bank_budget.py` and `bank_paradigm.py` adapt Detective's budget
+instrument and template library ([BUILD_SPEC.md](BUILD_SPEC.md)). Rohan (2026-12-04): "I'd rather build in
 Uroboros. They're more relevant for Urobros, not the single-function scope that Detective works best in." Other
 taste pieces that fit Uroboros may later move here from Detective. No action now.
 
 Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agree on the sixth one also". It may
-vote. It has no move: rewrite-in-another-language stays excluded because Uroboros writes
-Python.
+vote. A matched template names its same-language move by Detective's TEMPLATE_GRAMMAR (memoize, hoist-invariant and
+the rest), each with its gate; rewrite-in-another-language stays excluded because Uroboros writes Python.
 
-How each bank is built, and what each reads from a candidate, is fixed in the unit brief. Each of the seven banks
-Uroboros builds (the six, and naming) gets a design from the lead before its unit brief: what it reads, and its vote thresholds from
-structural rules or corpus-calibrated backstops (`PARSIMONY_ADVISORY.md`, Law 5). The lead shows each design to
-Rohan first. They are not designed in this document.
+How each bank is built, and what each reads from a candidate, is fixed in the unit brief. Each of the four banks
+Uroboros builds (duplication, organization, lint surface, naming) had a design from the lead, shown to Rohan and
+approved (rulings, 2026-12-05). The designs are fixed in their unit briefs.
 
 ## Form from the contract, before construction
 
