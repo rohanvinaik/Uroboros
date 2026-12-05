@@ -17,10 +17,13 @@ Lead's decisions (not rulings of Rohan's):
       judges syntax, not the writer.
     - A slot is found by a top-level def whose name is the slot's last path element. For a method slot (module, Class,
       method) a def of that name inside the top-level class Class is preferred over a top-level def of that name.
+    - A reply cut by the allowance (reply_incomplete) whose closed fenced blocks parse and hold a def for some slot is taken for
+      those slots, the rest missing, with code replied; it stays reply_incomplete only when no slot has a complete def.
     - A def's source includes its body and its signature and excludes its decorators (ast.get_source_segment).
 """
 
 import ast
+import dataclasses
 import re
 import textwrap
 from dataclasses import dataclass
@@ -73,9 +76,23 @@ def write(
         think=False,
     )
     paths = tuple(slot.path for slot in slots)
+    if reply.code == "reply_incomplete":
+        return _cut(reply, slots)
     if reply.code != "replied":
         return WriterReply(reply.code, reply.text, (), paths, reply)
     return _extract(reply, slots)
+
+
+def _cut(reply: model_client.Reply, slots: tuple[python_compiler.Slot, ...]) -> WriterReply:
+    """A reply cut by the allowance: the closed fenced blocks that parse are taken for the slots they hold defs for, and the
+    compiler judges them (the lead's decision, 2026-12-05). It stays reply_incomplete only when no slot has a complete def."""
+    blocks = _FENCE.findall(reply.text)
+    paths = tuple(slot.path for slot in slots)
+    if blocks:
+        taken = _extract(dataclasses.replace(reply, text="```python\n" + "\n".join(blocks) + "\n```"), slots)
+        if taken.defs:
+            return WriterReply("replied", reply.text, taken.defs, taken.missing, reply)
+    return WriterReply(reply.code, reply.text, (), paths, reply)
 
 
 def _extract(reply: model_client.Reply, slots: tuple[python_compiler.Slot, ...]) -> WriterReply:

@@ -165,3 +165,22 @@ def test_the_example_s_checks_are_in_the_form_the_real_renderer_emits_for_a_deci
         move = Move("construct", (), None, (), (observer.Test(observer.test_id(ob, probe), ob, probe),), (), (), (), (), None, None, ())
         (_id, source), = histories_as_python(move, "shipmod", brief)
         assert source in writer.EXAMPLE[0]["content"]
+
+
+def test_a_cut_reply_whose_closed_fenced_def_is_complete_is_taken_for_its_slot_and_the_rest_are_missing():
+    text = "```python\ndef f(x):\n    return x + 1\n```\nWait, let's re-examine the second one and"
+    result, _ = _write(text, (_slot("m", "f"), _slot("m", "g")), code="reply_incomplete")
+    assert result.code == "replied" and result.text == text
+    assert result.defs == ((("m", "f"), "def f(x):\n    return x + 1"),) and result.missing == (("m", "g"),)
+
+
+def test_a_cut_reply_stays_incomplete_when_no_closed_block_holds_a_def_for_any_slot():
+    unclosed = "```python\ndef f(x):\n    return x +"
+    for text in (unclosed, "Let me think about f first", "```python\ndef other():\n    return 1\n```\nand then"):
+        result, _ = _write(text, (_slot("m", "f"),), code="reply_incomplete")
+        assert result.code == "reply_incomplete" and result.defs == () and result.missing == (("m", "f"),)
+
+
+def test_a_cut_reply_with_an_unparseable_closed_block_stays_incomplete():
+    result, _ = _write("```python\ndef f(:\n```\ncut", (_slot("m", "f"),), code="reply_incomplete")
+    assert result.code == "reply_incomplete" and result.defs == ()
