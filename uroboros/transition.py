@@ -15,8 +15,8 @@ Frozen interface (L5, unit 2):
         rungs: (incumbent rung, candidate rung).
     RUNGS: compiler_refusal 0 < prerequisite_failure 1 < behavioural_contradiction 2 < pass 3.
     rung(attempt) -> int | None: not admitted, 0; any outcome unavailable, None (an instrument fault gives no
-        behaviour verdict); any prerequisite_failed or unreached, 1; any contradicted, 2; else 3. An attempt with no
-        outcomes at all falls to 3 under this rule as written; see the report.
+        behaviour verdict); no outcomes at all, None (absence is not a pass: Communicating Determinism §9.5, the lead's
+        decision); any prerequisite_failed or unreached, 1; any contradicted, 2; else 3.
     compare(incumbent, candidate) -> Transition. An obligation passes in an attempt iff it has at least one outcome and
         all its outcomes are passed. Its comparison basis is the set of its test ids. Per obligation in either attempt:
         passes on the candidate and not on the incumbent: gained; protected and passes on the candidate: preserved;
@@ -63,6 +63,8 @@ def rung(attempt: Attempt) -> int | None:
     if attempt.compile_code != COMPILER_ADMITTED:
         return RUNGS["compiler_refusal"]
     seen = {outcome.code for outcome in attempt.outcomes}
+    if not seen:
+        return None
     if "unavailable" in seen:
         return None
     if seen & _PREREQUISITE_CODES:

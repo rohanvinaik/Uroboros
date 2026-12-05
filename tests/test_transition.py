@@ -150,3 +150,13 @@ def test_every_code_emitted_is_in_the_comparator_table():
 def test_an_unknown_observer_code_is_refused(code):
     with pytest.raises(ValueError):
         Outcome("t1", "o1", code)
+
+
+def test_an_admitted_attempt_with_no_outcomes_has_no_behaviour_verdict():
+    assert rung(Attempt("admitted", ())) is None
+
+
+def test_no_outcomes_on_either_side_gives_no_step():
+    result = compare(admitted(out("o1", "passed")), Attempt("admitted", ()))
+    assert result.rungs == (3, None)
+    assert result.step is None
