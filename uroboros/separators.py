@@ -776,11 +776,11 @@ def _groups(all_obligations: tuple, generated: tuple[Generated, ...]) -> dict:
 # σ.
 
 @dataclass
-class _Budget:
+class Budget:
     left: int
 
 
-def _exact_cover(covers: dict[int, frozenset[int]], universe: frozenset[int], budget: _Budget) -> list[int] | None:
+def _exact_cover(covers: dict[int, frozenset[int]], universe: frozenset[int], budget: Budget) -> list[int] | None:
     """The fewest probes covering the universe, subsets by increasing size; None when the budget ran out."""
     distinct: dict[frozenset[int], int] = {}
     for index in sorted(covers):
@@ -807,7 +807,7 @@ def _greedy_cover(covers: dict[int, frozenset[int]], universe: frozenset[int]) -
     return chosen
 
 
-def unit_cover(separated: list[tuple[int, ...]], budget: _Budget) -> tuple[list[int], bool]:
+def unit_cover(separated: list[tuple[int, ...]], budget: Budget) -> tuple[list[int], bool]:
     """The probe indexes covering every separable rival of a unit (separated: each one's separating probe indexes),
     and whether the cover is the minimum."""
     covers: dict[int, frozenset[int]] = {}
@@ -829,7 +829,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
     if ceiling < 1:
         raise ValueError("the ceiling is at least 1")
     results: dict[str, Separation] = {}
-    budget = _Budget(ceiling)
+    budget = Budget(ceiling)
     cover: list[Probe] = []
     empty: list[tuple[Probe, tuple[str, ...]]] = []
     exact = True
@@ -849,7 +849,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
     return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered)
 
 
-def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
+def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
     """The unit's cover, whether it is exact, whether any rival of the unit is bounded, and its Separations by id."""
     probes, cut, why = _enumerate(unit, unit.ceiling)
     registry = list(probes)

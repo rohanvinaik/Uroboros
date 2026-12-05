@@ -90,7 +90,7 @@ def sigma_remaining(plan: separators.Plan, refuted: frozenset[str], ceiling: int
         for separation in plan.separations
         if separation.code == _SEPARATING and separation.rival_id not in refuted
     ]
-    indexes, exact = separators.unit_cover(separated, separators._Budget(ceiling))
+    indexes, exact = separators.unit_cover(separated, separators.Budget(ceiling))
     return len(indexes), exact and plan.exact
 
 
