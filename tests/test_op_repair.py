@@ -3,6 +3,7 @@ pipeline's own parts: rivals.generate, separators.plan, rival_state.states, reso
 partition.partition. The collision is the one of unit 3's contract: a1 requires result == n - 5, a2 requires result >= 0."""
 
 import dataclasses
+import json
 from pathlib import Path
 from typing import Any, cast
 
@@ -183,3 +184,52 @@ def test_the_state_has_thirty_fields_with_repairs_after_partition():
     from uroboros import state
     assert len(dataclasses.fields(state.State)) == 30
     assert [f.name for f in dataclasses.fields(state.State)][-2:] == ["partition", "repairs"]
+
+
+# A real run with a collision: a pinning premise and a bound on the same result, through cli.main with supplied readings.
+
+COLLISION_DECLARATIONS = "def final(price: int, coupon: int) -> int: ...\n"
+COLLISION_BRIEF = "final returns the price less the coupon. final never returns a negative value."
+COLLISION_ENTRIES = {
+    "final returns the price less the coupon.": [("required", "calc.final", "result == price - coupon")],
+    "final never returns a negative value.": [("required", "calc.final", "result >= 0")],
+}
+
+
+def collision_states(monkeypatch, tmp_path) -> list:
+    import test_cli as scenario
+    from uroboros import next_move, run
+    seen: list = []
+    original = next_move.next_move
+
+    def watching(current):
+        seen.append(current)
+        return original(current)
+
+    monkeypatch.setattr(run.next_move, "next_move", watching)
+    script = scenario.Script("def final(price: int, coupon: int) -> int:\n    return price - coupon\n")
+    scenario.build(tmp_path, scenario.instruments(script, COLLISION_ENTRIES), brief=COLLISION_BRIEF,
+                   declarations=COLLISION_DECLARATIONS)
+    return seen
+
+
+def test_a_real_run_with_a_collision_carries_one_repair_with_its_four_rivals(monkeypatch, tmp_path):
+    states = collision_states(monkeypatch, tmp_path)
+    assert states and states[-1].partition.collisions
+    current = states[-1]
+    assert len(current.repairs) == 1
+    repair = current.repairs[0]
+    assert len(repair.rivals) == 4
+    assert [cast(Any, g.rival).operator for g in repair.rivals] == [YIELD, NEAREST, YIELD, EXCLUDE]
+    assert repair.pin == repair.group[0]
+    assert len(repair.predictions) == 1 + len(repair.rivals)
+
+
+def test_a_state_with_repairs_round_trips_through_the_episode_encoder_exactly(monkeypatch, tmp_path):
+    from uroboros import episode
+    repaired = [s for s in collision_states(monkeypatch, tmp_path) if s.repairs]
+    assert repaired
+    for current in repaired:
+        data = episode.encode(current)
+        assert episode.decode(json.loads(episode.dumps(data))) == current
+        assert episode.decode(data["fields"]["repairs"]) == current.repairs
