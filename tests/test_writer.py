@@ -146,3 +146,22 @@ def test_the_example_matches_no_brief_the_tests_use():
     text = " ".join(m["content"] for m in writer.EXAMPLE)
     for word in ("double", "inc", "Stack", "price", "docs", "calc"):
         assert word not in text
+
+
+def test_the_example_s_checks_are_in_the_form_the_real_renderer_emits_for_a_decided_check():
+    from uroboros import observer, separators
+    from uroboros.brief import read_brief
+    from uroboros.next_move import Move
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.render_enforcement import histories_as_python
+    from uroboros.scope import Scope, Unit
+    from uroboros.terms import Lit, Op, Role
+
+    brief = read_brief("fee.", "shipmod", "def fee(weight: int) -> int: ...\n")
+    for weight, fee in ((3, 5), (20, 8)):
+        ob = Obligation("o1", "required", Op("eq", (Role("result", "int"), Lit(fee))), Scope(Unit("function", ("shipmod", "fee"))),
+                        "known", Provenance("brief", (0, 3)))
+        probe = separators.Probe(("shipmod", "fee"), (("weight", weight),), "expression", ())
+        move = Move("construct", (), None, (), (observer.Test(observer.test_id(ob, probe), ob, probe),), (), (), (), (), None, None, ())
+        (_id, source), = histories_as_python(move, "shipmod", brief)
+        assert source in writer.EXAMPLE[0]["content"]

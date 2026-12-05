@@ -39,8 +39,8 @@ EXAMPLE: tuple[dict[str, str], dict[str, str]] = (
     {"role": "user", "content": (
         'Write the body of each function below so that every check under "Checks" holds.\n\n'
         "Functions to write:\n\n```python\ndef fee(weight: int) -> int: ...\n```\n\n"
-        "Checks:\n\n```python\nresult = shipmod.fee(3)\nassert result == 5\n```\n\n"
-        "```python\nresult = shipmod.fee(20)\nassert result == 8\n```")},
+        "Checks:\n\n```python\nresult = shipmod.fee(3)\nassert (result == 5)\n```\n\n"
+        "```python\nresult = shipmod.fee(20)\nassert (result == 8)\n```")},
     {"role": "assistant", "content": "```python\ndef fee(weight: int) -> int:\n    if weight <= 10:\n        return 5\n    return 8\n```"},
 )
 
