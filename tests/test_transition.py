@@ -188,3 +188,18 @@ def test_a_protected_test_that_fails_is_lost_even_beside_a_new_passing_test():
     candidate = admitted(out("o1", "contradicted", test="t1"), out("o1", "passed", test="t2"))
     result = compare(incumbent, candidate)
     assert result.changes == (("o1", "lost"),)
+
+
+def test_a_preserved_obligation_writes_its_reason_with_its_protected_tests():
+    incumbent = admitted(out("o1", "passed", test="t1"), out("o1", "passed", test="t0"))
+    candidate = admitted(out("o1", "passed", test="t1"), out("o1", "passed", test="t0"), out("o1", "passed", test="t2"))
+    result = compare(incumbent, candidate)
+    assert dict(result.changes) == {"o1": "preserved"}
+    assert result.reasons == (("o1", "passed by the incumbent and the candidate on t0, t1"),)
+
+
+def test_only_preserved_obligations_have_reasons():
+    incumbent = admitted(out("o1", "passed"), out("o2", "contradicted"))
+    candidate = admitted(out("o1", "passed"), out("o2", "passed"))
+    result = compare(incumbent, candidate)
+    assert [oid for oid, _ in result.reasons] == ["o1"]

@@ -14,6 +14,7 @@ Frozen interface (L5, unit 2):
         protected: the obligations with a protected pair: a (obligation, test) the incumbent passed whose test is also
             present for that obligation in the candidate (the same history and observer, SEMANTIC_COMPUTER part 9).
         rungs: (incumbent rung, candidate rung).
+        reasons: for each preserved obligation, (obligation_id, "passed by the incumbent and the candidate on <test ids>").
     RUNGS: compiler_refusal 0 < prerequisite_failure 1 < behavioural_contradiction 2 < pass 3.
     rung(attempt) -> int | None: not admitted, 0; any outcome unavailable, None (an instrument fault gives no
         behaviour verdict); no outcomes at all, None (absence is not a pass: Communicating Determinism §9.5, the lead's
@@ -60,6 +61,7 @@ class Transition:
     step: str | None
     protected: frozenset[str]
     rungs: tuple[int | None, int | None]
+    reasons: tuple[tuple[str, str], ...] = ()
 
 
 def rung(attempt: Attempt) -> int | None:
@@ -94,7 +96,16 @@ def compare(incumbent: Attempt | None, candidate: Attempt) -> Transition:
     after = _passing(candidate)
     ids = _obligation_ids(incumbent) | _obligation_ids(candidate)
     changes = tuple((oid, _change(oid, before, after, candidate, pairs)) for oid in sorted(ids))
-    return Transition(changes, _step(rung(incumbent), candidate_rung), protected, (rung(incumbent), candidate_rung))
+    reasons = _reasons(changes, pairs)
+    return Transition(changes, _step(rung(incumbent), candidate_rung), protected, (rung(incumbent), candidate_rung),
+                      reasons)
+
+
+def _reasons(changes: tuple[tuple[str, str], ...], pairs: frozenset[tuple[str, str]]) -> tuple[tuple[str, str], ...]:
+    return tuple(
+        (oid, "passed by the incumbent and the candidate on " + ", ".join(sorted(test for o, test in pairs if o == oid)))
+        for oid, code in changes if code == "preserved"
+    )
 
 
 def _change(oid: str, before: frozenset[str], after: frozenset[str], candidate: Attempt,
