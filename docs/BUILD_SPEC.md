@@ -307,7 +307,7 @@ See [FORM.md](FORM.md).
 | `bank_duplication.py` | the duplication bank | Haiku |  |
 | `bank_organization.py` | the organization bank | Haiku |  |
 | `bank_budget.py` | the budget bank: Detective's budget instrument (opcode counts on fixed inputs and a size ladder, growth class, paired disposition) read as a vote, and the authored performance bound's measurement | Haiku |  |
-| `bank_paradigm.py` | the language/paradigm-fit bank: Detective's computation-shape templates read as a vote; a matched template names its move by Detective's TEMPLATE_GRAMMAR | Haiku |  |
+| `bank_paradigm.py` | the language/paradigm-fit bank: Detective's computation-shape templates read as a vote; a matched template names its move by Detective's TEMPLATE_GRAMMAR | Haiku | built |
 | `bank_lint.py` | the lint surface bank | Haiku |  |
 | `bank_naming.py` | the naming bank | Haiku |  |
 | `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |  |
