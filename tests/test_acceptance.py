@@ -326,6 +326,42 @@ def test_a_destructive_verdict_blocks_its_move_family_for_the_region(tmp_path):
                for row in built.report["residuals"])
 
 
+METHOD_DECLARATIONS = "class Counter:\n    def __init__(self) -> None: ...\n    # fence: rename\n    def step(self, n: int) -> int: ...\n"
+METHOD_BRIEF = "step returns n plus one."
+METHOD_READINGS = {METHOD_BRIEF: [reading("required", "form.Counter.step", "expr", "result == n + 1")]}
+COUNTER = "class Counter:\n    def __init__(self) -> None:\n        pass\n\n    def step(self, n: int) -> int:\n        return n + 1\n"
+COUNTER_RENAMED = COUNTER.replace("        return n + 1", "        # renamed\n        return n + 1")
+METHOD_REGION = ("form", "Counter", "step")
+
+
+def test_a_fence_on_a_method_blocks_its_family_for_the_methods_region(tmp_path):
+    (tmp_path / "open").mkdir()
+    (tmp_path / "fenced").mkdir()
+    smell_here = detective_banks.Vote("naming", METHOD_REGION, "-1", "rename", "raw", "a smell")
+    smelly = lambda *args, **kwargs: (smell_here,)  # noqa: E731
+    open_ = build(tmp_path / "open", module="form", brief=METHOD_BRIEF, readings=METHOD_READINGS,
+                  votes=smelling_until("# renamed", smell_here),
+                  declarations=METHOD_DECLARATIONS.replace("    # fence: rename\n", ""), writes=[COUNTER, COUNTER_RENAMED])
+    assert open_.code == 0 and "form_move" in open_.moves  # without the fence the method's smell is a move, so the regions match
+    fenced = build(tmp_path / "fenced", module="form", brief=METHOD_BRIEF, readings=METHOD_READINGS, declarations=METHOD_DECLARATIONS,
+                   writes=[COUNTER, COUNTER_RENAMED], votes=smelly)
+    assert fenced.code == 0 and fenced.moves == ["read", "construct", "deliver"] and "# renamed" not in fenced.delivered("form")
+    assert "form: rename at form.Counter.step is destructive: declarations line 3: # fence: rename" in fenced.report["residuals"]
+
+
+def test_a_fenced_family_stays_blocked_when_the_region_has_other_verdicts(tmp_path):
+    """One region, three verdicts: a constructive extract_function, and rename both smelling and fenced (destructive)."""
+    declarations = "# fence: rename\n" + DOUBLE_DECLARATIONS
+    votes = lambda *args, **kwargs: (smell("complexity", "extract_function"), smell("cohesion", "extract_function"),  # noqa: E731
+                                     smell("naming", "rename"))
+    built = build(tmp_path, module="form", brief=DOUBLE_BRIEF, declarations=declarations, readings=DOUBLE_READINGS,
+                  writes=[WIDEN, WIDEN_RENAMED], votes=votes)
+    assert built.code == 0 and built.moves == ["read", "construct", "form_move", "deliver"]  # unfenced there are two form moves
+    assert "# renamed" not in built.delivered("form")
+    assert "unfinished form move: form.widen extract_function" in built.report["residuals"]  # the other verdict is still constructive
+    assert any(row == "form: rename at form.widen is destructive: declarations line 1: # fence: rename" for row in built.report["residuals"])
+
+
 def test_an_ambiguous_verdict_does_not_block_delivery_and_is_a_named_residual(tmp_path):
     built = form_build(tmp_path, [WIDEN], votes=smelling_until("never", smell("complexity", "extract_function")))
     assert built.code == 0 and built.moves == ["read", "construct", "deliver"] and len(built.requests) == 1
