@@ -3,7 +3,7 @@
 import pytest
 
 from uroboros import codes
-from uroboros.proposal_expr import parse_expr
+from uroboros.proposal_expr import parse_expr, render_term
 from uroboros.terms import Lit, Op, Quant, Role, Var
 
 ROLES = {"n": "int", "x": "int", "f": "float", "s": "str", "xs": "list", "d": "dict", "b": "bool", "result": "int"}
@@ -199,3 +199,61 @@ def test_operator_arity_error_is_unsupported_form():
     code, detail = _refused("min()")
     assert code == "unsupported_form"
     assert "min" in detail
+
+
+_ROUND_TRIP_TEXTS = (
+    "-n",
+    "not b",
+    "0 < n <= 10",
+    "n > 0 and b and x > 0",
+    "b or n == 1",
+    "1 if b else 2",
+    "xs[0]",
+    'd["k"]',
+    "None",
+    "[1, 2]",
+    "(1, 'a')",
+    "{'k': 1}",
+    "{1, 2}",
+    "len(xs)",
+    "round(f, 2)",
+    "all(v > 0 for v in xs)",
+    "any(v == n for v in xs)",
+    "all(x > 0 for x in xs)",
+    "all(any(a == b for b in xs) for a in xs)",
+    "n",
+    "n + f",
+    "n * 2.5 >= f",
+    "n in xs",
+    "s in d",
+    "restored_expiry == restore_time + (original_expiry - capture_time)",
+)
+
+
+@pytest.mark.parametrize("text", _ROUND_TRIP_TEXTS)
+def test_render_term_round_trips_through_parse_expr(text):
+    roles = dict(ROLES)
+    roles.update({"restored_expiry": "int", "restore_time": "int", "original_expiry": "int", "capture_time": "int"})
+    term = _admitted(text, roles)
+    rendered = render_term(term)
+    assert parse_expr(rendered, roles).term == term, rendered
+
+
+def test_render_term_shows_python_with_full_parentheses():
+    assert render_term(Op("add", (Role("n", "int"), Op("mul", (Lit(2), Lit(3)))))) == "(n + (2 * 3))"
+    assert render_term(Op("ifelse", (Role("b", "bool"), Lit(1), Lit(2)))) == "(1 if b else 2)"
+    assert render_term(Op("getitem", (Role("xs", "list"), Lit(0)))) == "xs[0]"
+    assert render_term(Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0))))) == "all((v > 0) for v in xs)"
+
+
+def test_render_term_marks_at_event_as_display_only():
+    from uroboros.terms import AtEvent
+
+    assert render_term(AtEvent("n", "e1")) == "n@e1"
+
+
+def test_render_term_refuses_apply_with_value_error():
+    from uroboros.terms import Apply
+
+    with pytest.raises(ValueError):
+        render_term(Apply("rel", (Role("n", "int"),)))

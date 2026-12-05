@@ -7,6 +7,9 @@ Frozen interface (L2, part 1):
         naming the node type or the name.
     parse_expr(text, roles) -> Parsed: roles maps each declared role name to its sort. The text is parsed with
         ast in eval mode. A SyntaxError is "syntax".
+    render_term(term) -> str: the inverse of parse_expr for the approved subset. Binary, compare and boolean
+        sub-expressions are fully parenthesized; AtEvent renders as "role@event" (display only, not Python); an Apply
+        has no Python form in the subset and raises ValueError.
 
 Node mapping (anything not listed is "unsupported_form", naming the node type):
     Name: a binder of an enclosing all/any is Var(binder); a name in roles is Role(name, sort); otherwise
@@ -259,3 +262,54 @@ def _quant_parts(node: ast.Call) -> tuple[str, str, ast.expr] | None:
     if generator.ifs or generator.is_async:
         return None
     return target.id, iterable.id, argument.elt
+
+
+_INFIX: dict[str, str] = {
+    "add": "+",
+    "sub": "-",
+    "mul": "*",
+    "truediv": "/",
+    "floordiv": "//",
+    "mod": "%",
+    "eq": "==",
+    "ne": "!=",
+    "lt": "<",
+    "le": "<=",
+    "gt": ">",
+    "ge": ">=",
+    "in": "in",
+    "not_in": "not in",
+}
+
+
+def render_term(term: terms.Term) -> str:
+    """The Python text of a term in the approved subset; parse_expr of it gives the term back."""
+    if isinstance(term, terms.Lit):
+        return repr(term.value)
+    if isinstance(term, (terms.Role, terms.Var)):
+        return term.name
+    if isinstance(term, terms.AtEvent):
+        return f"{term.role}@{term.event}"
+    if isinstance(term, terms.Quant):
+        return f"{term.kind}({render_term(term.body)} for {term.binder} in {term.domain})"
+    if isinstance(term, terms.Op):
+        return _render_op(term)
+    raise ValueError(f"{type(term).__name__} has no Python form in the expression subset")
+
+
+def _render_op(op: terms.Op) -> str:
+    args = [render_term(arg) for arg in op.args]
+    if op.name in _INFIX:
+        return f"({args[0]} {_INFIX[op.name]} {args[1]})"
+    if op.name == "neg":
+        return f"(-{args[0]})"
+    if op.name == "not":
+        return f"(not {args[0]})"
+    if op.name in ("and", "or"):
+        return "(" + f" {op.name} ".join(args) + ")"
+    if op.name == "ifelse":
+        test, body, orelse = args
+        return f"({body} if {test} else {orelse})"
+    if op.name == "getitem":
+        return f"{args[0]}[{args[1]}]"
+    return f"{op.name}({', '.join(args)})"
