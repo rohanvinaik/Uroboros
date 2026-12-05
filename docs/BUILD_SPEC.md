@@ -544,14 +544,13 @@ decision, and each can be overruled by a ruling.
 
 Not yet in The code table. A unit that first needs a source adds its rows to The code table (in this order, after Admission), its source
 to `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same
-commit. The count is 94 now; unit 1 makes it 98 and unit 2 makes it 104. These are the lead's names, from Rohan's terms.
+commit. The count is 94 now; unit 1 makes it 97 and unit 2 makes it 103. These are the lead's names, from Rohan's terms.
 
 | Source | Code | Remedy | Consumer |
 |---|---|---|---|
 | Sign | positive | the premise pins one outcome at this input: a test | partition |
 | Sign | negative | the premise cuts outcomes at this input: a test of the fence | partition |
-| Sign | neutral | the premise says nothing at this input | partition |
-| Sign | unsatisfiable | the premise allows no outcome here by itself: a collision | partition |
+| Sign | silent | the premise says nothing at this input | partition |
 | Partition | dof_plus | one outcome is allowed: a test pins it | `construct` |
 | Partition | dof_minus | a proper subset is allowed: a test of the fence; the writer is free inside it | `construct` |
 | Partition | open | an intent rival differs here: ask by κ | `ask` |
@@ -567,11 +566,10 @@ survivor fate `acknowledged_free` is not a code of a source but a value of `dete
 
 Not Rohan's rulings. Each is also named in the unit that acts on it.
 
-- The twelve units, their order and their boundaries; their tiers are the lead's (Sonnet: units 2 and 7).
-- Units 2, 5, 10, 11 and 12 touch more than one module, an exception to "one unit is one module" (Rules of the build): a public entry
-  of the planner, a State field, an answer and a flag cannot land without their call sites. Each is still one commit, staged alone.
-- A premise's sign at an input is computed from the outcomes the premise allows by itself there against the domain (unit 1). Its
-  enumeration is the planner's: the same solver query `eq(result, v)` over the same domain that `separators` uses to predict.
+- The twelve units and their order are the list the lead gave as approved by Rohan (2026-12-05). Their files, interfaces and algorithms are the lead's decisions. Tiers: Sonnet for units 2 and 7.
+- Units 2, 4, 6, 8 and 10 touch more than one module, an exception to "one unit is one module" (Rules of the build): a public entry
+  of the planner, a State field, a field of Residual, an answer and a flag cannot land without their call sites. Each is still one commit, staged alone. Where the approved list names a function (`obligations.sign_at`, `terms.substitute(term, role, replacement)`) the function is named there and no module of its own is made, so `sign.py` and `collision.py` do not exist.
+- A premise's sign at an input is computed from the outcomes its claim allows by itself there against the domain (unit 1): positive, negative or silent. It evaluates the claim over the domain, as the solver does for a premise with no other premise, and takes the domain from the planner.
 - The domain is the planner's own at the probe, so a class is relative to the declared domain, as σ is. A bound such as `result >= 0`
   shows as a fence only where some value in the domain violates it: the rivals the operators generate name such values (a shifted
   boundary names the literal minus one), and a computed value the other premises name counts.
@@ -603,449 +601,412 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 
 | Module | Concern | Tier | Built |
 |---|---|---|---|
-| `sign.py` | a premise's sign at an input, computed | Haiku | |
-| `partition.py` | the region table: the class of each input of a unit; with `separators.outcomes_at`, `separators.predict` and `separators.result_role` | Sonnet | |
-| `collision.py` | a collision's group, its pinning premise and the region R | Haiku | |
-| `op_repair.py` | the repair family: `yield_on_region` and `exclude_region`; not registered | Haiku | |
-| `state.py`, `run.py`, `episode.py` | the partition and the repairs in the State and in the episode | Haiku | |
-| `report.py` | the two-sign counts | Haiku | |
-| `detective_adapter.py` | the two-sign standing, the negative survivor, Wesker's μ⁻ catalog | Sonnet | |
+| `obligations.py` (`sign_at`, `claim`) | a premise's sign at an input, computed | Haiku | |
+| `partition.py` | the region table; with `separators.outcomes_at`; the partition in State, the episode and `run` | Sonnet | |
+| `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | |
+| `op_repair.py` | the repair family: `yield_on_region` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | |
 | `questions.py` | the repair question and the triage question | Haiku | |
-| `next_move.py` | a collision with a repair is asked; a negative residual is triaged | Haiku | |
-| `run.py` | the answers to both questions | Haiku | |
-| `cli.py`, `run.py`, `episode.py` | `build --from` | Haiku | |
-| `tests/test_two_sign_acceptance.py`, the corpus's RUN.md and MANIFEST.json | the phase's acceptance; the levels chained | Haiku | |
+| `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | |
+| `detective_adapter.py` | the two-sign standing, the perturbation key on each survivor, Wesker's μ⁻ catalog | Sonnet | |
+| `run.py` | the answers to both questions; acceptance checks 1 and 2 | Haiku | |
+| `report.py` | the two-sign counts per unit; survivors by sign | Haiku | |
+| `cli.py`, `run.py`, `episode.py` | `build --from`; acceptance checks 3 and 5 | Haiku | |
+| the corpus's RUN.md and MANIFEST.json | the levels chained | Haiku | |
+| the documents | THESIS, SEMANTIC_COMPUTER, SEMANTIC_OPERATORS and these rows | Haiku | built |
 
-The twelve rows are units 1 to 12, in this order. A unit's commit marks its own row `built`.
+The twelve rows are units 1 to 12, in the order of the approved list. A unit's commit marks its own row `built`. Unit 12 is built by the commits that wrote the four documents.
 
 #### Order
 
-Unit 3 needs 2; unit 4 needs 2 and 3; unit 5 needs 2 and 4; unit 6 needs 5; unit 7 needs nothing before it but L5's adapter; unit 8 needs 4 and
-7; unit 9 needs 5 and 8; unit 10 needs 4, 6, 7, 8 and 9; unit 11 needs only L7; unit 12 needs all. The units are built one at a time, in the number order
-(1, 2, ..., 12), which respects every dependency.
+Unit 2 needs 1; unit 3 needs 1 and 2; unit 4 needs 2 and 3; unit 5 needs 4; unit 6 needs 2, 4 and 5; unit 7 needs 6 (the `Residual.sign` field);
+unit 8 needs 4 to 7; unit 9 needs 2 and 7; unit 10 needs L7 (its check 5 needs 2); unit 11 needs 10; unit 12 needs nothing. The units are
+built one at a time, in the order 1, 2, ..., 11, which respects every dependency. The phase's acceptance tests go with the last code unit
+each needs: checks 1 and 2 with unit 8, checks 3 and 5 with unit 10.
 
-#### Unit 1: `sign.py`
+#### Unit 1: `obligations.sign_at`
 
 Purpose. A premise's sign at an input is computed, not declared ("each premise's sign at an input computed, not declared").
 
-Files. `uroboros/sign.py`, `tests/test_sign.py`; the four rows of Sign in The code table, `codes.py` and `tests/test_codes.py` (count 98).
-Depends on. L0, `values.py`, `evaluate.py`.
+Files. `uroboros/obligations.py`, `uroboros/separators.py` (`claim` delegates), `tests/test_obligations.py`; the three rows of Sign in The code table,
+`codes.py` and `tests/test_codes.py` (count 97). Depends on. L1 (`evaluate.py`, `terms.py`).
 
-Frozen interface.
+Frozen interface (additions to `obligations.py`; pure).
 
 ```
-SOURCE = "sign"
-Signed(obligation_id: str, code: str, allowed: tuple[object, ...])      # frozen dataclass; code is one of codes.codes_of("sign"), else ValueError
-sign_of(obligation_id: str, allowed: tuple[object, ...], domain: tuple[object, ...]) -> Signed
+claim(ob: Obligation) -> Term            # moved from separators.py unchanged; separators.claim now returns obligations.claim(ob)
+sign_at(obligation: Obligation, probe: separators.Probe | None, domain: tuple[object, ...], assignment: dict[str, object] | None = None) -> str
+    one of codes.codes_of("sign"): positive, negative, silent
 ```
 
-Algorithm.
+`probe` is read only through `probe.assignment`; a caller that has no Probe passes `None` and the `assignment` dict (so `obligations.py` does not import `separators.py`, which imports it).
 
-1. Every value of `allowed` must be in `domain`: `evaluate.UNLISTED` by identity, any other by `values.same`. Else ValueError("an allowed outcome is not in the domain").
-2. `len(allowed) == 0`: code `unsatisfiable`.
-3. Else `len(allowed) == len(domain)`: code `neutral`. (A one-outcome domain with that outcome allowed is neutral: it pins nothing.)
-4. Else `len(allowed) == 1`: code `positive`.
-5. Else: code `negative`.
-6. Return `Signed(obligation_id, code, allowed)`.
+Algorithm of `sign_at`:
 
-Codes added. Sign: positive, negative, neutral, unsatisfiable. Consumer: `partition.py` (unit 2).
+1. `env = dict(probe.assignment)` (or `assignment`). `claim_term = claim(obligation)`. `unbound = free_roles(claim_term) - env.keys()`. When `unbound` is empty, the code is `silent` when the claim evaluates to True at `env` and `negative` otherwise (an input-only claim that is False cuts every outcome). More than one unbound role is a ValueError ("a premise names more than one outcome role"); the one unbound role is the result role.
+2. `allowed` = the members `v` of `domain` for which `evaluate.evaluate(claim_term, {**env, result: v})` is not `False` (a value for which the claim is True or Undefined is allowed, as the solver leaves an Undefined premise unconstrained). `evaluate.UNLISTED` is a member of `domain` like any other.
+3. `len(allowed) == len(domain)`: `silent`. Else `len(allowed) == 1`: `positive`. Else (a proper subset of two or more, or none): `negative`.
 
-Tests that must fail before the unit exists (`tests/test_sign.py`; each input is (allowed, domain)):
+The solver's own enumeration is not used: sign_at is pure and cheap, and it agrees with `separators`' allowed sets because the two evaluate the same claim over the same domain (the lead's decision).
 
-| Test | allowed | domain | expected |
-|---|---|---|---|
-| a premise that allows one outcome is positive | `(1,)` | `(0, 1, 2, UNLISTED)` | positive |
-| a premise that allows a proper subset of several is negative | `(0, 1, 2)` | `(-1, 0, 1, 2, UNLISTED)` | negative |
-| a premise that allows a two-outcome subset is negative | `(1, 2)` | `(0, 1, 2)` | negative |
-| a premise that allows all is neutral | `(0, 1, UNLISTED)` | `(0, 1, UNLISTED)` | neutral |
-| a premise that allows none is unsatisfiable | `()` | `(0, 1)` | unsatisfiable |
-| a one-outcome domain pins nothing | `(5,)` | `(5,)` | neutral |
-| a closed bool domain pins | `(True,)` | `(False, True)` | positive |
-| exact typing is kept | `(True,)` | `(0, 1)` | ValueError |
-| an outcome outside the domain is refused | `(7,)` | `(0, 1)` | ValueError |
-| an unknown code is refused | `Signed("x", "bogus", ())` | | ValueError |
+Codes added. Sign: positive, negative, silent. Consumers. `partition.py` (unit 2).
+
+Tests that must fail before the unit exists (`tests/test_obligations.py`; obligation on `def f(n: int) -> int`, probe `n=0`, domain `(-1, 0, 1, 2, UNLISTED)`):
+
+| Obligation | Expected |
+|---|---|
+| required `result == n + 1` | `positive` |
+| required `result >= 0` | `negative` (allows 0, 1, 2 and UNLISTED, not -1) |
+| required `result in (1, 2)` | `negative` |
+| forbidden `result == 1` | `negative` |
+| required `result == n` with applicability `n > 100` | `silent` |
+| permitted `result == 5` | `silent` |
+| open `result > n` | `silent` |
+| required `n >= 5` (input-only, False at `n=0`) | `negative` |
+| required `result == n + 1` on a one-outcome domain `(1,)` | `silent` |
+| a claim with two unbound roles | ValueError |
+| `separators.claim(ob) == obligations.claim(ob)` for each of the above | True; every existing test of `tests/test_separators.py` passes |
 
 #### Unit 2: `partition.py` (Sonnet)
 
-Purpose. Per unit and probe, the allowed outcomes are propagated and each input is classed DOF⁺, DOF⁻, open, DOF⁰ or collision (the
-region table).
+Purpose. Per unit and probe, the allowed outcomes are propagated and each input is classed DOF⁺, DOF⁻, open, DOF⁰ or collision; the partition is carried in the State, so in the episode, and assembled in `run`.
 
-Files. `uroboros/partition.py`, `uroboros/separators.py` (three public additions; its existing behaviour does not change),
-`tests/test_partition.py`, additions to `tests/test_separators.py`; the six rows of Partition in The code table, `codes.py`,
-`tests/test_codes.py` (count 104).
-Depends on. Unit 1; L4 (`separators.py`, `resolvers.py`).
+Files. `uroboros/partition.py`, `uroboros/separators.py` (two public additions; its existing behaviour does not change), `uroboros/state.py`, `uroboros/run.py`,
+`tests/test_partition.py`, `tests/test_separators.py`, `tests/test_state.py`, `tests/test_report.py`, `tests/test_next_move.py`, `tests/test_episode.py`; the six rows of Partition
+in The code table, `codes.py`, `tests/test_codes.py` (count 103). Depends on. Unit 1; L4.
 
 Frozen interface.
 
 ```
 # separators.py, added:
-ProbeOutcome(probe: Probe, domain: tuple[object, ...], allowed: tuple[object, ...],
-             premises: tuple[tuple[str, tuple[object, ...]], ...], deciding: tuple[str, ...], undecided: str)   # frozen dataclass
+ProbeOutcome(probe: Probe, domain: tuple[object, ...], allowed: tuple[object, ...], deciding: tuple[str, ...], undecided: str)   # frozen
     domain: the return role's domain at the probe (the planner's: named values, computed values, fresh values, and UNLISTED when open)
     allowed: the members of domain the unit's confirmed obligations do not refute
-    premises: (obligation id, the outcomes that premise allows by itself) for each required or forbidden confirmed obligation of the unit that is not a precondition, in obligation order
-    deciding: the solver's deciding ids when allowed is empty, else ()
+    deciding: the deciding ids of the first "inconsistent" Decision when allowed is empty, else ()
     undecided: "" or the first solver code among bounded, unsupported_query, out_of_scope that any of this probe's queries returned
 result_role(brief: Brief, path: tuple[str, ...]) -> tuple[str, str] | None
-    the first role of roles_for(brief.declarations, path) that is not a declared parameter's name, as (name, sort): the derivation _Expression.__init__ makes today, which now calls this
+    the first role of roles_for(brief.declarations, path) that is not a declared parameter's name, as (name, sort); _Expression.__init__ calls it
 outcomes_at(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, ceiling: int) -> tuple[ProbeOutcome, ...]
-predict(readings: tuple[tuple[Obligation, ...], ...], probe: Probe, brief: Brief, ceiling: int) -> tuple[Prediction, ...]
-    one Prediction per premise set of readings, all under ONE domain
 
 # partition.py:
 SOURCE = "partition"
-Region(probe: Probe, code: str, allowed: tuple[object, ...], domain: tuple[object, ...], signs: tuple[sign.Signed, ...],
-       deciding: tuple[str, ...], rival_ids: tuple[str, ...], detail: str)       # frozen dataclass; code is one of codes.codes_of("partition"), else ValueError
-partition(outcomes: tuple[separators.ProbeOutcome, ...], plan: separators.Plan,
-          resolutions: tuple[resolvers.Resolution, ...]) -> tuple[Region, ...]
-    one Region per ProbeOutcome, in order
+Region(probe: Probe, code: str, allowed: tuple[object, ...], domain: tuple[object, ...], signs: tuple[tuple[str, str], ...],
+       deciding: tuple[str, ...], rival_ids: tuple[str, ...], detail: str)     # frozen; code in codes.codes_of("partition"), else ValueError
+    signs: (obligation id, obligations.sign_at code) for each required or forbidden confirmed obligation of the unit that is not a precondition, in obligation order
+Group(ids: tuple[str, ...], regions: tuple[Region, ...])                        # frozen: one collision and its probes
+Partition(regions: tuple[Region, ...], collisions: tuple[Group, ...])           # frozen
+partition(outcomes: tuple[separators.ProbeOutcome, ...], plan: separators.Plan, resolutions: tuple[resolvers.Resolution, ...],
+          obligations: tuple, ceiling: int) -> Partition
 ```
 
-Algorithm of `separators.outcomes_at` (numbered; the lead's decision throughout):
+Algorithm of `separators.outcomes_at` (the lead's decision throughout):
 
-1. For each `(key, entries)` of `_groups(obligations, generated)`: skip `key is None`, and a key whose first element is `"history"`.
-2. `unit = _build(brief, obligations, entries, ceiling)`; skip it when it is a `str`, or when `unit.output is None` (a unit with no return role has no outcome to class).
-3. `probes, _cut, _why = _enumerate(unit, ceiling)`; drop the probes whose index is in `_excluded(unit, probes, "")` (outside the declared inputs: a confirmed precondition is False there).
-4. For each remaining probe: `env = dict(probe.assignment)`, `domains = unit._domains(env, (unit.target_set,))`.
-5. `domain = unit._decided((), domains)[0]`; `(allowed, code, deciding) = unit._decided(unit.target_set, domains)`. `_decided(premises, domains)` is the loop of `_Expression._allowed` that returns the triple (the allowed outcomes; the first solver code among bounded, unsupported_query and out_of_scope that any `solver.decide` call returned, "" when none; the `deciding` ids of the first `inconsistent` Decision any call returned, () when none); `_allowed` becomes `self._decided(premises, domains)[0]`.
-6. `premises`: for each `ob` of `unit.target_set` with sign required or forbidden that is not `obligations.is_precondition(ob, input names)`: `(ob.id, unit._decided((ob,), domains)[0])`; the codes they return join step 5's: `undecided` is the first non-empty code in the order step 5, then the premises.
-7. `deciding`: when `allowed == ()`, the `deciding` of step 5 when it is not empty, else the ids of the premises of step 6 whose allowed set is not all of `domain`. Otherwise ().
-8. Return the `ProbeOutcome`s of all units, in group order, then probe order.
-
-Algorithm of `separators.predict`: `declared` is the callable of `probe.unit` in `brief.declarations.callables`; `unit = _Expression(brief, declared, readings[0], rivals, ceiling)`, where `rivals` is every obligation of the other readings that is not in `readings[0]`, so that all readings share one pool of named values and so one domain; `domains = unit._domains(dict(probe.assignment), readings)`; the result is `tuple(unit._prediction(r, domains) for r in readings)`.
+1. For each `(key, entries)` of `_groups(obligations, generated)`: skip `key is None` and a key whose first element is `"history"`.
+2. `unit = _build(brief, obligations, entries, ceiling)`; skip it when it is a `str` or when `unit.output is None` (no return role, no outcome to class).
+3. `probes, _cut, _why = _enumerate(unit, ceiling)`; drop the probes whose index is in `_excluded(unit, probes, "")` (outside the declared inputs).
+4. For each remaining probe: `domains = unit._domains(dict(probe.assignment), (unit.target_set,))`; `domain = unit._decided((), domains)[0]`; `(allowed, code, deciding) = unit._decided(unit.target_set, domains)`.
+   `_decided(premises, domains)` is the loop of `_Expression._allowed` returning the triple (the allowed outcomes; the first solver code among bounded, unsupported_query and out_of_scope that any `solver.decide` call returned, "" when none; the `deciding` ids of the first `inconsistent` Decision any call returned, () when none); `_allowed` becomes `self._decided(premises, domains)[0]`.
+5. `ProbeOutcome(probe, domain, allowed, deciding if allowed == () else (), code)`. Return all, in group order and then probe order.
 
 Algorithm of `partition.partition`:
 
-1. `pending` = the rival ids of the resolutions whose code is `pending_teacher`.
-2. `differing`: a dict from `separators.probe_key(probe)` to the list of rival ids, in plan order, of each separation of `plan.separations` whose code is `separating` and whose rival id is in `pending`, for each probe of that separation.
-3. For each outcome, in order: `signs = tuple(sign.sign_of(id, allowed, outcome.domain) for id, allowed in outcome.premises)`; `rival_ids = tuple(differing.get(probe_key(outcome.probe), ()))`.
-4. The code is the first that holds: `undecided != ""`: `bounded`; `allowed == ()`: `collision`; `len(allowed) == 1 and len(domain) >= 2`: `dof_plus`; `rival_ids != ()`: `open`; `len(allowed) < len(domain)`: `dof_minus`; else `dof_zero`.
-5. `deciding`: `outcome.deciding` for `collision`, `()` for `bounded`, otherwise the ids of the signs whose code is `positive` or `negative`, in order.
-6. `detail`: `bounded`: `outcome.undecided`; else `f"{len(allowed)} of {len(domain)} outcomes allowed"`.
+1. `pending` = the rival ids of the resolutions with code `pending_teacher`. `differing` = a dict from `separators.probe_key(probe)` to the rival ids, in plan order, of each separation of `plan.separations` with code `separating` and a rival id in `pending`, for each probe of that separation.
+2. For each outcome, in order: `signs = tuple((ob.id, obligations.sign_at(ob, outcome.probe, outcome.domain)) for ob in premises)`, `premises` being the required or forbidden known or interpolated obligations of the unit `outcome.probe.unit` that are not `obligations.is_precondition(ob, the callable's input names)`, in obligation order; `rival_ids = tuple(differing.get(probe_key(outcome.probe), ()))`.
+3. The code is the first that holds: `undecided != ""`: `bounded`; `allowed == ()`: `collision`; `len(allowed) == 1 and len(domain) >= 2`: `dof_plus`; `rival_ids != ()`: `open`; `len(allowed) < len(domain)`: `dof_minus`; else `dof_zero`.
+4. `deciding`: `outcome.deciding` for `collision`, `()` for `bounded`, else the ids of the signs that are not `silent`, in order. `detail`: `bounded`: `outcome.undecided`; else `f"{len(allowed)} of {len(domain)} outcomes allowed"`.
+5. `collisions`: the `collision` regions grouped by `frozenset(region.deciding)` (the solver's minimal deciding set is not guaranteed to come in one order, or to be the same choice, at every probe, so the same ids are one collision), in order of first appearance; each Group's `ids` is the first region's `deciding` and its `regions` are in region order. "The group's order" (here, in SEMANTIC_COMPUTER and in SEMANTIC_OPERATORS) is the order of the obligations in the State, not the solver's.
 
-Codes added. Partition: dof_plus, dof_minus, open, dof_zero, collision, bounded. Consumers: `next_move.py` (unit 9) reads `collision`; `report.py` (unit 6) counts all six; `state.py` (unit 5) carries them.
+Change in `run.assemble`, after `resolutions`: `key = (obligations, generated, ceiling)`; `outs = run.outcomed[1]` when `run.outcomed` is not None and its key equals `key`, else `separators.outcomes_at(...)` stored as `run.outcomed = (key, outs)` (`Run` gains `outcomed: tuple[Any, Any] | None = None`); `State(..., partition=partition.partition(outs, plan, resolutions, obligations, ceiling))`.
+`State` gains `partition: Partition` at the end, with no default. Every site that builds a State gives it: `uroboros/run.py` (`assemble`) and the helper dicts `state(**overrides)` of `tests/test_report.py`, `tests/test_state.py` (which asserts `len(dataclasses.fields(State)) == 28`: it becomes 29) and `tests/test_next_move.py`, each `partition=Partition((), ())`. The episode's encoder is generic over dataclasses, so no case of its own is needed.
 
-Tests that must fail before the unit exists. Each builds its own contract with `brief.read_brief(text, module, declarations)` and obligations as in `tests/operator_fixtures.py`, with `rivals.generate` for the rivals, `separators.plan`, `rival_state.states`, `resolvers.resolve`.
+Codes added. Partition: dof_plus, dof_minus, open, dof_zero, collision, bounded. Consumers. `op_repair.py` (unit 4), `next_move.py` (unit 6), `report.py` (unit 9), the episode.
+
+Tests that must fail before the unit exists. Each builds its own contract with `brief.read_brief(text, module, declarations)` and obligations as in `tests/operator_fixtures.py`, with `rivals.generate`, `separators.plan`, `rival_state.states`, `resolvers.resolve`.
 
 | Test | Contract | Expected |
 |---|---|---|
-| pinned | `def f(n: int) -> int`, required `result == n + 1` | at `n=0`: region `dof_plus`, `allowed == (1,)`, one sign `positive` |
-| fenced | `def f(n: int) -> int`, required `result in (1, 2)` | a region `dof_minus` whose allowed set is a proper subset of its domain with at least two outcomes, sign `negative` |
-| collision | `def f(n: int) -> int`, `a1` required `result == n - 5`, `a2` required `result >= 0` | at `n=0`: region `collision`, `allowed == ()`, `set(deciding) == {"a1", "a2"}` |
-| free | `def f(n: int) -> int`, required `result == n` with applicability `n > 100` | at `n=0`: region `dof_zero`, sign `neutral` |
-| open | `def f(n: int) -> int`, open `result > n` | at least one region `open` with `rival_ids` not empty, and no region with empty `rival_ids` is `open` |
-| bounded, by hand | a `ProbeOutcome` with `undecided="bounded"` and `allowed=(1,)`, `domain=(0, 1, 2)` | a region `bounded` (never `dof_plus`), `deciding == ()`, `detail == "bounded"` |
-| bounded, by the solver | the `pinned` contract with `ceiling=1` | `outcomes_at` gives outcomes with `undecided == "bounded"`, so every region is `bounded` and none is `dof_zero` |
-| a one-outcome domain, by hand | a `ProbeOutcome` with `domain=(5,)`, `allowed=(5,)`, `premises=(("o1", (5,)),)` | `dof_zero`, never `dof_plus`; the sign is `neutral` |
-| preconditions skip probes | `a1` of `collision` plus required `n >= 10` (an input condition) | no region at a probe with `n < 10` |
-| a unit with no return role | `def g(n: int): ...` (no return annotation), required `n >= 0` | no region (`outcomes_at` gives `()` for it) |
-| `separators` unchanged | every existing test of `tests/test_separators.py` | still passes; `result_role` equals what `_Expression.output` was |
-| `predict` shares one domain | the `collision` contract; readings: the set as written, and the set with `a1` taking applicability `n > 100` | the first Prediction has kind `allows_nothing`; the second kind `allows`, its allowed values drawn from the domain the first shares |
-| the table's source | `codes.codes_of("partition")` | the six codes in this order |
+| pinned | `def f(n: int) -> int`, required `result == n + 1` | at `n=0`: `dof_plus`, `allowed == (1,)`, signs `(("o1", "positive"),)` |
+| fenced | required `result in (1, 2)` | a region `dof_minus`, allowed a proper subset of its domain with at least two outcomes, sign `negative` |
+| collision | `a1` required `result == n - 5`, `a2` required `result >= 0` | at `n=0`: `collision`, `allowed == ()`, `set(deciding) == {"a1", "a2"}`; `Partition.collisions` has one Group |
+| free | required `result == n` with applicability `n > 100` | at `n=0`: `dof_zero`, sign `silent` |
+| open | open `result > n` | at least one region `open` with `rival_ids` not empty, and no region with empty `rival_ids` is `open` |
+| bounded, by hand | a `ProbeOutcome` with `undecided="bounded"`, `allowed=(1,)`, `domain=(0, 1, 2)` | `bounded` (never `dof_plus`), `deciding == ()` |
+| bounded, by the solver | the `pinned` contract with `ceiling=1` | every outcome has `undecided == "bounded"`; none is `dof_zero` |
+| a one-outcome domain, by hand | `domain=(5,)`, `allowed=(5,)` | `dof_zero`, never `dof_plus` |
+| preconditions skip probes | `a1` plus required `n >= 10` | no region at a probe with `n < 10` |
+| no return role | `def g(n: int): ...`, required `n >= 0` | no region |
+| one collision from two orders | regions whose `deciding` are `("a1", "a2")` and `("a2", "a1")` | one Group; two different sets: two Groups, in first-appearance order |
+| the State | `state.partition` of a real run (`cli.main`, `--no-detective`) | non-empty for a unit with generated rivals; every `Region.probe` a `separators.Probe`; `len(fields(State)) == 29` |
+| the episode | a real run with a collision, readings supplied | the State encodes and decodes equal (`UNLISTED` included); `episode.load_state` gives the same fields |
+| the cache | assembling twice with unchanged inputs | `separators.outcomes_at` is called once |
+| consistency | each probe of `state.plan.empty_target` | has a `collision` region with the same ids |
+| `separators` unchanged | every existing test of `tests/test_separators.py` | passes; `result_role` equals what `_Expression.output` was |
 
-Consumers. `state.py` (unit 5), `collision.py` (unit 3), `report.py` (unit 6), `next_move.py` (unit 9).
+#### Unit 3: `terms.substitute_role` and the collision region
 
-#### Unit 3: `collision.py`
+Purpose. "The collision region predicate R": R = not other[result := e], by substitution.
 
-Purpose. The repair of a collision starts from its deciding group, its pinning premise and the region R = not other[result := e].
-
-Files. `uroboros/collision.py`, `tests/test_collision.py`. Depends on. Unit 2, `terms.py`, `evaluate.py`.
+Files. `uroboros/terms.py`, `uroboros/obligations.py`, `tests/test_terms.py`, `tests/test_obligations.py`. Depends on. Units 1 and 2.
 
 Frozen interface.
 
 ```
-Group(ids: tuple[str, ...], regions: tuple[partition.Region, ...])           # frozen dataclass: one collision, its probes
-groups(regions: tuple[partition.Region, ...]) -> tuple[Group, ...]
-Condition(pin: Obligation, members: tuple[Obligation, ...], result: Role, x: Term, r: Term)    # frozen dataclass
-repair_condition(group: Group, obligations: tuple, brief: Brief) -> Condition | None
+terms.substitute_role(term: Term, role: str, replacement: Term) -> Term          # = substitute(term, {role: replacement}); the approved list's substitute(term, role, replacement)
+obligations.Collision(pin: Obligation, members: tuple[Obligation, ...], result: Role, x: Term, r: Term)      # frozen
+obligations.collision_region(members: tuple[Obligation, ...], inputs: tuple[str, ...], result: Role, witness: dict[str, object]) -> Collision | None
 ```
 
-Algorithm of `groups`: the regions whose code is `collision`, grouped by `frozenset(region.deciding)` (the solver's minimal deciding set is not guaranteed to come in one order, or to be the same choice, at every probe, so two probes with the same ids are one collision), in order of first appearance; each Group's `ids` is the `deciding` tuple of its first region and its `regions` are in region order. "The group's order", used below and in SEMANTIC_COMPUTER and SEMANTIC_OPERATORS, is the order of the obligations in the State, not the solver's.
+Algorithm of `collision_region` (the lead's decision, under the approved reading "when a premise in the deciding group is `result == e`, R = not other[result := e] by substitution"; `members` is the group in the order of the obligations):
 
-Algorithm of `repair_condition` (the lead's decision, under the approved reading "when a premise in the deciding group is `result == e`, R = not other[result := e]"):
-
-1. `members = tuple(ob for ob in obligations if isinstance(ob, Obligation) and ob.id in group.ids)`, in the order of `obligations`. Return None unless `len(members) == len(group.ids)` and `len(members) >= 2` and every member has the same `scope.unit.path`.
-2. `path` = that path; `name, sort = separators.result_role(brief, path)` (None gives None); `inputs` = the names of the parameters of the declared callable at `path`; `result = Role(name, sort)`.
-3. The pinning premise `pin`: the first member with `sign == "required"`, `status` known or interpolated, and `body == Op("eq", (result, e))` or `Op("eq", (e, result))`, where `free_roles(e) <= inputs` and `at_events(e)` is empty. None when there is none.
-4. `others` = the members other than `pin`; each claim is `terms.substitute(separators.claim(member), {name: e})`; `x` is the single claim when there is one, else `Op("and", claims)` in the order of `others`.
-5. `free_roles(x) <= inputs`, else None.
-6. `r = Op("not", (x,))`.
-7. At the first region of the group, `evaluate.evaluate(r, dict(region.probe.assignment)) is True`, else None (the witness lies in R).
-8. Return `Condition(pin, members, result, x, r)`.
+1. None unless `len(members) >= 2`.
+2. The pinning premise `pin`: the first member with `sign == "required"`, status known or interpolated, and `body == Op("eq", (result, e))` or `Op("eq", (e, result))`, where `free_roles(e) <= set(inputs)` and `at_events(e)` is empty. None when there is none.
+3. `others` = the members other than `pin`; each claim is `terms.substitute_role(claim(member), result.name, e)`; `x` is the single claim when there is one, else `Op("and", claims)` in the order of `others`.
+4. `free_roles(x) <= set(inputs)`, else None.
+5. `r = Op("not", (x,))`.
+6. `evaluate.evaluate(r, witness) is True`, else None (the witness lies in R).
+7. `Collision(pin, members, result, x, r)`.
 
 Codes added. None. Consumers. `op_repair.py` (unit 4).
 
-Tests that must fail before the unit exists (`tests/test_collision.py`), on the contract of unit 2's `collision` test (`a1`: required `result == n - 5`; `a2`: required `result >= 0`; module `m`, function `f`):
+Tests that must fail before the unit exists, on `a1` (required `result == n - 5`) and `a2` (required `result >= 0`), module `m`, function `f`, witness `{"n": 0}`:
 
 | Test | Expected |
 |---|---|
-| `groups` of the regions of that contract | one Group, `set(ids) == {"a1", "a2"}`, `regions` the collision probes in order |
-| `groups` of regions with two different deciding sets | two Groups, in first-appearance order |
-| `groups` of regions whose deciding tuples are `("a1", "a2")` and `("a2", "a1")` | one Group |
+| `substitute_role(Op("add", (Role("r","int"), Lit(1))), "r", Lit(7))` | `Op("add", (Lit(7), Lit(1)))`; equals `substitute(term, {"r": Lit(7)})`; an `AtEvent` of that role and a non-Role replacement is ValueError, as `substitute` |
 | the condition | `pin.id == "a1"`; `x == Op("or", (Op("not", (Lit(True),)), Op("ge", (Op("sub", (Role("n", "int"), Lit(5))), Lit(0)))))`; `r == Op("not", (x,))`; `evaluate(r, {"n": 0}) is True`; `evaluate(r, {"n": 9}) is False` |
-| two premises of the form `result >= 0` and `result <= -1` | `None` (no pinning premise) |
-| a body `result == result + 1` | `None` (`e` reads the result role) |
-| a group of one obligation | `None` |
-| members in two different units | `None` |
-| a pin that is `forbidden` | `None` |
-| `e == result` written the other way round | the same condition as `result == e` |
-| three members (`a1` pin, `a2` `result >= 0`, `a3` `result <= 3`) | `x` is `Op("and", (claim a2, claim a3))`, each with the result replaced |
+| `result >= 0` and `result <= -1` | None (no pinning premise) |
+| a body `result == result + 1` | None (`e` reads the result role) |
+| one member | None |
+| a forbidden pin | None |
+| `e == result` the other way round | the same condition |
+| witness `{"n": 9}` | None (the witness is not in R) |
+| three members (`a1`, `a2`, `a3` required `result <= 3`) | `x == Op("and", (claim a2 with the result replaced, claim a3 with the result replaced))` |
 
 #### Unit 4: `op_repair.py`
 
-Purpose. "op_repair generates one rival per premise 'this premise yields on R' and one 'R never occurs' (a precondition), separated by one
-question at a witness in R."
+Purpose. "op_repair generates one rival per premise 'this premise yields on R' and one 'R never occurs' (a precondition), separated by one question at a witness in R."
 
-Files. `uroboros/op_repair.py`, `tests/test_op_repair.py`. Depends on. Units 2 and 3, `operators.py`.
-The module is not registered in `rivals.py` (`rivals.registry()` still has 33 operators), as `op_point.py` is not.
+Files. `uroboros/op_repair.py`, `uroboros/separators.py` (one public addition), `uroboros/state.py`, `uroboros/run.py`, `tests/test_op_repair.py`, `tests/test_separators.py`, and the State helper sites of unit 2 (State becomes 30 fields). Depends on. Units 2 and 3, `operators.py`. The module is not registered in `rivals.py` (`rivals.registry()` still has 33 operators), as `op_point.py` is not.
 
 Frozen interface.
 
 ```
+# separators.py, added:
+predict(readings: tuple[tuple[Obligation, ...], ...], probe: Probe, brief: Brief, ceiling: int) -> tuple[Prediction, ...]
+    one Prediction per premise set, all under ONE domain: unit = _Expression(brief, declared, readings[0], rivals, ceiling) where declared is the callable of probe.unit
+    and rivals is every obligation of the other readings not in readings[0] (one pool of named values, so one domain);
+    domains = unit._domains(dict(probe.assignment), readings); the result is tuple(unit._prediction(r, domains) for r in readings)
+
+# op_repair.py:
 YIELD = "yield_on_region"; EXCLUDE = "exclude_region"; FAMILY = "repair"
-OPERATORS: tuple[operators.Operator, operators.Operator]      # apply(obligation, roles) gives one "inapplicable" Generated: "repair rivals come from collisions (op_repair.repair_rivals), not from an obligation alone"
+OPERATORS: tuple[operators.Operator, operators.Operator]     # apply(obligation, roles) gives one "inapplicable" Generated: "repair rivals come from collisions (op_repair.repair_rivals), not from an obligation alone"
 Repair(group: tuple[str, ...], pin: str, region: Term, requirement: Term, witness: separators.Probe, kappa: int,
-       rivals: tuple[operators.Generated, ...], predictions: tuple[separators.Prediction, ...])     # frozen dataclass
-    region is R, requirement is X; rivals are the yield rivals in group order and then the exclude rival;
-    predictions[0] is the brief as written at the witness, predictions[1 + i] is rivals[i]'s
-repair_rivals(obligations: tuple, regions: tuple[partition.Region, ...], brief: Brief, ceiling: int) -> tuple[Repair, ...]
+       rivals: tuple[operators.Generated, ...], predictions: tuple[separators.Prediction, ...])     # frozen
+    region is R, requirement is X; rivals are the yield rivals in group order and then the exclude rival; predictions[0] is the brief as written at the witness, predictions[1 + i] is rivals[i]'s
+repair_rivals(obligations: tuple, collisions: tuple[partition.Group, ...], brief: Brief, ceiling: int) -> tuple[Repair, ...]
 ```
 
-Algorithm of `repair_rivals`, for each `Group` of `collision.groups(regions)`, in order:
+The exact table of the two operators is SEMANTIC_OPERATORS, The repair family and its realization rows.
 
-1. `cond = collision.repair_condition(group, obligations, brief)`; skip the group when None.
-2. `site = f"region/{cond.pin.id}"`. For `n`, `member` in `enumerate(cond.members, start=1)`: `applicability = cond.x` when `member.applicability == Lit(True)`, else `Op("and", (member.applicability, cond.x))`; `varied = dataclasses.replace(member, id=f"{member.id}~{n}", applicability=applicability)`; the rival is `Rival(f"{YIELD}:{member.id}:{site}:{n}", YIELD, FAMILY, member.id, site, varied, ("return",), f"{member.id} yields on the region where {render_term(cond.r)}")` in a `Generated("generated", YIELD, member.id, rival, "")`.
-3. The exclude rival with `n = len(cond.members) + 1`: the obligation `Obligation(f"{cond.pin.id}~{n}", "required", cond.x, cond.pin.scope, cond.pin.status, cond.pin.provenance)`; `Rival(f"{EXCLUDE}:{cond.pin.id}:{site}:{n}", EXCLUDE, FAMILY, cond.pin.id, site, that, ("return",), f"{render_term(cond.r)} never occurs")`, in a `Generated("generated", EXCLUDE, cond.pin.id, rival, "")`.
-4. `base` = every `Obligation` of `obligations` with status known or interpolated and the scope unit path of `cond.pin`. The readings are: `base`; for each yield rival, `base` with that member replaced (by id) by `varied`; and `base + (the exclude obligation,)`.
-5. `predictions = separators.predict(readings, group.regions[0].probe, brief, ceiling)`.
-6. `Repair(tuple(m.id for m in cond.members), cond.pin.id, cond.r, cond.x, group.regions[0].probe, len(group.regions), rivals, predictions)`: `Repair.group` is in the order of the obligations.
+Algorithm of `repair_rivals`, for each `Group` of `collisions`, in order:
 
-Codes added. None (the rivals are the Operator generator's `generated`). Consumers. `state.py` (unit 5), `questions.py` (unit 8), `run.py` (unit 10).
+1. `members` = the `Obligation`s of `obligations` whose id is in `group.ids`, in the order of `obligations`; skip the group unless `len(members) == len(group.ids)` and all share one `scope.unit.path`. `name, sort = separators.result_role(brief, path)` (None skips), `inputs` = the declared parameter names of `path`, `witness = group.regions[0].probe`.
+2. `cond = obligations.collision_region(members, inputs, Role(name, sort), dict(witness.assignment))`; skip the group when None.
+3. `site = f"region/{cond.pin.id}"`. For `n`, `member` in `enumerate(cond.members, start=1)`: `applicability = cond.x` when `member.applicability == Lit(True)`, else `Op("and", (member.applicability, cond.x))`; `varied = dataclasses.replace(member, id=f"{member.id}~{n}", applicability=applicability)`; the rival is `Rival(f"{YIELD}:{member.id}:{site}:{n}", YIELD, FAMILY, member.id, site, varied, ("return",), f"{member.id} yields on the region where {render_term(cond.r)}")` in a `Generated("generated", YIELD, member.id, rival, "")`.
+4. The exclude rival with `n = len(cond.members) + 1`: `Obligation(f"{cond.pin.id}~{n}", "required", cond.x, cond.pin.scope, cond.pin.status, cond.pin.provenance)`; `Rival(f"{EXCLUDE}:{cond.pin.id}:{site}:{n}", EXCLUDE, FAMILY, cond.pin.id, site, that, ("return",), f"{render_term(cond.r)} never occurs")` in a `Generated("generated", EXCLUDE, cond.pin.id, rival, "")`.
+5. `base` = every `Obligation` of `obligations` with status known or interpolated and the scope unit path of the pin. The readings: `base`; for each yield rival, `base` with that member replaced (by id) by `varied`; and `base + (the exclude obligation,)`. `predictions = separators.predict(readings, witness, brief, ceiling)`.
+6. `Repair(tuple(m.id for m in cond.members), cond.pin.id, cond.r, cond.x, witness, len(group.regions), rivals, predictions)`: `Repair.group` is in the order of the obligations.
 
-Tests that must fail before the unit exists (`tests/test_op_repair.py`), on unit 3's contract:
+`State` gains `repairs: tuple[Repair, ...]` after `partition`, with no default; `run.assemble` sets `repairs=op_repair.repair_rivals(obligations, partition.collisions, run.brief, ceiling)`; the helper dicts of the tests give `repairs=()`.
+
+Codes added. None (the rivals are the Operator generator's `generated`). Consumers. `questions.py` (unit 5), `next_move.py` (unit 6), `run.py` (unit 8).
+
+Tests that must fail before the unit exists, on unit 3's contract:
 
 | Test | Expected |
 |---|---|
-| one Repair for the contract | `group == ("a1", "a2")` (the obligations' order), `pin == "a1"`, `kappa == len(group.regions)`, `witness == group.regions[0].probe`, three rivals |
-| the yield rival on `a1` | `rival.rival.id == "a1~1"`, its `applicability == x`, body unchanged; `rival.id == f"yield_on_region:a1:region/a1:1"` |
+| one Repair | `group == ("a1", "a2")`, `pin == "a1"`, `kappa == len(group.regions)`, `witness` the first collision probe, three rivals |
+| the yield rival on `a1` | `rival.rival.id == "a1~1"`, applicability `x`, body unchanged; `rival.id == "yield_on_region:a1:region/a1:1"` |
 | the yield rival on `a2` | `rival.rival.id == "a2~2"`, applicability `x` |
-| the exclude rival | an `Obligation` with id `"a1~3"`, sign `required`, body `x`, applicability `Lit(True)`, status of `a1` |
-| predictions at `n=0` | `predictions[0].kind == "allows_nothing"`; `a1` yields: kind `allows`, `-5` not in `allowed`, every nonnegative value of the domain in it; `a2` yields: `allowed == (-5,)`; exclude: kind `allows_nothing` |
-| a pre-existing applicability | an `a1` with applicability `n > 0` gives `and(n > 0, x)` |
-| no pinning premise | no Repair (the list is empty) |
+| the exclude rival | `Obligation` id `"a1~3"`, required, body `x`, applicability `Lit(True)`, status of `a1` |
+| predictions at `n=0` | `[0].kind == "allows_nothing"`; `a1` yields: kind `allows`, `-5` not in `allowed`, every nonnegative value of the domain in it; `a2` yields: `allowed == (-5,)`; exclude: `allows_nothing` |
+| a pre-existing applicability | `a1` with applicability `n > 0` gives `and(n > 0, x)` |
+| no pinning premise | the list is empty |
 | not registered | `len(rivals.registry()) == 33`; `OPERATORS[0].apply(...)` gives one `inapplicable` |
-| not planned | the module never calls `separators.plan`; it calls `separators.predict` only |
+| not planned | the module never calls `separators.plan` |
+| the State | `state.repairs` of a real run with a collision has one Repair; `len(fields(State)) == 30`; the episode round trip holds |
 
-#### Unit 5: the partition and the repairs in the State and the episode
+#### Unit 5: `questions.py`, the repair question and the triage question
 
-Purpose. "The partition in State and the episode."
+Purpose. The collision's one question at a witness in R, and "A: only y; B: y' is also acceptable".
 
-Files. `uroboros/state.py`, `uroboros/run.py`, `tests/test_state.py`, `tests/test_report.py`, `tests/test_next_move.py`, `tests/test_episode.py`;
-the episode paragraph of this document. Depends on. Units 2 and 4.
+Files. `uroboros/questions.py`, `tests/test_questions.py`. Depends on. Unit 4.
 
-Frozen interface. `State` gains two fields, at the end after `survivors`, with no default (State has none):
-`partition: tuple[partition.Region, ...]` and `repairs: tuple[op_repair.Repair, ...]`. `run.Run` gains
-`outcomed: tuple[Any, Any] | None = None`, the last (key, outcomes) of `separators.outcomes_at`, which is pure in its inputs.
+Frozen interface (additions).
 
-Algorithm of the change in `run.assemble`, after `resolutions` is computed:
+```
+repair_question(repair: op_repair.Repair, brief: Brief, obligations: tuple) -> Question
+triage_question(residual: detective_adapter.Residual, brief: Brief) -> Question
+```
 
-1. `key = (obligations, generated, run.options.ceiling.value)`; `outs` = `run.outcomed[1]` when `run.outcomed` is not None and its key equals `key`, else `separators.outcomes_at(obligations, generated, run.brief, run.options.ceiling.value)` stored as `run.outcomed = (key, outs)`.
-2. `regions = partition.partition(outs, plan, resolutions)`.
-3. `repairs = op_repair.repair_rivals(obligations, regions, run.brief, run.options.ceiling.value)`.
-4. `State(..., survivors=..., partition=regions, repairs=repairs)`.
+Algorithm of `repair_question`.
 
-Every site that builds a State must give both fields. The sites are those `grep -rn "State(" uroboros tests --include='*.py'` finds that call the class:
-`uroboros/run.py` (`assemble`) and the helper dicts `state(**overrides)` of `tests/test_report.py`, `tests/test_state.py` (which also asserts
-`len(dataclasses.fields(State)) == 28`: it becomes 30) and `tests/test_next_move.py`, each of which gives `partition=(), repairs=()`.
-The episode's encoder is generic over dataclasses, so `partition.Region`, `sign.Signed` and `op_repair.Repair` need no case of their own;
-`test_episode.py`'s check that a State's fields and the record's agree runs unchanged.
+1. `probe = repair.witness`, `kappa = repair.kappa`, `calls = calls_text(probe, None, brief)`, `observed = ""`.
+2. `premise_text(id)`: the span text of the obligation of that id (the `brief.spans` entry with `(start, end) == obligation.provenance.span`) in double quotes followed by ` [id]`; the id alone when it has no span.
+3. Reading A: `Reading("A", f"the brief as written, {', '.join(premise_text(i) for i in repair.group)}, allows no outcome for these calls")`.
+4. Letters `B`, `C`, ... in the order of `repair.rivals`. A `yield_on_region` rival: `Reading(letter, f"{premise_text(rival.obligation_id)} does not apply where {render_term(repair.region)}; {_prediction_text(repair.predictions[1 + i])}")`. The `exclude_region` rival: `Reading(letter, f"{render_term(repair.requirement)} always holds, so these calls are never made")`.
+5. `rival_ids = tuple(g.rival.id for g in repair.rivals)`; `letters = tuple((letter, (rival id,)))` in the same order.
+6. `Question(probe, kappa, calls, observed, readings, rival_ids, letters)`. `render` is unchanged.
 
-Codes added. None. Consumers. `report.py` (unit 6), `next_move.py` (unit 9), the episode.
+`triage_question(residual, brief)`: `Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", (Reading("A", f"only {residual.original}"), Reading("B", f"{residual.mutant} is also acceptable")), (), (("B", ()),))`. It does not read the residual's sign: the caller routes.
+
+`answers_for` is used for neither: a repair question's `rival_ids` are repair rivals, which are not resolver rivals, and a triage question has none.
+
+Codes added. None. Consumers. `next_move.py` (unit 6), `run.py` (unit 8).
+
+Tests that must fail before the unit exists, on unit 4's contract (spans "A is n minus five." for `a1`, "A is never negative." for `a2`):
+
+| Test | Expected |
+|---|---|
+| `render(repair_question(...))` | the calls `m.f(n=0)`; `A: the brief as written, "A is n minus five." [a1], "A is never negative." [a2], allows no outcome for these calls`; a `B:` line for `a1` yielding, its outcome the `_prediction_text` of its prediction; a `C:` line for `a2`; a `D:` line `... always holds, so these calls are never made`; `Which do you want: A, B, C or D?` |
+| `letters`, `rival_ids`, `kappa` | `letters == (("B", (id1,)), ("C", (id2,)), ("D", (id3,)))`; `kappa == repair.kappa` |
+| a premise with no span | its id alone in the readings |
+| `render(triage_question(...))` | the calls, `A: only 15`, `B: None is also acceptable` (original `15`, mutant `None`), `Which do you want: A or B?` |
+| `residual_question` | unchanged |
+
+#### Unit 6: `next_move.py`, the collision is asked and the negative residual is triaged
+
+Purpose. A collision routes to `ask` (the repair question) or to `hand_back`; DOF⁰ is never asked; a negative residual routes to the triage question.
+
+Files. `uroboros/next_move.py`, `uroboros/detective_adapter.py` (one field), `tests/test_next_move.py`, `tests/test_detective_adapter.py`. Depends on. Units 2, 4 and 5.
+
+Frozen interface. A new rule `_ask_repair(state) -> Verdict`; `_ask` tries its rules in this order: `_ask_repair`, `_ask_conflict`, `_ask_ruled_out`, `_ask_residual`, `_ask_unread`, `_ask_abstained`, `_ask_question`. `detective_adapter.Residual` gains `sign: str = "positive"` (a field with a default; unit 7 fills it).
+
+Algorithm.
+
+1. `_ask_repair`: with `state.repairs == ()`, `_no("no collision has a repair: no pinning premise names one")`. Else `repair = state.repairs[0]`; `question = questions.repair_question(repair, state.brief, state.obligations)`; `_yes(_move(ASK, (("partition", "collision"),), question=question, spans=_spans_of(state, repair.group)))`.
+2. A collision with no repair stays `_ask_conflict`, unchanged: the existing ask with no question, which `run` hands back. That is the `hand_back` route of the table.
+3. DOF⁰ is never asked: no rule reads a `dof_zero` region, and `_ask_question` takes only `state.pending_questions`, which are the questions of pending rivals (a `dof_zero` region has none by the region table). A test pins it.
+4. `_residual_text(residual)`: for `residual.sign == "negative"`, `f"no obligation speaks at {_probe_text(residual.probe)}: the original gives {residual.original}, a perturbed output gives {residual.mutant}"`; the positive text is unchanged. The warrant stays `(codes.DETECTIVE_PASSTHROUGH, meaning)`.
+5. `_named_residuals(state)` gains, after the existing items, `f"partition: bounded at {_probe_text(region.probe)} ({region.detail})"` for each region of `state.partition.regions` with code `bounded`. It does not block `deliver`.
+
+Codes added. None. Consumers. `run.py` (unit 8).
 
 Tests that must fail before the unit exists:
 
 | Test | Expected |
 |---|---|
-| `test_state.py`: the field count | 30; `partition` and `repairs` are the last two |
-| a real run's State (the `cli.main` run of any test of `tests/test_acceptance.py`, `--no-detective`) | `state.partition` is non-empty for a unit with generated rivals, and every `Region.probe` is a `separators.Probe` |
-| the episode round trip | a State of a real run with a collision (the contract of unit 2's `collision` test, readings supplied) encodes and decodes equal, `Region.allowed` holding `UNLISTED` included; `episode.load_state` gives the same fields |
-| the cache | assembling twice with unchanged obligations calls `separators.outcomes_at` once |
-| consistency | for each probe of `state.plan.empty_target` there is a `collision` region at that probe with the same deciding ids |
-
-#### Unit 6: the two-sign counts in the report
-
-Purpose. "Two-sign counts in the report": the inputs of each class. (The survivors by sign are added in unit 10, which needs unit 7's `sign_of`.)
-
-Files. `uroboros/report.py`, `tests/test_report.py`. Depends on. Unit 5.
-
-Frozen interface. `Report` gains one field at the end, with a default so that every existing construction keeps working:
-`regions: tuple[tuple[str, int], ...] | str = NOT_READ`.
-
-Algorithm.
-
-1. `regions`: `NOT_READ` when `state.readings` is empty; else `(code, n)` for each code of `codes.codes_of("partition")` in table order, `n` the number of `state.partition` regions with that code. Zero rows are kept: absence is not emptiness.
-2. `_residuals` gains, after the existing items: for each region with code `bounded`, `f"partition: bounded at {probe text} ({detail})"`, the probe text being `next_move._probe_text`'s (`name=value` pairs).
-3. `render`: after the `reason:` line, `two-sign regions: dof_plus 3, dof_minus 1, ...` in the same order (the string `not read` when so).
-4. `as_json` is unchanged (it is `asdict`).
-
-Codes added. None. Consumers. The report file and the episode's `outcome` entry.
-
-Tests that must fail before the unit exists: a State with no readings gives `regions == "not read"`; a State with three `dof_plus` and one `collision` region gives `(("dof_plus", 3), ("dof_minus", 0), ("open", 0), ("dof_zero", 0), ("collision", 1), ("bounded", 0))`; a `bounded` region is a named residual and is in `residuals`; the render has the `two-sign regions:` line exactly once, after `reason:`; every existing test of `tests/test_report.py` is unchanged.
+| a State with one `Repair` and the matching `plan.empty_target` | `ask`, warrant `(("partition", "collision"),)`, `move.question.rival_ids` the repair's; no `hand_back` |
+| a collision and no repair | `ask`, `("solver", "inconsistent")`, the conflict text, as today |
+| two Repairs | the first |
+| a State whose partition has only `dof_zero` regions and no pending question | no `ask` |
+| a negative residual | `_residual_text` names "a perturbed output"; a positive one is unchanged |
+| a `bounded` region | named in the residuals of a `hand_back`; `deliver` is not blocked by it |
+| `considered(state)` | the same rules in the same order; the eligibility reason of `ask` with a repair names `partition collision` |
+| `Residual(..., probe, "1", "2")` | `sign == "positive"` |
 
 #### Unit 7: `detective_adapter.py`, the two-sign standing (Sonnet)
 
-Purpose. "Negative survivors from Detective's two-sign converge (Wesker's mu-minus) routed by the existing fates."
+Purpose. "Two-sign converge, the perturbation key on each survivor."
 
-Files. `uroboros/detective_adapter.py`, `tests/test_detective_adapter.py`. Depends on. L5's adapter. Reads, at run time only, Detective's
-public `converge(..., two_sign=...)` (`Detective/converge.py`, the same flag the CLI's `--two-sign` sets through
-`UniverseOptions(two_sign=...)`) and Wesker's `Wesker.mu_minus.MU_MINUS_CATALOG` (`MuMinusOperator(key, family, form, status, modes, note)`).
+Files. `uroboros/detective_adapter.py`, `tests/test_detective_adapter.py`. Depends on. L5's adapter and unit 6's `Residual.sign`. Reads, at run time only, Detective's public `converge(..., two_sign=...)` (`Detective/converge.py`; the flag the CLI's `--two-sign` sets through `UniverseOptions(two_sign=...)`) and Wesker's `Wesker.mu_minus.MU_MINUS_CATALOG` (`MuMinusOperator(key, family, form, status, modes, note)`).
 
 Frozen interface (additions; every existing name and call keeps working).
 
 ```
-NEGATIVE_CATEGORY = "OUTPUT"              # Wesker's MutationCategory.OUTPUT.value: the mu-minus operator's category
-sign_of(category: str) -> str             # "negative" iff category == NEGATIVE_CATEGORY, else "positive"
+NEGATIVE_CATEGORY = "OUTPUT"                  # Wesker's MutationCategory.OUTPUT.value: the mu-minus operator's category
+sign_of(category: str) -> str                 # "negative" iff category == NEGATIVE_CATEGORY, else "positive"
 standing(source, module, test_source, functions, *, deadline, parent=None, two_sign: bool = True, run=subprocess.run)
 Standing(function, exit_code, exit_meaning, causes, survivors, detail, unbuilt: tuple[tuple[str, str], ...] = ())
-Residual(function, probe, original, mutant, sign: str = "positive")
+Survivor(mutant_id, category, diff, witness_args, original, mutant, perturbation: str = "")
+Residual(function, probe, original, mutant, sign: str = "positive")      # sign exists from unit 6
 FATES = (..., "resolved_by_person", "acknowledged_free")
 ```
 
 Algorithm.
 
 1. `CONVERGE_SCRIPT` calls `converge(plan["file"], plan["function"], plan["root"], write_dir=None, deadline_s=plan["deadline"], two_sign=plan["two_sign"])`.
-2. After the converge, the script puts `out["unbuilt"] = [[op.key, f"{op.status}: {op.note}"] for op in MU_MINUS_CATALOG if op.status in ("partial", "unsupported")]`, importing `from Wesker.mu_minus import MU_MINUS_CATALOG` in the same try block, so a failure of that import is the existing `error` path.
-3. `standing` passes `two_sign` into the plan JSON (`"two_sign": two_sign`) of each `_converge`; `_standing_from` reads `payload.get("unbuilt", [])` into `Standing.unbuilt` as tuples of two strings.
-4. `grounded` builds each `Residual` with `sign=sign_of(survivor.category)`. Its routing of every survivor is otherwise unchanged: the fates `grounded_probe`, `question`, `outside_inputs`, `no_witness` and `witness_inexpressible` apply to a negative survivor exactly as to a positive one.
-5. `Fate`'s own fates are unchanged; `acknowledged_free` is the run's (unit 10), like `resolved_by_person`.
+2. In the same try block it imports `from Wesker.mu_minus import MU_MINUS_CATALOG` and puts `out["unbuilt"] = [[op.key, f"{op.status}: {op.note}"] for op in MU_MINUS_CATALOG if op.status in ("partial", "unsupported")]` and `out["catalog"] = [[op.key, list(op.modes)] for op in MU_MINUS_CATALOG]`, so a failed import is the existing `error` path.
+3. `standing` puts `"two_sign": two_sign` in each plan; `_standing_from` reads `payload.get("unbuilt", [])` into `Standing.unbuilt` as tuples of two strings.
+4. The perturbation key (the lead's decision): for a verdict whose category is `OUTPUT`, `Survivor.perturbation` is the key of the first catalog entry one of whose `modes` is `OUTPUT:<mode>` with `<mode>` contained in the verdict's `mutant_id`; `""` when none matches. The match is on text that Detective's report gives; whether `mutant_id` always names the mode was not verified (see the unit's first test, which records what a live survivor gives). The sign never depends on it: it is `sign_of(category)`.
+5. `grounded` builds each `Residual` with `sign=sign_of(survivor.category)`. Its routing of every survivor is otherwise unchanged: the fates `grounded_probe`, `question`, `outside_inputs`, `no_witness` and `witness_inexpressible` apply to a negative survivor exactly as to a positive one.
+6. `acknowledged_free` is the run's (unit 8), like `resolved_by_person`.
 
-Codes added. None (Detective's codes are carried unchanged; `acknowledged_free` is a fate value). Consumers. `run.py` (unit 10), `next_move.py` (unit 9), `report.py` (unit 6).
+Codes added. None (Detective's codes are carried unchanged; `acknowledged_free` is a fate value). Consumers. `run.py` (unit 8), `report.py` (unit 9).
 
 Tests that must fail before the unit exists (the fake `run` of `tests/test_detective_adapter.py` captures argv):
 
 | Test | Expected |
 |---|---|
-| the plan JSON of a standing with no argument | `"two_sign": true` |
-| `two_sign=False` | `"two_sign": false` |
+| the plan JSON of a standing with no argument | `"two_sign": true`; with `two_sign=False`, false |
 | `ast.parse(CONVERGE_SCRIPT)` | parses; contains `two_sign=plan["two_sign"]` and `MU_MINUS_CATALOG` |
-| a payload with `"unbuilt": [["stale", "built: x"]]`... | `Standing.unbuilt == (("stale", "built: x"),)`; a payload without the key gives `()` |
-| `sign_of("OUTPUT")`, `sign_of("VALUE")`, `sign_of("")` | `"negative"`, `"positive"`, `"positive"` |
+| a payload with `"unbuilt": [["stale", "built: x"]]` | `Standing.unbuilt == (("stale", "built: x"),)`; without the key, `()` |
+| `sign_of("OUTPUT")`, `("VALUE")`, `("")` | `"negative"`, `"positive"`, `"positive"` |
+| a payload verdict of category `OUTPUT`, `mutant_id` containing `return_none`, catalog `[["none", ["OUTPUT:return_none"]]]` | `perturbation == "none"`; a verdict with no matching mode: `""`; a `VALUE` verdict: `""` |
 | a survivor of category `OUTPUT` at a witness no obligation speaks for | one `Residual` with `sign == "negative"` and a `Fate` of fate `question` |
 | a survivor of category `VALUE` at the same witness | `sign == "positive"`; the existing tests pass unchanged |
 | a survivor of category `OUTPUT` with an obligation speaking at the witness | fate `grounded_probe`, a probe, no residual |
 | `Fate(..., "acknowledged_free", ...)` | valid; `"bogus"` still a ValueError |
-| the live standing (`UROBOROS_LIVE_DETECTIVE`) | skipped unless set, as today; with it, the `unbuilt` rows name at least the catalog's `partial` and `unsupported` operators |
+| the live standing (`UROBOROS_LIVE_DETECTIVE`) | skipped unless set; with it, the survivors' `perturbation` and `mutant_id` are printed into the failure message when a `OUTPUT` survivor has `perturbation == ""`, so the match rule is corrected from fact |
 
-The fakes of the other test files that define `standing(source, module, test_source, functions, *, deadline)` are instruments given to
-`run.Instruments`, and `run._stand` does not pass `two_sign`, so they need no change.
+The fakes of other test files that define `standing(source, module, test_source, functions, *, deadline)` are instruments given to `run.Instruments`, and `run._stand` does not pass `two_sign`, so they need no change.
 
-#### Unit 8: `questions.py`, the repair question and the triage question
+#### Unit 8: `run.py`, the answers (and checks 1 and 2 of the phase's acceptance)
 
-Purpose. The collision's one question at a witness in R, and "A: only y; B: y' is also acceptable".
+Purpose. "The chosen edit becomes a known obligation with its authority"; B of the triage is acknowledged free and never a pin.
 
-Files. `uroboros/questions.py`, `tests/test_questions.py`. Depends on. Units 4 and 7.
-
-Frozen interface (additions).
-
-```
-repair_question(repair: op_repair.Repair, brief: Brief, obligations: tuple) -> Question
-triage_question(residual: detective_adapter.Residual, brief: Brief) -> Question      # ValueError unless residual.sign == "negative"
-```
-
-Algorithm of `repair_question`.
-
-1. `probe = repair.witness`, `kappa = repair.kappa`, `calls = calls_text(probe, None, brief)`, `observed = ""`.
-2. `premise_text(id)`: the span text of the obligation of that id (`brief.spans` entry with `(start, end) == obligation.provenance.span`) in double quotes followed by ` [id]`; the id alone when it has no span.
-3. Reading A: `Reading("A", f"the brief as written, {', '.join(premise_text(i) for i in repair.group)}, allows no outcome for these calls")`.
-4. Letters `B`, `C`, ... in the order of `repair.rivals`. For a rival whose operator is `yield_on_region`: `Reading(letter, f"{premise_text(rival.obligation_id)} does not apply where {render_term(repair.region)}; {_prediction_text(prediction)}")` with `prediction = repair.predictions[1 + i]`. For `exclude_region`: `Reading(letter, f"{render_term(repair.requirement)} always holds, so these calls are never made")`.
-5. `rival_ids = tuple(g.rival.id for g in repair.rivals)`; `letters = tuple((letter, (rival id,)))` in the same order.
-6. `Question(probe, kappa, calls, observed, readings, rival_ids, letters)`. `render` is unchanged.
-
-Algorithm of `triage_question`: `Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", (Reading("A", f"only {residual.original}"), Reading("B", f"{residual.mutant} is also acceptable")), (), (("B", ()),))`.
-
-`answers_for` is not used for either: a repair question's `rival_ids` are repair rivals, which are not resolver rivals, and a triage question has none.
-
-Codes added. None. Consumers. `next_move.py` (unit 9), `run.py` (unit 10).
-
-Tests that must fail before the unit exists, on unit 4's contract (spans "A is n minus five." for `a1` and "A is never negative." for `a2`):
-
-| Test | Expected |
-|---|---|
-| `render(repair_question(...))` | the calls `m.f(n=0)`, then `A: the brief as written, "A is n minus five." [a1], "A is never negative." [a2], allows no outcome for these calls`, then a `B:` line for `a1` yielding whose predicted outcome is the `_prediction_text` of its prediction, a `C:` line for `a2`, a `D:` line `... always holds, so these calls are never made`, and `Which do you want: A, B, C or D?` |
-| `letters` and `rival_ids` | `letters == (("B", (id1,)), ("C", (id2,)), ("D", (id3,)))` with the repair's rival ids; `kappa == repair.kappa` |
-| a premise with no span | its id alone in the readings |
-| `render(triage_question(...))` | the calls, `A: only 15`, `B: None is also acceptable` (the original `15`, the mutant `None`), `Which do you want: A or B?` |
-| a triage of a positive residual | ValueError |
-| `residual_question` | unchanged |
-
-#### Unit 9: `next_move.py`, the collision is asked and the negative residual is triaged
-
-Purpose. A collision with a repair is a repair question where it was a hand-back; a negative survivor no obligation speaks for is a triage.
-
-Files. `uroboros/next_move.py`, `tests/test_next_move.py`. Depends on. Units 5 and 8.
-
-Frozen interface. A new rule `_ask_repair(state) -> Verdict`, and `_ask` tries its rules in this order: `_ask_repair`, `_ask_conflict`, `_ask_ruled_out`, `_ask_residual`, `_ask_unread`, `_ask_abstained`, `_ask_question`. The eligibility trace is unchanged in shape: the rule is inside `ask`.
-
-Algorithm.
-
-1. `_ask_repair`: with `state.repairs == ()`, `_no("no collision has a repair: no pinning premise names one")`. Else `repair = state.repairs[0]`; `question = questions.repair_question(repair, state.brief, state.obligations)`; `_yes(_move(ASK, (("partition", "collision"),), question=question, spans=_spans_of(state, repair.group)))`.
-2. `_ask_conflict` is unchanged: it runs when there is no repair, and still derives from `state.plan.empty_target`.
-3. `_residual_text(residual)`: for `residual.sign == "negative"`, `f"no obligation speaks at {_probe_text(residual.probe)}: the original gives {residual.original}, a perturbed output gives {residual.mutant}"`; the positive text is unchanged. The warrant stays `(codes.DETECTIVE_PASSTHROUGH, meaning)`.
-4. `_named_residuals(state)` gains, after the existing items, `f"partition: bounded at {_probe_text(region.probe)} ({region.detail})"` for each region of `state.partition` with code `bounded`. It does not block `deliver`.
-
-Codes added. None. Consumers. `run.py` (unit 10).
-
-Tests that must fail before the unit exists:
-
-| Test | Expected |
-|---|---|
-| a State with one `Repair` and the matching `plan.empty_target` | `next_move` is `ask` with warrant `(("partition", "collision"),)` and `move.question.rival_ids` the repair's; no `hand_back` |
-| a State with a collision and no repair | `ask` as today (`("solver", "inconsistent")`), the conflict text |
-| two Repairs | the first |
-| a negative residual | `_residual_text` names "a perturbed output"; a positive one is unchanged |
-| a `bounded` region | named in the residuals of a `hand_back`; `deliver` is not blocked by it |
-| `considered(state)` | still lists the same rules in the same order |
-| the eligibility reason of `ask` with a repair | its warrant `partition collision` |
-
-#### Unit 10: `run.py`, the answers
-
-Purpose. "The answer a known obligation with its authority, else hand-back"; B of the triage is acknowledged free and never a pin.
-
-Files. `uroboros/run.py`, `uroboros/report.py`, `tests/test_two_sign_answers.py` (using `build` and `reading` of `tests/test_acceptance.py`), `tests/test_report.py`. Depends on. Units 4, 6, 7, 8 and 9.
+Files. `uroboros/run.py`, `tests/test_two_sign_answers.py` (using `build` and `reading` of `tests/test_acceptance.py`), `tests/test_two_sign_acceptance.py` (created here, with acceptance checks 1 and 2). Depends on. Units 4, 5, 6 and 7.
 
 Algorithm.
 
 1. `_ask` branches first on `current.repairs`: `repair = next((r for r in current.repairs if tuple(g.rival.id for g in r.rivals) == move.question.rival_ids), None)` when `move.question` is not None; with a repair it calls `_ask_repair(run, current, move, repair)`.
-2. `_ask_repair`: as the existing question path: `text = questions.render(question)`, the `asked` digest guard (a question already answered with the same words hands back), the `question` log entry (`rival_ids` the repair's), `_letter`, `_took_person`. A letter `A`: `Finish(HANDED_BACK, f"the person kept the brief as written, which allows no outcome for: {question.calls}", current)`, the `answer` logged with choice `target`. Another letter: `run.answer_log.append((first line of the text, question.rival_ids, letter, "chosen", authority))`, the `answer` logged with choice `chosen`, then `_settle_repair`.
-3. `_settle_repair(run, repair, letter)`: `rival = repair.rivals[ord(letter) - ord("B")].rival`. For operator `yield_on_region`: `original` = the obligation of `rival.obligation_id` in the current obligations; `run.replaced[rival.obligation_id] = dataclasses.replace(rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(run.options.authority, original.provenance.span))`. For `exclude_region`: `run.added.append(dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known", provenance=Provenance(run.options.authority, None)))`.
-4. The triage: `_ask_residual` builds `questions.triage_question(residual, run.brief)` when `residual.sign == "negative"`, else `questions.residual_question`. In `_take_residual_answer`: for a negative residual and letter `B`, the literal evaluation of the chosen outcome is skipped, `_acknowledge_free(run, residual)` is called and no obligation is added; letter `A` takes the existing path (chosen = the original). The `answer` entry and `answer_log` row are written as today, with choice `residual.mutant` for B.
-5. `_acknowledge_free(run, residual)`: as `_resolve_by_person` but the `Fate` is `Fate(residual.function, "", "", residual.probe.assignment, "acknowledged_free", None)`; the residual leaves `run.residuals`; and `_mark_resolved` now replaces a survivor with `fate=fate.fate` (each resolved Fate keeps its own fate: `resolved_by_person` or `acknowledged_free`), not always `resolved_by_person`.
-6. `report.py` (the survivors by sign, which needs unit 7's `sign_of`): `Report` gains `survivor_signs: tuple[tuple[str, str, int], ...] = ()` after `regions`: `(sign, fate, n)` for each distinct pair over `state.survivors`, `sign = detective_adapter.sign_of(survivor.category)`, ordered `positive` then `negative` and within a sign by the order of `detective_adapter.FATES`, only pairs with `n > 0`. `render` gains, after the survivors section, a section "survivors by sign and fate" with one line `f"{sign} {fate}: {n}"`. `_residuals` gains, once each, for each `(key, text)` of the `unbuilt` of the incumbent's standings, `f"two-sign: mu-minus operator {key} is {text}"`.
+2. `_ask_repair`: as the existing question path: `text = questions.render(question)`, the `asked` digest guard (a question already answered with the same words hands back), the `question` log entry (`rival_ids` the repair's), `_letter`, `_took_person`. Letter `A`: `Finish(HANDED_BACK, f"the person kept the brief as written, which allows no outcome for: {question.calls}", current)`, the `answer` logged with choice `target`. Another letter: `run.answer_log.append((first line of the text, question.rival_ids, letter, "chosen", authority))`, the `answer` logged with choice `chosen`, then `_settle_repair`.
+3. `_settle_repair(run, repair, letter)`: `rival = repair.rivals[ord(letter) - ord("B")].rival`. For `yield_on_region`: `original` is the obligation of `rival.obligation_id` among the current obligations; `run.replaced[rival.obligation_id] = dataclasses.replace(rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(run.options.authority, original.provenance.span))`. For `exclude_region`: `run.added.append(dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known", provenance=Provenance(run.options.authority, None)))`.
+4. The triage: `_ask_residual` builds `questions.triage_question(residual, run.brief)` when `residual.sign == "negative"`, else `questions.residual_question`. In `_take_residual_answer`, for a negative residual and letter `B`, the literal evaluation of the chosen outcome is skipped, `_acknowledge_free(run, residual)` is called and no obligation is added; letter `A` takes the existing path (chosen = the original). The `answer` entry and the `answer_log` row are as today, with choice `residual.mutant` for B.
+5. `_acknowledge_free(run, residual)`: as `_resolve_by_person` but with `Fate(residual.function, "", "", residual.probe.assignment, "acknowledged_free", None)`; the residual leaves `run.residuals`; and `_mark_resolved` replaces a survivor with `fate=fate.fate` (each resolved Fate keeps its own fate), not always `resolved_by_person`.
 
 Codes added. None. Consumers. The run record, the report, the episode.
 
-Tests that must fail before the unit exists (`tests/test_two_sign_answers.py`; readings supplied, writer scripted, `--no-detective`; the survivor test as `tests/test_acceptance.py::test_a_surviving_mutant_with_a_witness_is_resolved_as_a_test_a_question_or_out` scripts it):
+Tests that must fail before the unit exists (`tests/test_two_sign_answers.py`; readings supplied, writer scripted, `--no-detective`; the survivor test scripts its standing as `tests/test_acceptance.py::test_a_surviving_mutant_with_a_witness_is_resolved_as_a_test_a_question_or_out` does):
 
 | Test | Expected |
 |---|---|
-| the collision contract, stdin `B\n` | the `question` entry has letters B, C, D; the `answer` entry has choice `chosen`; the next plan has no collision at the probes of the group; the obligation `a1` is replaced, known, authority `operator`, applicability the requirement X |
+| the collision contract (`a1`, `a2` of unit 3), stdin `B\n` | the `question` entry has letters B, C, D; the `answer` entry has choice `chosen`; the next plan has no collision at the group's probes; `a1` is replaced, known, authority `operator`, applicability X |
 | stdin `D\n` | a new obligation `p1.1`, required, body X, known, authority `operator`, no span; the run goes on to construct |
-| stdin `A\n` | the run hands back with "the person kept the brief as written"; exit 1; no request sent |
+| stdin `A\n` | hands back "the person kept the brief as written"; exit 1; no request sent |
 | the repair question asked twice with the same words | hands back, as any question does |
-| a negative survivor with a witness at which no obligation speaks, scripted standing, stdin `B\n` | a `question` entry whose text has `A: only` and `is also acceptable`; no obligation added (the final State's obligations are those read); the survivor's fate in `report.json` is `acknowledged_free`; no request holds a test at the witness |
+| a negative survivor with a witness no obligation speaks for, scripted standing, stdin `B\n` | a `question` entry whose text has `A: only` and `is also acceptable`; no obligation added; the survivor's fate in `report.json` is `acknowledged_free`; no request holds a test at the witness |
 | the same, stdin `A\n` | a known required obligation `q1.1` with body `result == <original>`; a test at the witness is enrolled |
-| a positive survivor, stdin `B\n` | unchanged: `B` pins the mutant's outcome |
+| a positive survivor, stdin `B\n` | unchanged: B pins the mutant's outcome |
 | `_mark_resolved` | a `resolved_by_person` survivor still reports `resolved_by_person` |
-| `survivor_signs` | survivor `Fate`s with categories `OUTPUT` (fate `question`), `VALUE` (fate `grounded_probe`) and `OUTPUT` (fate `acknowledged_free`) give `(("positive", "grounded_probe", 1), ("negative", "question", 1), ("negative", "acknowledged_free", 1))`; no survivors give `()` |
-| `unbuilt` | a State whose incumbent's `Standing.unbuilt` is `(("stale", "partial: x"),)` has the residual `two-sign: mu-minus operator stale is partial: x` once, however many standings repeat it |
-| the render | the survivors-by-sign section lists each pair's line |
 
-#### Unit 11: `uroboros build --from`
+Acceptance checks 1 and 2 (below) go in this unit, because they need the answers.
 
-Purpose. "`uroboros build --from <module>` starting from existing code as the incumbent": the earlier level's code, with the obligations it
-satisfied protected.
+#### Unit 9: `report.py`, the two-sign counts per unit
 
-Files. `uroboros/cli.py`, `uroboros/run.py`, `uroboros/episode.py`, `docs/EPISODE.schema.json`, `tests/test_cli.py`, `tests/test_episode_schema.py`. Depends on. L7.
+Purpose. "Two-sign counts per unit."
+
+Files. `uroboros/report.py`, `tests/test_report.py`. Depends on. Units 2 and 7.
+
+Frozen interface. `Report` gains two fields at the end, with defaults so that every existing construction keeps working:
+`regions: tuple[tuple[str, str, int], ...] | str = NOT_READ` and `survivor_signs: tuple[tuple[str, str, int], ...] = ()`.
+
+Algorithm.
+
+1. `regions`: `NOT_READ` when `state.readings` is empty; else, for each unit with a region, in order of first appearance, one `(unit, code, n)` for each code of `codes.codes_of("partition")` in table order, `unit` the dotted `probe.unit` and `n` the number of that unit's regions with that code. Zero rows are kept: absence is not emptiness.
+2. `survivor_signs`: `(sign, fate, n)` for each distinct pair over `state.survivors`, `sign = detective_adapter.sign_of(survivor.category)`, ordered `positive` then `negative` and within a sign by the order of `detective_adapter.FATES`; only pairs with `n > 0`.
+3. `_residuals` gains, after the existing items: for each region with code `bounded`, `f"partition: bounded at {probe text} ({detail})"`; and, once each, for each `(key, text)` of the `unbuilt` of the incumbent's standings, `f"two-sign: mu-minus operator {key} is {text}"`.
+4. `render`: after the `reason:` line, one line per unit, `two-sign regions of <unit>: dof_plus 3, dof_minus 1, ...` (`two-sign regions: not read` when so); after the survivors section, a section "survivors by sign and fate", one line `f"{sign} {fate}: {n}"` each.
+5. `as_json` is unchanged (it is `asdict`).
+
+Codes added. None. Consumers. The report file and the episode's `outcome` entry.
+
+Tests that must fail before the unit exists: a State with no readings gives `regions == "not read"`; a partition of one unit `m.f` with three `dof_plus` and one `collision` region gives `(("m.f", "dof_plus", 3), ("m.f", "dof_minus", 0), ("m.f", "open", 0), ("m.f", "dof_zero", 0), ("m.f", "collision", 1), ("m.f", "bounded", 0))`; two units give two blocks; survivor `Fate`s with categories `OUTPUT` (fate `question`), `VALUE` (fate `grounded_probe`) and `OUTPUT` (fate `acknowledged_free`) give `survivor_signs == (("positive", "grounded_probe", 1), ("negative", "question", 1), ("negative", "acknowledged_free", 1))`; no survivors give `()`; a `bounded` region and an `unbuilt` row `(("stale", "partial: x"),)` repeated by two standings are residuals, the latter once; the render has the `two-sign regions of` lines after `reason:` and the survivors-by-sign section; every existing test of `tests/test_report.py` is unchanged.
+
+#### Unit 10: `uroboros build --from` (and checks 3 and 5 of the phase's acceptance)
+
+Purpose. "`uroboros build --from <module>` starting from existing code as the incumbent": the earlier level's code, with the obligations it satisfied protected.
+
+Files. `uroboros/cli.py`, `uroboros/run.py`, `uroboros/episode.py`, `docs/EPISODE.schema.json`, `tests/test_cli.py`, `tests/test_episode_schema.py`, `tests/test_two_sign_acceptance.py` (checks 3 and 5). Depends on. L7, unit 2 for check 5; it is the last code unit.
 
 Frozen interface.
 
@@ -1058,11 +1019,11 @@ episode.header(..., start_from: str | None = None)      # the header entry gains
 Algorithm.
 
 1. `build_parser` adds `--from` (`dest="start_from"`, `type=Path`, default None, help "a Python file whose text is the incumbent the build starts from").
-2. `_start`, inside the existing refusal block: when `args.start_from` is not None, read it as UTF-8 (an `OSError` is a refusal) and `ast.parse` it (a `SyntaxError` is a refusal whose message names the path and the error); a refusal is exit 2, printed as `uroboros: --from <path>: <reason>`.
+2. `_start`, inside the existing refusal block: when `args.start_from` is not None, read it as UTF-8 (an `OSError` is a refusal) and `ast.parse` it (a `SyntaxError` is a refusal naming the path and the error); a refusal is exit 2, printed `uroboros: --from <path>: <reason>`.
 3. After the `Run` is made, `run.start_from(started, source)` sets `run.incumbent = Candidate(source, _digest_of(source), (), Attempt("admitted", ()), (), (), (), ())` and logs one `start_from` entry of the run record (`digest`, `bytes`). It does not call `_adopt`.
 4. `episodes.header(..., start_from=source)` writes `"start_from": put_text(...)` (a digest), or null.
-5. The schema's header gains the optional property `start_from` (a digest or null). The header's `required` list is unchanged.
-6. Nothing else changes. The first move is `read` (no obligation yet); once spans are confirmed, `_ready` observes the incumbent on every enrolled test; `construct` is not eligible with an incumbent; a contradicted test is a `repair`; if every enrolled test passes, the move is `deliver` and the delivered bytes are the seeded bytes. A candidate that loses an obligation the incumbent passed is rejected by the existing comparator, whatever its raw count (part 9).
+5. The schema's header gains the optional property `start_from` (a digest or null); its `required` list is unchanged.
+6. Nothing else changes. The first move is `read`; once spans are confirmed, `_ready` observes the incumbent on every enrolled test; `construct` is not eligible with an incumbent; a contradicted test is a `repair`; if every enrolled test passes the move is `deliver` and the delivered bytes are the seeded bytes. A candidate that loses an obligation the incumbent passed is not adopted, by the existing comparator, whatever its raw count (part 9).
 
 Codes added. None. Consumers. The comparator (`transition.compare`, unchanged), the episode.
 
@@ -1071,31 +1032,37 @@ Tests that must fail before the unit exists:
 | Test | Expected |
 |---|---|
 | `build --help` | lists `--from` |
-| `--from` a file with a syntax error | exit 2; stderr names the path |
-| `--from` a missing file | exit 2 |
+| `--from` a file with a syntax error; a missing file | exit 2; stderr names the path |
 | `--from` the source of a function that passes every obligation read, writes `[]` | exit 0; `<out>/<module>.py` equals the file's bytes; the writer never called; moves `read`, `deliver` |
 | `--from` a source that violates one obligation, writer scripted to fix it | moves `read`, `repair`, `deliver`; the first request holds the violated test and the `current` text of the seeded def |
-| a candidate that gains one obligation and loses another the seed passed | its transition holds `gained` and `lost` and `protected` holds the lost obligation's id; the next move is `isolate` (the comparator's own rule); the candidate is not adopted |
+| a candidate that gains one obligation and loses another the seed passed | its transition holds `gained` and `lost`, `protected` holds the lost obligation's id; the next move is `isolate`; the candidate is not adopted |
 | the header | `start_from` is the sha256 of the file's text; absent `--from`, null; both validate against the schema |
 
-#### Unit 12: acceptance, and the levels chained
+Acceptance checks 3 and 5 (below) go in this unit.
 
-Purpose. The acceptance of the phase, and "levels chained in RUN.md".
+#### Unit 11: the levels chained in RUN.md and MANIFEST
 
-Files. `tests/test_two_sign_acceptance.py` (uses `build`, `reading` and the survivor script of `tests/test_acceptance.py`);
-`experiments/stress-20261205/RUN.md` and `MANIFEST.json`. Depends on. Units 1 to 11.
+Purpose. "Levels chained in RUN.md."
 
-Algorithm for the corpus files.
+Files. `experiments/stress-20261205/RUN.md`, `experiments/stress-20261205/MANIFEST.json`. Depends on. Unit 10.
+
+Algorithm.
 
 1. `MANIFEST.json`: each entry of a progressive task (`level` 2, 3 or 4) gains `"from": "<the previous level's out>/<the previous level's module>.py"`; every other entry `"from": null`.
-2. `RUN.md` section 2: for an entry whose `from` is not null and whose previous level exited 0, the command gains ` --from <E.from>`; whose previous level did not exit 0, the command is unchanged and the `SUMMARY.md` note says `no earlier level to start from`. This is the one flag the runner may add; "Never add a flag" reads "never add a flag other than `--from` where the manifest names one".
+2. `RUN.md` section 2: for an entry whose `from` is not null and whose previous level exited 0, the command gains ` --from <E.from>`; when the previous level did not exit 0, the command is unchanged and the `SUMMARY.md` note says `no earlier level to start from`. "Never add a flag" reads "never add a flag other than `--from` where the manifest names one".
 3. `RUN.md` section 6: the sentence "Each level is a separate run from scratch with its own complete brief and declarations: do not copy anything from one level's output into the next" becomes: each level keeps its own complete brief and declarations and starts from the previous level's delivered module through `--from`; nothing else is copied.
 
-Tests that must fail before the unit exists: checks 1, 2, 3 and 5 of Acceptance of the phase below, in `tests/test_two_sign_acceptance.py`; check 4 is the corpus procedure, which the runner follows from the edited RUN.md.
+Tests. A check that every manifest entry has a `from` key, that a level 2 to 4 entry's `from` is the previous level's `out` and module, and that every other is null (a small test over the JSON file in `tests/test_two_sign_acceptance.py`'s neighbour `tests/test_manifest.py`).
+
+#### Unit 12: the documents
+
+Purpose. The approved text in the documents.
+
+Files. `docs/THESIS.md` (`8cbc5b85`), `docs/SEMANTIC_COMPUTER.md` (`efe312fe`), `docs/SEMANTIC_OPERATORS.md` (`ed02ebd1`), `docs/BUILD_SPEC.md` (this section). Built by the lead's commits that wrote them; this row is `built`.
 
 #### Acceptance of the phase
 
-Deterministic, in the manner of `tests/test_acceptance.py` (the lead's decision): readings supplied, the reviewer confirming, GSE
+Written in `tests/test_two_sign_acceptance.py`: checks 1 and 2 by unit 8, checks 3 and 5 by unit 10. Deterministic, in the manner of `tests/test_acceptance.py` (the lead's decision): readings supplied, the reviewer confirming, GSE
 unread, the writer scripted, `--no-detective` except in the survivor check, everything else real; each check asserts on
 `<out>/record/run.jsonl`, the episode and the report.
 
@@ -1127,8 +1094,8 @@ unread, the writer scripted, `--no-detective` except in the survivor check, ever
    `room_booking` levels 1 and 2 run in the order of the manifest with `--from` level 1's delivered module, and level 2's episode shows
    the level 1 sentences' obligations in the transition's `protected` set of the first candidate's consequence.
 5. **Consistency, on every run of the checks above.** Each probe of a pending question has a region whose `rival_ids` names that
-   question's rivals; each probe of `plan.empty_target` has a `collision` region; and the region counts of the report add to the number
-   of regions of the final State's partition.
+   question's rivals; each probe of `plan.empty_target` has a `collision` region; and the report's region counts of each unit add to the
+   number of that unit's regions in the final State's partition.
 
 Not specified, by design (open): what a premise that yields leaves at R. After the yield, the other premises govern R. A bound such as
 "never below zero" then allows any non-negative outcome there, which the region table classes by its own rules (open if a rival
