@@ -468,3 +468,14 @@ def test_a_module_that_hangs_on_import_is_prerequisite_failed():
     observation = one(observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 3)])), source)
     assert observation.code == "prerequisite_failed"
     assert "did not import in time" in observation.detail
+
+
+def test_the_modules_name_the_lead_decisions_as_decisions_and_cite_no_brief_section():
+    import pathlib
+
+    root = pathlib.Path(observer.__file__).parent
+    for name in ("observer.py", "detective_adapter.py"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert "lead's ruling" not in text, name
+        assert "lead's brief" not in text, name
+        assert "no builtins beyond" not in text, name

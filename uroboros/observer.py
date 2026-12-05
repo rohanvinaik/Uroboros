@@ -18,20 +18,21 @@ Frozen interface (L5, part 2, unit 1):
         failure). memory_capped is "capped" when the child ran under its address-space soft limit, "refused" when the platform
         refused the limit, and "unknown" when the child reported nothing (absence is never read as a state).
     observe(source, module, tests, brief, *, timeout) -> tuple[Observation, ...]: one Observation per test, in order.
-        ValueError for a test whose obligation's sign is open or permitted: no test checks those (the lead's ruling).
+        ValueError for a test whose obligation's sign is open or permitted: no test checks those (the lead's decision).
 
 Sandbox (the lead's design for L5). The source is written as <module>.py into a fresh temporary directory, with the
 runner (RUNNER_NAME). Each test runs in its own child, `python -I runner plan`, with the directory as its working
 directory and first on sys.path, stdin closed and the limits of _limits. The whole child is limited to timeout times
-(the number of calls + 2) seconds: one per call, one for import and startup, one as margin (the lead's ruling). Its CPU
+(the number of calls + 2) seconds: one per call, one for import and startup, one as margin (the lead's decision). Its CPU
 time is limited to that total, and its address space to min(1 GiB, the hard limit), where the platform accepts it.
-Values cross the process boundary as repr text: a plan's inputs are evaluated in the child under a fixed namespace (no
-builtins beyond the ones the expression subset needs, plus nan and inf); the child reports each return as repr text with
-a literal flag, which the parent re-reads with ast.literal_eval. Each call runs under its own interval timer
+Values cross the process boundary exactly. A plan's inputs are repr text, evaluated in the child under a fixed namespace:
+the builtins module, nan, inf, and the module under test as __uro_module__. Each return is sent as tagged JSON (every
+values.SORTS value, floats by repr, nan and inf included) and read back to its exact value; a value outside the sorts is
+sent as opaque text and is not literal. Each call runs under its own interval timer
 (signal.setitimer, a float of seconds: the per-call timeout); a call that exceeds it records channel "timeout" and the
 run stops.
 
-Judgement (the lead's brief, section "Unit 1"). An expression test takes the claim of its obligation, as
+Judgement. An expression test takes the claim of its obligation, as
 separators.claim derives it: required is or(not applicability, body); forbidden is or(not applicability, not body). Open
 and permitted obligations are refused (see observe). The claim is evaluated with evaluate.evaluate over the probe's
 inputs plus the return role bound to the returned value, when that value is literal. True is passed; False, Undefined
@@ -45,7 +46,7 @@ named class. A return expectation holds when the event returned a literal value 
 An assert expectation is evaluated over the inputs and the literal results of the events up to its own. Precedence:
 prerequisite_failed (the first call raised without a raise expectation, or the import failed), then contradicted, then
 unreached, then passed. A timeout at any event is contradicted, whatever the sign (my reading: a hang is not evidence that
-a forbidden history is realized). A forbidden history (the lead's ruling, from INTENT_LANGUAGE.md): its body is the
+a forbidden history is realized). A forbidden history (the lead's decision, from INTENT_LANGUAGE.md): its body is the
 conjunction of the expectations, and the obligation forbids it. Contradicted when every expectation holds; passed when at
 least one is violated; prerequisite_failed and unreached as for required.
 

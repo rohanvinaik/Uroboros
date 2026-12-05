@@ -17,10 +17,10 @@ Frozen interface (L5, part 2, unit 2):
     standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> tuple[tuple[separators.Probe, ...], tuple[Residual, ...]]
 
-standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective, the lead's ruling), it writes
+standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective, the lead's decision), it writes
 <module>.py, tests/test_uroboros.py (the test source; the renderer that supplies it is L7) and the converge script. For each
 function, the script (CONVERGE_SCRIPT) calls Detective's converge with write_dir=None, so Detective writes no test of its
-own: the standing is that of the suite the project holds, with nothing added (the lead's ruling; converge's own
+own: the standing is that of the suite the project holds, with nothing added (the lead's decision; converge's own
 synthesized tests would pin the candidate's current behaviour, not intent). Detective's own exit code, meaning and causes
 are carried unchanged, from _converge_causes, exit_code and exit_meaning. Its survivor report gives each verdict's id,
 category, diff, killability, and for a killable one the witness arguments (exact, by ast.literal_eval) and the candidate's
@@ -32,7 +32,7 @@ grounded. A killable survivor with a witness is grounded as an expression probe 
 expressible: one argument per declared parameter, each of the exact sort its declared sort names (values.sort_of of the
 argument equals the parameter's sort), or any sort in values.SORTS when the parameter declares none. Witness arguments
 come back as exact literals (standing reads their repr with ast.literal_eval), so a container argument has the same
-standing as a scalar (the 2026-12-05 domain ruling). An argument that is not a literal, or of another sort, is not
+standing as a scalar (the lead's decision, following the 2026-12-05 domain ruling's treatment of sorts). An argument that is not a literal, or of another sort, is not
 expressible, and the survivor is left in its Standing, with Detective's own code. Then (the lead's decision, from the source table:
 Detective cannot establish whether a distinction matters): if some confirmed obligation (status known or interpolated)
 of the callable has an applicability that evaluates True at the probe's inputs, the probe is returned as a probe, and it
@@ -166,7 +166,7 @@ def standing(source: str, module: str, test_source: str, functions: tuple[tuple[
 
 def default_parent() -> Path:
     """Where a standing's project root is made when the caller names none: ~/.cache/uroboros/detective (the lead's
-    ruling). Observed fact, recorded here and not explained: under the system temporary directory Detective exits 3
+    decision). Observed fact, recorded here and not explained: under the system temporary directory Detective exits 3
     (mutant_construction_failed, invalid_verification) on a two-line function; under this directory it does not."""
     return Path.home() / ".cache" / "uroboros" / "detective"
 
@@ -310,8 +310,8 @@ def _assignment(target: Callable, args: tuple | None) -> tuple[tuple[str, object
 
 def _expressible(sort: str, value: object) -> bool:
     """A witness argument is grounded when its exact sort (values.sort_of) is the parameter's declared sort, or when
-    the parameter declares no sort; any sort in values.SORTS then counts. Anything else is refused (the 2026-12-05
-    domain ruling: containers have the same standing as scalars)."""
+    the parameter declares no sort; any sort in values.SORTS then counts. Anything else is refused (the lead's decision,
+    following the 2026-12-05 domain ruling's treatment of sorts: containers have the same standing as scalars)."""
     try:
         arg_sort = values.sort_of(value)
     except ValueError:
