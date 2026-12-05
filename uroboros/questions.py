@@ -14,7 +14,8 @@ Frozen interface (L4, unit 4):
         the probe index, one "name = value" per line ("" if none). An expression unit's return role is excluded.
     A call_question rival (an input condition's rival: it differs only in whether the function is ever called) is asked
         as "Is <f> ever called with <args>?": A the brief's reading's answer, "yes" or "no", the reading in brackets
-        ("A: yes (low <= high)"), and one letter per distinct rival answer-and-reading; answers_for is unchanged (the
+        ("A: yes (low <= high)"; a reading that is not required shows its sign: forbidden "(not (low <= high))",
+        permitted "(low <= high may or may not hold)"), and one letter per distinct rival answer-and-reading; answers_for is unchanged (the
         chosen reading becomes required and known, with the authority of the answer). A probe separated by both a
         call_question rival and an outcome rival gives two questions, the call first (the outcome only matters if the
         call happens), each with its own rivals and its own κ.
@@ -329,8 +330,9 @@ def _call_question(probe: separators.Probe, kappa: int, separated: list, rival_i
     by_rival = {e.rival.id: e for e in generated if e.code == "generated" and e.rival is not None}
     target = next(ob for ob in obligations if ob.id == by_rival[asked[0][0].rival_id].obligation_id)
     readings, letters = _assemble(
-        _called_text(asked[0][0].target[asked[0][1]], target.body),
-        [(sep.rival_id, _called_text(sep.rival[i], by_rival[sep.rival_id].rival.rival.body)) for sep, i in asked])  # type: ignore[union-attr]
+        _called_text(asked[0][0].target[asked[0][1]], target.body, target.sign),
+        [(sep.rival_id, _called_text(sep.rival[i], _rival_of(by_rival, sep).body, _rival_of(by_rival, sep).sign))
+         for sep, i in asked])
     return Question(probe, kappa, _call_text(probe, brief), "", readings, rival_ids, letters)
 
 
@@ -339,15 +341,29 @@ def _call_text(probe: separators.Probe, brief: Brief) -> str:
     return f"Is {call.split('(')[0]} ever called with {call.split('(', 1)[1][:-1]}?"
 
 
+def _rival_of(by_rival: dict, separation: separators.Separation):
+    return by_rival[separation.rival_id].rival.rival
+
+
 def _bracketed(text: str) -> str:
     """The reading in brackets: render_term already brackets a comparison."""
     return text if text.startswith("(") and text.endswith(")") else f"({text})"
 
 
-def _called_text(prediction: separators.Prediction, body: terms.Term) -> str:
-    """"yes" where the reading allows the call, "no" where it never calls there, with the reading in brackets."""
+def _called_text(prediction: separators.Prediction, body: terms.Term, sign: str = "required") -> str:
+    """"yes" where the reading allows the call, "no" where it never calls there, with the reading in brackets and its
+    sign when it is not required: forbidden "(not (low <= high))", permitted "(low <= high may or may not hold)"."""
     answer = "yes" if prediction.kind == "allows" else "no"
-    return f"{answer} {_bracketed(render_term(body))}"
+    return f"{answer} {_signed(_bracketed(render_term(body)), sign)}"
+
+
+def _signed(bracketed: str, sign: str) -> str:
+    """The reading's text with its sign (the lead's decision): no two letters render identically unless they mean the same."""
+    if sign == "forbidden":
+        return f"(not {bracketed})"
+    if sign == "permitted":
+        return f"({bracketed[1:-1]} may or may not hold)"
+    return bracketed
 
 
 def _expression_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],

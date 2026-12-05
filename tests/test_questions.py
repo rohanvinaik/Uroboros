@@ -422,3 +422,25 @@ def test_a_probe_separated_by_a_call_rival_and_an_outcome_rival_gives_two_questi
     assert [q.kappa for q in asked] == [1, 1]
     assert questions.render(asked[0]).startswith("Is docs.size ever called with n=3?")
     assert questions.render(asked[1]).startswith("docs.size(n=3)")
+
+
+def test_a_call_question_reading_shows_its_sign_when_it_is_not_required():
+    from uroboros import rival_state
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.scope import Scope, Unit
+
+    brief = read_brief("pick takes a and b.", "docs", "def pick(a: int, b: int) -> int: ...\n")
+    unit = Unit("function", ("docs", "pick"))
+    target = Obligation("c1", "required", Op("le", (Role("a", INT), Role("b", INT))), Scope(unit), "known", Provenance("brief", (0, 5)))
+    rivals = [dataclasses.replace(target, id=f"c1~{n}", sign=sign) for n, sign in ((1, "forbidden"), (2, "permitted"))]
+    generated = tuple(Generated("generated", "hand", "c1", Rival(f"r{n}", "hand", "t", "c1", "sign", ob, (), "d"), "d")
+                      for n, ob in enumerate(rivals, start=1))
+    plan = separators.plan((target,), generated, brief, 5000)
+    states = rival_state.states(plan, generated, (target,), unit)
+    resolutions = resolvers.resolve(states)
+    asked = questions.questions(plan, resolvers.kappa(plan, states, resolutions), resolutions, generated, brief, (target,))
+    text = "\n".join(questions.render(q) for q in asked)
+    assert "B: no (not (a <= b))" in text
+    assert "(a <= b may or may not hold)" in text
+    first = next(q for q in asked if any(r.outcome.endswith("(not (a <= b))") for r in q.readings))
+    assert len({r.outcome for r in first.readings}) == len(first.readings)  # no two letters render alike
