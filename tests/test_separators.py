@@ -265,6 +265,19 @@ def test_each_separating_probe_has_its_own_direction_and_one_fence_makes_the_riv
     assert (separation.code, separation.direction) == ("separating", "fence")
 
 
+def test_a_fence_rival_is_covered_only_by_a_probe_where_it_fences():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    rival = eq(result(), Op("ifelse", (eq(var("n"), Lit(0)), Lit(3), Lit(1))))
+    planned = plan((target,), (hand(target, rival),), kv_brief(), CEILING)
+    assert [dict(p.assignment)["n"] for p in planned.cover] == [0]
+
+
+def test_a_narrowing_rival_is_covered_by_any_probe_that_separates_it():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    planned = plan((target,), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    assert planned.sigma == 1 and planned.cover == (only(planned).probes[0],)
+
+
 def test_a_narrowing_with_a_probe_cut_by_the_ceiling_is_bounded_never_settled():
     named = ob("tag", Op("in", (var("s", "str"), Lit(("a", "b", "c", "d")))), oid="names", sign="permitted")
     target = ob("tag", Op("in", (result(), Lit((1, 2)))))

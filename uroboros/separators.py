@@ -74,7 +74,8 @@ comparison only (dataclasses.replace), so reading A is compared with reading B: 
 reading's predicted outcome, which needs each reading taken as holding. This is the lead's decision. Every other open
 obligation of the set still constrains nothing.
 
-σ. The minimum number of probes covering every separable rival of a unit: probe subsets by increasing size, at most
+σ. The minimum number of probes covering every separable rival of a unit (the lead's decision: a fence rival is
+covered only by a probe where it fences, which is a killing test; a narrowing rival by any probe that separates it): probe subsets by increasing size, at most
 ceiling subsets examined in all; if the search is cut, greedy (the probe covering the most uncovered rivals, ties by
 enumeration order) and exact is False.
 
@@ -561,8 +562,16 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
         separation = _separating(unit, rival_id, rival, probes, found, tuple(each), tuple(witnesses))
         if "fence" not in each and undecided:
             return dataclasses.replace(separation, code="bounded", direction=None, detail=_BOUNDED_NARROWING), ()
-        return separation, tuple(found)
+        return separation, _covering(found, tuple(each))
     return _unseparated(rival_id, states, cut), ()
+
+
+def _covering(found: list[int], each: tuple[str, ...]) -> tuple[int, ...]:
+    """The probe indexes that cover the rival: a fence only where it fences (a killing test), a narrowing anywhere
+    it separates."""
+    if "fence" not in each:
+        return tuple(found)
+    return tuple(index for index, direction in zip(found, each) if direction == "fence")
 
 
 def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
