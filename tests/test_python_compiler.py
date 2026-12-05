@@ -13,6 +13,13 @@ METHOD = Slot(("docs", "Store", "get"), "def get(self, key: str) -> int: ...")
 NONE = frozenset()
 
 
+def key_of(source: str) -> str:
+    """The realization key of the one def the source holds."""
+    node = ast.parse(source).body[0]
+    assert isinstance(node, ast.FunctionDef)
+    return realization_key(node)
+
+
 def admitted(reply, slot=FUNCTION, excluded=NONE):
     result = compile_reply(reply, slot, excluded)
     assert result.code == "admitted", result.detail
@@ -31,7 +38,7 @@ def test_a_matching_def_is_admitted_with_its_text_and_realization():
     result = admitted(reply)
     assert result.source == reply
     assert result.detail == ""
-    assert result.realization == realization_key(ast.parse(reply).body[0])
+    assert result.realization == key_of(reply)
 
 
 def test_a_method_slot_takes_the_method_def_with_self():
@@ -115,7 +122,7 @@ def test_a_keyword_default_count_that_differs_is_refused():
 
 def test_an_excluded_realization_is_refused_with_its_name():
     reply = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
-    key = realization_key(ast.parse(reply).body[0])
+    key = key_of(reply)
     result = refused(reply, excluded=frozenset({key}))
     assert result.code == "excluded_realization"
     assert "size" in result.detail
@@ -124,16 +131,16 @@ def test_an_excluded_realization_is_refused_with_its_name():
 def test_a_docstring_does_not_change_the_realization():
     plain = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
     documented = 'def size(xs: list[int]) -> int:\n    """Count the items."""\n    return len(xs)\n'
-    assert realization_key(ast.parse(plain).body[0]) == realization_key(ast.parse(documented).body[0])
-    result = refused(documented, excluded=frozenset({realization_key(ast.parse(plain).body[0])}))
+    assert key_of(plain) == key_of(documented)
+    result = refused(documented, excluded=frozenset({key_of(plain)}))
     assert result.code == "excluded_realization"
 
 
 def test_a_changed_body_is_a_different_realization():
     first = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
     second = "def size(xs: list[int]) -> int:\n    return sum(1 for _ in xs)\n"
-    assert realization_key(ast.parse(first).body[0]) != realization_key(ast.parse(second).body[0])
-    assert admitted(second, excluded=frozenset({realization_key(ast.parse(first).body[0])})).code == "admitted"
+    assert key_of(first) != key_of(second)
+    assert admitted(second, excluded=frozenset({key_of(first)})).code == "admitted"
 
 
 def test_every_code_emitted_is_in_the_compiler_table():
@@ -142,7 +149,7 @@ def test_every_code_emitted_is_in_the_compiler_table():
         refused("TOTAL = 1\n").code,
         refused("def size(ys: list[int]) -> int:\n    return 1\n").code,
         refused("def size(xs: list[int]) -> int:\n    return 1\n",
-                excluded=frozenset({realization_key(ast.parse("def size(xs: list[int]) -> int:\n    return 1\n").body[0])})).code,
+                excluded=frozenset({key_of("def size(xs: list[int]) -> int:\n    return 1\n")})).code,
         admitted("def size(xs: list[int]) -> int:\n    return 2\n").code,
     }
     assert emitted == set(codes.codes_of("compiler"))
@@ -159,5 +166,5 @@ def test_every_result_carries_the_path_of_the_slot_it_was_compiled_for():
     for reply in ("def broken(", "x = 1", "def other() -> int:\n    return 1\n"):
         result = compile_reply(reply, METHOD, NONE)
         assert result.code != "admitted" and result.path == METHOD.path
-    key = realization_key(ast.parse(good).body[0])
+    key = key_of(good)
     assert compile_reply(good, METHOD, frozenset({key})).path == METHOD.path
