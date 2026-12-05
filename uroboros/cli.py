@@ -6,6 +6,8 @@ about Urobros itself": the person is read from standard input, and --authority r
 operator's in their place. Admission delivers the exact bytes (SEMANTIC_COMPUTER, deliver). Commits carry no AI attribution.
 
 Frozen interface (L7, cli.py; the lead's brief for the build loop):
+    Exit codes, also in --help: 0 delivered, 1 handed back, 2 refused to start, 3 a fault of Uroboros itself: an uncaught exception
+        in the run, recorded as a "fault" entry (the traceback's last line) and printed.
     uroboros build --brief PATH --declarations PATH --module NAME --out DIR [--ceiling N] --authority {person,operator}
         [--model-timeout S] [--test-timeout S] [--detective-deadline S] [--no-detective]
     main(argv=None, *, stdin=None, stdout=None, instruments=None) -> int. The exit code: 0 delivered, 1 handed back, 2 a refusal
@@ -33,6 +35,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import traceback
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
@@ -63,14 +66,16 @@ MODEL_TIMEOUT = 300.0
 TEST_TIMEOUT = 10.0
 DETECTIVE_DEADLINE = 120.0
 REFUSED = 2
+FAULT = 3
+EXIT_CODES = "exit codes: 0 delivered, 1 handed back, 2 refused to start, 3 fault of Uroboros itself (an uncaught exception, recorded)"
 RECORD_DIRECTORY = "record"
 NO_AUTHORED_BOUNDS = "authored bounds: no input form yet"
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="uroboros", description="Uroboros: build a module from a brief.")
+    parser = argparse.ArgumentParser(prog="uroboros", description="Uroboros: build a module from a brief.", epilog=EXIT_CODES)
     commands = parser.add_subparsers(dest="command", required=True)
-    build = commands.add_parser("build", help="build one module from a brief and its declarations")
+    build = commands.add_parser("build", help="build one module from a brief and its declarations", epilog=EXIT_CODES)
     build.add_argument("--brief", required=True, type=Path, help="the brief, as text")
     build.add_argument("--declarations", required=True, type=Path, help="the declared interface, as Python headers")
     build.add_argument("--module", required=True, help="the module's name")
@@ -95,7 +100,17 @@ def main(argv: Sequence[str] | None = None, *, stdin: TextIO | None = None, stdo
     started = _start(args, stdin if stdin is not None else sys.stdin, out, instruments or real_instruments())
     if isinstance(started, int):
         return started
-    return _finish(args, started, out)
+    try:
+        return _finish(args, started, out)
+    except Exception as fault:  # a fault of Uroboros itself is not a hand back
+        return _fault(started, fault)
+
+
+def _fault(started: run.Run, fault: Exception) -> int:
+    line = traceback.format_exception_only(type(fault), fault)[-1].strip()
+    record.append(started.record, "fault", {"line": line})
+    print(f"uroboros: fault: {line}", file=sys.stderr)
+    return FAULT
 
 
 # Starting: every refusal is exit 2.

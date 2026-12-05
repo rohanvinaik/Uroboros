@@ -40,6 +40,7 @@ KINDS: tuple[str, ...] = (
     "question",
     "answer",
     "admission",
+    "fault",
 )
 AUTHORITIES: tuple[str, ...] = ("person", "operator")
 FILE_NAME = "run.jsonl"

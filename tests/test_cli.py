@@ -215,6 +215,24 @@ def test_a_permitted_entry_constrains_nothing_so_no_test_checks_it_and_the_run_r
     assert all(e["payload"]["obligation_id"] != "s3.1" for e in entries_of(out) if e["kind"] == "observation")
 
 
+def test_an_uncaught_exception_is_a_fault_exit_3_recorded_with_its_last_line_and_printed(tmp_path, capsys):
+    def boom(source, module, tests, brief, *, timeout):
+        raise RuntimeError("the sandbox is gone")
+
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, observe=boom))
+    assert code == 3
+    fault = [e["payload"] for e in entries_of(out) if e["kind"] == "fault"]
+    assert fault == [{"line": "RuntimeError: the sandbox is gone"}]
+    assert "RuntimeError: the sandbox is gone" in capsys.readouterr().err
+    assert not (out / "calc.py").exists()
+
+
+def test_the_help_documents_the_exit_codes(capsys):
+    cli.main(["build", "--help"])
+    text = capsys.readouterr().out
+    assert all(word in text for word in ("0 delivered", "1 handed back", "2 refused", "3 fault"))
+
+
 # Questions: an open site asked of the person.
 
 def test_an_open_site_is_asked_and_letter_a_keeps_the_brief_s_reading_with_the_answer_attributed(tmp_path):
