@@ -490,6 +490,19 @@ def test_a_narrowing_with_a_probe_cut_by_the_ceiling_is_bounded_never_settled():
     assert (full.code, full.direction) == ("separating", "narrowing")
 
 
+# Several obligations of one callable.
+
+def test_each_rival_is_compared_against_its_own_obligation_not_the_first_one_of_the_callable():
+    first = dataclasses.replace(ob("size", eq(result(), Lit(1)), oid="first"), applicability=eq(var("n"), Lit(0)))
+    second = dataclasses.replace(ob("size", Op("in", (result(), Lit((3, 4)))), oid="second"),
+                                 applicability=eq(var("n"), Lit(1)))
+    own = hand(second, eq(result(), Lit(3)))
+    planned = plan((first, second), (hand(first, eq(result(), Lit(2))), own), kv_brief(), CEILING)
+    narrowed = {s.rival_id: s for s in planned.separations}[own.rival.id]  # type: ignore[union-attr]
+    assert (narrowed.code, narrowed.direction) == ("separating", "narrowing")
+    assert narrowed.target[0].allowed == (3, 4) and narrowed.rival[0].allowed == (3,)
+
+
 # Open obligations.
 
 def test_the_rival_of_an_open_obligation_is_compared_with_both_readings_taken_as_required():

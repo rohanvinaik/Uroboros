@@ -410,13 +410,12 @@ def _pool_at(named: list, env: dict[str, object], term_list: list[Term]) -> list
 class _Expression:
     """An expression unit: a callable, its target set, and the rivals generated for its obligations."""
 
-    def __init__(self, brief: Brief, declared: Callable, target_set: tuple[Obligation, ...], target_id: str,
+    def __init__(self, brief: Brief, declared: Callable, target_set: tuple[Obligation, ...],
                  rivals: list[Obligation], ceiling: int):
         self.key = declared.path
         self.kind = "expression"
         self.events: tuple[str, ...] = ()
         self.target_set = target_set
-        self.target = next(ob for ob in target_set if ob.id == target_id)
         self.context = Unit("method" if declared.kind == "method" else "function", declared.path)
         self.inputs = [(param.name, param.sort) for param in declared.params]
         names = {name for name, _sort in self.inputs}
@@ -448,23 +447,32 @@ class _Expression:
         names = [name for name, _sort in self.inputs]
         return [claim(ob) for ob in self.target_set if ob.id != varied and obligations.is_precondition(ob, names)]
 
-    def _readings(self, rival: Obligation) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
-        """The target, the rival, the target's set and the rival's set, with an open target and its rival taken as
-        required for this comparison, so that reading A is compared with reading B."""
-        target = _as_required(self.target) if self.target.sign == "open" else self.target
-        varied = _as_required(rival) if self.target.sign == "open" else rival
-        return target, varied, _swapped(self.target_set, self.target.id, target), _swapped(
-            self.target_set, self.target.id, varied)
+    def target_of(self, target_id: str) -> Obligation | None:
+        return next((ob for ob in self.target_set if ob.id == target_id), None)
 
-    def directions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
-        target, varied, target_set, rival_set = self._readings(rival)
+    def _readings(self, rival: Obligation, target_id: str
+                  ) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
+        """The target (the obligation the rival varies, by id), the rival, the target's set and the rival's set, with
+        an open target and its rival taken as required for this comparison, so that reading A is compared with
+        reading B."""
+        original = self.target_of(target_id)
+        assert original is not None
+        target = _as_required(original) if original.sign == "open" else original
+        varied = _as_required(rival) if original.sign == "open" else rival
+        return target, varied, _swapped(self.target_set, original.id, target), _swapped(
+            self.target_set, original.id, varied)
+
+    def directions(self, rival: Obligation, assignment: dict[str, object], target_id: str = ""
+                   ) -> tuple[Answer, Answer]:
+        target, varied, target_set, rival_set = self._readings(rival, target_id)
         domains = self._domains(assignment, (target_set, (varied,), rival_set))
         forward = _holds(target_set, claim(varied), self.context, domains, self.ceiling)
         backward = _holds(rival_set, claim(target), self.context, domains, self.ceiling)
         return forward, backward
 
-    def predictions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
-        _target, varied, target_set, rival_set = self._readings(rival)
+    def predictions(self, rival: Obligation, assignment: dict[str, object], target_id: str = ""
+                    ) -> tuple[Prediction, Prediction]:
+        _target, varied, target_set, rival_set = self._readings(rival, target_id)
         domains = self._domains(assignment, (target_set, (varied,), rival_set))
         return self._prediction(target_set, domains), self._prediction(rival_set, domains)
 
@@ -559,7 +567,8 @@ class _History:
     def _raises(ob: HistoryObligation) -> frozenset[tuple[str, str | None]]:
         return frozenset((e.event, e.exception) for e in ob.history.expects if e.kind == "raise")
 
-    def directions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
+    def directions(self, rival: HistoryObligation, assignment: dict[str, object], target_id: str = ""
+                   ) -> tuple[Answer, Answer]:
         if self._raises(self.target) != self._raises(rival):
             return (Answer("fails", (), None, _events_of(rival.history.calls)),
                     Answer("fails", (), None, _events_of(self.target.history.calls)))
@@ -587,7 +596,8 @@ class _History:
         premises = () if premise is None else (premise,)
         return _holds(premises, term, self.context, domains, self.ceiling)
 
-    def predictions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
+    def predictions(self, rival: HistoryObligation, assignment: dict[str, object], target_id: str = ""
+                    ) -> tuple[Prediction, Prediction]:
         return (Prediction((), self._grounded(self.target, assignment), "allows"),
                 Prediction((), self._grounded(rival, assignment), "allows"))
 
@@ -702,7 +712,7 @@ def _excluded(unit: _Unit, probes: tuple[Probe, ...], varied: str) -> frozenset[
 
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
                 registry: list[Probe], cut: bool, empties: dict[int, tuple[str, ...]],
-                skip: frozenset[int] = frozenset()) -> tuple[Separation, tuple[int, ...]]:
+                skip: frozenset[int] = frozenset(), target_id: str = "") -> tuple[Separation, tuple[int, ...]]:
     """The Separation of one rival over the unit's probes (the registry begins with them; a probe on another sequence
     is added to it), and the indexes that cover it. The probes where the target's own set allows no outcome are recorded in
     empties, by index."""
@@ -714,7 +724,7 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
     for index, probe in enumerate(probes):
         if index in skip:
             continue
-        forward, backward = unit.directions(rival, dict(probe.assignment))  # type: ignore[arg-type]
+        forward, backward = unit.directions(rival, dict(probe.assignment), target_id)  # type: ignore[arg-type]
         state = _state(forward, backward)
         states.append(state)
         if state == "void":
@@ -728,7 +738,7 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
                 witnesses.append(witness)
     if found:
         undecided = cut or any(state in ("bounded", "void") for state in states)
-        separation = _separating(unit, rival_id, rival, registry, found, tuple(each), tuple(witnesses))
+        separation = _separating(unit, rival_id, rival, registry, found, tuple(each), tuple(witnesses), target_id)
         if "fence" not in each and undecided:
             return dataclasses.replace(separation, code="bounded", direction=None, detail=_BOUNDED_NARROWING), ()
         return separation, _covering(found, tuple(each))
@@ -744,10 +754,11 @@ def _covering(found: list[int], each: tuple[str, ...]) -> tuple[int, ...]:
 
 
 def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: list[Probe],
-                found: list[int], each: tuple[str, ...], witnesses: tuple[Witness, ...]) -> Separation:
+                found: list[int], each: tuple[str, ...], witnesses: tuple[Witness, ...],
+                target_id: str = "") -> Separation:
     fenced = "fence" in each
     chosen = tuple(probes[i] for i in found)
-    pairs = [unit.predictions(rival, dict(probe.assignment)) for probe in chosen]  # type: ignore[arg-type]
+    pairs = [unit.predictions(rival, dict(probe.assignment), target_id) for probe in chosen]  # type: ignore[arg-type]
     detail = "the rival allows what the target forbids" if fenced else "the rival only forbids what the target allows"
     return Separation(rival_id, "separating", "fence" if fenced else "narrowing", chosen,
                       tuple(p[0] for p in pairs), tuple(p[1] for p in pairs), witnesses, detail, each)
@@ -804,7 +815,7 @@ def _build(brief: Brief, all_obligations: tuple, entries: list[Generated], ceili
                        if isinstance(ob, Obligation) and ob.status in _ADMITTED and ob.scope.unit.path == path)
     if target not in target_set:
         return f"the target {target.id} is not known or interpolated"  # type: ignore[union-attr]
-    return _Expression(brief, declared, target_set, target.id, _rival_obligations(entries), ceiling)  # type: ignore[union-attr]
+    return _Expression(brief, declared, target_set, _rival_obligations(entries), ceiling)  # type: ignore[union-attr]
 
 
 def _unit_key(all_obligations: tuple, entry: Generated):
@@ -928,10 +939,14 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
         if not probes:
             results[rival.id] = _unplanned(rival.id, why)
             continue
+        if isinstance(unit, _Expression) and unit.target_of(entry.obligation_id) is None:
+            results[rival.id] = _unplanned(rival.id, f"the target {entry.obligation_id} is not known or interpolated")
+            continue
         if entry.obligation_id not in skips:
             skips[entry.obligation_id] = _excluded(unit, probes, entry.obligation_id)
         skip = skips[entry.obligation_id]
-        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties, skip)
+        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties, skip,
+                                          entry.obligation_id)
         results[rival.id] = separation
         if separation.code == "separating":
             separated.append(indexes)
