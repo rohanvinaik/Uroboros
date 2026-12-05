@@ -25,6 +25,7 @@ class KV:
 def pick(a: int, b: int) -> int: ...
 def size(n: int) -> int: ...
 def small(x: int) -> bool: ...
+def tag(s: str) -> int: ...
 def opaque(thing: Widget) -> int: ...
 '''
 CEILING = 5000
@@ -248,6 +249,34 @@ def test_a_scope_that_is_no_declared_callable_is_no_probe():
     planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
     separation = only(planned)
     assert separation.code == "no_probe" and "not a declared callable" in separation.detail
+
+
+# Direction per probe.
+
+def test_each_separating_probe_has_its_own_direction_and_one_fence_makes_the_rival_a_fence():
+    """The rival allows 3 at n = 0 (the target forbids it: a fence there) and 1 elsewhere (a narrowing there)."""
+    target = ob("size", Op("in", (result(), Lit((1, 2, 3)))), oid="o1")
+    target = dataclasses.replace(target, body=Op("in", (result(), Lit((1, 2)))))
+    rival = eq(result(), Op("ifelse", (eq(var("n"), Lit(0)), Lit(3), Lit(1))))
+    separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
+    by_n = {dict(p.assignment)["n"]: d for p, d in zip(separation.probes, separation.directions)}
+    assert len(separation.directions) == len(separation.probes)
+    assert by_n[0] == "fence" and by_n[1] == "narrowing"
+    assert (separation.code, separation.direction) == ("separating", "fence")
+
+
+def test_a_narrowing_with_a_probe_cut_by_the_ceiling_is_bounded_never_settled():
+    named = ob("tag", Op("in", (var("s", "str"), Lit(("a", "b", "c", "d")))), oid="names", sign="permitted")
+    target = ob("tag", Op("in", (result(), Lit((1, 2)))))
+    rival = hand(target, eq(result(), Lit(1)))
+    planned = plan((named, target), (rival,), kv_brief(), 4)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("bounded", None)
+    assert separation.detail == "narrowing on the probes decided; a fence may lie beyond"
+    assert set(separation.directions) == {"narrowing"} and separation.probes
+    assert planned.exact is False
+    full = only(plan((named, target), (rival,), kv_brief(), CEILING))
+    assert (full.code, full.direction) == ("separating", "narrowing")
 
 
 # Open obligations.

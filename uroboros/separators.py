@@ -19,6 +19,11 @@ Frozen interface (L4):
         predictions at each, in the same order. witnesses: per probe, the solver's assignment (the negative witness of the
         failing direction, result roles included) where the readings disagree; () when the solver gave none, as when the
         raise sets differ. detail names why, for no_probe and bounded.
+        directions (the lead's decision): per separating probe, "fence" or "narrowing". The overall direction is "fence"
+        if any probe fences. It is "narrowing" only if every probe of the declared domain was decided (none cut by
+        the ceiling, none bounded by the solver, none void) and none fences; where a narrowing was found but some
+        probe was undecided the code is bounded (detail: "narrowing on the probes decided; a fence may lie beyond"),
+        with the probes, predictions, witnesses and directions found kept, because a bounded item is never settled.
     Plan(separations, cover, sigma, exact): one Separation per generated rival, a minimum cover of the separable
         rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
         bounded: sigma is then an upper bound).
@@ -76,6 +81,7 @@ enumeration order) and exact is False.
 Standard library only.
 """
 
+import dataclasses
 from dataclasses import dataclass, replace
 from typing import Any
 from itertools import combinations, count, islice, product
@@ -125,6 +131,7 @@ class Separation:
     rival: tuple[Prediction, ...]
     witnesses: tuple[tuple[tuple[str, object], ...], ...]
     detail: str
+    directions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -531,11 +538,14 @@ def _verdict(forward: Answer, backward: Answer) -> str:
     return "agreeing"
 
 
+_BOUNDED_NARROWING = "narrowing on the probes decided; a fence may lie beyond"
+
+
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
                 cut: bool) -> tuple[Separation, tuple[int, ...]]:
     """The Separation of one rival over the unit's probes, and the indexes of its separating probes."""
     found: list[int] = []
-    fenced = False
+    each: list[str] = []
     witnesses: list[Witness] = []
     states: list[str] = []
     for index, probe in enumerate(probes):
@@ -544,20 +554,25 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
         states.append(state)
         if state == "separating":
             found.append(index)
-            fenced = fenced or backward[0] == "fails"
+            each.append("fence" if backward[0] == "fails" else "narrowing")
             witnesses.append(forward[1] if forward[0] == "fails" and forward[1] else backward[1])
     if found:
-        return _separating(unit, rival_id, rival, probes, found, fenced, tuple(witnesses)), tuple(found)
+        undecided = cut or any(state in ("bounded", "void") for state in states)
+        separation = _separating(unit, rival_id, rival, probes, found, tuple(each), tuple(witnesses))
+        if "fence" not in each and undecided:
+            return dataclasses.replace(separation, code="bounded", direction=None, detail=_BOUNDED_NARROWING), ()
+        return separation, tuple(found)
     return _unseparated(rival_id, states, cut), ()
 
 
 def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
-                found: list[int], fenced: bool, witnesses: tuple[Witness, ...]) -> Separation:
+                found: list[int], each: tuple[str, ...], witnesses: tuple[Witness, ...]) -> Separation:
+    fenced = "fence" in each
     chosen = tuple(probes[i] for i in found)
     pairs = [unit.predictions(rival, dict(probe.assignment)) for probe in chosen]  # type: ignore[arg-type]
     detail = "the rival allows what the target forbids" if fenced else "the rival only forbids what the target allows"
     return Separation(rival_id, "separating", "fence" if fenced else "narrowing", chosen,
-                      tuple(p[0] for p in pairs), tuple(p[1] for p in pairs), witnesses, detail)
+                      tuple(p[0] for p in pairs), tuple(p[1] for p in pairs), witnesses, detail, each)
 
 
 def _unseparated(rival_id: str, states: list[str], cut: bool) -> Separation:
