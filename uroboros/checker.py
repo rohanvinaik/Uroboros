@@ -3,9 +3,11 @@ forms, expression subset and reader; docs/BUILD_SPEC.md, L2).
 
 Frozen interface (L2, part 2):
     FORMS = ("expr", "history").
-    Entry(span_id, sign, scope, event, form, body): frozen dataclass, the reader's entry as it arrives. scope is a
+    Entry(span_id, sign, scope, event, form, body, when): frozen dataclass, the reader's entry as it arrives. scope is a
         dotted path from the declarations: the module name, a declared class ("store.DocStore"), or a declared
-        callable ("store.DocStore.get"). form is "expr" or "history". body is Python text.
+        callable ("store.DocStore.get"). form is "expr" or "history". body is Python text. when is None when the
+        entry has no applicability, else Python text: for form "expr" only, one expression over the roles of its scope
+        saying when the obligation applies (lead's decision, 2026-12-05, on Rohan's ruling of the same date).
     Checked(code, obligation, detail): frozen dataclass. code is a checker code (codes.codes_of("checker")).
         obligation is an obligations.Obligation (form "expr") or an obligations.HistoryObligation (form "history")
         when code is "admitted", else None. detail is "" when admitted, else says what was refused.
@@ -16,7 +18,8 @@ An entry's event is null, or, for form "history", the name of an event of the pa
 event is unsupported_form naming it, and an expression takes no event.
 
 The order of refusal: span_id (unsupported_form), sign (unsupported_form), form (unsupported_form), scope
-(undeclared_call), then the body and, for a history, its event. A scope is the module, a declared class, a method or a function. Unit kinds are
+(undeclared_call), then the body and, for a history, its event; for an expression, its when after its body; a history
+with a when is unsupported_form ("when applies to expressions only"). A scope is the module, a declared class, a method or a function. Unit kinds are
 "module", "class", "method" and "function". An expression at a method or a function sees that callable's roles
 (brief.roles_for); at a class or module scope it sees no roles, so any name in it is undeclared_call. A history is
 parsed by proposal_history and lifted by lifting; a refusal from either passes through with its code and detail.
@@ -29,6 +32,7 @@ from dataclasses import dataclass
 from uroboros import codes, histories, lifting, obligations, proposal_expr, proposal_history
 from uroboros.brief import Brief, roles_for
 from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit
 
 FORMS: tuple[str, ...] = ("expr", "history")
 _ROLED_KINDS = ("method", "function")
@@ -42,6 +46,7 @@ class Entry:
     event: str | None
     form: str
     body: str
+    when: str | None
 
 
 @dataclass(frozen=True)
@@ -95,12 +100,20 @@ def _check_expr(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, prov
     parsed = proposal_expr.parse_expr(entry.body, roles)
     if parsed.code != "admitted" or parsed.term is None:
         return _refused(parsed.code, parsed.detail)
+    applicability = Lit(True)
+    if entry.when is not None:
+        when = proposal_expr.parse_expr(entry.when, roles)
+        if when.code != "admitted" or when.term is None:
+            return _refused(when.code, f"when: {when.detail}")
+        applicability = when.term
     made = obligations.Obligation(obligation_id, entry.sign, parsed.term, Scope(unit, entry.event), "proposed",
-                                  provenance)
+                                  provenance, applicability)
     return Checked("admitted", made, "")
 
 
 def _check_history(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, provenance) -> Checked:
+    if entry.when is not None:
+        return _refused("unsupported_form", "when applies to expressions only")
     code, history, detail = proposal_history.parse_history(entry.body, brief.declarations)
     if code != "admitted" or history is None:
         return _refused(code, detail)

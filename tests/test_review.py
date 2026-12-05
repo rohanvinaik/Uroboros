@@ -36,14 +36,14 @@ def _brief():
 
 def _obligation(**changes) -> Obligation:
     brief = _brief()
-    entry = Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0")
+    entry = Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0", None)
     made = check(entry, brief, 1).obligation
     return dataclasses.replace(made, **changes) if changes else made
 
 
 def _history_obligation() -> HistoryObligation:
     brief = _brief()
-    entry = Entry("s2", "forbidden", "store.DocStore", None, "history", _HISTORY)
+    entry = Entry("s2", "forbidden", "store.DocStore", None, "history", _HISTORY, None)
     result = check(entry, brief, 1)
     assert result.code == "admitted", result.detail
     return result.obligation

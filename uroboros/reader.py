@@ -9,7 +9,7 @@ Frozen interface (L2, part 2):
         text, the declarations as Python headers, the roles and sorts of each callable path, and the scope paths.
         Nothing else: no other span, no prior reply.
     reader_schema(brief) -> dict: the JSON schema for the Ollama format field. Required "entries" (objects with sign,
-        scope, event, form, body) and "abstain".
+        scope, event, form, body, and an optional when: a string or null) and "abstain".
     propose(brief, span, *, num_predict, timeout, chat=model_client.chat) -> ReaderResult. A reply that is not
         "replied" is a writer fault with that code. A reply that is not valid JSON of the schema's shape is an
         instrument fault: source "writer", code "unavailable" (a malformed structured reply is an instrument fault, not
@@ -52,8 +52,7 @@ _SYSTEM = (
     "next line. "
     "In code, write declared names without the module prefix; the dotted paths are only for the scope field. "
     "Leave event null unless you mean one call of your own history, named e1, e2, ... in order. "
-    "Two approved examples, each shown with the sentence it reads. Every line of an example is justified by its "
-    "sentence. "
+    "Examples, each shown with the sentence it reads. Every line of an example is justified by its sentence. "
     "Sentence: \"The restored document keeps the lifetime it had left when it was captured.\" "
     "Expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
     "Sentence: \"Removing a stored key makes a later get of it raise KeyError and reduces the size by one.\" "
@@ -64,6 +63,10 @@ _SYSTEM = (
     "with raises(KeyError):\n"
     '    s.get("k")\n'
     "assert s.size() == n - 1\n"
+    "An expression entry may carry when: one Python expression over the same roles saying when the obligation "
+    "applies; the body then says what holds when it applies. "
+    "Sentence: \"clamp returns low when value is less than low.\" "
+    "Expression form with when: value < low; body: result == low. "
     "Write only what the sentence states. Do not add calls or asserts the sentence does not mention. "
     "If the sentence states no obligation, return no entries and set abstain to true. "
     "Otherwise set abstain to false and return the entries. Return only the JSON the schema asks for."
@@ -101,6 +104,7 @@ def reader_schema(brief: Brief) -> dict:
             "event": {"type": ["string", "null"]},
             "form": {"type": "string", "enum": list(FORMS)},
             "body": {"type": "string"},
+            "when": {"type": ["string", "null"]},
         },
         "required": list(ENTRY_KEYS),
     }
@@ -193,9 +197,11 @@ def _valid_entry(item: object) -> bool:
     if not isinstance(item, dict) or not all(key in item for key in ENTRY_KEYS):
         return False
     strings = all(isinstance(item[key], str) for key in ("sign", "scope", "form", "body"))
-    return strings and (item["event"] is None or isinstance(item["event"], str))
+    when = item.get("when")
+    event_ok = item["event"] is None or isinstance(item["event"], str)
+    return strings and event_ok and (when is None or isinstance(when, str))
 
 
 def _entry(span_id: str, item: dict) -> Entry:
     return Entry(span_id=span_id, sign=item["sign"], scope=item["scope"], event=item["event"],
-                 form=item["form"], body=item["body"])
+                 form=item["form"], body=item["body"], when=item.get("when"))

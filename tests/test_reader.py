@@ -98,6 +98,7 @@ def test_schema_enumerates_signs_scopes_and_forms_with_abstain_required():
     assert entry["properties"]["form"]["enum"] == ["expr", "history"]
     assert entry["properties"]["event"]["type"] == ["string", "null"]
     assert set(entry["required"]) == {"sign", "scope", "event", "form", "body"}
+    assert entry["properties"]["when"]["type"] == ["string", "null"]
     assert schema["required"] == ["entries", "abstain"]
 
 
@@ -106,11 +107,32 @@ def test_a_proposal_becomes_entries_carrying_the_span_id():
     chat = _Chat(_reply("replied", _json([_ENTRY], abstain=False)))
     result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
     assert result.source == "reader" and result.code == "proposed"
-    assert result.entries == (Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0"),)
+    assert result.entries == (Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0", None),)
     call = chat.calls[0]
     assert call["think"] is False
     assert call["num_predict"] == 400 and call["timeout"] == 30.0
     assert call["format"] == reader_schema(brief)
+
+
+def test_an_entry_may_carry_a_when_and_it_is_kept_on_the_entry():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([dict(_ENTRY, when="len(key) > 0")], abstain=False)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert result.entries[0].when == "len(key) > 0"
+
+
+def test_an_entry_without_a_when_has_none():
+    brief = _brief()
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0,
+                     chat=_Chat(_reply("replied", _json([_ENTRY], abstain=False))))
+    assert result.entries[0].when is None
+
+
+def test_a_when_that_is_neither_a_string_nor_null_is_an_instrument_fault():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([dict(_ENTRY, when=3)], abstain=False)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert (result.source, result.code) == ("writer", "unavailable")
 
 
 def test_abstain_true_is_abstained_with_no_entries():
@@ -141,6 +163,13 @@ def test_history_example_is_one_statement_per_line_with_the_with_block_split():
     assert ('Sentence: "Removing a stored key makes a later get of it raise KeyError and reduces the size by one." '
             "History form:") in system
     assert "Write only what the sentence states. Do not add calls or asserts the sentence does not mention." in system
+
+
+def test_system_message_carries_the_when_sentence_and_its_example():
+    system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
+    assert "An expression entry may carry when: one Python expression over the same roles" in system
+    assert ('Sentence: "clamp returns low when value is less than low." '
+            "Expression form with when: value < low; body: result == low.") in system
 
 
 def test_no_entries_is_abstained_even_without_the_flag():

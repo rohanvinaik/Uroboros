@@ -1,7 +1,7 @@
 """Tests for uroboros/checker.py: one proposed entry checked into an obligation, or refused with its code."""
 
-from uroboros import codes, histories
-from uroboros.brief import read_brief
+from uroboros import codes, histories, proposal_expr
+from uroboros.brief import read_brief, roles_for
 from uroboros.checker import Entry, check
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.scope import Scope, Unit
@@ -28,7 +28,7 @@ def _brief():
 
 def _entry(**changes) -> Entry:
     fields = {"span_id": "s1", "sign": "required", "scope": "store.DocStore.get", "event": None,
-              "form": "expr", "body": "len(key) > 0"}
+              "form": "expr", "body": "len(key) > 0", "when": None}
     fields.update(changes)
     return Entry(**fields)
 
@@ -167,7 +167,7 @@ def test_every_refusal_code_is_a_checker_code():
     bodies = [("s9", "required", "store.DocStore.get", "expr", "key"), ("s1", "x", "store", "expr", "1"),
               ("s1", "required", "nowhere", "expr", "1"), ("s1", "required", "store.total", "expr", "key")]
     for span_id, sign, scope, form, body in bodies:
-        result = check(Entry(span_id, sign, scope, None, form, body), brief, 1)
+        result = check(Entry(span_id, sign, scope, None, form, body, None), brief, 1)
         assert result.code in codes.codes_of("checker"), result.code
 
 
@@ -188,3 +188,38 @@ def test_history_event_naming_a_call_of_the_history_is_kept():
     result = check(_entry(scope="store.DocStore", form="history", event="e2", body=_HISTORY), _brief(), 1)
     assert result.code == "admitted", result.detail
     assert result.obligation.scope.event == "e2"
+
+
+def test_when_becomes_the_obligations_applicability():
+    brief = _brief()
+    result = check(_entry(when="len(key) > 0", body="result >= 0"), brief, 1)
+    assert result.code == "admitted", result.detail
+    roles = roles_for(brief.declarations, ("store", "DocStore", "get"))
+    assert result.obligation.applicability == proposal_expr.parse_expr("len(key) > 0", roles).term
+    assert result.obligation.applicability != Lit(True)
+
+
+def test_an_entry_with_no_when_keeps_the_true_applicability():
+    result = check(_entry(), _brief(), 1)
+    assert result.obligation.applicability == Lit(True)
+
+
+def test_a_bad_when_is_refused_with_its_detail_prefixed():
+    brief = _brief()
+    result = check(_entry(when="key >"), brief, 1)
+    roles = roles_for(brief.declarations, ("store", "DocStore", "get"))
+    expected = proposal_expr.parse_expr("key >", roles)
+    assert result.code == expected.code and result.obligation is None
+    assert result.detail == f"when: {expected.detail}"
+
+
+def test_a_when_naming_an_undeclared_name_is_refused_as_undeclared_call():
+    result = check(_entry(when="missing > 0"), _brief(), 1)
+    assert result.code == "undeclared_call"
+    assert result.detail.startswith("when: ")
+
+
+def test_when_on_a_history_is_unsupported_form():
+    result = check(_entry(scope="store.DocStore", form="history", body=_HISTORY, when="True"), _brief(), 1)
+    assert result.code == "unsupported_form"
+    assert result.detail == "when applies to expressions only"

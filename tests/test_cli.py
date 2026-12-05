@@ -46,7 +46,7 @@ class Script:
 
 def fake_propose(entries: dict):
     def propose(brief, span, *, num_predict, timeout):
-        found = tuple(Entry(span.id, sign, scope, None, "expr", body) for sign, scope, body in entries.get(span.text, ()))
+        found = tuple(Entry(span.id, sign, scope, None, "expr", body, None) for sign, scope, body in entries.get(span.text, ()))
         return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
 
     return propose
