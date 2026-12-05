@@ -71,6 +71,10 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - The owner of a HistoryObligation (lead's decision, 2026-12-06): its scope is a class or a module, so the repair and
       repair_prerequisite slots are the declared callables its history calls, in call order (a method by the class its
       receiver was constructed from; a constructor opens nothing of its own).
+    - Authored bounds (lead's decision, 2026-12-06, BUILD_SPEC Lead's decisions): exceeds_bound counts as contradicted: repair,
+      with a Step whose operator is "authored_bound" naming the bound's region and growth, opening the slot at the region.
+      unmeasured (or no measurement yet, once there is an incumbent) is remeasure; still unmeasured when last_move was
+      remeasure, it is hand_back with the named residual, never deliver.
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
@@ -86,6 +90,7 @@ import ast
 from dataclasses import dataclass
 
 from uroboros import budget, codes, form_moves, graft, histories, observer, op_point, python_compiler, review, separators, values
+from uroboros.bank_budget import AuthoredBound
 from uroboros.detective_adapter import Residual
 from uroboros.evaluate import UNLISTED, Undefined, evaluate
 from uroboros.obligations import HistoryObligation, Obligation
@@ -300,10 +305,39 @@ def _remeasure(state: State) -> Move | None:
         warrant.append(("observer", "unavailable"))
     if writer or spans:
         warrant.append(("writer", "unavailable"))
+    unmeasured = _unmeasured_bounds(state)
+    if unmeasured and state.last_move == REMEASURE:
+        return _unmeasured_hand_back(unmeasured)
+    if unmeasured:
+        warrant.append(("budget_measurement", "unmeasured"))
     if not warrant:
         return None
     ids = {o.test_id for o in unavailable}
-    return _move(REMEASURE, tuple(warrant), tests=tuple(t for t in tests_for(state) if t.id in ids), spans=spans)
+    return _move(REMEASURE, tuple(warrant), tests=tuple(t for t in tests_for(state) if t.id in ids), spans=spans,
+                 residuals=tuple(_bound_text(bound, "unmeasured") for bound in unmeasured))
+
+
+def _bound_status(state: State) -> tuple[tuple[AuthoredBound, str], ...]:
+    """Each authored bound with its measurement code: state.measurements holds one (code, detail) pair per authored bound, in
+    order; a bound with no pair is unmeasured. With no incumbent there is no code to measure, so there are no bounds yet."""
+    if state.incumbent is None:
+        return ()
+    return tuple((bound, state.measurements[i][0] if i < len(state.measurements) else "unmeasured")
+                 for i, bound in enumerate(state.authored))
+
+
+def _unmeasured_bounds(state: State) -> tuple[AuthoredBound, ...]:
+    return tuple(bound for bound, code in _bound_status(state) if code == "unmeasured")
+
+
+def _bound_text(bound: AuthoredBound, code: str) -> str:
+    return f"the authored bound at {'.'.join(bound.region)} (growth no larger than {bound.max_growth}) is {code}"
+
+
+def _unmeasured_hand_back(unmeasured: tuple[AuthoredBound, ...]) -> Move:
+    """Still unmeasured after a remeasure: hand back with the named residual, never deliver (BUILD_SPEC, Budget measurement)."""
+    return _move(HAND_BACK, (("budget_measurement", "unmeasured"),),
+                 residuals=tuple(_bound_text(bound, "unmeasured after a remeasure") for bound in unmeasured))
 
 
 def _unavailable_spans(state: State) -> tuple[str, ...]:
@@ -574,6 +608,8 @@ def _repair_triggers(state: State) -> tuple[Pair, ...]:
     triggers: list[Pair] = []
     if any(o.code == observer.CONTRADICTED for o in _observations(state)):
         triggers.append(("observer", "contradicted"))
+    if _exceeded_bounds(state):
+        triggers.append(("budget_measurement", "exceeds_bound"))
     triggers.extend(_ladder_triggers(state.transition, state.last_move))
     if state.repeated:
         triggers.append(("run_record", "repeated_request"))
@@ -599,8 +635,7 @@ def _repair(state: State) -> Move | None:
     found = _repair_step(state) if triggers else None
     if found is None:
         return None
-    step, obligation_id = found
-    slots = _owning_slots(state, (obligation_id,))
+    step, slots = found
     if not slots:
         return None
     if not any(trigger in _REJECTING for trigger in triggers):
@@ -633,9 +668,10 @@ def _previous_defs(state: State, slots: tuple[Slot, ...]) -> Excluded:
     return ()
 
 
-def _repair_step(state: State) -> tuple[Step, str] | None:
-    """The step, and the id of the obligation whose contradiction it answers: the first contradicted observation, of the
-    latest attempt and then of the incumbent, that matched_step or op_point's rival can name."""
+def _repair_step(state: State) -> tuple[Step, tuple[Slot, ...]] | None:
+    """The step and the slots that own it: the first contradicted observation, of the latest attempt and then of the
+    incumbent, that matched_step or op_point's rival can name, with the slots of its obligation; else an exceeded authored
+    bound (lead's decision, 2026-12-06: exceeds_bound counts as contradicted), with the slot at its region."""
     attempts = _distinct(a for a in (_latest(state), state.incumbent) if a is not None)
     for attempt in attempts:
         for observation in attempt.observations:
@@ -643,8 +679,25 @@ def _repair_step(state: State) -> tuple[Step, str] | None:
                 continue
             step = matched_step(state, observation) or _point_step(state, observation)
             if step is not None:
-                return step, observation.obligation_id
-    return None
+                return step, _owning_slots(state, (observation.obligation_id,))
+    return _bound_step(state)
+
+
+def _exceeded_bounds(state: State) -> tuple[AuthoredBound, ...]:
+    return tuple(bound for bound, code in _bound_status(state) if code == "exceeds_bound")
+
+
+def _bound_step(state: State) -> tuple[Step, tuple[Slot, ...]] | None:
+    exceeded = _exceeded_bounds(state)
+    if not exceeded:
+        return None
+    bound = exceeded[0]
+    index = state.authored.index(bound)
+    region = ".".join(bound.region)
+    step = Step("authored_bound", region, f"bound:{region}", f"growth no larger than {bound.max_growth}",
+                f"measured: {state.measurements[index][1]}",
+                f"the authored performance bound at {region} (growth no larger than {bound.max_growth}) is exceeded")
+    return step, tuple(slot for slot in _form_slots(state) if slot.path == tuple(bound.region))
 
 
 # matched_step.
@@ -803,12 +856,7 @@ def _pending_form_moves(state: State) -> tuple[form_moves.Move, ...]:
 
 
 def _bound_blockers(state: State) -> tuple[str, ...]:
-    if not state.authored:
-        return ()
-    measured = len(state.measurements) == len(state.authored)
-    if measured and all(pair[0] == _WITHIN_BOUND for pair in state.measurements):
-        return ()
-    return ("an authored bound is unmeasured or exceeded",)
+    return tuple(_bound_text(bound, code) for bound, code in _bound_status(state) if code != _WITHIN_BOUND)
 
 
 def _admission_blockers(state: State) -> tuple[str, ...]:

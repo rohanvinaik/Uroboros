@@ -436,6 +436,29 @@ def test_deliver_is_not_the_move_when_any_one_condition_fails():
     assert kinds(met) == "deliver"
 
 
+# Authored bounds.
+
+BOUND = AuthoredBound(("docs", "f"), "linear")
+
+
+def test_an_unmeasured_authored_bound_is_remeasure_and_still_unmeasured_after_one_is_hand_back():
+    move = next_move(passing(authored=(BOUND,)))
+    assert move.kind == "remeasure" and move.warrant == (("budget_measurement", "unmeasured"),)
+    assert "docs.f" in move.residuals[0] and "linear" in move.residuals[0]
+    later = next_move(passing(authored=(BOUND,), measurements=(("unmeasured", "no count"),), last_move="remeasure"))
+    assert later.kind == "hand_back" and "unmeasured after a remeasure" in later.residuals[0]
+    assert kinds(passing(authored=(BOUND,), measurements=(("unmeasured", "no count"),), last_move="remeasure")) != "deliver"
+
+
+def test_an_exceeded_authored_bound_is_a_repair_naming_the_bound_as_its_step():
+    move = next_move(passing(authored=(BOUND,), measurements=(("exceeds_bound", "n^2"),)))
+    assert move.kind == "repair" and move.warrant == (("budget_measurement", "exceeds_bound"),)
+    step = move.step
+    assert step is not None and (step.operator, step.site) == ("authored_bound", "docs.f")
+    assert "linear" in step.target and "n^2" in step.rival
+    assert move.slots == (F_SLOT,) and move.context == ("def g(n: int) -> int:\n    return n * 2",)
+
+
 # 11. hand_back.
 
 def test_an_admission_withheld_is_hand_back_with_the_reason():
