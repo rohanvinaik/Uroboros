@@ -142,7 +142,8 @@ def _paired_vote(path: tuple[str, ...], node: ast.FunctionDef | ast.AsyncFunctio
     raw = f"{read['incumbent_class']} → {read['candidate_class']}, ratio {read['ratio_at_top']:.3f} at top"
     detail = _paired_detail(read)
     if disposition == "regression":
-        return Vote(BANK, path, "-1", _smell_family(node), raw, detail)
+        family, reason = _smell_family(node)
+        return Vote(BANK, path, "-1", family, raw, f"{detail}; {reason}" if reason else detail)
     if disposition in ("refund", "parity"):
         return Vote(BANK, path, "+1", None, raw, detail)
     return Vote(BANK, path, UNMEASURED, None, raw, detail)
@@ -153,9 +154,13 @@ def _paired_detail(read: dict) -> str:
     return f"{base}; {read['note']}" if read["note"] else base
 
 
-def _smell_family(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
-    """A budget −1 names the move of the paradigm template matched on the same region, if any; else no family."""
-    return bank_paradigm.family(node)
+def _smell_family(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[str | None, str]:
+    """A budget −1 names the move of the paradigm template matched on the same region, if any; else no family. A raising
+    recognizer gives no family and its reason, as bank_paradigm.region_vote guards its recognizers: (family, reason)."""
+    try:
+        return bank_paradigm.family(node), ""
+    except Exception as exc:  # noqa: BLE001 — a raising recognizer is named, never hidden
+        return None, f"recognizer raised {type(exc).__name__}: {exc}"
 
 
 def _unmeasured(path: tuple[str, ...], detail: str) -> Vote:

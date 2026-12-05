@@ -4,7 +4,7 @@ loop (quadratic, the same behaviour), and a sum that returns a different value (
 
 import pytest
 
-from uroboros import bank_budget, codes
+from uroboros import bank_budget, bank_paradigm, codes
 from uroboros.bank_budget import AuthoredBound
 from uroboros.detective_banks import regions
 
@@ -149,3 +149,14 @@ def test_a_region_whose_counted_run_raises_is_unmeasured_never_a_growth_class():
     code, detail = bank_budget.measure(AuthoredBound(PATH, "linear"), raising, MODULE)
     assert code == "unmeasured"
     assert detail.startswith("growth unmeasurable")
+
+
+def test_a_raising_recognizer_on_a_regression_gives_minus_one_with_no_family_and_the_reason(monkeypatch):
+    def broken(_node):
+        raise RuntimeError("recognizer broke")
+
+    monkeypatch.setattr(bank_paradigm, "family", broken)
+    (vote,) = _votes(LINEAR, QUADRATIC)
+    assert vote.code == "-1"
+    assert vote.family is None
+    assert "recognizer raised RuntimeError: recognizer broke" in vote.detail
