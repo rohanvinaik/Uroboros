@@ -47,8 +47,9 @@ what a document store is.
 
 ## Status
 
-Uroboros is being rebuilt from its specification. The documents here describe the intended design. Nothing in
-them is claimed as working yet.
+Uroboros is built from its specification, layer by layer. Layers L0 to L7, the single-module core, are built;
+BUILD_SPEC.md's module tables mark each built module. L8, the multi-module phase, is not built. Acceptance
+(BUILD_SPEC.md, Acceptance) has not been run.
 
 - [docs/THESIS.md](docs/THESIS.md): what the project claims and why.
 - [docs/SEMANTIC_COMPUTER.md](docs/SEMANTIC_COMPUTER.md): the architecture.
@@ -56,4 +57,26 @@ them is claimed as working yet.
 - [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md): the operators that generate rival meanings.
 - [docs/FORM.md](docs/FORM.md): the shape of the code, as a channel of its own.
 - [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md): what is built, in what order, by whom.
-- [docs/rulings.md](docs/rulings.md): the design owner's rulings, in his words, dated. They outrank everything else here.
+- `docs/rulings.md`: the design owner's rulings, in his words, dated; kept locally, not in this repository. They outrank everything else here.
+
+## Running it
+
+```
+uroboros build --brief BRIEF.txt --declarations DECLS.py --module NAME --out DIR --ceiling N --authority {person,operator}
+```
+
+- `--brief BRIEF.txt`: the brief, as text.
+- `--declarations DECLS.py`: the declared interface, as Python headers.
+- `--module NAME`: the module's name.
+- `--out DIR`: a directory that does not exist or is empty.
+- `--ceiling N`: the instrument ceiling (else the `UROBOROS_CEILING` variable). It has no default.
+- `--authority {person,operator}`: who answers a question: the person, or an operator in their place.
+- `--model-timeout S`: seconds for each model call. Optional.
+- `--test-timeout S`: seconds for each call a test makes. Optional.
+- `--detective-deadline S`: seconds for each Detective run. Optional.
+- `--no-detective`: do not run Detective's standing. Optional.
+
+Exit codes: 0 delivered, 1 handed back, 2 refused to start, 3 a fault of Uroboros itself.
+
+It needs a local Ollama with `qwen3.5:4b`. Detective and Wesker are checked out as siblings (`../Detective`,
+`../Wesker`, see [pyproject.toml](pyproject.toml)); `--no-detective` skips only Detective's standing run.
