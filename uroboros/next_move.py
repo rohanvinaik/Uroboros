@@ -15,14 +15,14 @@ Frozen interface (L7, unit 7):
         are the two obligations, rendered by review.render_proposal; description is the Rival's one-line description.
     Move(kind, warrant, step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals, current): one value; both
         renderers derive only from its fields. current is ((slot path, the kept def text), ...) for each opened slot the kept
-        source (the incumbent's, else the candidate's) defines (lead's decision, 2026-12-07); context stays the procedures not opened. kind is a controller code. warrant is the (source, code) pairs that decided
+        source (the incumbent's, else the candidate's) defines (lead's decision, 2026-12-05); context stays the procedures not opened. kind is a controller code. warrant is the (source, code) pairs that decided
         it; a source is tabled in codes.py, or is Detective's pass-through (codes.DETECTIVE_PASSTHROUGH, whose code is
         Detective's own exit meaning, carried unchanged). A Move that names a code the table does not hold is a ValueError.
     next_move(state) -> Move. accepts(transition, last_move) -> bool. tests_for(state) -> tuple[observer.Test, ...].
     matched_step(state, observation) -> Step | None.
 
 The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
-    1 remeasure, 1b repeat (a repeated request forces a different move, prompt 235), 2 read, 3 ask, 4 construct, (construction budget exhausted: hand_back, lead's decision 2026-12-06),
+    1 remeasure, 1b repeat (a repeated request forces a different move, prompt 235), 2 read, 3 ask, 4 construct, (construction budget exhausted: hand_back, lead's decision 2026-12-05),
     5 reconstruct, 5b rejection (a rejected candidate's ladder repair, before 6), 6 repair_prerequisite, 7 isolate, 8 repair,
     9 form_move,
     10 deliver, 11 hand_back (the last is also what is returned when nothing above is eligible).
@@ -33,7 +33,7 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       with source "writer" and code unavailable.
     - read: a span not confirmed that has no reader result, whose reader abstained, whose latest review is dissent, or
       whose reader result is a writer-source reply_incomplete (lead's
-      decision, 2026-12-06: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
+      decision, 2026-12-05: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
       budget.reading_exhausted, when those spans go to ask.
     - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories); a Detective
       Residual (open intent at a survivor's input); the spans left after the reading budget; a span whose latest review
@@ -43,7 +43,7 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       one slot per form-plan procedure, tests = tests_for(state).
     - reconstruct: a Compiled code not admitted on the candidate, or the writer reply is reply_incomplete or replied with
       missing slots. It reopens exactly the refused slots (Compiled.path) and the missing ones, as form-plan slots, and the
-      Move's refusals carry (path, code, detail) of each refusal (lead's decision, 2026-12-06); after reply_incomplete only the
+      Move's refusals carry (path, code, detail) of each refusal (lead's decision, 2026-12-05); after reply_incomplete only the
       first is reopened (the slot is narrowed).
     - repair_prerequisite: an observation prerequisite_failed or unreached.
     - isolate: the transition has some gained and some lost.
@@ -70,23 +70,23 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       prediction contains the outcome when its grounded expectations all hold on the observed events.
     - accepts: False when the transition has any lost (a protected obligation lost rejects the candidate, prompt 132) or its
       step is rung_down, or same_rung when last_move is repair; True otherwise, including with no incumbent.
-    - same_rung after a repair (lead's decision, 2026-12-06): the transition step is same_rung and state.last_move is repair; it
+    - same_rung after a repair (lead's decision, 2026-12-05): the transition step is same_rung and state.last_move is repair; it
       is then treated as rung_down, lost without gained and repeated are: the previous realization is excluded.
-    - The owner of a HistoryObligation (lead's decision, 2026-12-06): its scope is a class or a module, so the repair and
+    - The owner of a HistoryObligation (lead's decision, 2026-12-05): its scope is a class or a module, so the repair and
       repair_prerequisite slots are the declared callables its history calls, in call order (a method by the class its
       receiver was constructed from; a constructor opens nothing of its own).
-    - Authored bounds (lead's decision, 2026-12-06, BUILD_SPEC Lead's decisions): exceeds_bound counts as contradicted: repair,
+    - Authored bounds (lead's decision, 2026-12-05, BUILD_SPEC Lead's decisions): exceeds_bound counts as contradicted: repair,
       with a Step whose operator is "authored_bound" naming the bound's region and growth, opening the slot at the region.
       unmeasured (or no measurement yet, once there is an incumbent) is remeasure; still unmeasured when last_move was
       remeasure, it is hand_back with the named residual, never deliver.
-    - Admission (lead's decision, 2026-12-06): the run loop (cli) computes state.admission for the incumbent's exact bytes on
+    - Admission (lead's decision, 2026-12-05): the run loop (cli) computes state.admission for the incumbent's exact bytes on
       every step; next_move only reads it. An absent admission is a named blocker of deliver, never an admitted one.
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
-UNLISTED in matched_step (lead's decision, 2026-12-06): a prediction's UNLISTED member is skipped, never read as "a value the
+UNLISTED in matched_step (lead's decision, 2026-12-05): a prediction's UNLISTED member is skipped, never read as "a value the
 brief does not name", because the planner's domain of named values is private; erring toward op_point's rival is safe.
-Measurements (lead's decision, 2026-12-06): state.measurements holds one (code, detail) pair per authored bound, in
+Measurements (lead's decision, 2026-12-05): state.measurements holds one (code, detail) pair per authored bound, in
 state.authored order, as bank_budget.measure returns; deliver needs every code to be within_bound.
 
 Standard library, and the package's own types.
@@ -300,7 +300,7 @@ def _all_enrolled_passed(state: State) -> bool:
 
 def accepts(transition: Transition, last_move: str | None) -> bool:
     """Whether a candidate replaces the incumbent: not when any obligation is lost, nor when it went down the ladder, nor
-    when it stayed on the same rung after a repair (lead's decision, 2026-12-06: after same_rung the incumbent is kept)."""
+    when it stayed on the same rung after a repair (lead's decision, 2026-12-05: after same_rung the incumbent is kept)."""
     if any(code == "lost" for _oid, code in transition.changes):
         return False
     if transition.step == "same_rung" and last_move == REPAIR:
@@ -503,7 +503,7 @@ def _context(state: State, opened: tuple[Slot, ...]) -> tuple[str, ...]:
 
 
 def _current(state: State, opened: tuple[Slot, ...]) -> tuple[tuple[tuple[str, ...], str], ...]:
-    """The kept def text of each opened slot the kept source defines (lead's decision, 2026-12-07)."""
+    """The kept def text of each opened slot the kept source defines (lead's decision, 2026-12-05)."""
     base = _base(state)
     if base is None:
         return ()
@@ -515,7 +515,7 @@ Excluded = tuple[tuple[str, str], ...]
 
 
 def _exclusions(state: State, extra: Excluded = ()) -> tuple[str, ...]:
-    """The def text of each excluded realization (lead's decision, 2026-12-06: state.excluded holds (realization key, def
+    """The def text of each excluded realization (lead's decision, 2026-12-05: state.excluded holds (realization key, def
     source), so a move always carries the text), the new ones after the held ones, each realization once."""
     seen: dict[str, str] = {}
     for key, text in state.excluded + extra:
@@ -528,7 +528,7 @@ def _excluded_keys(state: State) -> frozenset[str]:
 
 
 def _owning_slots(state: State, obligation_ids: tuple[str, ...]) -> tuple[Slot, ...]:
-    """The slots that own the obligations (lead's decision, 2026-12-06): an expression obligation's scope unit path; a
+    """The slots that own the obligations (lead's decision, 2026-12-05): an expression obligation's scope unit path; a
     HistoryObligation's scope is a class or a module, so its owners are the declared callables its history calls, in call
     order. Each path is listed once, in the order found."""
     paths: list[tuple[str, ...]] = []
@@ -589,7 +589,7 @@ def _reconstruct(state: State) -> Move | None:
 
 
 def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:
-    """(slot path, code, detail) of each reply the compiler refused, so the writer sees why (lead's decision, 2026-12-06)."""
+    """(slot path, code, detail) of each reply the compiler refused, so the writer sees why (lead's decision, 2026-12-05)."""
     if state.candidate is None:
         return ()
     return tuple((c.path, c.code, c.detail) for c in state.candidate.compiled if c.code != "admitted")
@@ -723,7 +723,7 @@ def _previous_defs(state: State, slots: tuple[Slot, ...]) -> Excluded:
 def _repair_step(state: State) -> tuple[Step, tuple[Slot, ...]] | None:
     """The step and the slots that own it: the first contradicted observation, of the latest attempt and then of the
     incumbent, that matched_step or op_point's rival can name, with the slots of its obligation; else an exceeded authored
-    bound (lead's decision, 2026-12-06: exceeds_bound counts as contradicted), with the slot at its region."""
+    bound (lead's decision, 2026-12-05: exceeds_bound counts as contradicted), with the slot at its region."""
     attempts = _distinct(a for a in (_latest(state), state.incumbent) if a is not None)
     for attempt in attempts:
         for observation in attempt.observations:
@@ -847,7 +847,7 @@ def _step(state: State, entry: Generated) -> Step:
 
 def _point_step(state: State, observation: observer.Observation) -> Step | None:
     """op_point's rival at the observation's input: every changed outcome on a grounded history matches some rival. For an
-    expression test, the point rival at the probe's input. For a history test (lead's decision, 2026-12-06), the point rival
+    expression test, the point rival at the probe's input. For a history test (lead's decision, 2026-12-05), the point rival
     at the first violated expectation, site point/<event>/<index>."""
     test = _test_for(state, observation.test_id)
     if test is None:
@@ -977,7 +977,7 @@ def _prerequisite_failures(state: State) -> bool:
 
 def _construction_stop(state: State) -> Move | None:
     """The run reaches its boundary when a budget is exhausted (SEMANTIC_COMPUTER, the controller's moves; lead's decision,
-    2026-12-06): with the construction budget exhausted, a move of the construction phase (reconstruct, repair_prerequisite,
+    2026-12-05): with the construction budget exhausted, a move of the construction phase (reconstruct, repair_prerequisite,
     isolate, repair) is hand_back instead. Reading and asking have their own budgets; form_move and deliver are not preempted."""
     if not _construction_exhausted(state):
         return None

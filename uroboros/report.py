@@ -24,7 +24,7 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
     - l_ind: "unmeasured" in this build; the corpus resolver is unbuilt. Never a number.
     - h_star: the rivals still open: a pending_teacher resolution, or a rival state no_separator or bounded.
     - out_of_scope: the rivals whose state is out_of_scope, reported apart from H* (kept for the unit whose scope it is, L8;
-        lead's decision, 2026-12-07).
+        lead's decision, 2026-12-05).
     - i_ext: questions.render of each pending question, with its kappa, in kappa order (state.pending_questions).
     - settled_by_teacher: (rival id, the answer's authority).
     - admissible: the rival states admissible; equivalent: the rival states equivalent.
@@ -173,7 +173,7 @@ def _ambiguous_texts(state: State) -> tuple[str, ...]:
 
 def _unfinished_texts(state: State) -> tuple[str, ...]:
     """A constructive verdict still on the incumbent when the run ends: its form move was not carried out (lead's
-    decision, 2026-12-07)."""
+    decision, 2026-12-05)."""
     if state.incumbent is None:
         return ()
     return tuple(

@@ -13,13 +13,13 @@ Frozen interface (L7, unit 8):
         each excluded def text of the move). tests are what the observer runs. pytest_source is the same tests as one pytest
         module, for Detective's standing: `import pytest`, `import <module>`, then `def test_<n>():` for each test, n from 0
         in the move's order. step is the move's Step and refusals its compiler refusals, as the move holds them (lead's decision,
-        2026-12-07: both renderings carry the same content; the consumer is the run record, which logs the enforcement with each
+        2026-12-05: both renderings carry the same content; the consumer is the run record, which logs the enforcement with each
         request).
     enforce(move, module, brief) -> Enforcement.
     realization(text) -> str: the python_compiler.realization_key of the first def in the text; ValueError when the text holds no
         def. Public so that the run loop can key a move's excluded def texts (renamed from _realization; no change of behaviour).
     python_value(value) -> str: a value as Python text: repr, except that a non-finite float is `float('nan')`, `float('inf')` or
-        `float('-inf')`, also inside a list, tuple, set, frozenset or dict (lead's decision, 2026-12-07). Every value this module
+        `float('-inf')`, also inside a list, tuple, set, frozenset or dict (lead's decision, 2026-12-05). Every value this module
         renders goes through it: the probe's arguments, and each literal of a claim or expectation term (so render_request, which
         shows only histories_as_python, shows the same text).
     histories_as_python(move, module, brief) -> tuple[(test id, Python source), ...], one per test of the move, in order.

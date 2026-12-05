@@ -226,7 +226,7 @@ def test_enforce_carries_the_step_and_the_refusals_of_the_move():
     assert (enforce(carried, "kv", kv_brief()).step, enforce(carried, "kv", kv_brief()).refusals) == (step, refusals)
 
 
-# Non-finite floats (lead's decision, 2026-12-07).
+# Non-finite floats (lead's decision, 2026-12-05).
 
 NAN, INF = float("nan"), float("inf")
 

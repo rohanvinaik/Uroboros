@@ -19,7 +19,7 @@ Frozen interface (L5, part 2, unit 1):
         accepted; enforcement is NOT verified: on macOS RLIMIT_AS is accepted but not enforced, observed 2026-12-05,
         an 8 GB allocation still succeeds), "refused" when the platform refused the limit, and "unknown" when the child
         reported nothing (absence is never read as a state). No state here says a cap is enforced.
-        violated (lead's decision, 2026-12-06): for a history test, the indices into the history's expectations, in order, of
+        violated (lead's decision, 2026-12-05): for a history test, the indices into the history's expectations, in order, of
         those whose check was contradicted or undetermined; () for an expression test, for a test with no verdict on
         an expectation (prerequisite, timeout, unavailable), and for a forbidden history realized (every expectation held).
     observe(source, module, tests, brief, *, timeout) -> tuple[Observation, ...]: one Observation per test, in order.

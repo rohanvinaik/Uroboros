@@ -14,7 +14,7 @@ Frozen interface (L7, unit 9):
         or failing tests, no menu of alternatives. Sections, in this order, each only when non-empty:
         1. The one instruction, by kind.
         2. "Functions to write:" each open slot. construct and reconstruct: its header. repair, repair_prerequisite and
-           form_move: the kept def text of the slot (move.current, lead's decision, 2026-12-07), else the header.
+           form_move: the kept def text of the slot (move.current, lead's decision, 2026-12-05), else the header.
         3. "Read-only context (do not change):" the move's context.
         4. "Checks:" each test as histories_as_python renders it.
         5. repair only: "What is wrong:" with "The code behaves as if:" (the step's rival), "The contract says:" (its target)

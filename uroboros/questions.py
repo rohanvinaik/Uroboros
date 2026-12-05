@@ -243,7 +243,7 @@ def _term(expect: histories.Expect) -> terms.Term:
 # The question.
 
 def residual_question(residual, brief: Brief) -> Question:
-    """A Detective intent residual as a question (the lead's decision, 2026-12-07): the call at the witness input; A is the
+    """A Detective intent residual as a question (the lead's decision, 2026-12-05): the call at the witness input; A is the
     candidate's outcome, B the mutant's. It carries no rivals (kappa 1, rival_ids empty)."""
     readings = (Reading("A", residual.original), Reading("B", residual.mutant))
     return Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", readings, (), (("B", ()),))

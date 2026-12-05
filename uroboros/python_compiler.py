@@ -7,7 +7,7 @@ Frozen interface (L5, unit 1):
     Compiled(code, source, realization, detail, path): code is one of codes.codes_of("compiler"). source is the reply's
         def text when admitted, else None. realization is realization_key of the admitted def, else None. detail is ""
         when admitted, else what was refused, naming the node or name. path is the path of the slot the reply was compiled
-        for, set by compile_reply on every result (lead's decision, 2026-12-06), so a refusal names its slot.
+        for, set by compile_reply on every result (lead's decision, 2026-12-05), so a refusal names its slot.
     realization_key(func) -> str: ast.dump of the body with a leading docstring removed, attributes excluded.
     compile_reply(reply, slot, excluded) -> Compiled. Checks in order:
         1. syntax: the reply does not parse.

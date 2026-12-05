@@ -13,11 +13,11 @@ are pure and read the state only.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
 measurements: one (code, detail) pair per authored bound, in the order of state.authored, as bank_budget.measure returns it;
-    code is within_bound, exceeds_bound or unmeasured (lead's decision, 2026-12-06).
+    code is within_bound, exceeds_bound or unmeasured (lead's decision, 2026-12-05).
 excluded: the excluded realizations as (realization key, def source) pairs; the key is python_compiler.realization_key of the
-    def, the source its text, so a move always carries the text (lead's decision, 2026-12-06).
+    def, the source its text, so a move always carries the text (lead's decision, 2026-12-05).
 last_move: the kind of the move issued before this state (a controller code), None at the first request. It is what makes
-    "same_rung after a repair" decidable (lead's decision, 2026-12-06).
+    "same_rung after a repair" decidable (lead's decision, 2026-12-05).
 
 Derivations and the lead's decisions (not rulings of Rohan's):
     - A confirmed obligation confirms the span whose (start, end) equals its provenance span (checker.py sets
