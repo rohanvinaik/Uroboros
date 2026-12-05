@@ -115,19 +115,19 @@ def test_an_authored_bound_step_names_the_bound():
     assert "The code behaves as if:" not in out
 
 
-def test_a_repair_shows_the_current_def_when_the_context_holds_it():
-    out = request(make("repair", step=STEP, context=(F_CURRENT, G_CURRENT)), "docs", brief())
+def test_a_repair_shows_the_current_def_when_the_move_carries_it():
+    out = request(make("repair", step=STEP, context=(G_CURRENT,), current=((("docs", "f"), F_CURRENT),)), "docs", brief())
     assert blocks(section(out, "Functions to write:")) == [F_CURRENT]
     assert blocks(section(out, "Read-only context (do not change):")) == [G_CURRENT]
 
 
-def test_a_repair_shows_the_header_when_the_context_lacks_the_def():
+def test_a_repair_shows_the_header_when_the_move_carries_no_def():
     out = request(make("repair", step=STEP, context=(G_CURRENT,)), "docs", brief())
     assert blocks(section(out, "Functions to write:")) == [F_SLOT.header]
 
 
-def test_a_construct_writes_anew_even_when_the_context_holds_the_def():
-    out = request(make("construct", context=(F_CURRENT,)), "docs", brief())
+def test_a_construct_writes_anew_even_when_the_move_carries_a_def():
+    out = request(make("construct", current=((("docs", "f"), F_CURRENT),)), "docs", brief())
     assert blocks(section(out, "Functions to write:")) == [F_SLOT.header]
 
 
@@ -161,10 +161,16 @@ def test_no_score_no_count_and_no_menu():
 CASES = {
     "construct": dict(slots=(F_SLOT, G_SLOT), exclusions=(EXCLUDED,)),
     "reconstruct": dict(slots=(F_SLOT,), exclusions=(EXCLUDED,), refusals=((("docs", "f"), "declaration", "arg differs"),)),
-    "repair": dict(step=STEP, slots=(F_SLOT,), context=(G_CURRENT,), exclusions=(EXCLUDED,)),
+    "repair": dict(step=STEP, slots=(F_SLOT,), context=(G_CURRENT,), exclusions=(EXCLUDED,), current=((("docs", "f"), F_CURRENT),)),
     "repair_prerequisite": dict(slots=(F_SLOT,), context=(G_CURRENT,)),
     "form_move": dict(slots=(F_SLOT,), context=(G_CURRENT,), form_move=FORM),
 }
+
+
+def shown(move, slot):
+    """What the request shows for a slot: the kept def when the move carries it for an editing kind, else the header."""
+    kept = dict(move.current) if move.kind in ("repair", "repair_prerequisite", "form_move") else {}
+    return kept.get(slot.path, slot.header)
 
 
 @pytest.mark.parametrize("kind", sorted(CASES))
@@ -174,7 +180,7 @@ def test_everything_the_enforcement_holds_is_in_the_request(kind):
     for _test_id, source in histories_as_python(move, "docs", brief()):
         assert source in out
     for slot in enforcement.slots:
-        assert slot.header in out
+        assert shown(move, slot) in out
     for text in move.exclusions:
         assert text in out
     if move.step is not None:
@@ -187,13 +193,20 @@ def test_nothing_is_in_the_request_that_the_enforcement_lacks(kind):
     move = make(kind, **CASES[kind])
     enforcement, out = enforce(move, "docs", brief()), request(move, "docs", brief())
     assert len(blocks(section(out, "Checks:"))) == len(enforcement.tests)
-    assert blocks(section(out, "Functions to write:")) == [slot.header for slot in enforcement.slots]
+    assert blocks(section(out, "Functions to write:")) == [shown(move, slot) for slot in enforcement.slots]
     if "Do not write these again:" in out:
         assert len(blocks(section(out, "Do not write these again:"))) == len(enforcement.excluded)
     else:
         assert not enforcement.excluded
     for source in blocks(section(out, "Checks:")):
         assert source in enforcement.pytest_source.replace("\n    ", "\n")
+
+
+@pytest.mark.parametrize("kind", ["repair_prerequisite", "form_move"])
+def test_the_other_edited_kinds_show_the_carried_def_too(kind):
+    extra = {"form_move": FORM} if kind == "form_move" else {}
+    out = request(make(kind, current=((("docs", "f"), F_CURRENT),), **extra), "docs", brief())
+    assert blocks(section(out, "Functions to write:")) == [F_CURRENT]
 
 
 def test_the_request_and_the_enforcement_agree_when_the_move_has_nothing_to_say():

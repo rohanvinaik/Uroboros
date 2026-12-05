@@ -13,8 +13,9 @@ Uroboros; that changes nothing here.
 Frozen interface (L7, unit 7):
     Step(operator, site, rival_id, target, rival, description): the one named semantic step of a repair. target and rival
         are the two obligations, rendered by review.render_proposal; description is the Rival's one-line description.
-    Move(kind, warrant, step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals): one value; both
-        renderers derive only from its fields. kind is a controller code. warrant is the (source, code) pairs that decided
+    Move(kind, warrant, step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals, current): one value; both
+        renderers derive only from its fields. current is ((slot path, the kept def text), ...) for each opened slot the kept
+        source (the incumbent's, else the candidate's) defines (lead's decision, 2026-12-07); context stays the procedures not opened. kind is a controller code. warrant is the (source, code) pairs that decided
         it; a source is tabled in codes.py, or is Detective's pass-through (codes.DETECTIVE_PASSTHROUGH, whose code is
         Detective's own exit meaning, carried unchanged). A Move that names a code the table does not hold is a ValueError.
     next_move(state) -> Move. accepts(transition, last_move) -> bool. tests_for(state) -> tuple[observer.Test, ...].
@@ -155,6 +156,7 @@ class Move:
     question: Question | None
     form_move: form_moves.Move | None
     refusals: tuple[tuple[tuple[str, ...], str, str], ...]
+    current: tuple[tuple[tuple[str, ...], str], ...] = ()
 
     def __post_init__(self):
         if not codes.is_code(SOURCE, self.kind):
@@ -178,8 +180,9 @@ def _move(
     question: Question | None = None,
     form_move: form_moves.Move | None = None,
     refusals: tuple[tuple[tuple[str, ...], str, str], ...] = (),
+    current: tuple[tuple[tuple[str, ...], str], ...] = (),
 ) -> Move:
-    return Move(kind, _distinct(warrant), step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals)
+    return Move(kind, _distinct(warrant), step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals, current)
 
 
 def _distinct(items) -> tuple:
@@ -493,6 +496,15 @@ def _context(state: State, opened: tuple[Slot, ...]) -> tuple[str, ...]:
     return tuple(text for path, (_key, text) in _definitions(base.source, module).items() if path not in taken)
 
 
+def _current(state: State, opened: tuple[Slot, ...]) -> tuple[tuple[tuple[str, ...], str], ...]:
+    """The kept def text of each opened slot the kept source defines (lead's decision, 2026-12-07)."""
+    base = _base(state)
+    if base is None:
+        return ()
+    defined = _definitions(base.source, state.brief.declarations.module)
+    return tuple((slot.path, defined[slot.path][1]) for slot in opened if slot.path in defined)
+
+
 Excluded = tuple[tuple[str, str], ...]
 
 
@@ -567,7 +579,7 @@ def _reconstruct(state: State) -> Move | None:
     elif missing:
         warrant.append(("writer", "replied"))
     return _move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
-                 context=_context(state, slots), refusals=refusals)
+                 context=_context(state, slots), refusals=refusals, current=_current(state, slots))
 
 
 def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:
@@ -589,7 +601,7 @@ def _repair_prerequisite(state: State) -> Move | None:
     ids = {o.test_id for o in failing}
     return _move(REPAIR_PREREQUISITE, tuple(("observer", o.code) for o in failing), slots=slots,
                  tests=tuple(t for t in tests_for(state) if t.id in ids), exclusions=_exclusions(state),
-                 context=_context(state, slots))
+                 context=_context(state, slots), current=_current(state, slots))
 
 
 # 7. isolate.
@@ -604,7 +616,7 @@ def _isolate(state: State) -> Move | None:
     module = state.brief.declarations.module
     edited = set(graft.changed(state.incumbent.source, state.candidate.source, module))
     slots = tuple(slot for slot in _form_slots(state) if slot.path in edited)
-    return _move(ISOLATE, (("comparator", "gained"), ("comparator", "lost")), slots=slots, tests=tests_for(state))
+    return _move(ISOLATE, (("comparator", "gained"), ("comparator", "lost")), slots=slots, tests=tests_for(state), current=_current(state, slots))
 
 
 # 8. repair.
@@ -645,7 +657,7 @@ def _repair(state: State) -> Move | None:
         return None
     if not any(trigger in _REJECTING for trigger in triggers):
         return _move(REPAIR, triggers, step=step, slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
-                     context=_context(state, slots))
+                     context=_context(state, slots), current=_current(state, slots))
     return _repair_rejecting(state, triggers, step, slots)
 
 
@@ -657,7 +669,7 @@ def _repair_rejecting(state: State, triggers: tuple[Pair, ...], step: Step, slot
         return _move(HAND_BACK, triggers, step=step, residuals=("nothing new can be excluded: the previous realization is "
                                                                "already excluded, or none is held",) + _named_residuals(state))
     return _move(REPAIR, triggers, step=step, slots=slots, tests=tests_for(state), exclusions=_exclusions(state, fresh),
-                 context=_context(state, slots))
+                 context=_context(state, slots), current=_current(state, slots))
 
 
 def _previous_defs(state: State, slots: tuple[Slot, ...]) -> Excluded:
@@ -831,7 +843,7 @@ def _form_move(state: State) -> Move | None:
     region = tuple(chosen.region)
     slots = tuple(slot for slot in _form_slots(state) if slot.path[: len(region)] == region)
     return _move(FORM_MOVE, (("form_controller", "constructive"),), slots=slots, tests=tests_for(state),
-                 exclusions=_exclusions(state), context=_context(state, slots), form_move=chosen)
+                 exclusions=_exclusions(state), context=_context(state, slots), form_move=chosen, current=_current(state, slots))
 
 
 def _form_exhausted(state: State) -> bool:

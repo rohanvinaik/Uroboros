@@ -343,6 +343,27 @@ def rejected(**overrides):
     return base(**fields)
 
 
+def test_a_repair_carries_the_kept_def_of_each_opened_slot_and_context_stays_the_rest():
+    move = next_move(base(incumbent=contradicted(1)))
+    assert move.current == ((("docs", "f"), "def f(n: int) -> int:\n    return n"),)
+    assert move.context == ("def g(n: int) -> int:\n    return n * 2",)
+
+
+def test_a_rejected_candidate_s_repair_carries_the_incumbent_s_def_not_the_candidate_s():
+    move = next_move(rejected())
+    assert move.current == ((("docs", "f"), "def f(n: int) -> int:\n    return n"),)
+
+
+def test_the_first_request_has_no_current_text():
+    assert next_move(base()).current == ()
+
+
+def test_a_reconstruct_carries_the_kept_def_of_a_slot_the_incumbent_defines():
+    reply = WriterReply("reply_incomplete", "", (), (("docs", "f"),), REPLY)
+    move = next_move(base(writer_reply=reply, incumbent=candidate()))
+    assert move.current == ((("docs", "f"), "def f(n: int) -> int:\n    return n"),)
+
+
 def test_rung_down_keeps_the_incumbent_and_excludes_the_candidate_s_realization():
     move = next_move(rejected())
     assert move.kind == "repair" and ("comparator", "rung_down") in move.warrant

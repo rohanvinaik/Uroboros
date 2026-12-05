@@ -14,10 +14,8 @@ Frozen interface (L7, unit 9):
         or failing tests, no menu of alternatives. Sections, in this order, each only when non-empty:
         1. The one instruction, by kind.
         2. "Functions to write:" each open slot. construct and reconstruct: its header. repair, repair_prerequisite and
-           form_move: the current def text when the move's context holds it (the def whose text begins with the slot's
-           header up to its " ..."), else the header. (next_move.Move.context holds only the procedures the move does not
-           open, so a Move from next_move.next_move never holds it; see the report of this unit.)
-        3. "Read-only context (do not change):" the move's context, except a def shown in section 2.
+           form_move: the kept def text of the slot (move.current, lead's decision, 2026-12-07), else the header.
+        3. "Read-only context (do not change):" the move's context.
         4. "Checks:" each test as histories_as_python renders it.
         5. repair only: "What is wrong:" with "The code behaves as if:" (the step's rival), "The contract says:" (its target)
            and "The difference:" (its description). A step of the operator authored_bound names the bound: its description.
@@ -31,7 +29,6 @@ Standard library, and the package's own types.
 
 from uroboros.brief import Brief
 from uroboros.next_move import Move, Step
-from uroboros.python_compiler import Slot
 from uroboros.render_enforcement import histories_as_python
 
 _INSTRUCTIONS = {
@@ -43,17 +40,15 @@ _INSTRUCTIONS = {
 }
 _EDITED_KINDS = ("repair", "repair_prerequisite", "form_move")
 _AUTHORED_BOUND = "authored_bound"
-_HEADER_TAIL = " ..."
 
 
 def request(move: Move, module: str, brief: Brief) -> str:
     if move.kind not in _INSTRUCTIONS:
         raise ValueError(f"a {move.kind} move has no writer request")
-    current = _current_texts(move)
     sections = [
         _INSTRUCTIONS[move.kind],
-        _functions(move, current),
-        _context(move, tuple(current.values())),
+        _functions(move),
+        _context(move),
         _checks(move, module, brief),
         _wrong(move),
         _refused(move),
@@ -73,30 +68,15 @@ def _titled(title: str, blocks: list[str]) -> str:
 
 # 2. The functions to write.
 
-def _current_texts(move: Move) -> dict[tuple[str, ...], str]:
-    """The def text, from the move's context, of each open slot the writer edits. A construct or reconstruct writes anew."""
-    if move.kind not in _EDITED_KINDS:
-        return {}
-    found = {}
-    for slot in move.slots:
-        text = next((text for text in move.context if _is_def_of(text, slot)), None)
-        if text is not None:
-            found[slot.path] = text
-    return found
-
-
-def _is_def_of(text: str, slot: Slot) -> bool:
-    return text.lstrip().startswith(slot.header.strip().removesuffix(_HEADER_TAIL))
-
-
-def _functions(move: Move, current: dict[tuple[str, ...], str]) -> str:
-    return _titled("Functions to write:", [_fenced(current.get(slot.path, slot.header)) for slot in move.slots])
+def _functions(move: Move) -> str:
+    kept = dict(move.current) if move.kind in _EDITED_KINDS else {}
+    return _titled("Functions to write:", [_fenced(kept.get(slot.path, slot.header)) for slot in move.slots])
 
 
 # 3. The read-only context.
 
-def _context(move: Move, shown: tuple[str, ...]) -> str:
-    return _titled("Read-only context (do not change):", [_fenced(text) for text in move.context if text not in shown])
+def _context(move: Move) -> str:
+    return _titled("Read-only context (do not change):", [_fenced(text) for text in move.context])
 
 
 # 4. The checks.
