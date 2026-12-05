@@ -52,7 +52,9 @@ hold.
 
 A history is decided as one Obligation: its body is the and of its assert terms and, for each return expectation, an
 eq of the call's result role with the expected value. Raise expectations are compared outside the solver: when the
-two raise sets (event, class) differ, both directions fail. When the rival has other calls than the target
+two raise sets (event, class) differ, both directions fail. A history call with no raise expectation is expected to
+return (the lead's decision), so a differing raise set is a fence both ways: the rival allows a return where the
+target requires the raise, or the reverse. When the rival has other calls than the target
 (reorder_effect), each is compared on each call sequence, and on a sequence an obligation does not describe it
 constrains nothing; a direction fails if it fails on either.
 

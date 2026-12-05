@@ -452,6 +452,14 @@ def test_return_or_raise_on_a_history_is_a_fence_wherever_the_asserts_say():
     assert separation.witnesses == ((),)  # the raise sets differ: no solver witness
 
 
+def test_a_raise_where_the_target_returns_is_a_fence_too():
+    returns = kv_history([Expect("e2", "assert", term=eq(Role("v", INT), Lit(1)))])
+    raises = dataclasses.replace(returns, id="h1~1", history=History(returns.history.calls, (Expect("e2", "raise", exception="KeyError"),)))
+    rival = Generated("generated", "hand", "h1", Rival("hand:h1:x:1", "hand", "t", "h1", "x", raises, (), "d"), "d")
+    separation = only(plan((returns,), (rival,), kv_brief(), CEILING))
+    assert (separation.code, separation.direction, separation.directions) == ("separating", "fence", ("fence",))
+
+
 def test_a_return_expectation_is_an_equality_of_the_result_role():
     target = kv_history([Expect("e2", "return", term=Lit(1))])
     other = dataclasses.replace(target, id="h1~1", history=History(target.history.calls, (Expect("e2", "return", term=Lit(2)),)))
