@@ -1,0 +1,153 @@
+"""Tests for uroboros/python_compiler.py: the writer reply's AST checks (L5, unit 1). Each case is a reply, a slot and the
+excluded realizations; the check order is the one in the module docstring."""
+
+import ast
+
+import pytest
+
+from uroboros import codes, python_compiler
+from uroboros.python_compiler import Slot, compile_reply, realization_key
+
+FUNCTION = Slot(("docs", "size"), "def size(xs: list[int]) -> int: ...")
+METHOD = Slot(("docs", "Store", "get"), "def get(self, key: str) -> int: ...")
+NONE = frozenset()
+
+
+def admitted(reply, slot=FUNCTION, excluded=NONE):
+    result = compile_reply(reply, slot, excluded)
+    assert result.code == "admitted", result.detail
+    return result
+
+
+def refused(reply, slot=FUNCTION, excluded=NONE):
+    result = compile_reply(reply, slot, excluded)
+    assert result.code != "admitted"
+    assert result.source is None and result.realization is None
+    return result
+
+
+def test_a_matching_def_is_admitted_with_its_text_and_realization():
+    reply = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
+    result = admitted(reply)
+    assert result.source == reply
+    assert result.detail == ""
+    assert result.realization == realization_key(ast.parse(reply).body[0])
+
+
+def test_a_method_slot_takes_the_method_def_with_self():
+    reply = "def get(self, key: str) -> int:\n    return 1\n"
+    assert admitted(reply, METHOD).source == reply
+
+
+def test_an_async_def_is_admitted_only_against_an_async_header():
+    slot = Slot(("docs", "fetch"), "async def fetch(url: str) -> bytes: ...")
+    assert admitted("async def fetch(url: str) -> bytes:\n    return b''\n", slot).code == "admitted"
+    result = refused("def fetch(url: str) -> bytes:\n    return b''\n", slot)
+    assert result.code == "declaration"
+    assert "kind" in result.detail
+
+
+def test_a_syntax_error_is_refused_as_syntax():
+    result = refused("def size(xs: list[int]) -> int\n    return 1\n")
+    assert result.code == "syntax"
+    assert "does not parse" in result.detail
+
+
+def test_two_top_level_statements_are_refused_as_scope():
+    result = refused("import math\ndef size(xs: list[int]) -> int:\n    return len(xs)\n")
+    assert result.code == "scope"
+    assert "2 top-level statements" in result.detail
+
+
+def test_a_top_level_assignment_is_refused_as_scope():
+    result = refused("TOTAL = 1\n")
+    assert result.code == "scope"
+    assert "Assign" in result.detail
+
+
+def test_a_non_stdlib_import_in_the_body_is_refused_as_scope():
+    reply = "def size(xs: list[int]) -> int:\n    import numpy\n    return len(xs)\n"
+    result = refused(reply)
+    assert result.code == "scope"
+    assert "numpy" in result.detail
+
+
+def test_a_relative_import_in_the_body_is_refused_as_scope():
+    reply = "def size(xs: list[int]) -> int:\n    from . import helper\n    return helper(xs)\n"
+    result = refused(reply)
+    assert result.code == "scope"
+    assert "." in result.detail
+
+
+def test_a_standard_library_import_in_the_body_is_admitted():
+    reply = "def size(xs: list[int]) -> int:\n    import math\n    from collections import Counter\n    return math.floor(len(xs))\n"
+    assert admitted(reply).code == "admitted"
+
+
+@pytest.mark.parametrize("reply, fragment", [
+    ("def count(xs: list[int]) -> int:\n    return len(xs)\n", "name"),
+    ("def size(ys: list[int]) -> int:\n    return len(ys)\n", "positional argument ys"),
+    ("def size(xs: list[str]) -> int:\n    return len(xs)\n", "positional argument xs"),
+    ("def size(xs) -> int:\n    return len(xs)\n", "positional argument xs"),
+    ("def size(xs: list[int], extra: int) -> int:\n    return len(xs)\n", "positional argument extra"),
+    ("def size(xs: list[int]) -> str:\n    return str(len(xs))\n", "return annotation"),
+    ("def size(xs: list[int], *, flag: bool = False) -> int:\n    return len(xs)\n", "keyword-only"),
+])
+def test_a_declaration_that_differs_is_refused_naming_the_difference(reply, fragment):
+    result = refused(reply)
+    assert result.code == "declaration"
+    assert fragment in result.detail
+
+
+def test_a_default_count_that_differs_is_refused():
+    slot = Slot(("docs", "size"), "def size(xs: list[int], n: int = 0) -> int: ...")
+    result = refused("def size(xs: list[int], n: int) -> int:\n    return n\n", slot)
+    assert result.code == "declaration"
+    assert "defaults count" in result.detail
+
+
+def test_a_keyword_default_count_that_differs_is_refused():
+    slot = Slot(("docs", "size"), "def size(xs: list[int], *, n: int = 0) -> int: ...")
+    result = refused("def size(xs: list[int], *, n: int) -> int:\n    return n\n", slot)
+    assert result.code == "declaration"
+    assert "keyword defaults count" in result.detail
+
+
+def test_an_excluded_realization_is_refused_with_its_name():
+    reply = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
+    key = realization_key(ast.parse(reply).body[0])
+    result = refused(reply, excluded=frozenset({key}))
+    assert result.code == "excluded_realization"
+    assert "size" in result.detail
+
+
+def test_a_docstring_does_not_change_the_realization():
+    plain = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
+    documented = 'def size(xs: list[int]) -> int:\n    """Count the items."""\n    return len(xs)\n'
+    assert realization_key(ast.parse(plain).body[0]) == realization_key(ast.parse(documented).body[0])
+    result = refused(documented, excluded=frozenset({realization_key(ast.parse(plain).body[0])}))
+    assert result.code == "excluded_realization"
+
+
+def test_a_changed_body_is_a_different_realization():
+    first = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
+    second = "def size(xs: list[int]) -> int:\n    return sum(1 for _ in xs)\n"
+    assert realization_key(ast.parse(first).body[0]) != realization_key(ast.parse(second).body[0])
+    assert admitted(second, excluded=frozenset({realization_key(ast.parse(first).body[0])})).code == "admitted"
+
+
+def test_every_code_emitted_is_in_the_compiler_table():
+    emitted = {
+        refused("def (").code,
+        refused("TOTAL = 1\n").code,
+        refused("def size(ys: list[int]) -> int:\n    return 1\n").code,
+        refused("def size(xs: list[int]) -> int:\n    return 1\n",
+                excluded=frozenset({realization_key(ast.parse("def size(xs: list[int]) -> int:\n    return 1\n").body[0])})).code,
+        admitted("def size(xs: list[int]) -> int:\n    return 2\n").code,
+    }
+    assert emitted == set(codes.codes_of("compiler"))
+
+
+def test_an_unknown_code_is_refused_by_the_record():
+    with pytest.raises(ValueError):
+        python_compiler.Compiled("unknown", None, None, "")
