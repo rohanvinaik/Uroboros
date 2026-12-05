@@ -5,6 +5,7 @@ UROBOROS_LIVE_DETECTIVE is set."""
 import json
 import os
 import subprocess
+from typing import cast
 
 import pytest
 
@@ -41,7 +42,7 @@ class Fake:
     def __call__(self, argv, **kwargs):
         self.calls.append((argv, kwargs))
         if self.timeout:
-            raise subprocess.TimeoutExpired(argv, kwargs.get("timeout"))
+            raise subprocess.TimeoutExpired(argv, cast(float, kwargs.get("timeout")))
         return subprocess.CompletedProcess(argv, self.returncode, self.stdout, self.stderr)
 
 
@@ -56,7 +57,7 @@ def report(verdicts=(), exit_code=1, exit_causes=("a_cause",), unclassified=(), 
 
 
 def verdict(mutant_id, killable, args=None, original="1", mutant="2"):
-    witness = None if not killable else {"args": repr(tuple(args)), "original": original, "mutant": mutant}
+    witness = None if not killable else {"args": repr(tuple(cast(list[object], args))), "original": original, "mutant": mutant}
     return {"mutant_id": mutant_id, "category": "arithmetic", "diff_summary": f"change {mutant_id}",
             "killable": killable, "witness": witness, "searched": 3}
 

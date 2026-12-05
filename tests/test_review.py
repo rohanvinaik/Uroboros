@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+from typing import cast
 
 from uroboros import model_client
 from uroboros.gse_reader import GseResult
@@ -38,7 +39,7 @@ def _brief():
 def _obligation(**changes) -> Obligation:
     brief = _brief()
     entry = Entry("s1", "required", "store.DocStore.get", None, "expr", "len(key) > 0", None)
-    made = check(entry, brief, 1).obligation
+    made = cast(Obligation, check(entry, brief, 1).obligation)
     return dataclasses.replace(made, **changes) if changes else made
 
 
@@ -47,7 +48,7 @@ def _history_obligation() -> HistoryObligation:
     entry = Entry("s2", "forbidden", "store.DocStore", None, "history", _HISTORY, None)
     result = check(entry, brief, 1)
     assert result.code == "admitted", result.detail
-    return result.obligation
+    return cast(HistoryObligation, result.obligation)
 
 
 class _Chat:

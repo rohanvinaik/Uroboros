@@ -1,7 +1,11 @@
 """Tests for uroboros/op_selection.py: direction, objective, tie_rule, infeasible_outcome (L3, unit 8)."""
 
+from typing import cast
+
 from operator_fixtures import expression_obligation
+from uroboros.obligations import Obligation
 from uroboros.op_selection import OPERATORS
+from uroboros.operators import Rival
 from uroboros.terms import Lit, Op, Role
 
 OPS = {op.name: op for op in OPERATORS}
@@ -15,7 +19,7 @@ def test_registry_names_and_families():
 def test_direction_swaps_min_and_max():
     ob = expression_obligation(body=Op("eq", (Op("min", (Role("n", "int"), Lit(3))), Lit(1))))
     out = OPS["direction"].apply(ob, {"n": "int"})
-    assert [g.rival.rival.body for g in out if g.code == "generated"] == [
+    assert [cast(Obligation, cast(Rival, g.rival).rival).body for g in out if g.code == "generated"] == [
         Op("eq", (Op("max", (Role("n", "int"), Lit(3))), Lit(1)))
     ]
 

@@ -1,11 +1,12 @@
 """Tests for uroboros/operators.py: role tables, term sites, replacement, static sorts, variants and results (L3)."""
 
 import dataclasses
+from typing import cast
 
 import pytest
 
 from uroboros.histories import Expect, History
-from uroboros.obligations import Obligation, Provenance
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.scope import Scope, Unit
 from uroboros.operators import (
     CHANNELS,
@@ -128,7 +129,7 @@ def test_vary_terms_on_a_history_addresses_the_expectation_and_rebuilds_the_hist
 
     variants = vary_terms(ob, fn)
     assert [site for site, _d, _v in variants] == ["expect/0"]
-    assert variants[0][2].history.expects[0].term == Lit(True)
+    assert cast(HistoryObligation, variants[0][2]).history.expects[0].term == Lit(True)
 
 
 def test_vary_terms_skips_a_replacement_that_fails_validation():
@@ -162,10 +163,10 @@ def test_results_gives_one_generated_with_a_rival_per_variant():
     first = out[0].rival
     assert isinstance(first, Rival)
     assert first.id == "swap_operands:o1:body:1"
-    assert first.rival.id == "o1~1"
+    assert cast(Obligation, first.rival).id == "o1~1"
     assert first.obligation_id == "o1" and first.family == "Binding and reference"
     assert first.footprint == ("return",)
-    assert out[1].rival.rival.id == "o1~2"
+    assert cast(Obligation, cast(Rival, out[1].rival).rival).id == "o1~2"
 
 
 def test_unsupported_is_one_generated_with_the_reason():
