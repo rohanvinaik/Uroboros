@@ -833,3 +833,19 @@ def test_a_state_stored_per_field_with_nested_links_loads_back_exactly(tmp_path)
     digest = episode.put_state(kept, state)
     assert episode.load_state(kept.directory, digest) == episode.encode(state)
     assert episode.state_digest(episode.encode(state)) == digest
+
+
+def test_a_state_with_a_collision_partition_encodes_and_decodes_equal_with_unlisted_kept(monkeypatch, tmp_path):
+    entries = {**scenario.REQUIRED, **scenario.OPEN}
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), entries)
+    found = states_read_in(monkeypatch, tmp_path, tools, stdin="B\n", brief=scenario.BRIEF + " The sign of inc's result is left open.")
+    collided = [current for current in found if current.partition.collisions]
+    assert collided
+    for current in collided:
+        again = episode.decode(json.loads(episode.dumps(episode.encode(current))))
+        assert again == current and again.partition == current.partition
+        assert episode.encode(again) == episode.encode(current)
+    with_unlisted = [r for current in found for r in current.partition.regions if evaluate.UNLISTED in r.domain]
+    assert with_unlisted
+    again = episode.decode(json.loads(episode.dumps(episode.encode(with_unlisted[0]))))
+    assert again == with_unlisted[0] and any(item is evaluate.UNLISTED for item in again.domain)

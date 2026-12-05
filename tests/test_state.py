@@ -9,6 +9,7 @@ from uroboros.budget import Ceiling, Counters
 from uroboros.form_controller import Verdict
 from uroboros.model_client import Reply
 from uroboros.obligations import Obligation, Provenance
+from uroboros.partition import Partition
 from uroboros.questions import Question
 from uroboros.reader import ReaderResult
 from uroboros.scope import Scope, Unit
@@ -71,6 +72,7 @@ def _state(**overrides) -> State:
         admission=None,
         last_move=None,
         survivors=(),
+        partition=Partition((), ()),
     )
     fields.update(overrides)
     return State(**fields)
@@ -79,7 +81,7 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 28
+    assert len(dataclasses.fields(State)) == 29
 
 
 def test_state_is_frozen():

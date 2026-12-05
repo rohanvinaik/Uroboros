@@ -144,6 +144,12 @@ table and the source table there.
 | Sign | positive | the premise pins one outcome at this input: a test | partition |
 | Sign | negative | the premise cuts outcomes at this input: a test of the fence | partition |
 | Sign | silent | the premise says nothing at this input | partition |
+| Partition | dof_plus | one outcome is allowed: a test pins it | `construct` |
+| Partition | dof_minus | a proper subset is allowed: a test of the fence; the writer is free inside it | `construct` |
+| Partition | open | an intent rival differs here: ask by κ | `ask` |
+| Partition | dof_zero | every outcome is admissible: the writer chooses and the person is never asked | `report.py` |
+| Partition | collision | no outcome is allowed: a repair question, else hand back | `ask`, `hand_back` |
+| Partition | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -614,7 +620,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 | Module | Concern | Tier | Built |
 |---|---|---|---|
 | `obligations.py` (`sign_at`, `claim`) | a premise's sign at an input, computed | Haiku | built |
-| `partition.py` | the region table; with `separators.outcomes_at`; the partition in State, the episode and `run` | Sonnet | |
+| `partition.py` | the region table; with `separators.outcomes_at`; the partition in State, the episode and `run` | Sonnet | built |
 | `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | |
 | `op_repair.py` | the repair family: `yield_on_region`, `yield_nearest` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | |
 | `questions.py` | the repair question and the triage question | Haiku | |

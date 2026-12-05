@@ -43,6 +43,7 @@ SOURCES: tuple[str, ...] = (
     'controller',
     'admission',
     'sign',
+    'partition',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -626,6 +627,42 @@ TABLE: dict[tuple[str, str], Row] = {
         'silent',
         'the premise says nothing at this input',
         'partition',
+    ),
+    ('partition', 'dof_plus'): Row(
+        'partition',
+        'dof_plus',
+        'one outcome is allowed: a test pins it',
+        'construct',
+    ),
+    ('partition', 'dof_minus'): Row(
+        'partition',
+        'dof_minus',
+        'a proper subset is allowed: a test of the fence; the writer is free inside it',
+        'construct',
+    ),
+    ('partition', 'open'): Row(
+        'partition',
+        'open',
+        'an intent rival differs here: ask by κ',
+        'ask',
+    ),
+    ('partition', 'dof_zero'): Row(
+        'partition',
+        'dof_zero',
+        'every outcome is admissible: the writer chooses and the person is never asked',
+        'report.py',
+    ),
+    ('partition', 'collision'): Row(
+        'partition',
+        'collision',
+        'no outcome is allowed: a repair question, else hand back',
+        'ask, hand_back',
+    ),
+    ('partition', 'bounded'): Row(
+        'partition',
+        'bounded',
+        'the item stays open and is never treated as settled; carried as a named residual',
+        'report.py, deliver, hand_back',
     ),
 }
 

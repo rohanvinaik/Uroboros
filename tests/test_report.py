@@ -12,6 +12,7 @@ from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Residual
 from uroboros.form_controller import Verdict
 from uroboros.operators import Generated
+from uroboros.partition import Partition
 from uroboros.questions import Question, Reading
 from uroboros.resolvers import Answer, Resolution
 from uroboros.rival_state import RivalState
@@ -26,6 +27,7 @@ def state(**overrides) -> State:
         kappas=(), questions=(), answers=(), answered=(), answer_log=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
+        partition=Partition((), ()),
     )
     fields.update(overrides)
     return State(**fields)

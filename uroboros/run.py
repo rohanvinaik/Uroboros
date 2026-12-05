@@ -48,7 +48,8 @@ result joins the facts as it returns (a reading gains its reply, its GSE and eac
 the incumbent with its observations, then its verdicts, moves, standing and measurements, one call each); a result that changes
 no fact (a compile with every slot admitted, an isolate experiment that was dropped, a lint fix not yet observed) is a call with an
 empty delta. The incumbent is observed on the tests a move enrolled inside that move's step, so a step's consequence is the State
-the next step reads. _rivals_and_plan keeps its last answer while its inputs are equal.
+the next step reads. _rivals_and_plan keeps its last answer while its inputs are equal; so does _outcomes (the partition's
+ProbeOutcomes, Phase 2S unit 2), which assemble turns into State.partition.
 
 Standard library and the package's own sources.
 """
@@ -75,6 +76,7 @@ from uroboros import (
     next_move,
     observer,
     op_point,
+    partition,
     python_compiler,
     questions,
     reader,
@@ -182,6 +184,7 @@ class Run:
     typed: list[str] = field(default_factory=list)  # the raw lines read from the person for the question being asked
     episode: episodes.Episode | None = None
     planned: tuple[Any, Any] | None = None  # the last (inputs, result) of _rivals_and_plan: it is pure in its inputs
+    outcomed: tuple[Any, Any] | None = None  # the last (key, outcomes) of _outcomes: pure in its inputs
 
 
 # The record.
@@ -272,6 +275,7 @@ def assemble(run: Run) -> State:
     states = _rival_states(plan, generated, obligations, run.incumbent)
     answers = _live_answers(run.answers, states)
     resolutions = resolvers.resolve(states, answers)
+    outcomes = _outcomes(run, obligations, generated)
     kappas = resolvers.kappa(plan, states, resolutions)
     asked = questions.questions(plan, kappas, resolutions, generated, run.brief, obligations)
     return State(
@@ -303,7 +307,18 @@ def assemble(run: Run) -> State:
         admission=_admission(run.incumbent),
         last_move=run.last_move,
         survivors=tuple(run.survivors),
+        partition=partition.partition(outcomes, plan, resolutions),
     )
+
+
+def _outcomes(run: Run, obligations: tuple, generated: tuple) -> tuple:
+    """The outcomes at each probe, pure in the obligations, the rivals and the ceiling: the last answer stands while they are equal."""
+    key = (obligations, generated, run.options.ceiling.value)
+    if run.outcomed is not None and run.outcomed[0] == key:
+        return run.outcomed[1]
+    found = separators.outcomes_at(obligations, generated, run.brief, run.options.ceiling.value)
+    run.outcomed = (key, found)
+    return found
 
 
 def _obligations(run: Run) -> tuple:

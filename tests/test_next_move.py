@@ -18,6 +18,7 @@ from uroboros.evaluate import UNLISTED
 from uroboros.detective_adapter import Residual, Standing
 from uroboros.form_controller import Verdict
 from uroboros.form_moves import Move as FormMove
+from uroboros.partition import Partition
 from uroboros.form_plan import FormPlan, Procedure
 from uroboros.histories import Call, Expect, History
 from uroboros.model_client import Reply
@@ -113,6 +114,7 @@ def base(**overrides) -> State:
         answers=(), answered=(), answer_log=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
         excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
+        partition=Partition((), ()),
     )
     fields.update(overrides)
     return State(**fields)

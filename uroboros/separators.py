@@ -132,6 +132,15 @@ covered only by a probe where it fences, which is a killing test; a narrowing ri
 ceiling subsets examined in all; if the search is cut, greedy (the probe covering the most uncovered rivals, ties by
 enumeration order) and exact is False.
 
+The outcomes at each probe (Phase 2S, unit 2; docs/BUILD_SPEC.md, Unit 2). ProbeOutcome(probe, domain, allowed, signs, deciding,
+undecided) is, at one probe, the outcomes there (an expression unit's return role over the planner's domain; a history
+unit's joint outcomes of its result roles, each a tuple of (role key, value) pairs in sorted key order), those the unit's
+confirmed obligations do not refute, each premise's computed sign (obligations.sign_at, sign_over), the deciding ids when
+none is allowed, and the first solver code among bounded, unsupported_query, out_of_scope. outcomes_at(obligations, generated,
+brief, ceiling) -> tuple[ProbeOutcome, ...]. result_role(brief, path) is a callable's return role as (name, sort), or None.
+An expression probe where no premise names the return role (an empty domain) has no outcome to class and is skipped (the
+lead's decision; the spec does not say).
+
 Standard library only.
 """
 
@@ -205,6 +214,19 @@ class Plan:
     excluded_inputs: tuple[Probe, ...] = ()
     ruled_out: tuple[tuple[str, str], ...] = ()
     ruled_out_undecided: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ProbeOutcome:
+    """The outcomes at one probe of a unit (Phase 2S, unit 2): the domain of outcomes there, those the unit's confirmed
+    obligations do not refute, each premise's computed sign, and why the probe was not decided when it was not."""
+
+    probe: Probe
+    domain: tuple[object, ...]
+    allowed: tuple[object, ...]
+    signs: tuple[tuple[str, str], ...]
+    deciding: tuple[str, ...]
+    undecided: str
 
 
 # A probe's identity.
@@ -471,6 +493,15 @@ def _pool_at(named: list, env: dict[str, object], term_list: list[Term]) -> list
 
 # The units.
 
+def result_role(brief: Brief, path: tuple[str, ...]) -> tuple[str, str] | None:
+    """The first role of the callable's roles that is not a declared parameter's name, as (name, sort): its return role."""
+    declared = next((c for c in brief.declarations.callables if c.path == path), None)
+    if declared is None:
+        return None
+    names = {param.name for param in declared.params}
+    return next(((name, sort) for name, sort in roles_for(brief.declarations, path).items() if name not in names), None)
+
+
 class _Expression:
     """An expression unit: a callable, its target set, and the rivals generated for its obligations."""
 
@@ -483,10 +514,7 @@ class _Expression:
         self.context = Unit("method" if declared.kind == "method" else "function", declared.path)
         self.inputs = [(param.name, param.sort) for param in declared.params]
         self.annotations = {param.name: param.annotation for param in declared.params}
-        names = {name for name, _sort in self.inputs}
-        returned = [(name, sort) for name, sort in roles_for(brief.declarations, declared.path).items()
-                    if name not in names]
-        self.output = returned[0] if returned else None
+        self.output = result_role(brief, declared.path)
         self.ceiling = ceiling
         self.named = _deduplicated(_literals([t for ob in self.target_set + tuple(rivals) for t in _obligation_terms(ob)]))
         self.first = None
@@ -567,24 +595,45 @@ class _Expression:
         return Prediction(allowed, (), "allows" if allowed else "allows_nothing")
 
     def _allowed(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]) -> tuple[object, ...]:
+        return self._decided(premises, domains)[0]
+
+    def _decided(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]
+                 ) -> tuple[tuple[object, ...], str, tuple[str, ...]]:
+        """The allowed outcomes; the first solver code among bounded, unsupported_query and out_of_scope that any
+        decision returned ("" when none); and the deciding ids of the first inconsistent decision (() when none)."""
         if self.output is None:
-            return ()
+            return (), "", ()
         name, sort = self.output
         domain = domains.get(name, Domain(()))
         role = Role(name, sort)
         allowed: list[object] = []
+        undecided: list[str] = []
+        deciding: list[tuple[str, ...]] = []
+
+        def noted(decision: solver.Decision) -> solver.Decision:
+            if decision.code in _UNDECIDED and not undecided:
+                undecided.append(decision.code)
+            if decision.code == "inconsistent" and not deciding:
+                deciding.append(decision.deciding)
+            return decision
+
         for value in domain.values:
-            decision = solver.decide(Op("eq", (role, Lit(value))), premises, self.context, domains, self.ceiling)
+            decision = noted(solver.decide(Op("eq", (role, Lit(value))), premises, self.context, domains, self.ceiling))
             if decision.code not in ("refuted", "inconsistent"):
                 allowed.append(value)
-        if not domain.closed and self._allows_unlisted(premises, domains, role, domain):
-            allowed.append(UNLISTED)
-        return tuple(allowed)
+        if not domain.closed:
+            unlisted = noted(self._unlisted_decision(premises, domains, role, domain))
+            if self._names_unlisted(unlisted, role):
+                allowed.append(UNLISTED)
+        return tuple(allowed), undecided[0] if undecided else "", deciding[0] if deciding else ()
 
-    def _allows_unlisted(self, premises: tuple[Obligation, ...], domains: dict[str, Domain], role: Role,
-                         domain: Domain) -> bool:
+    def _unlisted_decision(self, premises: tuple[Obligation, ...], domains: dict[str, Domain], role: Role,
+                           domain: Domain) -> solver.Decision:
         query = Op("not_in", (role, Lit(tuple(domain.values))))
-        decision = solver.decide(query, premises, self.context, domains, self.ceiling)
+        return solver.decide(query, premises, self.context, domains, self.ceiling)
+
+    @staticmethod
+    def _names_unlisted(decision: solver.Decision, role: Role) -> bool:
         witness = (decision.witness or {}).get("positive")
         return witness is not None and witness.get(role.name) is UNLISTED
 
@@ -701,6 +750,8 @@ class _History:
 
 
 _Unit = _Expression | _History
+
+_UNDECIDED = ("bounded", "unsupported_query", "out_of_scope")
 
 
 # Probes.
@@ -1122,3 +1173,65 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
     undecided = _ruled_out_undecided(unit) if isinstance(unit, _Expression) and cut else []
     return [registry[i] for i in indexes], exact, bounded, results, empty, outside, ruled, undecided
 
+
+
+# The outcomes at each probe (Phase 2S, unit 2; the partition reads them).
+
+def outcomes_at(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, ceiling: int) -> tuple[ProbeOutcome, ...]:
+    """The ProbeOutcome of every probe of every unit that has generated rivals, in group order and then probe order."""
+    found: list[ProbeOutcome] = []
+    for key, entries in _groups(obligations, generated).items():
+        if key is None:
+            continue
+        unit = _build(brief, obligations, entries, ceiling)
+        if isinstance(unit, str):
+            continue
+        probes, _cut, _why = _enumerate(unit, ceiling)
+        found.extend(_expression_outcomes(unit, probes) if isinstance(unit, _Expression) else _history_outcomes(unit, probes))
+    return tuple(found)
+
+
+def _expression_outcomes(unit: _Expression, probes: tuple[Probe, ...]) -> list[ProbeOutcome]:
+    """An expression unit with a return role: each probe inside the declared inputs, with the premises' signs there. A probe
+    where no premise names the return role has no outcome to class and is skipped."""
+    if unit.output is None:
+        return []
+    skipped = _excluded(unit, probes, "")
+    names = [name for name, _sort in unit.inputs]
+    premises = tuple(ob for ob in unit.target_set if ob.sign in ("required", "forbidden")
+                     and not obligations.is_precondition(ob, names))
+    found: list[ProbeOutcome] = []
+    for index, probe in enumerate(probes):
+        if index in skipped:
+            continue
+        domains = unit._domains(dict(probe.assignment), (unit.target_set,))
+        domain = unit._decided((), domains)[0]
+        if not domain:
+            continue
+        allowed, code, deciding = unit._decided(unit.target_set, domains)
+        signs = tuple((ob.id, obligations.sign_at(ob, probe, domain)) for ob in premises)
+        found.append(ProbeOutcome(probe, domain, allowed, signs, deciding if allowed == () else (), code))
+    return found
+
+
+def _history_outcomes(unit: _History, probes: tuple[Probe, ...]) -> list[ProbeOutcome]:
+    """A history unit: the joint outcomes of the result roles its body reads, each role over the planner's domain for it."""
+    claim_term = obligations.claim(unit._as_obligation(unit.target))
+    return [_history_outcome(unit, probe, claim_term) for probe in probes]
+
+
+def _history_outcome(unit: _History, probe: Probe, claim_term: Term) -> ProbeOutcome:
+    env = dict(probe.assignment)
+    domains = unit._domains(env, (unit.target,))
+    roles = sorted(key for key in domains if key not in env)
+    if any(not domains[key].values for key in roles):
+        return ProbeOutcome(probe, (), (), (), (), "unsupported_query")
+    sizes = [len(domains[key].values) + (0 if domains[key].closed else 1) for key in roles]
+    if prod(sizes) > unit.ceiling:
+        return ProbeOutcome(probe, (), (), (), (), "bounded")
+    choices = [domains[key].values + (() if domains[key].closed else (UNLISTED,)) for key in roles]
+    outcomes: tuple[dict[str, object], ...] = tuple(dict(zip(roles, combo)) for combo in product(*choices))
+    domain = tuple(tuple(sorted(o.items())) for o in outcomes)
+    allowed = tuple(d for d, o in zip(domain, outcomes) if evaluate(claim_term, {**env, **o}) is not False)
+    signs = ((unit.target.id, obligations.sign_over(claim_term, env, outcomes)),)
+    return ProbeOutcome(probe, domain, allowed, signs, (unit.target.id,) if allowed == () else (), "")

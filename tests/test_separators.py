@@ -825,3 +825,34 @@ def test_the_largest_against_the_smallest_separates_at_a_two_element_list():
     separation = acceptance_plan("best", Op("max", (var("scores", "list"),)), "direction")
     assert separation.code == "separating"
     assert [0, 1] in [dict(p.assignment)["scores"] for p in separation.probes]
+
+
+# The outcomes at each probe (Phase 2S, unit 2): the additions leave the planner as it was.
+
+def test_result_role_is_the_first_role_that_is_not_a_declared_parameter():
+    brief = kv_brief()
+    assert separators.result_role(brief, ("docs", "size")) == ("result", INT)
+    assert separators.result_role(brief, ("docs", "note")) is None
+    assert separators.result_role(brief, ("docs", "missing")) is None
+    named = read_brief("A brief.", "docs", "def clash(result: int) -> int: ...\n")
+    assert separators.result_role(named, ("docs", "clash")) == ("result_", INT)
+
+
+def test_an_expression_unit_s_output_is_its_result_role():
+    brief = kv_brief()
+    target = ob("size", eq(result(), var("n")))
+    unit = separators._build(brief, (target,), [hand(target, eq(result(), Lit(0)))], CEILING)
+    assert isinstance(unit, separators._Expression) and unit.output == separators.result_role(brief, ("docs", "size"))
+
+
+def test_outcomes_at_gives_one_outcome_per_probe_with_its_allowed_set_and_signs():
+    brief = kv_brief()
+    target = ob("size", eq(result(), Op("add", (var("n"), Lit(1)))))
+    generated = (hand(target, eq(result(), var("n"))),)
+    found = separators.outcomes_at((target,), generated, brief, CEILING)
+    assert found and all(isinstance(o, separators.ProbeOutcome) for o in found)
+    pinned = [o for o in found if len(o.allowed) == 1]
+    assert pinned and all(o.signs == (("o1", "positive"),) and o.undecided == "" and o.deciding == () for o in pinned)
+    unit = separators._build(brief, (target,), list(generated), CEILING)
+    assert not isinstance(unit, str)
+    assert [o.probe for o in found] == list(separators._enumerate(unit, CEILING)[0])

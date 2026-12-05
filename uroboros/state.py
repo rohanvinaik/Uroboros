@@ -25,6 +25,7 @@ excluded: the excluded realizations as (realization key, def source) pairs; the 
 last_move: the kind of the move issued before this state (a controller code), None at the first request. It is what makes
     "same_rung after a repair" decidable (lead's decision, 2026-12-05).
 survivors: each Detective survivor's fate (detective_adapter.Fate), so that the report shows what became of it (lead's decision).
+partition: the partition of each unit's outcomes at each probe (partition.Partition; Phase 2S, unit 2, the lead's decision).
 
 Derivations and the lead's decisions (not rulings of Rohan's):
     - A confirmed obligation confirms the span whose (start, end) equals its provenance span (checker.py sets
@@ -55,6 +56,7 @@ from uroboros.form_plan import FormPlan
 from uroboros.gse_reader import GseResult
 from uroboros.observer import Observation
 from uroboros.operators import Generated
+from uroboros.partition import Partition
 from uroboros.python_compiler import Compiled
 from uroboros.questions import Question
 from uroboros.reader import ReaderResult
@@ -121,6 +123,7 @@ class State:
     admission: Admission | None
     last_move: str | None
     survivors: tuple[Fate, ...]
+    partition: Partition
 
 
 def confirmed(state: State) -> tuple:
