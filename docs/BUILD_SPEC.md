@@ -1,6 +1,6 @@
 # The build specification
 
-How Uroboros is built from the other documents. Nothing here is marked as implemented.
+How Uroboros is built from the other documents. A module is built when its row's Built column says `built`.
 
 Rulings: the 2026-12-04 entries on the build workflow (the haiku workflow), on the existing code ("re-derive"
 and "Correct"), on the scope of the first build, on taste, on the five gaps, on the second review's five
@@ -25,6 +25,7 @@ order, by whom, and how it is accepted.
 - A worker never judges its own unit. Tests, the guards and the reviewer do. The reviewer is given Rohan's words
   and the diff.
 - Commits carry no AI attribution.
+- A unit's commit marks its own row `built`.
 
 ## First unit
 
@@ -218,99 +219,99 @@ is narrowing the slot (see Budgets).
 
 ## Modules
 
-Nine layers, L0 to L8. A module's tier is in the last column (see Tiers). Where the interface of a module is not given
+Nine layers, L0 to L8. A module's tier is in the Tier column (see Tiers). Where the interface of a module is not given
 here, it is fixed in its unit brief.
 
 ### L0 vocabulary
 
-| Module | Concern | Tier |
-|---|---|---|
-| `codes.py` | the one code table | Haiku |
-| `model_client.py` | the one Ollama client, model qwen3.5:4b, used by `reader.py`, `review.py` and `writer.py` | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `codes.py` | the one code table | Haiku | built |
+| `model_client.py` | the one Ollama client, model qwen3.5:4b, used by `reader.py`, `review.py` and `writer.py` | Haiku | built |
 
 ### L1 intent language
 
 See [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
 
-| Module | Concern | Tier |
-|---|---|---|
-| `values.py` | typed values, exact-typed equality, sorts | Haiku |
-| `terms.py` | terms and typed roles | Haiku |
-| `relations.py` | relations, guards, named relations, instantiation with capture avoidance | Haiku |
-| `obligations.py` | scoped obligations: id, sign, body, applicability, scope, status, provenance | Haiku |
-| `scope.py` | entry contexts and the scope formula | Haiku |
-| `histories.py` | ordered calls, events, state at an event, outcome channels | Haiku |
-| `evaluate.py` | evaluation of terms and relations | Haiku |
-| `solver.py` | `decide(query, premises, context, domains, ceiling, relations)` | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `values.py` | typed values, exact-typed equality, sorts | Haiku | built |
+| `terms.py` | terms and typed roles | Haiku | built |
+| `relations.py` | relations, guards, named relations, instantiation with capture avoidance | Haiku | built |
+| `obligations.py` | scoped obligations: id, sign, body, applicability, scope, status, provenance | Haiku | built |
+| `scope.py` | entry contexts and the scope formula | Haiku | built |
+| `histories.py` | ordered calls, events, state at an event, outcome channels | Haiku | built |
+| `evaluate.py` | evaluation of terms and relations | Haiku | built |
+| `solver.py` | `decide(query, premises, context, domains, ceiling, relations)` | Haiku | built |
 
 ### L2 reading
 
-| Module | Concern | Tier |
-|---|---|---|
-| `brief.py` | intake of the brief, and its spans | Haiku |
-| `proposal_expr.py` | a proposal in form (a): an expression parsed with `ast` into terms | Haiku |
-| `proposal_history.py` | a proposal in form (b): a restricted straight-line history | Haiku |
-| `lifting.py` | witness lifting | Sonnet |
-| `checker.py` | the proposal checker: owns the checker codes, and calls `proposal_expr.py`, `proposal_history.py` and `lifting.py` | Haiku |
-| `reader.py` | the 4B proposal call | Haiku |
-| `review.py` | the independent reviewer call: a fresh call that sees only the span, the declarations and the proposal | Haiku |
-| `gse_reader.py` | GSE as a source: the structure it recovers | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `brief.py` | intake of the brief, and its spans | Haiku | built |
+| `proposal_expr.py` | a proposal in form (a): an expression parsed with `ast` into terms | Haiku | built |
+| `proposal_history.py` | a proposal in form (b): a restricted straight-line history | Haiku | built |
+| `lifting.py` | witness lifting | Sonnet | built |
+| `checker.py` | the proposal checker: owns the checker codes, and calls `proposal_expr.py`, `proposal_history.py` and `lifting.py` | Haiku | built |
+| `reader.py` | the 4B proposal call | Haiku | built |
+| `review.py` | the independent reviewer call: a fresh call that sees only the span, the declarations and the proposal | Haiku | built |
+| `gse_reader.py` | GSE as a source: the structure it recovers | Haiku | built |
 
 ### L3 operators
 
 See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 
-| Module | Concern | Tier |
-|---|---|---|
-| `operators.py` | the interface, the registry, the footprint | Haiku |
-| `op_binding.py` | binding and reference | Haiku |
-| `op_domain.py` | domain, guard and polarity | Haiku |
-| `op_outcome.py` | outcome and type | Haiku |
-| `op_identity.py` | identity and multiplicity | Haiku |
-| `op_effects.py` | effects, order and preservation | Haiku |
-| `op_selection.py` | selection and ties | Haiku |
-| `op_computation.py` | computation | Haiku |
-| `op_composition.py` | composition and interface | Haiku |
-| `rivals.py` | the rivals the structured families generate at the sites of a contract. It does not call `op_point.py` | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `operators.py` | the interface, the registry, the footprint | Haiku | built |
+| `op_binding.py` | binding and reference | Haiku | built |
+| `op_domain.py` | domain, guard and polarity | Haiku | built |
+| `op_outcome.py` | outcome and type | Haiku | built |
+| `op_identity.py` | identity and multiplicity | Haiku | built |
+| `op_effects.py` | effects, order and preservation | Haiku | built |
+| `op_selection.py` | selection and ties | Haiku | built |
+| `op_computation.py` | computation | Haiku | built |
+| `op_composition.py` | composition and interface | Haiku | built |
+| `rivals.py` | the rivals the structured families generate at the sites of a contract. It does not call `op_point.py` | Haiku | built |
 
 ### L4 separation
 
-| Module | Concern | Tier |
-|---|---|---|
-| `separators.py` | the planner: σ exactly by minimum cover within a bound, else a bound | Sonnet |
-| `op_point.py` | `point_outcome`: its rivals are generated here, in L4, from the planner's grounded histories | Haiku |
-| `rival_state.py` | the typed state of each rival | Haiku |
-| `resolvers.py` | the resolvers in order, and κ | Haiku |
-| `questions.py` | a question: the separating history as concrete public calls, each reading's predicted outcome, asking which the person wants | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `separators.py` | the planner: σ exactly by minimum cover within a bound, else a bound | Sonnet |  |
+| `op_point.py` | `point_outcome`: its rivals are generated here, in L4, from the planner's grounded histories | Haiku |  |
+| `rival_state.py` | the typed state of each rival | Haiku |  |
+| `resolvers.py` | the resolvers in order, and κ | Haiku |  |
+| `questions.py` | a question: the separating history as concrete public calls, each reading's predicted outcome, asking which the person wants | Haiku |  |
 
 ### L5 construction and observation
 
-| Module | Concern | Tier |
-|---|---|---|
-| `python_compiler.py` | the writer reply's AST checks: slot, scope, declarations, excluded realizations | Haiku |
-| `observer.py` | sandbox execution over histories | Haiku |
-| `detective_adapter.py` | Detective and Wesker as a source | Haiku |
-| `transition.py` | the transition comparator | Haiku |
-| `admission.py` | admission | Haiku |
-| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `python_compiler.py` | the writer reply's AST checks: slot, scope, declarations, excluded realizations | Haiku |  |
+| `observer.py` | sandbox execution over histories | Haiku |  |
+| `detective_adapter.py` | Detective and Wesker as a source | Haiku |  |
+| `transition.py` | the transition comparator | Haiku |  |
+| `admission.py` | admission | Haiku |  |
+| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku |  |
 
 ### L6 form
 
 See [FORM.md](FORM.md).
 
-| Module | Concern | Tier |
-|---|---|---|
-| `form_plan.py` | the form planner | Sonnet |
-| `detective_banks.py` | the adapter to Detective's seven built banks: complexity, cohesion, overload, interface width, seam, regime, purity | Haiku |
-| `bank_gamma_seam.py` | the γ-seam bank | Haiku |
-| `bank_duplication.py` | the duplication bank | Haiku |
-| `bank_organization.py` | the organization bank | Haiku |
-| `bank_budget.py` | the budget bank | Haiku |
-| `bank_paradigm.py` | the language/paradigm-fit bank | Haiku |
-| `bank_lint.py` | the lint surface bank | Haiku |
-| `bank_naming.py` | the naming bank | Haiku |
-| `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |
-| `form_moves.py` | the candidate moves, listed only. Rendering is L7's. A move uses Detective's deterministic transform where one exists, else a writer request rendered from the move by `render_request.py` | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `form_plan.py` | the form planner | Sonnet |  |
+| `detective_banks.py` | the adapter to Detective's seven built banks: complexity, cohesion, overload, interface width, seam, regime, purity | Haiku |  |
+| `bank_gamma_seam.py` | the γ-seam bank | Haiku |  |
+| `bank_duplication.py` | the duplication bank | Haiku |  |
+| `bank_organization.py` | the organization bank | Haiku |  |
+| `bank_budget.py` | the budget bank | Haiku |  |
+| `bank_paradigm.py` | the language/paradigm-fit bank | Haiku |  |
+| `bank_lint.py` | the lint surface bank | Haiku |  |
+| `bank_naming.py` | the naming bank | Haiku |  |
+| `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |  |
+| `form_moves.py` | the candidate moves, listed only. Rendering is L7's. A move uses Detective's deterministic transform where one exists, else a writer request rendered from the move by `render_request.py` | Haiku |  |
 
 The banks Detective has not built are built here, one flat module per bank. Rohan (2026-12-04): "I get your
 reasoning here, it's valid, but I'd rather build in Uroboros. They're more relevant for Urobros, not the
@@ -327,17 +328,17 @@ language/paradigm fit and lint surface. All six are built here, with naming. Roh
 
 ### L7 controller
 
-| Module | Concern | Tier |
-|---|---|---|
-| `state.py` | assembly of all the source outputs | Haiku |
-| `next_move.py` | `next_move(state)`, a pure function returning one move | Sonnet |
-| `render_enforcement.py` | the move rendered as compiler enforcement | Sonnet |
-| `render_request.py` | the same move rendered as the writer request | Sonnet |
-| `writer.py` | the writer call: one request, one reply, through `model_client.py` | Haiku |
-| `budget.py` | the σ-derived limits, the non-progress counters and the form budget | Haiku |
-| `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku |
-| `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku |
-| `cli.py` | `build` | Haiku |
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `state.py` | assembly of all the source outputs | Haiku |  |
+| `next_move.py` | `next_move(state)`, a pure function returning one move | Sonnet |  |
+| `render_enforcement.py` | the move rendered as compiler enforcement | Sonnet |  |
+| `render_request.py` | the same move rendered as the writer request | Sonnet |  |
+| `writer.py` | the writer call: one request, one reply, through `model_client.py` | Haiku |  |
+| `budget.py` | the σ-derived limits, the non-progress counters and the form budget | Haiku |  |
+| `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku |  |
+| `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku |  |
+| `cli.py` | `build` | Haiku |  |
 
 `render_enforcement.py` and `render_request.py` are the two renderings of one move: one derivation, N renderers
 (Communicating Determinism §9 item 8). They may differ in wording, never in content. There is no split between

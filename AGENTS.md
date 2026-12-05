@@ -1,8 +1,7 @@
 # Uroboros: instructions for an agent working here
 
-Uroboros is being re-derived from its specification. The documents describe the intended design. The existing
-code and tests were written against an interpretation that was ruled incorrect; do not build on them, and do not
-treat them as a description of the design.
+Uroboros is being built from its specification, layer by layer, in the order [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md)
+gives. The code from the earlier interpretation was deleted. A module is built when BUILD_SPEC's module table marks it built.
 
 ## Read first, in this order
 
