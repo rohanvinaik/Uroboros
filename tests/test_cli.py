@@ -785,7 +785,7 @@ def test_a_grounded_probe_enrols_a_test_the_accepted_incumbent_is_then_observed_
     assert len(on_inc) == 2 and any(o["events"][0]["value"] == 8 and o["code"] == "passed" for o in on_inc)
 
 
-def residual_run(tmp_path, original: str, mutant: str, stdin: str):
+def residual_run(tmp_path, original: str, mutant: str, stdin: str, entries=REQUIRED, brief=BRIEF, texts=None):
     from uroboros import separators
 
     probe = separators.Probe(("calc", "inc"), (("n", 7),), "expression", ())
@@ -798,8 +798,8 @@ def residual_run(tmp_path, original: str, mutant: str, stdin: str):
         given.append(1)
         return (), (residual,)
 
-    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=grounded)
-    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    tools = instruments(Script(*(texts or (DOUBLE + "\n" + INC,))), entries, grounded=grounded)
+    (tmp_path / "brief.txt").write_text(brief, encoding="utf-8")
     (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
     out = tmp_path / "out"
     stdout = io.StringIO()
@@ -816,6 +816,23 @@ def test_a_survivor_where_no_obligation_speaks_is_a_question_and_the_answer_adds
     assert answer["authority"] == "operator" and answer["letter"] == "A" and answer["choice"] == "8"
     seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "q1.1"]
     assert seen and all(o["code"] == "passed" for o in seen)
+
+
+def test_the_mutant_s_outcome_chosen_is_tested_at_the_witness_input_and_the_incumbent_that_differs_is_repaired(tmp_path):
+    only_double = {"double returns twice n.": REQUIRED["double returns twice n."]}
+    fixed = "def inc(n: int) -> int:\n    return 9 if n == 7 else n + 1\n"
+    code, out, _ = residual_run(tmp_path, "8", "9", "B\n", entries=only_double, brief="double returns twice n.",
+                                texts=(DOUBLE + "\n" + INC, fixed))
+    seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "q1.1"]
+    assert any(o["code"] == "contradicted" and o["events"][0]["value"] == 8 for o in seen)
+    assert code == 0 and "repair" in moves(out)
+    assert "9 if n == 7" in (out / "calc.py").read_text(encoding="utf-8")
+
+
+def test_the_candidate_s_outcome_chosen_is_tested_at_the_witness_input_and_passes(tmp_path):
+    code, out, _ = residual_run(tmp_path, "8", "9", "A\n")
+    seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "q1.1"]
+    assert code == 0 and any(o["code"] == "passed" and o["events"][0]["value"] == 8 for o in seen)
 
 
 def test_a_chosen_outcome_that_is_not_a_literal_is_a_hand_back_naming_it(tmp_path):

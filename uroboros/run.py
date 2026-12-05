@@ -35,6 +35,7 @@ What the loop derives (the lead's decisions, not Rohan's rulings):
     - A Detective Residual is a question (questions.residual_question): A the candidate's outcome, B the mutant's. The answer adds
       a known required obligation with the run's authority: applicability the witness arguments, body result == the chosen
       outcome, which must round-trip as a literal, else the run hands back naming it.
+    - An answered question's history is a test of the chosen obligation (state.answered; next_move.tests_for enrols it).
     - A question's answer settles the reading: the chosen reading's obligation is required, known, with the run's authority,
       the same id and the span kept; letter A does this for an open target too.
     - A brief conflict, the spans left after the reading budget and a reviewer that abstained have no letters: the text is
@@ -143,6 +144,7 @@ class Run:
     readings: dict[str, SpanReading] = field(default_factory=dict)
     replaced: dict[str, Any] = field(default_factory=dict)
     added: list[Any] = field(default_factory=list)
+    answered: list[tuple[str, separators.Probe]] = field(default_factory=list)
     answers: list[Answer] = field(default_factory=list)
     asked: set[str] = field(default_factory=set)
     probes: list[separators.Probe] = field(default_factory=list)
@@ -212,6 +214,7 @@ def assemble(run: Run) -> State:
         kappas=kappas,
         questions=asked,
         answers=answers,
+        answered=tuple(run.answered),
         form_plan=form_plan.plan_form(obligations, generated, plan, run.brief, {}),
         incumbent=run.incumbent,
         candidate=run.candidate,
@@ -433,6 +436,7 @@ def _ask_residual(run: Run, current: State) -> Finish | None:
     except (ValueError, SyntaxError, TypeError):
         return Finish(HANDED_BACK, f"the chosen outcome {chosen} does not round-trip as a literal", current)
     run.added.append(_chosen_obligation(run, residual, value, len(run.added) + 1))
+    run.answered.append((run.added[-1].id, residual.probe))
     run.residuals.remove(residual)
     return None
 
@@ -467,6 +471,9 @@ def _take_answers(run: Run, current: State, question: questions.Question, letter
         _log(run, "answer", authority=answer.authority, rival_ids=[answer.rival_id], choice=answer.choice, letter=letter)
     run.answers.extend(given)
     _settle_reading(run, current, question, letter)
+    targets = dict.fromkeys(e.obligation_id for e in current.generated
+                            if e.code == "generated" and e.rival is not None and e.rival.id in question.rival_ids)
+    run.answered.extend((target_id, question.probe) for target_id in targets)
 
 
 def _settle_reading(run: Run, current: State, question: questions.Question, letter: str) -> None:

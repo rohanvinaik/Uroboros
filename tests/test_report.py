@@ -21,7 +21,7 @@ from uroboros.state import Candidate, SpanReading, State
 def state(**overrides) -> State:
     fields = dict(
         brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
-        kappas=(), questions=(), answers=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
+        kappas=(), questions=(), answers=(), answered=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
     )

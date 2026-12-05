@@ -109,7 +109,7 @@ def base(**overrides) -> State:
     fields: dict[str, Any] = dict(
         brief=brief(), readings=(), obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
         rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
-        answers=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
+        answers=(), answered=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
         excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
     )
@@ -711,3 +711,17 @@ def test_after_the_reading_budget_an_unsupported_obligation_is_a_named_residual_
     exhausted = passing(unsupported=("o1",), counters=Counters(0, 1, 0))
     move = next_move(exhausted)
     assert move.kind == "deliver" and "unsupported_query: o1" in move.residuals
+
+
+def test_an_answered_question_s_history_is_a_test_of_the_chosen_obligation_at_the_question_s_probe():
+    asked = Probe(("docs", "f"), (("n", 7),), "expression", ())
+    tests = enrolled(base(plan=None, rival_states=(), generated=(), answered=(("o1", asked),)))
+    assert [(t.obligation.id, t.probe) for t in tests] == [("o1", asked)]
+    assert tests[0].id == observer.test_id(target(), asked)
+
+
+def test_an_answer_enrols_nothing_for_an_obligation_that_constrains_nothing_or_is_not_confirmed():
+    asked = Probe(("docs", "f"), (("n", 7),), "expression", ())
+    permitted = dataclasses.replace(target(), sign="permitted")
+    assert enrolled(base(obligations=(permitted,), plan=None, rival_states=(), generated=(), answered=(("o1", asked),))) == ()
+    assert enrolled(base(obligations=(target(),), plan=None, rival_states=(), generated=(), answered=(("zz", asked),))) == ()

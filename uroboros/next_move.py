@@ -60,7 +60,8 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       pending (one left when the form budget is exhausted is a named residual), every authored bound measured within_bound,
       and state.admission admitted.
     - hand_back: otherwise, with the reasons and the named residuals in residuals.
-    - tests_for: for each rival whose rival state is refuted_by_authority, observed or unreached, and whose target is required or
+    - tests_for: for every recorded answer, the test of the chosen obligation at the question's probe (a residual's witness);
+      for each rival whose rival state is refuted_by_authority, observed or unreached, and whose target is required or
       forbidden (a permitted or open obligation constrains nothing, so no test checks it), its target obligation and
       each probe of the plan's cover at which that rival fences (σ is the histories checked, so no probe outside the cover is
       enrolled); and each confirmed required or forbidden HistoryObligation at its
@@ -241,7 +242,7 @@ def _spans_of(state: State, obligation_ids: tuple[str, ...]) -> tuple[str, ...]:
 
 def tests_for(state: State) -> tuple[observer.Test, ...]:
     found: dict[str, observer.Test] = {}
-    for test in _rival_tests(state) + _witness_tests(state):
+    for test in _rival_tests(state) + _witness_tests(state) + _answered_tests(state):
         found.setdefault(test.id, test)
     return tuple(found.values())
 
@@ -270,6 +271,18 @@ def _fences(separation: separators.Separation) -> tuple[separators.Probe, ...]:
     if len(directions) != len(separation.probes):
         directions = (separation.direction or "",) * len(separation.probes)
     return tuple(probe for probe, direction in zip(separation.probes, directions) if direction == "fence")
+
+
+def _answered_tests(state: State) -> tuple[observer.Test, ...]:
+    """The history an answer settled is a test of the chosen obligation (SEMANTIC_COMPUTER, Rival resolution), at the question's
+    probe; for a residual answer, its witness probe. Only a required or forbidden confirmed obligation of the probe's kind."""
+    chosen = {ob.id: ob for ob in confirmed(state) if ob.sign in _TESTED_SIGNS}
+    tests = []
+    for obligation_id, probe in state.answered:
+        ob = chosen.get(obligation_id)
+        if ob is not None and (probe.kind == "history") == isinstance(ob, HistoryObligation):
+            tests.append(observer.Test(observer.test_id(ob, probe), ob, probe))
+    return tuple(tests)
 
 
 def _witness_tests(state: State) -> tuple[observer.Test, ...]:

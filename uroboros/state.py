@@ -12,6 +12,8 @@ are pure and read the state only.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
+answered: (obligation id, probe) for each answered question: the history the answer settled, which tests_for enrols as a test of
+    the chosen obligation (SEMANTIC_COMPUTER, Rival resolution; lead's decision, 2026-12-05). A residual answer's probe is its witness.
 unsupported: the ids of the obligations whose rivals were all void for unsupported_query at every probe (the planner's
     Plan.unsupported); next_move reads their spans again, and names each a residual "unsupported_query: <id>" (lead's decision, 2026-12-05).
 measurements: one (code, detail) pair per authored bound, in the order of state.authored, as bank_budget.measure returns it;
@@ -98,6 +100,7 @@ class State:
     kappas: tuple[tuple[Probe, int], ...]
     questions: tuple[Question, ...]
     answers: tuple[Answer, ...]
+    answered: tuple[tuple[str, Probe], ...]
     form_plan: FormPlan | None
     incumbent: Candidate | None
     candidate: Candidate | None
