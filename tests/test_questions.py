@@ -1,5 +1,5 @@
-"""Tests for uroboros/questions.py: the parts of a question (L4, unit 4). The calls are Python on the brief's declarations;
-the observed values and the readings come from a separation's witness and predictions at a probe index."""
+"""Tests for uroboros/questions.py: a question's calls, observed values, readings (every reading, A then one letter per
+distinct rival prediction), its letters, its render, and the answers the person's choice gives (L4, unit 4)."""
 
 import dataclasses
 
@@ -8,39 +8,65 @@ import pytest
 from operator_fixtures import brief as docstore_brief
 from operator_fixtures import history_obligation, relation_term
 from uroboros import histories, questions, resolvers, separators
-from uroboros.operators import Generated, Rival
-from uroboros.rival_state import RivalState
 from uroboros.brief import read_brief
 from uroboros.evaluate import UNLISTED
 from uroboros.histories import Expect
+from uroboros.operators import Generated, Rival
+from uroboros.rival_state import RivalState
 from uroboros.terms import Lit, Op, Role
 
-DECLARATIONS = '''
+INT = "int"
+DOCSTORE_EVENTS = ("e0", "e1", "e2", "e3", "e4")
+KV_DECLARATIONS = '''
 class KV:
     def __init__(self) -> None: ...
     def get(self, key: str) -> int: ...
 
 def size(n: int) -> int: ...
 '''
-INT = "int"
 
 
 def kv_brief():
-    return read_brief("A key-value store.", "docs", DECLARATIONS)
-
-
-def separation(probes, witnesses=(), target=(), rival=()):
-    return separators.Separation("r1", "separating", "narrowing", tuple(probes), tuple(target), tuple(rival),
-                                 tuple(witnesses), "")
+    return read_brief("A key-value store.", "docs", KV_DECLARATIONS)
 
 
 def prediction(allowed=(), expects=(), kind="allows"):
     return separators.Prediction(tuple(allowed), tuple(expects), kind)
 
 
+def fn_probe(n, extra=()):
+    return separators.Probe(("docs", "size"), (("n", n),) + tuple(extra), "expression", ())
+
+
+def history_probe(events=DOCSTORE_EVENTS):
+    return separators.Probe(("history", "h1"), (), "history", events)
+
+
+def history_generated(rival_id, rival_ob):
+    rival = Rival(rival_id, "hand", "test", rival_ob.id, "expect/0", rival_ob, (), "by hand")
+    return Generated("generated", "hand", rival_ob.id, rival, "by hand")
+
+
+def expression_question(rivals, witness=(("n", 3), ("result", 9))):
+    """One expression question: rivals is (rival_id, target prediction, rival prediction) for each rival of the probe."""
+    probe = fn_probe(3)
+    seps = [separators.Separation(rid, "separating", "narrowing", (probe,), (target,), (rival,), (witness,), "")
+            for rid, target, rival in rivals]
+    return _ask(seps, probe, (), kv_brief(), ())
+
+
+def _ask(seps, probe, generated, brief, obligations):
+    plan = separators.Plan(tuple(seps), (), 0, True)
+    states = tuple(RivalState(s.rival_id, "open_question", True, "") for s in seps)
+    resolutions = resolvers.resolve(states)
+    kappas = resolvers.kappa(plan, states, resolutions)
+    return questions.questions(plan, kappas, resolutions, generated, brief, obligations)
+
+
+# The calls.
+
 def test_a_function_call_is_the_module_dot_name_with_the_probe_inputs():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    assert questions.calls_text(probe, None, kv_brief()) == "docs.size(n=3)"
+    assert questions.calls_text(fn_probe(3), None, kv_brief()) == "docs.size(n=3)"
 
 
 def test_a_method_call_names_its_receiver_in_a_comment_and_invents_no_constructor():
@@ -48,285 +74,245 @@ def test_a_method_call_names_its_receiver_in_a_comment_and_invents_no_constructo
     assert questions.calls_text(probe, None, kv_brief()) == "# obj: an instance of docs.KV\nobj.get(key='k')"
 
 
-def test_a_history_calls_are_its_calls_with_the_params_replaced_and_no_expectations():
-    ob = history_obligation(assertion=Op("eq", (Role("r", INT), Lit(4))))
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    text = questions.calls_text(probe, ob, docstore_brief())
-    assert "expect" not in text and "assert" not in text
-    assert text.splitlines()[0] == "store = DocStore()  # e0"
-    assert text.splitlines()[-1] == "r = store.restore('k')  # e4"
-
-
-def test_observed_values_are_the_result_roles_of_the_witness_and_not_the_inputs_or_event_keys():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    sep = separation([probe], witnesses=((("n", 3), ("result", 7), ("result@e1", 2)),))
-    assert questions.observed_text(sep, 0) == "result = 7"
-
-
-def test_an_observed_value_nothing_names_is_said_so():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    sep = separation([probe], witnesses=((("result", UNLISTED),),))
-    assert questions.observed_text(sep, 0) == "result = a value the brief never names"
-
-
-def test_no_witness_gives_no_observed_values():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    assert questions.observed_text(separation([probe], witnesses=()), 0) == ""
-
-
-def test_an_expression_reading_lists_the_allowed_returns_or_says_one_or_none():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    sep = separation([probe], target=[prediction(allowed=(1, 2))], rival=[prediction(allowed=(5,))])
-    a, b = questions.expression_readings(sep, 0)
-    assert (a.label, a.outcome) == ("A", "returns one of 1, 2")
-    assert (b.label, b.outcome) == ("B", "returns 5")
-
-
-def test_an_expression_reading_that_allows_nothing_and_one_that_allows_an_unnamed_value():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    sep = separation([probe], target=[prediction(kind="allows_nothing")], rival=[prediction(allowed=(4, UNLISTED))])
-    a, b = questions.expression_readings(sep, 0)
-    assert a.outcome == "allows no outcome for these calls"
-    assert b.outcome == "returns one of 4, a value the brief never names"
-
-
-def test_a_history_reading_at_the_first_disagreeing_event_is_a_raise_or_no_expectation():
-    ob = history_obligation(assertion=None)
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    expects_a = (Expect("e2", "raise", exception="KeyError"), Expect("e4", "assert", term=Lit(True)))
-    sep = separation([probe], target=[prediction(expects=expects_a, kind="allows")],
-                     rival=[prediction(expects=(), kind="allows")])
-    a, b = questions.history_readings(sep, 0, ob)
-    assert (a.outcome, b.outcome) == ("raises KeyError at e2", "no expectation")
-
-
-def test_history_readings_evaluate_the_equation_at_the_observed_earlier_values():
-    """r == now_e3 + (expiry_e1 - now_e2) against r == now_e3 + (now_e2 - expiry_e1); r is bound at e4, the event in
-    question, so its value is not observed and not shown."""
-    ob = history_obligation(assertion=relation_term())
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    rival_term = Op("eq", (Role("r", INT), Op("add", (Role("now_e3", INT),
-                                                   Op("sub", (Role("now_e2", INT), Role("expiry_e1", INT)))))))
-    sep = separation([probe], witnesses=((("expiry_e1", 5), ("now_e2", 2), ("now_e3", 3), ("r", 99)),),
-                     target=[prediction(expects=(Expect("e4", "assert", term=relation_term()),), kind="allows")],
-                     rival=[prediction(expects=(Expect("e4", "assert", term=rival_term),), kind="allows")])
-    a, b = questions.history_readings(sep, 0, ob)
-    assert (a.outcome, b.outcome) == ("r == 6", "r == 0")
-    assert questions.history_observed(sep, 0, ob) == "expiry_e1 = 5\nnow_e2 = 2\nnow_e3 = 3"
-
-
-def test_a_history_equation_with_no_observed_values_is_rendered_as_its_term():
-    ob = history_obligation(assertion=relation_term())
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    sep = separation([probe], target=[prediction(expects=(Expect("e4", "assert", term=relation_term()),), kind="allows")],
-                     rival=[prediction(expects=(), kind="allows")])
-    a, _b = questions.history_readings(sep, 0, ob)
-    assert a.outcome.startswith("(r == (now_e3 + (expiry_e1 - now_e2)))")
-
-
-def test_render_gives_the_calls_then_the_observed_values_then_the_readings_and_the_one_question():
-    question = questions.Question(
-        probe=separators.Probe(("docs", "size"), (("n", 3),), "expression", ()),
-        kappa=2,
-        calls="docs.size(n=3)",
-        observed="result = 7",
-        readings=(questions.Reading("A", "returns 6"), questions.Reading("B", "returns 7")),
-        rival_ids=("r1",),
-    )
-    assert questions.render(question) == (
-        "docs.size(n=3)\nIf the calls return:\nresult = 7\nA: returns 6\nB: returns 7\nWhich do you want: A or B?"
-    )
-
-
-def test_render_without_observed_values_has_no_return_heading():
-    question = questions.Question(separators.Probe(("docs", "size"), (), "expression", ()), 1, "docs.size()", "",
-                                  (questions.Reading("A", "returns 1"), questions.Reading("B", "returns 2")), ("r1",))
-    assert questions.render(question) == "docs.size()\nA: returns 1\nB: returns 2\nWhich do you want: A or B?"
-
-
-# questions(): the ordering, the rival set and the readings, from a plan and its resolutions.
-
-FN = ("docs", "size")
-
-
-def fn_probe(n):
-    return separators.Probe(FN, (("n", n),), "expression", ())
-
-
-def pending_separation(rival_id, probes, first_allowed=(1,), second_allowed=(2,)):
-    target = [prediction(allowed=first_allowed) for _ in probes]
-    rival = [prediction(allowed=second_allowed) for _ in probes]
-    return separators.Separation(rival_id, "separating", "narrowing", tuple(probes), tuple(target), tuple(rival),
-                                 tuple(((("result", 9),)) for _ in probes), "")
-
-
-def run(separations, open_ids, answers=()):
-    plan = separators.Plan(tuple(separations), (), 0, True)
-    states = tuple(RivalState(s.rival_id, "open_question", True, "") for s in separations if s.rival_id in open_ids)
-    resolutions = resolvers.resolve(states, tuple(answers))
-    kappas = resolvers.kappa(plan, states, resolutions)
-    return questions.questions(plan, kappas, resolutions, (), kv_brief(), ()), plan
-
-
-def test_questions_are_ordered_by_kappa_descending_and_ties_keep_the_enumeration_order():
-    p1, p2, p3 = fn_probe(1), fn_probe(2), fn_probe(3)
-    seps = [pending_separation("a", (p1, p2)), pending_separation("b", (p2, p3)), pending_separation("c", (p3,))]
-    out, _plan = run(seps, {"a", "b", "c"})
-    assert [q.probe for q in out] == [p2, p3, p1]
-    assert [q.kappa for q in out] == [2, 2, 1]
-
-
-def test_a_probe_with_kappa_zero_gets_no_question():
-    p1 = fn_probe(1)
-    out, _plan = run([pending_separation("a", (p1,))], set())
-    assert out == ()
-
-
-def test_rival_ids_are_the_pending_rivals_the_probe_separates_in_plan_order_and_the_readings_are_the_first():
-    p1, p2 = fn_probe(1), fn_probe(2)
-    first = pending_separation("a", (p2,), first_allowed=(5,), second_allowed=(6,))
-    second = pending_separation("b", (p1, p2), first_allowed=(7,), second_allowed=(8,))
-    out, _plan = run([first, second], {"a", "b"})
-    two = next(q for q in out if q.probe == p2)
-    assert two.rival_ids == ("a", "b")
-    assert [(r.label, r.outcome) for r in two.readings] == [("A", "returns 5"), ("B", "returns 6")]
-
-
-def test_an_answered_rival_is_not_a_rival_of_the_question():
-    p1 = fn_probe(1)
-    answer = resolvers.Answer("a", "target", "person")
-    out, _plan = run([pending_separation("a", (p1,)), pending_separation("b", (p1,))], {"a", "b"}, [answer])
-    assert out[0].rival_ids == ("b",)
-    assert out[0].kappa == 1
-
-
-def test_a_question_renders_its_calls_observed_values_and_readings():
-    p1 = fn_probe(1)
-    out, _plan = run([pending_separation("a", (p1,))], {"a"})
-    assert questions.render(out[0]) == "docs.size(n=1)\nA: returns 1\nB: returns 2\nWhich do you want: A or B?"
-
-
-def test_an_expression_units_return_role_is_not_an_observed_call_result():
-    p1 = fn_probe(1)
-    out, _plan = run([pending_separation("a", (p1,))], {"a"})
-    assert out[0].observed == ""
-    assert "If the calls return:" not in questions.render(out[0])
-
-
-def test_a_history_units_call_result_is_observed_when_it_disagrees():
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(),), (prediction(),),
-                                ((("now_e2", 7), ("r", 3)),), "")
-    assert questions.observed_text(sep, 0, frozenset()) == "now_e2 = 7\nr = 3"
-
-
-def test_a_history_question_uses_its_history_obligation_for_the_calls():
+def test_a_history_probe_renders_its_sequence_with_the_params_replaced_and_each_line_naming_its_event():
     ob = history_obligation(assertion=Lit(True))
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    sep = separators.Separation("h", "separating", "narrowing", (probe,),
-                                (prediction(expects=(Expect("e4", "assert", term=Lit(True)),)),),
-                                (prediction(expects=()),), ((),), "")
-    plan = separators.Plan((sep,), (), 0, True)
-    states = (RivalState("h", "open_question", True, ""),)
-    resolutions = resolvers.resolve(states)
-    kappas = resolvers.kappa(plan, states, resolutions)
-    rival_ob = dataclasses.replace(ob, history=histories.History(ob.history.calls, ()))
-    generated = (history_generated("h", rival_ob),)
-    [question] = questions.questions(plan, kappas, resolutions, generated, docstore_brief(), (ob,))
-    assert question.calls.splitlines()[0] == "store = DocStore()  # e0"
-    assert question.observed == ""
-    assert [r.outcome for r in question.readings] == ["True", "no expectation"]
+    text = questions.calls_text(history_probe(), ob.history.calls, docstore_brief())
+    assert text.splitlines() == [
+        "store = DocStore()  # e0",
+        "expiry_e1 = store.capture('k')  # e1",
+        "now_e2 = store.now()  # e2",
+        "now_e3 = store.now()  # e3",
+        "r = store.restore('k')  # e4",
+    ]
 
 
-def test_a_history_probe_with_no_history_obligation_is_a_value_error():
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(),), (prediction(),), ((),), "")
-    plan = separators.Plan((sep,), (), 0, True)
-    states = (RivalState("h", "open_question", True, ""),)
-    resolutions = resolvers.resolve(states)
-    kappas = resolvers.kappa(plan, states, resolutions)
+def test_a_history_probe_with_no_sequence_is_a_value_error():
     with pytest.raises(ValueError):
-        questions.questions(plan, kappas, resolutions, (), docstore_brief(), ())
+        questions.calls_text(history_probe(), None, docstore_brief())
 
 
-def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
-    """An expression probe whose unit path begins with "history" is an expression question: the kind decides."""
-    brief = read_brief("A history module.", "history", "def size(n: int) -> int: ...\n")
-    probe = separators.Probe(("history", "size"), (("n", 3),), "expression", ())
-    target = prediction(allowed=(1,))
-    rival = prediction(allowed=(2,))
-    sep = separators.Separation("a", "separating", "narrowing", (probe,), (target,), (rival,), ((),), "")
-    plan = separators.Plan((sep,), (), 0, True)
-    states = (RivalState("a", "open_question", True, ""),)
-    resolutions = resolvers.resolve(states)
-    kappas = resolvers.kappa(plan, states, resolutions)
-    [question] = questions.questions(plan, kappas, resolutions, (), brief, ())
-    assert question.calls == "history.size(n=3)"
-    assert [r.outcome for r in question.readings] == ["returns 1", "returns 2"]
+# The observed values of an expression question.
+
+def test_an_expression_units_return_role_is_not_an_observed_call_result_but_another_witness_name_is():
+    probe = fn_probe(3)
+    sep = separators.Separation("a", "separating", "narrowing", (probe,), (), (), ((("n", 3), ("result", 7),
+                                                                                  ("helper", 4)),), "")
+    assert questions.observed_text(sep, 0, frozenset({"result"})) == "helper = 4"
 
 
-def test_a_no_return_prediction_says_the_call_declares_no_return_value():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    sep = separation([probe], target=[prediction(kind="no_return")], rival=[prediction(allowed=(2,))])
-    a, _b = questions.expression_readings(sep, 0)
-    assert a.outcome == "returns nothing (the call declares no return value)"
+def test_a_value_nothing_names_is_said_so_in_observed():
+    sep = separators.Separation("a", "separating", "narrowing", (fn_probe(3),), (), (), ((("helper", UNLISTED),),), "")
+    assert questions.observed_text(sep, 0) == "helper = a value the brief never names"
 
 
-def test_the_three_prediction_kinds_read_differently_in_one_question():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
+# The readings of an expression question, by prediction kind.
+
+def test_a_single_rival_gives_the_readings_a_and_b_and_the_letter_b_for_it():
+    [q] = expression_question([("a", prediction(allowed=(1, 2)), prediction(allowed=(5,)))])
+    assert [(r.label, r.outcome) for r in q.readings] == [("A", "returns one of 1, 2"), ("B", "returns 5")]
+    assert q.letters == (("B", ("a",)),)
+    assert questions.render(q).endswith("Which do you want: A or B?")
+
+
+def test_each_prediction_kind_reads_differently():
     outcomes = []
     for kind, allowed in [("allows", (1,)), ("allows_nothing", ()), ("no_return", ())]:
-        sep = separation([probe], target=[prediction(allowed=allowed, kind=kind)], rival=[prediction(allowed=(2,))])
-        outcomes.append(questions.expression_readings(sep, 0)[0].outcome)
-    assert len(set(outcomes)) == 3
+        [q] = expression_question([("a", prediction(allowed=allowed, kind=kind), prediction(allowed=(2,)))])
+        outcomes.append(q.readings[0].outcome)
+    assert outcomes == ["returns 1", "allows no outcome for these calls",
+                        "returns nothing (the call declares no return value)"]
 
 
 def test_an_allows_prediction_that_names_no_value_is_a_value_error():
-    probe = separators.Probe(("docs", "size"), (("n", 3),), "expression", ())
-    sep = separation([probe], target=[prediction(allowed=())], rival=[prediction(allowed=(2,))])
     with pytest.raises(ValueError):
-        questions.expression_readings(sep, 0)
+        expression_question([("a", prediction(allowed=()), prediction(allowed=(2,)))])
 
 
-def test_each_history_call_line_names_its_event():
-    ob = history_obligation(assertion=Lit(True))
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    lines = questions.calls_text(probe, ob, docstore_brief()).splitlines()
-    assert [line.rsplit("  # ", 1)[1] for line in lines] == ["e0", "e1", "e2", "e3", "e4"]
+def test_every_distinct_rival_prediction_gets_its_own_letter_in_plan_order():
+    rivals = [("a", prediction(allowed=(1,)), prediction(allowed=(2,))),
+              ("b", prediction(allowed=(1,)), prediction(allowed=(3,))),
+              ("c", prediction(allowed=(1,)), prediction(allowed=(4,)))]
+    [q] = expression_question(rivals)
+    assert [(r.label, r.outcome) for r in q.readings] == [
+        ("A", "returns 1"), ("B", "returns 2"), ("C", "returns 3"), ("D", "returns 4")]
+    assert q.letters == (("B", ("a",)), ("C", ("b",)), ("D", ("c",)))
+    assert questions.render(q).endswith("Which do you want: A, B, C or D?")
 
 
-def history_generated(rival_id, rival_ob):
-    """The generated entry of a history rival, as the plan was made from it."""
-    rival = Rival(rival_id, "hand", "test", rival_ob.id, "expect/0", rival_ob, (), "by hand")
-    return Generated("generated", "hand", rival_ob.id, rival, "by hand")
+def test_rivals_with_the_same_prediction_share_a_letter():
+    same = prediction(allowed=(2,))
+    rivals = [("a", prediction(allowed=(1,)), same), ("b", prediction(allowed=(1,)), same)]
+    [q] = expression_question(rivals)
+    assert q.letters == (("B", ("a", "b")),)
+    assert q.rival_ids == ("a", "b")
+    assert questions.render(q).endswith("Which do you want: A or B?")
 
 
-def test_a_reordered_rival_asks_in_its_own_call_order_and_states_nothing_for_the_target_calls():
-    """A rival with other calls (reorder_effect): the calls are the rival's sequence, A states nothing for them, and B
-    is the rival's first expectation with the values observed before its event. No ValueError."""
-    target = history_obligation(assertion=relation_term())
-    reordered = dataclasses.replace(target, history=histories.History(
-        (target.history.calls[0], target.history.calls[1], target.history.calls[3], target.history.calls[2],
-         target.history.calls[4]),
-        target.history.expects))
-    probe = separators.Probe(("history", "h1"), (), "history", ())
-    expects = (Expect("e4", "assert", term=relation_term()),)
-    sep = separators.Separation("h", "separating", "narrowing", (probe,),
-                                (prediction(expects=expects, kind="allows"),),
-                                (prediction(expects=expects, kind="allows"),),
-                                ((("expiry_e1", 5), ("now_e2", 2), ("now_e3", 3), ("r", 99)),), "")
-    plan = separators.Plan((sep,), (), 0, True)
-    states = (RivalState("h", "open_question", True, ""),)
-    resolutions = resolvers.resolve(states)
-    kappas = resolvers.kappa(plan, states, resolutions)
-    generated = (history_generated("h", reordered),)
-    [question] = questions.questions(plan, kappas, resolutions, generated, docstore_brief(), (target,))
-    assert question.calls.splitlines() == [
+def test_a_question_renders_its_calls_observed_values_and_readings():
+    [q] = expression_question([("a", prediction(allowed=(1,)), prediction(allowed=(2,)))],
+                              witness=(("n", 3), ("result", 9), ("helper", 4)))
+    assert questions.render(q) == ("docs.size(n=3)\nIf the calls return:\nhelper = 4\nA: returns 1\nB: returns 2\n"
+                                   "Which do you want: A or B?")
+
+
+# The answers the person gives.
+
+def test_picking_the_brief_gives_every_rival_the_target_choice():
+    rivals = [("a", prediction(allowed=(1,)), prediction(allowed=(2,))),
+              ("b", prediction(allowed=(1,)), prediction(allowed=(3,)))]
+    [q] = expression_question(rivals)
+    answers = questions.answers_for(q, "A", "person")
+    assert [(a.rival_id, a.choice) for a in answers] == [("a", "target"), ("b", "target")]
+
+
+def test_picking_a_rival_letter_chooses_its_rivals_and_marks_the_others_other():
+    rivals = [("a", prediction(allowed=(1,)), prediction(allowed=(2,))),
+              ("b", prediction(allowed=(1,)), prediction(allowed=(3,))),
+              ("c", prediction(allowed=(1,)), prediction(allowed=(3,)))]
+    [q] = expression_question(rivals)
+    answers = questions.answers_for(q, "C", "person")
+    assert [(a.rival_id, a.choice) for a in answers] == [("a", "other"), ("b", "chosen"), ("c", "chosen")]
+
+
+def test_the_answers_settle_each_rival_as_settled_by_the_teacher_with_its_answer():
+    rivals = [("a", prediction(allowed=(1,)), prediction(allowed=(2,))),
+              ("b", prediction(allowed=(1,)), prediction(allowed=(3,)))]
+    [q] = expression_question(rivals)
+    states = tuple(RivalState(rid, "open_question", True, "") for rid in ("a", "b"))
+    resolutions = resolvers.resolve(states, questions.answers_for(q, "B", "person"))
+    assert [(r.rival_id, r.code) for r in resolutions] == [("a", "settled_by_teacher"), ("b", "settled_by_teacher")]
+
+
+def test_a_letter_that_is_not_a_reading_of_the_question_is_a_value_error():
+    [q] = expression_question([("a", prediction(allowed=(1,)), prediction(allowed=(2,)))])
+    with pytest.raises(ValueError):
+        questions.answers_for(q, "Z", "person")
+
+
+# The history questions.
+
+def relation_rival(term):
+    return Expect("e4", "assert", term=term)
+
+
+def docstore_target():
+    return history_obligation(assertion=relation_term())
+
+
+RIVAL_TERM = Op("eq", (Role("r", INT), Op("add", (Role("now_e3", INT),
+                                                  Op("sub", (Role("now_e2", INT), Role("expiry_e1", INT)))))))
+WITNESS = (("expiry_e1", 5), ("now_e2", 2), ("now_e3", 3), ("r", 99))
+
+
+def with_rival(target, term, rival_id="h"):
+    calls = target.history.calls
+    rival_ob = dataclasses.replace(target, id=rival_id, history=histories.History(calls, (relation_rival(term),)))
+    return rival_ob
+
+
+def test_a_history_question_states_the_readings_by_their_equations_at_the_observed_values():
+    target = docstore_target()
+    rival = with_rival(target, RIVAL_TERM)
+    [q] = _ask([separators.Separation("h", "separating", "narrowing", (history_probe(),),
+                                      (prediction(expects=(relation_rival(relation_term()),)),),
+                                      (prediction(expects=(relation_rival(RIVAL_TERM),)),), (WITNESS,), "")],
+               history_probe(), (history_generated("h", rival),), docstore_brief(), (target,))
+    assert [(r.label, r.outcome) for r in q.readings] == [("A", "r == 6"), ("B", "r == 0")]
+    assert q.observed == "expiry_e1 = 5\nnow_e2 = 2\nnow_e3 = 3"
+    assert q.letters == (("B", ("h",)),)
+    assert q.calls.splitlines()[-1] == "r = store.restore('k')  # e4"
+    assert questions.render(q).endswith("Which do you want: A or B?")
+
+
+def test_a_history_question_with_two_distinct_rivals_gives_two_letters():
+    target = docstore_target()
+    rival_b = with_rival(target, RIVAL_TERM, "h1")
+    rival_c = with_rival(target, Lit(True), "h2")
+    seps = [separators.Separation(rid, "separating", "narrowing", (history_probe(),),
+                                  (prediction(expects=(relation_rival(relation_term()),)),),
+                                  (prediction(expects=(relation_rival(term),)),), (WITNESS,), "")
+            for rid, term in (("h1", RIVAL_TERM), ("h2", Lit(True)))]
+    generated = (history_generated("h1", rival_b), history_generated("h2", rival_c))
+    [q] = _ask(seps, history_probe(), generated, docstore_brief(), (target,))
+    assert [r.label for r in q.readings] == ["A", "B", "C"]
+    assert [r.outcome for r in q.readings][1:] == ["r == 0", "True"]
+    assert q.letters == (("B", ("h1",)), ("C", ("h2",)))
+
+
+def test_a_raise_on_one_reading_and_no_expectation_on_the_other_render_as_such():
+    target = dataclasses.replace(docstore_target(), history=histories.History(
+        docstore_target().history.calls, (Expect("e2", "raise", exception="KeyError"),)))
+    rival = dataclasses.replace(target, id="h", history=histories.History(target.history.calls, ()))
+    seps = [separators.Separation("h", "separating", "narrowing", (history_probe(),),
+                                  (prediction(expects=(Expect("e2", "raise", exception="KeyError"),)),),
+                                  (prediction(expects=()),), (WITNESS,), "")]
+    [q] = _ask(seps, history_probe(), (history_generated("h", rival),), docstore_brief(), (target,))
+    assert [r.outcome for r in q.readings] == ["raises KeyError at e2", "no expectation"]
+
+
+def test_a_reordered_rival_on_its_own_sequence_asks_in_its_order_and_the_target_states_nothing_for_it():
+    target = docstore_target()
+    calls = target.history.calls
+    reordered_calls = (calls[0], calls[1], calls[3], calls[2], calls[4])
+    rival = dataclasses.replace(target, id="h", history=histories.History(reordered_calls, target.history.expects))
+    probe = history_probe(events=("e0", "e1", "e3", "e2", "e4"))
+    expects = (relation_rival(relation_term()),)
+    sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(expects=expects),),
+                                (prediction(expects=expects),), (WITNESS,), "")
+    [q] = _ask([sep], probe, (history_generated("h", rival),), docstore_brief(), (target,))
+    assert q.calls.splitlines() == [
         "store = DocStore()  # e0",
         "expiry_e1 = store.capture('k')  # e1",
         "now_e3 = store.now()  # e3",
         "now_e2 = store.now()  # e2",
         "r = store.restore('k')  # e4",
     ]
-    assert [r.outcome for r in question.readings] == ["states nothing for the calls in this order", "r == 6"]
-    assert question.observed == "expiry_e1 = 5\nnow_e2 = 2\nnow_e3 = 3"
+    assert [r.outcome for r in q.readings] == ["states nothing for the calls in this order", "r == 6"]
+    assert q.observed == "expiry_e1 = 5\nnow_e2 = 2\nnow_e3 = 3"
+
+
+def test_a_reordered_rival_on_the_target_sequence_is_stated_as_nothing_on_it():
+    target = docstore_target()
+    calls = target.history.calls
+    rival = dataclasses.replace(target, id="h", history=histories.History(
+        (calls[0], calls[1], calls[3], calls[2], calls[4]), target.history.expects))
+    expects = (relation_rival(relation_term()),)
+    sep = separators.Separation("h", "separating", "narrowing", (history_probe(),), (prediction(expects=expects),),
+                                (prediction(expects=expects),), (WITNESS,), "")
+    [q] = _ask([sep], history_probe(), (history_generated("h", rival),), docstore_brief(), (target,))
+    assert [r.outcome for r in q.readings] == ["r == 6", "states nothing for the calls in this order"]
+
+
+def test_a_history_probe_whose_events_match_no_sequence_is_a_value_error():
+    target = docstore_target()
+    probe = history_probe(events=("e0", "e9"))
+    sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(),), (prediction(),), ((),), "")
+    with pytest.raises(ValueError):
+        _ask([sep], probe, (history_generated("h", with_rival(target, Lit(True))),), docstore_brief(), (target,))
+
+
+def test_a_history_probe_without_its_history_obligation_is_a_value_error():
+    seps = [separators.Separation("h", "separating", "narrowing", (history_probe(),), (prediction(),), (prediction(),),
+                                  ((),), "")]
+    with pytest.raises(ValueError):
+        _ask(seps, history_probe(), (), docstore_brief(), ())
+
+
+def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
+    """An expression probe whose unit path begins with "history" is an expression question: the kind decides."""
+    brief = read_brief("A history module.", "history", "def size(n: int) -> int: ...\n")
+    probe = separators.Probe(("history", "size"), (("n", 3),), "expression", ())
+    sep = separators.Separation("a", "separating", "narrowing", (probe,), (prediction(allowed=(1,)),),
+                                (prediction(allowed=(2,)),), ((),), "")
+    [q] = _ask([sep], probe, (), brief, ())
+    assert q.calls == "history.size(n=3)"
+    assert [r.outcome for r in q.readings] == ["returns 1", "returns 2"]
+
+
+def test_a_kappa_that_disagrees_with_the_pending_rivals_is_a_value_error():
+    probe = fn_probe(3)
+    sep = separators.Separation("a", "separating", "narrowing", (probe,), (prediction(allowed=(1,)),),
+                                (prediction(allowed=(2,)),), ((),), "")
+    plan = separators.Plan((sep,), (), 0, True)
+    with pytest.raises(ValueError):
+        questions.questions(plan, ((probe, 2),), (), (), kv_brief(), ())
