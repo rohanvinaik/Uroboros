@@ -44,6 +44,12 @@ def test_an_open_site_separating_rival_is_an_open_question_whatever_the_directio
     assert narrowing.open_site is True
 
 
+def test_a_call_question_is_an_open_question_at_a_settled_site_too():
+    state = one(separation("separating", "call_question"), obligation())
+    assert (state.code, state.open_site) == ("open_question", False)
+    assert one(separation("separating", "call_question"), obligation(sign="open")).code == "open_question"
+
+
 def test_agreeing_is_equivalent_no_probe_is_no_separator_and_bounded_is_bounded():
     assert one(separation("agreeing"), obligation()).code == "equivalent"
     assert one(separation("no_probe"), obligation()).code == "no_separator"

@@ -139,3 +139,12 @@ def test_kappa_takes_a_probe_whose_input_is_a_list_and_does_not_hash_it():
     states = (state("a", "open_question", True),)
     plan_ = plan(separation("a", (listed,)))
     assert resolvers.kappa(plan_, states, resolvers.resolve(states)) == ((listed, 1),)
+
+
+def test_a_call_question_rival_is_pending_for_the_person_and_counts_in_kappa():
+    """An input condition's rival is an open_question at a settled site: pending_teacher, and its probes carry κ."""
+    states = (state("c", "open_question"),)
+    [resolution] = resolvers.resolve(states)
+    assert resolution.code == "pending_teacher"
+    call = Separation("c", "separating", "call_question", (probe(1),), (), (), ((),), "", ("call_question",))
+    assert resolvers.kappa(plan(call), states, (resolution,)) == ((probe(1), 1),)

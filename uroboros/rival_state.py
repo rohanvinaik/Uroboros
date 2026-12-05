@@ -8,7 +8,9 @@ Frozen interface (L4, unit 2):
     state_of(separation, target_obligation, context, observations=None) -> RivalState. In order:
         1. the target's scope does not apply in the context: out_of_scope;
         2. the separation is agreeing: equivalent; no_probe: no_separator; bounded: bounded;
-        3. separating at an open site: open_question;
+        3. separating at an open site: open_question; and, whatever the target's sign, separating with the direction
+           call_question (the rival differs from an input condition only in whether the function is ever called, so it
+           needs the person: the lead's decision, Rohan 2026-12-05, "Agreed"): open_question;
         4. separating at a settled site, direction narrowing: admissible;
         5. separating at a settled site, direction fence: if observations has the rival id, its value, which must be
            "observed" or "unreached" (anything else is a ValueError); else refuted_by_authority.
@@ -64,7 +66,7 @@ def _code_for(separation: separators.Separation, open_site: bool, observations: 
         return "bounded"
     if separation.code != "separating":
         raise ValueError(f"unknown separation code: {separation.code}")
-    if open_site:
+    if open_site or separation.direction == "call_question":
         return "open_question"
     if separation.direction == "narrowing":
         return "admissible"
