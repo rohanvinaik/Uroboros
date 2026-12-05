@@ -165,13 +165,15 @@ def _expression_test(directory: str, module: str, test: Test, brief: Brief, time
     if target.kind == "class":
         raise ValueError("a class is not an expression target; a constructor has no claim")
     returns = _return_role(brief, target)
+    kinds = {param.name: param.kind for param in target.params}
     plan = {
         "directory": directory,
         "module": module,
         "kind": "expression",
         "timeout": timeout,
         "target": list(target.path[1:]),
-        "kwargs": {role: repr(value) for role, value in test.probe.assignment},
+        "positional": [repr(value) for role, value in test.probe.assignment if kinds[role] != "keyword_only"],
+        "keywords": {role: repr(value) for role, value in test.probe.assignment if kinds[role] == "keyword_only"},
     }
     run = _execute(directory, plan, timeout)
     obligation = test.obligation
@@ -547,7 +549,8 @@ def _namespace(module):
 
 def _expression(plan, module):
     scope = _namespace(module)
-    kwargs = {name: eval(text, scope) for name, text in plan["kwargs"].items()}
+    args = [eval(text, scope) for text in plan["positional"]]
+    kwargs = {name: eval(text, scope) for name, text in plan["keywords"].items()}
     target = plan["target"]
     try:
         owner = getattr(module, target[0])
@@ -563,7 +566,7 @@ def _expression(plan, module):
             return [], "AttributeError: %s" % exc
     else:
         callee = owner
-    return [_record("call", _guarded(plan["timeout"], lambda: callee(**kwargs)))], None
+    return [_record("call", _guarded(plan["timeout"], lambda: callee(*args, **kwargs)))], None
 
 
 def _history(plan, module):

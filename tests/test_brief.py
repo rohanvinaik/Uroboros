@@ -160,3 +160,9 @@ def test_return_role_is_renamed_when_a_param_is_named_result():
 def test_return_role_is_result_when_no_param_is_named_result():
     decl = read_declarations("store", "def f(x: int) -> float:\n    return 0.0\n")
     assert roles_for(decl, ("store", "f")) == {"x": "int", "result": "float"}
+
+
+def test_a_parameter_records_its_kind_from_the_declaration():
+    decl = read_declarations("m", "def f(a, /, b, *, c): ...\n")
+    kinds = [param.kind for param in decl.callables[0].params]
+    assert kinds == ["positional_only", "positional_or_keyword", "keyword_only"]

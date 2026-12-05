@@ -3,7 +3,8 @@
 Frozen interface (L2, part 1):
     Span(id, start, end, text): frozen dataclass. id is "s1", "s2", ... in order; start and end are character
         offsets into Brief.text, half-open; text == brief.text[start:end].
-    Param(name, sort, has_default): sort from the annotation: int bool float str map to themselves; None maps to
+    Param(name, sort, has_default, kind): kind is "positional_only", "positional_or_keyword" or "keyword_only", from the
+        declaration (the lead's decision: the observer calls each parameter the way its kind takes it). sort from the annotation: int bool float str map to themselves; None maps to
         "none"; list and List to "list"; tuple to "tuple"; dict to "dict"; set to "set"; frozenset to "frozenset";
         any other bare class name to that name (a nominal sort); a missing annotation is "".
     Callable(path, kind, params, returns): path is (module, name) for a function, (module, class, method) for a
@@ -45,6 +46,7 @@ class Param:
     name: str
     sort: str
     has_default: bool
+    kind: str = "positional_or_keyword"  # "positional_only", "positional_or_keyword" or "keyword_only" (varargs skipped)
 
 
 @dataclass(frozen=True)
@@ -158,12 +160,18 @@ def _constructor(module: str, node: ast.ClassDef) -> Callable:
 def _params(args: ast.arguments, drop_first: bool) -> tuple[Param, ...]:
     positional = list(args.posonlyargs) + list(args.args)
     defaulted = [False] * (len(positional) - len(args.defaults)) + [True] * len(args.defaults)
+    kinds = [_positional_kind(index, len(args.posonlyargs)) for index in range(len(positional))]
     if drop_first:
-        positional, defaulted = positional[1:], defaulted[1:]
-    params = [Param(arg.arg, _annotation_sort(arg.annotation), has) for arg, has in zip(positional, defaulted)]
-    params += [Param(arg.arg, _annotation_sort(arg.annotation), default is not None)
+        positional, defaulted, kinds = positional[1:], defaulted[1:], kinds[1:]
+    params = [Param(arg.arg, _annotation_sort(arg.annotation), has, kind)
+              for arg, has, kind in zip(positional, defaulted, kinds)]
+    params += [Param(arg.arg, _annotation_sort(arg.annotation), default is not None, "keyword_only")
                for arg, default in zip(args.kwonlyargs, args.kw_defaults)]
     return tuple(params)
+
+
+def _positional_kind(index: int, posonly_count: int) -> str:
+    return "positional_only" if index < posonly_count else "positional_or_keyword"
 
 
 def _annotation_sort(node: ast.expr | None) -> str:

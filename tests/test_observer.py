@@ -394,3 +394,32 @@ def test_each_test_runs_in_its_own_fresh_directory():
     tests = tuple(observer.Test(f"t{i}", expression_ob(path, body), expression_probe(path, [("n", 3)])) for i in (1, 2))
     observations = observer.observe(MARKER_SOURCE, MODULE, tests, brief(), timeout=TIMEOUT)
     assert [observation.code for observation in observations] == ["passed", "passed"], observations
+
+
+KIND_DECLARATIONS = '''
+def positional_only(a: int, /) -> int: ...
+def keyword_only(a: int, *, b: int) -> int: ...
+'''
+KIND_SOURCE = '''
+def positional_only(a, /):
+    return a + 1
+
+def keyword_only(a, *, b):
+    return a + b
+'''
+
+
+def test_a_positional_only_parameter_is_passed_positionally():
+    path = (MODULE, "positional_only")
+    body = Op("eq", (result(), Op("add", (Role("a", "int"), Lit(1)))))
+    observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("a", 3)])),
+                      KIND_SOURCE, KIND_DECLARATIONS)
+    assert observation.code == "passed", observation.detail
+
+
+def test_a_keyword_only_parameter_is_passed_by_keyword():
+    path = (MODULE, "keyword_only")
+    body = Op("eq", (result(), Op("add", (Role("a", "int"), Role("b", "int")))))
+    observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("a", 3), ("b", 4)])),
+                      KIND_SOURCE, KIND_DECLARATIONS)
+    assert observation.code == "passed", observation.detail
