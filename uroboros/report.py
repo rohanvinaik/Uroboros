@@ -21,14 +21,17 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
     - l: the resolutions settled_by_structure. resolvers.STRUCTURAL_STATES includes "equivalent", so an equivalent rival is
         counted here as well as listed in `equivalent`.
     - l_ind: "unmeasured" in this build; the corpus resolver is unbuilt. Never a number.
-    - h_star: the rivals still open: a pending_teacher resolution, or a rival state no_separator, bounded or out_of_scope.
-        out_of_scope is in h_star by the lead's brief, though SEMANTIC_COMPUTER keeps it for the unit whose scope it is.
+    - h_star: the rivals still open: a pending_teacher resolution, or a rival state no_separator or bounded.
+    - out_of_scope: the rivals whose state is out_of_scope, reported apart from H* (kept for the unit whose scope it is, L8;
+        lead's decision, 2026-12-07).
     - i_ext: questions.render of each pending question, with its kappa, in kappa order (state.pending_questions).
     - settled_by_teacher: (rival id, the answer's authority).
     - admissible: the rival states admissible; equivalent: the rival states equivalent.
     - coverage: every generated entry whose code is inapplicable, unsupported or bounded, kept whole.
     - residuals: the named residuals: Detective's intent residuals (state.residuals), ambiguous form verdicts in the incumbent,
-        authored performance bounds unmeasured or exceeded, bounded rival states, and generated entries unsupported or bounded.
+        authored performance bounds unmeasured or exceeded, bounded rival states, no_separator rivals ("no separating
+        history: <rival id>"), unfinished form moves (a constructive verdict still on the incumbent: "unfinished form move:
+        <region> <family>"), and generated entries unsupported or bounded.
         An authored bound with no measurement pair is unmeasured (as next_move reads it).
 """
 
@@ -44,7 +47,9 @@ UNMEASURED = "unmeasured"
 _GENERATED = "generated"
 _COVERAGE_CODES = ("inapplicable", "unsupported", "bounded")
 _RESIDUAL_GENERATED = ("unsupported", "bounded")
-_OPEN_RIVAL_STATES = ("no_separator", "bounded", "out_of_scope")
+_OPEN_RIVAL_STATES = ("no_separator", "bounded")
+_OUT_OF_SCOPE = "out_of_scope"
+_CONSTRUCTIVE = "constructive"
 _PENDING = "pending_teacher"
 _SETTLED_STRUCTURE = "settled_by_structure"
 _SETTLED_TEACHER = "settled_by_teacher"
@@ -57,6 +62,7 @@ class Report:
     l: int
     l_ind: str
     h_star: tuple[str, ...]
+    out_of_scope: tuple[str, ...]
     i_ext: tuple[tuple[str, int], ...]
     settled_by_teacher: tuple[tuple[str, str], ...]
     admissible: tuple[str, ...]
@@ -74,6 +80,7 @@ def report(state: State, outcome: str, reason: str) -> Report:
         l=_l(state),
         l_ind=UNMEASURED,
         h_star=_h_star(state),
+        out_of_scope=_rival_ids(state, _OUT_OF_SCOPE),
         i_ext=_i_ext(state),
         settled_by_teacher=_settled_by_teacher(state),
         admissible=_rival_ids(state, "admissible"),
@@ -140,7 +147,9 @@ def _residuals(state: State) -> tuple[str, ...]:
         tuple(_intent_text(residual) for residual in state.residuals)
         + _ambiguous_texts(state)
         + _bound_texts(state)
+        + _unfinished_texts(state)
         + tuple(f"rival {r.rival_id}: bounded: {r.detail}" for r in state.rival_states if r.code == "bounded")
+        + tuple(f"no separating history: {r.rival_id}" for r in state.rival_states if r.code == "no_separator")
         + tuple(_operator_text(entry) for entry in state.generated if entry.code in _RESIDUAL_GENERATED)
     )
 
@@ -157,6 +166,18 @@ def _ambiguous_texts(state: State) -> tuple[str, ...]:
         f"form: {verdict.family} at {'.'.join(verdict.region)} is ambiguous: {verdict.detail}"
         for verdict in state.incumbent.verdicts
         if verdict.code == "ambiguous"
+    )
+
+
+def _unfinished_texts(state: State) -> tuple[str, ...]:
+    """A constructive verdict still on the incumbent when the run ends: its form move was not carried out (lead's
+    decision, 2026-12-07)."""
+    if state.incumbent is None:
+        return ()
+    return tuple(
+        f"unfinished form move: {'.'.join(verdict.region)} {verdict.family}"
+        for verdict in state.incumbent.verdicts
+        if verdict.code == _CONSTRUCTIVE
     )
 
 
@@ -185,6 +206,7 @@ def render(report: Report) -> str:
         f"reason: {report.reason or 'none'}",
     ]
     lines += _section("H* (still open)", report.h_star)
+    lines += _section("out_of_scope (kept for L8)", report.out_of_scope)
     lines += _section("teacher's queue (I_ext), by kappa", [f"kappa {k}:\n{text}" for text, k in report.i_ext])
     lines += _section("settled by teacher", [f"{rid}: {authority}" for rid, authority in report.settled_by_teacher])
     lines += _section("admissible (apart from H*)", report.admissible)

@@ -67,7 +67,8 @@ def test_h_star_holds_the_open_rivals_and_not_the_settled_or_admissible_ones():
                       RivalState("r5", "out_of_scope", False, ""), RivalState("r6", "refuted_by_authority", False, "")),
         resolutions=(resolution("r2", "pending_teacher"), resolution("r6", "settled_by_structure")),
     )
-    assert got.h_star == ("r2", "r3", "r4", "r5")
+    assert got.h_star == ("r2", "r3", "r4")
+    assert got.out_of_scope == ("r5",)
 
 
 def test_admissible_is_reported_apart_and_never_folded_into_l_or_h_star():
@@ -132,7 +133,7 @@ def test_a_detective_intent_residual_is_named():
 
 def test_an_empty_list_renders_none():
     text = report.render(delivered())
-    for title in ("H* (still open)", "teacher's queue (I_ext), by kappa", "settled by teacher", "admissible (apart from H*)",
+    for title in ("H* (still open)", "out_of_scope (kept for L8)", "teacher's queue (I_ext), by kappa", "settled by teacher", "admissible (apart from H*)",
                   "equivalent (out)", "coverage", "residuals"):
         assert f"{title}: none" in text
 
@@ -161,3 +162,31 @@ def test_as_json_holds_every_field_and_the_unmeasured_string():
     assert got["l_ind"] == "unmeasured"
     assert got["outcome"] == "delivered"
     assert set(got) == set(report.Report.__dataclass_fields__)
+
+
+def test_an_out_of_scope_rival_is_reported_apart_from_h_star():
+    got = delivered(rival_states=(RivalState("r5", "out_of_scope", False, ""),))
+    assert got.out_of_scope == ("r5",)
+    assert got.h_star == ()
+    assert got.residuals == ()
+
+
+def test_a_no_separator_rival_is_in_h_star_and_a_named_residual():
+    got = delivered(rival_states=(RivalState("r4", "no_separator", False, ""),))
+    assert got.h_star == ("r4",)
+    assert got.residuals == ("no separating history: r4",)
+
+
+def test_an_unfinished_form_move_is_a_residual_for_each_constructive_verdict_on_the_incumbent():
+    verdicts = (Verdict(("docs", "size"), "deduplicate", "constructive", (), (), "x"),
+                Verdict(("docs", "pick"), "rename", "silent", (), (), "y"))
+    incumbent = Candidate("incumbent", "d", (), None, (), (), verdicts, ())
+    got = delivered(incumbent=incumbent)
+    assert got.residuals == ("unfinished form move: docs.size deduplicate",)
+
+
+def test_an_unfinished_form_move_is_named_on_a_handed_back_report_too():
+    verdict = Verdict(("docs", "size"), "relocate", "constructive", (), (), "x")
+    incumbent = Candidate("incumbent", "d", (), None, (), (), (verdict,), ())
+    got = report.report(state(incumbent=incumbent), report.HANDED_BACK, "stopped")
+    assert "unfinished form move: docs.size relocate" in got.residuals
