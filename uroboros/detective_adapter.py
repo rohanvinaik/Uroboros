@@ -17,12 +17,16 @@ Frozen interface (L5, part 2, unit 2):
     standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> tuple[tuple[separators.Probe, ...], tuple[Residual, ...]]
 
-standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective), it writes <module>.py and tests/test_uroboros.py (the
-test source; the renderer that supplies it is L7). For each function it runs, from the project root:
-    python -m Detective converge <module>.py::<Class.method or function> --project-root <root> --json --deadline <deadline>
-Detective's JSON (the converge result plus its decision, exit_code, exit_meaning and exit_causes) is read. Its survivors
-are the verdicts of survivor_report. Unparseable output gives exit_code as the process returned it, no survivors, and a
-detail naming the output. A run that exceeds deadline gives exit_code None.
+standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective, the lead's ruling), it writes
+<module>.py, tests/test_uroboros.py (the test source; the renderer that supplies it is L7) and the converge script. For each
+function, the script (CONVERGE_SCRIPT) calls Detective's converge with write_dir=None, so Detective writes no test of its
+own: the standing is that of the suite the project holds, with nothing added (the lead's ruling; converge's own
+synthesized tests would pin the candidate's current behaviour, not intent). Detective's own exit code, meaning and causes
+are carried unchanged, from _converge_causes, exit_code and exit_meaning. Its survivor report gives each verdict's id,
+category, diff, killability, and for a killable one the witness arguments (exact, by ast.literal_eval) and the candidate's
+and the mutant's outcomes on that input. A run that cannot call Detective's converge carries exit_code None and its
+error in detail. Unparseable output gives exit_code as the process returned it. A run that exceeds deadline gives
+exit_code None. Detective's certificate record under tests/detective is written in the temporary project and removed with it.
 
 grounded. A killable survivor with a witness is grounded as an expression probe on its callable, when its arguments are
 expressible: one argument per declared parameter, each of the JSON type its declared sort takes (int, float, str or
@@ -38,6 +42,7 @@ HistoryObligation has no applicability and speaks for nothing here.
 Standard library only.
 """
 
+import ast
 import json
 import os
 import subprocess
@@ -84,7 +89,68 @@ class Residual:
     mutant: str
 
 
-# standing: Detective's runs, one per function.
+# standing: Detective's converge, with nothing added, one run per function.
+
+SCRIPT_NAME = "uroboros_converge.py"
+
+# The script the adapter writes into the temporary project and runs under -I. It calls Detective's converge with
+# write_dir=None, so Detective writes no test of its own: the standing is that of the suite the project holds. The exit
+# code, its meaning and its causes are Detective's own: _converge_causes (Detective/cli.py:4316, the function _run_converge
+# takes the causes from), exit_code (Detective/exits.py:204) and exit_meaning (Detective/exits.py:247). Nothing is
+# re-derived here. Witness arguments are printed as repr text, so the parent reads them back with ast.literal_eval and
+# keeps their exact types. Detective's converge writes a certificate record under tests/detective in the temporary project;
+# that record is not a test, and it is removed with the project.
+CONVERGE_SCRIPT = r'''
+import dataclasses
+import json
+import sys
+
+
+def _survivor_report(result):
+    report = result.survivor_report
+    if report is None:
+        return None
+    verdicts = []
+    for verdict in report.verdicts:
+        witness = verdict.witness
+        verdicts.append({
+            "mutant_id": verdict.mutant_id,
+            "category": verdict.category,
+            "diff_summary": verdict.diff_summary,
+            "killable": verdict.killable,
+            "witness": None if witness is None else {
+                "args": repr(tuple(witness.args)),
+                "original": witness.original,
+                "mutant": witness.mutant,
+            },
+        })
+    return {"verdicts": verdicts, "unclassified": list(report.unclassified)}
+
+
+def main():
+    plan = json.loads(sys.argv[1])
+    out = {"exit_code": None, "exit_meaning": "", "exit_causes": [], "survivor_report": None, "error": None}
+    real_stdout = sys.stdout
+    sys.stdout = sys.stderr
+    try:
+        from Detective.cli import _converge_causes
+        from Detective.converge import converge
+        from Detective.exits import exit_code, exit_meaning
+
+        result = converge(plan["file"], plan["function"], plan["root"], write_dir=None, deadline_s=plan["deadline"])
+        causes = _converge_causes(result)
+        code = exit_code(causes)
+        out.update(exit_code=code, exit_meaning=exit_meaning(code), exit_causes=list(causes),
+                   survivor_report=_survivor_report(result))
+    except Exception as exc:
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    sys.stdout = real_stdout
+    print(json.dumps(out, default=str), flush=True)
+
+
+main()
+'''
+
 
 def standing(source: str, module: str, test_source: str, functions: tuple[tuple[str, ...], ...], *, deadline: float,
              parent: str | None = None, run=subprocess.run) -> tuple[Standing, ...]:
@@ -109,6 +175,7 @@ def _write_project(root: str, module: str, source: str, test_source: str) -> Non
     os.makedirs(os.path.join(root, "tests"), exist_ok=True)
     _write(os.path.join(root, f"{module}.py"), source)
     _write(os.path.join(root, TEST_PATH), test_source)
+    _write(os.path.join(root, SCRIPT_NAME), CONVERGE_SCRIPT)
 
 
 def _write(path: str, text: str) -> None:
@@ -117,33 +184,46 @@ def _write(path: str, text: str) -> None:
 
 
 def _converge(root: str, module: str, path: tuple[str, ...], deadline: float, run) -> Standing:
-    argv = [
-        sys.executable, "-m", "Detective", "converge", f"{module}.py::{'.'.join(path[1:])}",
-        "--project-root", root, "--json", "--deadline", str(deadline),
-    ]
+    plan = {
+        "file": f"{module}.py",
+        "function": ".".join(path[1:]),
+        "root": root,
+        "deadline": deadline if deadline > 0 else None,
+    }
+    argv = [sys.executable, "-I", os.path.join(root, SCRIPT_NAME), json.dumps(plan)]
     limit = deadline if deadline > 0 else None
     try:
-        done = run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=limit, check=False)
+        done = run(argv, cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=limit, check=False)
     except subprocess.TimeoutExpired:
         return Standing(path, None, "", (), (), f"Detective did not finish within {deadline} s")
     return _standing_from(path, done)
 
 
 def _standing_from(path: tuple[str, ...], done) -> Standing:
-    try:
-        payload = json.loads(done.stdout)
-    except ValueError:
-        payload = None
-    if not isinstance(payload, dict):
-        return Standing(path, done.returncode, "", (), (), f"Detective's output is not a JSON object (exit {done.returncode})")
+    payload = _last_json(done.stdout)
+    if payload is None:
+        return Standing(path, done.returncode, "", (), (), f"the script's output is not a JSON object (exit {done.returncode})")
+    if payload.get("error") is not None:
+        return Standing(path, None, "", (), (), f"Detective's converge did not run: {payload['error']}")
     return Standing(
         function=path,
-        exit_code=payload.get("exit_code", done.returncode),
+        exit_code=payload.get("exit_code"),
         exit_meaning=payload.get("exit_meaning", ""),
         causes=tuple(payload.get("exit_causes", ())),
         survivors=_survivors(payload),
         detail=_unclassified_detail(payload),
     )
+
+
+def _last_json(text: str) -> dict | None:
+    lines = text.strip().splitlines()
+    if not lines:
+        return None
+    try:
+        payload = json.loads(lines[-1])
+    except ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 def _survivors(payload: dict) -> tuple[Survivor, ...]:
@@ -160,7 +240,16 @@ def _survivor(verdict: dict) -> Survivor:
     witness = verdict.get("witness")
     if witness is None or verdict.get("killable") is not True:
         return Survivor(mutant_id, category, diff, None, None, None)
-    return Survivor(mutant_id, category, diff, tuple(witness["args"]), witness["original"], witness["mutant"])
+    return Survivor(mutant_id, category, diff, _literal_args(witness["args"]), witness["original"], witness["mutant"])
+
+
+def _literal_args(text: str) -> tuple | None:
+    """The witness arguments from their repr, or None when they are not a literal tuple (not expressible)."""
+    try:
+        value = ast.literal_eval(text)
+    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+        return None
+    return value if type(value) is tuple else None
 
 
 def _unclassified_detail(payload: dict) -> str:

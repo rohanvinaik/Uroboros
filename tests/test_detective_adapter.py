@@ -45,18 +45,18 @@ class Fake:
         return subprocess.CompletedProcess(argv, self.returncode, self.stdout, self.stderr)
 
 
-def report(verdicts=(), exit_code=1, exit_causes=("a_cause",), unclassified=()):
+def report(verdicts=(), exit_code=1, exit_causes=("a_cause",), unclassified=(), error=None):
     return json.dumps({
         "exit_code": exit_code,
         "exit_meaning": "gap_or_refusal",
         "exit_causes": list(exit_causes),
-        "decision": {"verb": "converge"},
-        "survivor_report": {"verdicts": list(verdicts), "unclassified": list(unclassified)},
+        "error": error,
+        "survivor_report": None if error else {"verdicts": list(verdicts), "unclassified": list(unclassified)},
     })
 
 
 def verdict(mutant_id, killable, args=None, original="1", mutant="2"):
-    witness = None if not killable else {"args": args, "original": original, "mutant": mutant, "original_value": None}
+    witness = None if not killable else {"args": repr(tuple(args)), "original": original, "mutant": mutant}
     return {"mutant_id": mutant_id, "category": "arithmetic", "diff_summary": f"change {mutant_id}",
             "killable": killable, "witness": witness, "searched": 3}
 
@@ -75,15 +75,23 @@ def test_the_exit_code_and_causes_are_carried_unchanged():
     assert result.causes == ("needs_two_sign", "some_other")
 
 
-def test_a_method_is_addressed_as_class_dot_method_with_the_deadline_and_json():
+def test_a_method_is_run_through_the_script_with_nothing_written_by_detective():
     fake = Fake(stdout=report())
     stand(fake, function=PUT, deadline=12.5)
     argv, kwargs = fake.calls[0]
-    assert argv[1:4] == ["-m", "Detective", "converge"]
-    assert argv[4] == "store.py::Store.put"
-    assert "--json" in argv and argv[argv.index("--deadline") + 1] == "12.5"
-    assert argv[argv.index("--project-root") + 1]
-    assert kwargs["timeout"] == 12.5
+    assert argv[1] == "-I" and argv[2].endswith(detective_adapter.SCRIPT_NAME)
+    plan = json.loads(argv[3])
+    assert plan["function"] == "Store.put" and plan["file"] == "store.py"
+    assert plan["deadline"] == 12.5 and plan["root"]
+    assert kwargs["timeout"] == 12.5 and kwargs["cwd"] == plan["root"]
+    assert "write_dir=None" in detective_adapter.CONVERGE_SCRIPT
+
+
+def test_a_script_that_could_not_call_detective_gives_no_exit_code_and_says_why():
+    result = stand(Fake(stdout=report(error="ImportError: no module named Detective")))
+    assert result.exit_code is None
+    assert result.survivors == ()
+    assert "ImportError" in result.detail
 
 
 def test_unparseable_output_keeps_the_process_code_and_names_the_output():
@@ -101,7 +109,7 @@ def test_a_run_that_exceeds_its_limit_has_no_exit_code():
 
 
 def test_a_killable_survivor_carries_its_witness_and_an_unkillable_one_does_not():
-    fake = Fake(stdout=report(verdicts=[verdict("m1", True, args=[3], original="6", mutant="9"), verdict("m2", False)]))
+    fake = Fake(stdout=report(verdicts=[verdict("m1", True, args=(3,), original="6", mutant="9"), verdict("m2", False)]))
     survivors = stand(fake).survivors
     assert survivors[0].mutant_id == "m1"
     assert survivors[0].witness_args == (3,)
@@ -154,21 +162,20 @@ def test_a_callable_outside_the_module_is_refused():
 
 
 @pytest.mark.skipif(not os.environ.get("UROBOROS_LIVE_DETECTIVE"), reason="runs the real Detective; set UROBOROS_LIVE_DETECTIVE")
-def test_the_real_detective_is_parsed_into_a_standing():
+def test_the_real_detective_gives_a_killable_survivor_with_a_witness_on_a_weak_test():
     source = "def double(n):\n    return 2 * n\n"
     test_source = "from store import double\n\n\ndef test_double():\n    assert double(0) == 0\n"
-    (result,) = detective_adapter.standing(source, MODULE, test_source, (DOUBLE,), deadline=60,
-                                           parent=os.path.expanduser("~"))
-    assert result.exit_code in (0, 1, 2, 3)
-    assert result.exit_meaning
-    assert isinstance(result.causes, tuple)
+    (result,) = detective_adapter.standing(source, MODULE, test_source, (DOUBLE,), deadline=60)
+    assert result.exit_code is not None and result.exit_meaning
+    killable = [survivor for survivor in result.survivors if survivor.witness_args is not None]
+    assert killable, result
+    assert all(survivor.original is not None and survivor.mutant is not None for survivor in killable)
 
 
 def _standing_with(path, witnesses, original="6", mutant="9"):
-    verdicts = [verdict(f"m{i}", True, args=list(args), original=original, mutant=mutant) for i, args in enumerate(witnesses)]
     survivors = tuple(
-        detective_adapter.Survivor(v["mutant_id"], "arithmetic", "", tuple(v["witness"]["args"]), original, mutant)
-        for v in verdicts
+        detective_adapter.Survivor(f"m{i}", "arithmetic", "", tuple(args), original, mutant)
+        for i, args in enumerate(witnesses)
     )
     return detective_adapter.Standing(path, 1, "gap_or_refusal", ("a_cause",), survivors, "")
 
