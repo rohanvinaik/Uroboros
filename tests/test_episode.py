@@ -2,6 +2,7 @@
 "type" tag on each object, and decodes to an equal value. The States are real ones, read by the controller in end-to-end runs
 (tests/test_cli.py's fakes and real checker, planner, controller, compiler, observer and admission)."""
 
+import dataclasses
 import io
 import json
 import math
@@ -189,7 +190,7 @@ def entries_of(out: Path) -> list[dict]:
 
 
 def object_bytes(out: Path, digest: str) -> bytes:
-    data = (out / "episode" / "objects" / digest).read_bytes()
+    data = episode.get(out / "episode", digest)
     assert hashlib.sha256(data).hexdigest() == digest
     return data
 
@@ -361,7 +362,8 @@ def test_every_object_an_entry_names_exists_and_holds_the_bytes_its_name_is_the_
     out = delivered(tmp_path)
     named = {digest for entry in entries_of(out) for digest in references(entry)}
     assert named
-    stored = {path.name for path in (out / "episode" / "objects").iterdir()}
+    assert all(path.name.endswith(".gz") for path in (out / "episode" / "objects").iterdir())
+    stored = {path.name.removesuffix(".gz") for path in (out / "episode" / "objects").iterdir()}
     assert named <= stored
     for digest in stored:
         object_bytes(out, digest)
@@ -455,7 +457,7 @@ def test_an_episode_is_never_written_over(tmp_path):
 def test_putting_an_object_twice_is_a_no_op_and_a_call_outside_a_step_is_refused(tmp_path):
     kept = episode.open_episode(tmp_path / "e")
     first = episode.put_text(kept, "same bytes")
-    path = tmp_path / "e" / "objects" / first
+    path = tmp_path / "e" / "objects" / f"{first}.gz"
     stamp = path.stat().st_mtime_ns
     assert episode.put_text(kept, "same bytes") == first and path.stat().st_mtime_ns == stamp
     assert first == hashlib.sha256(b"same bytes").hexdigest()
@@ -469,9 +471,9 @@ def test_a_short_text_stands_for_itself_and_a_long_one_or_a_large_value_is_a_ref
     long = "x" * 500
     pointer = episode.ref(kept, long)
     assert set(pointer) == {"object", "kind"} and pointer["kind"] == "text"
-    assert (tmp_path / "e" / "objects" / pointer["object"]).read_text() == long
+    assert episode.get(kept.directory, pointer["object"]).decode() == long
     big = episode.ref(kept, tuple(range(300)))
-    assert set(big) == {"object", "kind"} and big["kind"] == "json" and episode.decode(json.loads((tmp_path / "e" / "objects" / big["object"]).read_text())) == tuple(range(300))
+    assert set(big) == {"object", "kind"} and big["kind"] == "json" and episode.decode(json.loads(episode.get(kept.directory, big["object"]))) == tuple(range(300))
     assert episode.ref(kept, (1, 2)) == {"type": "tuple", "items": [1, 2]}
 
 
@@ -737,3 +739,97 @@ def test_an_unchanged_field_is_stored_once_across_the_whole_episode_and_the_obje
     for digest in digests:  # every state still round-trips through its stored fields
         again = state_at(out, digest)
         assert episode.state_digest(episode.encode(again)) == digest
+
+
+# Structural sharing all the way down, and compressed objects.
+
+import gzip
+
+
+def objects_of(directory: Path) -> set[str]:
+    return {path.name for path in (directory / "objects").iterdir()}
+
+
+def test_an_object_is_stored_gzip_compressed_under_the_digest_of_its_uncompressed_bytes(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    data = b"the same line\n" * 500
+    digest = episode.put(kept, data)
+    assert digest == hashlib.sha256(data).hexdigest()
+    path = tmp_path / "e" / "objects" / f"{digest}.gz"
+    assert path.stat().st_size < len(data) / 5 and gzip.decompress(path.read_bytes()) == data
+    assert episode.get(kept.directory, digest) == data
+    assert episode.put(kept, data) == digest and objects_of(kept.directory) == {f"{digest}.gz"}
+
+
+def test_a_stored_object_is_the_same_bytes_whenever_it_is_written(tmp_path):
+    first, second = episode.open_episode(tmp_path / "a"), episode.open_episode(tmp_path / "b")
+    digest = episode.put(first, b"bytes")
+    import time
+
+    time.sleep(1.1)
+    episode.put(second, b"bytes")
+    assert (tmp_path / "a" / "objects" / f"{digest}.gz").read_bytes() == (tmp_path / "b" / "objects" / f"{digest}.gz").read_bytes()
+
+
+def a_state_with_a_wide_plan(tmp_path, count=30, width=6000):
+    """A real State whose plan holds many separations, each larger than the sharing limit."""
+    from uroboros import separators
+
+    states = [s for s in all_states_cached(tmp_path) if s.plan is not None and s.plan.separations]
+    base = states[-1]
+    template = base.plan.separations[0]
+    wide = tuple(dataclasses.replace(template, rival_id=f"r{i}", detail="x" * width + str(i)) for i in range(count))
+    return dataclasses.replace(base, plan=dataclasses.replace(base.plan, separations=wide))
+
+
+_STATES: list = []
+
+
+def all_states_cached(tmp_path):
+    if not _STATES:
+        import pytest as _p
+
+        mp = _p.MonkeyPatch()
+        try:
+            _STATES.extend(all_states(mp, tmp_path / "cache"))
+        finally:
+            mp.undo()
+    return _STATES
+
+
+def test_two_states_whose_plans_differ_in_one_separation_store_the_shared_separations_once(tmp_path):
+    first = a_state_with_a_wide_plan(tmp_path)
+    plan = first.plan
+    changed = dataclasses.replace(plan.separations[7], detail="a different detail")
+    second = dataclasses.replace(first, plan=dataclasses.replace(plan, separations=plan.separations[:7] + (changed,) + plan.separations[8:]))
+    kept = episode.open_episode(tmp_path / "e")
+    one = episode.put_state(kept, first)
+    after_first = objects_of(kept.directory)
+    two = episode.put_state(kept, second)
+    fresh = objects_of(kept.directory) - after_first
+    assert one != two and len(after_first) > 30
+    assert len(fresh) <= 6, len(fresh)  # the changed separation, its list, the plan's chain and the state map
+    for digest in (one, two):
+        again = episode.decode(episode.load_state(kept.directory, digest))
+        assert again == (first if digest == one else second)
+    total = sum(path.stat().st_size for path in (kept.directory / "objects").iterdir())
+    whole = 2 * len(episode.dumps(episode.encode(first)))
+    assert total < whole / 10
+
+
+def test_a_sub_value_larger_than_the_limit_is_its_own_object_and_a_smaller_one_stays_inline(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    big, small = "b" * (episode.LINK_LIMIT + 10), "s" * 20
+    data = {"type": "tuple", "items": [{"type": "tuple", "items": [big]}, {"type": "tuple", "items": [small]}]}
+    shattered = episode.shatter(data, lambda text: episode.put_text(kept, text))
+    inner = shattered["items"][0]
+    assert inner["type"] == "tuple" and set(inner["items"]) == {"link"} and shattered["items"][1] == {"type": "tuple", "items": [small]}
+    assert episode.expand(kept.directory, shattered) == data
+
+
+def test_a_state_stored_per_field_with_nested_links_loads_back_exactly(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    state = a_state_with_a_wide_plan(tmp_path, count=5)
+    digest = episode.put_state(kept, state)
+    assert episode.load_state(kept.directory, digest) == episode.encode(state)
+    assert episode.state_digest(episode.encode(state)) == digest

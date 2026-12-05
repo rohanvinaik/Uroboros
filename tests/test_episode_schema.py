@@ -155,6 +155,6 @@ def test_every_reference_in_real_episodes_is_a_digest_with_its_kind_and_names_an
         for entry in entries_of(out):
             for reference in references({name: item for name, item in entry.items() if name != "report"}):
                 assert check(reference, {"$ref": "#/$defs/reference"}) == []
-                assert (out / "episode" / "objects" / reference["object"]).is_file()
+                assert (out / "episode" / "objects" / f"{reference['object']}.gz").is_file()
                 found += 1
     assert found > 10

@@ -52,6 +52,7 @@ Standard library and this package's own types.
 """
 
 import dataclasses
+import gzip
 import hashlib
 import importlib
 import importlib.metadata
@@ -255,6 +256,8 @@ def _build_dataclass(kind: type, fields: dict) -> Any:
 FORMAT = "uroboros-episode/1"
 FILE_NAME = "episode.jsonl"
 OBJECTS = "objects"
+COMPRESSED = ".gz"
+LINK_LIMIT = 4096  # a sub-value whose canonical text is longer than this is stored as an object of its own and linked
 INLINE_TEXT = 200
 INLINE_JSON = 400
 TEXT = "text"
@@ -288,11 +291,21 @@ def open_episode(directory: Path) -> Episode:
 
 
 def put(episode: Episode, data: bytes) -> str:
+    """Store data as objects/<sha256 of data>.gz, gzip-compressed with a fixed timestamp so the file is the same whenever written;
+    the digest is of the uncompressed bytes."""
     name = hashlib.sha256(data).hexdigest()
-    target = episode.directory / OBJECTS / name
+    target = episode.directory / OBJECTS / f"{name}{COMPRESSED}"
     if not target.exists():
-        target.write_bytes(data)
+        target.write_bytes(gzip.compress(data, mtime=0))
     return name
+
+
+def get(directory: Path, digest: str) -> bytes:
+    """The bytes the digest names. An object written plain (before objects were compressed) is read as it is."""
+    target = directory / OBJECTS / f"{digest}{COMPRESSED}"
+    if target.exists():
+        return gzip.decompress(target.read_bytes())
+    return (directory / OBJECTS / digest).read_bytes()
 
 
 def put_text(episode: Episode, text: str) -> str:
@@ -320,7 +333,7 @@ def read(directory: Path, value: Any) -> Any:
     if isinstance(value, dict) and set(value) == {"object", "kind"}:
         if value["kind"] not in (TEXT, JSON):
             raise ValueError(f"an object of kind {value['kind']!r}: a reference is text or json")
-        raw = (directory / OBJECTS / value["object"]).read_bytes()
+        raw = get(directory, value["object"])
         return raw.decode("utf-8") if value["kind"] == TEXT else decode(json.loads(raw))
     return decode(value)
 
@@ -334,14 +347,54 @@ def _append(episode: Episode, kind: str, fields: dict) -> dict:
     return entry
 
 
-def _fielded(data: dict, name_of) -> dict:
-    """The object a State is stored as: its class and, for each field in order, the digest name_of gives its canonical encoding."""
-    return {"type": "fielded", "class": data["type"], "fields": {name: name_of(dumps(item)) for name, item in data["fields"].items()}}
+def shatter(data: Any, store) -> Any:
+    """An encoded value with every sub-value whose canonical text is longer than LINK_LIMIT stored as an object of its own (store
+    takes the text and returns its digest) and replaced by {"link": digest}, bottom up, so two values that share a large part share
+    that part's objects at every depth. An encoded value never holds a JSON object without a "type", so a link is not mistaken."""
+    if isinstance(data, list):
+        node: Any = [shatter(item, store) for item in data]
+    elif isinstance(data, dict):
+        node = {key: shatter(item, store) for key, item in data.items()}
+    else:
+        return data
+    text = dumps(node)
+    return {"link": store(text)} if len(text) > LINK_LIMIT else node
+
+
+def expand(directory: Path, data: Any, seen: dict | None = None) -> Any:
+    """The inverse of shatter: each link replaced by the value of the object it names, recursively."""
+    seen = {} if seen is None else seen
+    if isinstance(data, list):
+        return [expand(directory, item, seen) for item in data]
+    if not isinstance(data, dict):
+        return data
+    if set(data) == {"link"}:
+        if data["link"] not in seen:
+            seen[data["link"]] = expand(directory, json.loads(get(directory, data["link"])), seen)
+        return seen[data["link"]]
+    return {key: expand(directory, item, seen) for key, item in data.items()}
+
+
+def _field_digest(item: Any, store) -> str:
+    """The digest of a field's object: the shattered encoding's own, or the link's target when the whole field was large."""
+    shattered = shatter(item, store)
+    if isinstance(shattered, dict) and set(shattered) == {"link"}:
+        return shattered["link"]
+    return store(dumps(shattered))
+
+
+def _fielded(data: dict, store) -> dict:
+    """The object a State is stored as: its class and, for each field, the digest of the field's (shattered) encoding."""
+    return {"type": "fielded", "class": data["type"], "fields": {name: _field_digest(item, store) for name, item in data["fields"].items()}}
+
+
+def _hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def state_digest(data: dict) -> str:
-    """The digest of an encoded State: that of its fielded object, with each field named by the digest of its own encoding."""
-    return digest_of(_fielded(data, lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()))
+    """The digest of an encoded State: that of its fielded object, each field named by the digest of its own shattered encoding."""
+    return digest_of(_fielded(data, _hash))
 
 
 def put_state(episode: Episode, state: State) -> str:
@@ -356,10 +409,11 @@ def _store_state(episode: Episode, data: dict) -> str:
 
 def load_state(directory: Path, digest: str) -> dict:
     """The encoded State a state digest names, reassembled exactly from its field objects."""
-    mapping = json.loads((directory / OBJECTS / digest).read_bytes())
+    mapping = json.loads(get(directory, digest))
     if mapping.get("type") != "fielded":
         raise ValueError(f"object {digest} is not a fielded State")
-    fields = {name: json.loads((directory / OBJECTS / part).read_bytes()) for name, part in mapping["fields"].items()}
+    seen: dict = {}
+    fields = {name: expand(directory, json.loads(get(directory, part)), seen) for name, part in mapping["fields"].items()}
     return {"type": mapping["class"], "fields": fields}
 
 
