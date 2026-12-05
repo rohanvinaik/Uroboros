@@ -13,7 +13,7 @@ Uroboros; that changes nothing here.
 Frozen interface (L7, unit 7):
     Step(operator, site, rival_id, target, rival, description): the one named semantic step of a repair. target and rival
         are the two obligations, rendered by review.render_proposal; description is the Rival's one-line description.
-    Move(kind, warrant, step, slots, tests, exclusions, context, residuals, spans, question, form_move): one value; both
+    Move(kind, warrant, step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals): one value; both
         renderers derive only from its fields. kind is a controller code. warrant is the (source, code) pairs that decided
         it; a source is tabled in codes.py, or is Detective's pass-through (codes.DETECTIVE_PASSTHROUGH, whose code is
         Detective's own exit meaning, carried unchanged). A Move that names a code the table does not hold is a ValueError.
@@ -38,9 +38,9 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - construct: no incumbent, no candidate, and no writer reply yet (the reply condition is added here, see the report):
       one slot per form-plan procedure, tests = tests_for(state).
     - reconstruct: a Compiled code not admitted on the candidate, or the writer reply is reply_incomplete or replied with
-      missing slots. The slots are those issued with the last reply (its defs and missing paths, as form-plan slots); after
-      reply_incomplete only the first is reopened (the slot is narrowed); a reply with missing slots and no refusal reopens
-      only the missing ones.
+      missing slots. It reopens exactly the refused slots (Compiled.path) and the missing ones, as form-plan slots, and the
+      Move's refusals carry (path, code, detail) of each refusal (lead's decision, 2026-12-06); after reply_incomplete only the
+      first is reopened (the slot is narrowed).
     - repair_prerequisite: an observation prerequisite_failed or unreached.
     - isolate: the transition has some gained and some lost.
     - repair: a contradicted observation (matched_step names the step; when no structured rival matches, op_point's rival
@@ -145,6 +145,7 @@ class Move:
     spans: tuple[str, ...]
     question: Question | None
     form_move: form_moves.Move | None
+    refusals: tuple[tuple[tuple[str, ...], str, str], ...]
 
     def __post_init__(self):
         if not codes.is_code(SOURCE, self.kind):
@@ -167,8 +168,9 @@ def _move(
     spans: tuple[str, ...] = (),
     question: Question | None = None,
     form_move: form_moves.Move | None = None,
+    refusals: tuple[tuple[tuple[str, ...], str, str], ...] = (),
 ) -> Move:
-    return Move(kind, _distinct(warrant), step, slots, tests, exclusions, context, residuals, spans, question, form_move)
+    return Move(kind, _distinct(warrant), step, slots, tests, exclusions, context, residuals, spans, question, form_move, refusals)
 
 
 def _distinct(items) -> tuple:
@@ -505,34 +507,31 @@ def _construct(state: State) -> Move | None:
 # 5. reconstruct.
 
 def _reconstruct(state: State) -> Move | None:
-    refused = tuple(("compiler", c.code) for c in (state.candidate.compiled if state.candidate else ()) if c.code != "admitted")
+    refusals = _refusals(state)
     reply = state.writer_reply
     incomplete = reply is not None and reply.code == "reply_incomplete"
-    missing = reply is not None and reply.code == "replied" and bool(reply.missing)
-    if not (refused or incomplete or missing):
+    missing = set(reply.missing) if reply is not None else set()
+    if not (refusals or incomplete or missing):
         return None
-    slots = _issued_slots(state)
+    wanted = {path for path, _code, _detail in refusals} | missing
+    slots = tuple(slot for slot in _form_slots(state) if slot.path in wanted)
     if not slots:
         return None
-    warrant = list(refused)
+    warrant = [("compiler", code) for _path, code, _detail in refusals]
     if incomplete:
         slots = slots[:1]
         warrant.append(("writer", "reply_incomplete"))
-    elif missing and not refused and reply is not None:
-        slots = tuple(slot for slot in slots if slot.path in set(reply.missing))
+    elif missing:
         warrant.append(("writer", "replied"))
     return _move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
-                 context=_context(state, slots))
+                 context=_context(state, slots), refusals=refusals)
 
 
-def _issued_slots(state: State) -> tuple[Slot, ...]:
-    """The form-plan slots the last reply was asked for: its defs and its missing paths."""
-    slots = _form_slots(state)
-    reply = state.writer_reply
-    if reply is None:
-        return slots
-    paths = {path for path, _text in reply.defs} | set(reply.missing)
-    return tuple(slot for slot in slots if slot.path in paths)
+def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:
+    """(slot path, code, detail) of each reply the compiler refused, so the writer sees why (lead's decision, 2026-12-06)."""
+    if state.candidate is None:
+        return ()
+    return tuple((c.path, c.code, c.detail) for c in state.candidate.compiled if c.code != "admitted")
 
 
 # 6. repair_prerequisite.

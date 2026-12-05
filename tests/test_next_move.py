@@ -136,13 +136,13 @@ def kinds(state: State) -> str:
 
 def test_a_move_names_a_controller_code_and_its_warrant_names_tabled_codes():
     with pytest.raises(ValueError):
-        Move("nonsense", (), None, (), (), (), (), (), (), None, None)
+        Move("nonsense", (), None, (), (), (), (), (), (), None, None, ())
     with pytest.raises(ValueError):
-        Move("read", (("checker", "not_a_code"),), None, (), (), (), (), (), (), None, None)
+        Move("read", (("checker", "not_a_code"),), None, (), (), (), (), (), (), None, None, ())
 
 
 def test_a_move_may_carry_detectives_own_code_in_its_warrant():
-    assert Move("ask", (("detective", "survivor"),), None, (), (), (), (), (), (), None, None).kind == "ask"
+    assert Move("ask", (("detective", "survivor"),), None, (), (), (), (), (), (), None, None, ()).kind == "ask"
 
 
 # 1. remeasure.
@@ -234,12 +234,20 @@ def test_without_a_form_plan_the_first_request_has_nothing_to_construct():
 
 # 5. reconstruct.
 
-def test_a_compiler_refusal_reconstructs_the_issued_slots_with_the_refusal_in_the_warrant():
+def test_a_compiler_refusal_reconstructs_exactly_the_refused_slot_and_carries_why():
+    refused = Compiled("declaration", None, None, "declaration differs", ("docs", "f"))
+    admitted = Compiled("admitted", "def g(n: int) -> int:\n    return n", "key", "", ("docs", "g"))
+    reply = WriterReply("replied", "", ((("docs", "f"), "def f(n): ..."), (("docs", "g"), "def g(n): ...")), (), REPLY)
+    move = next_move(base(candidate=candidate(compiled=(refused, admitted)), writer_reply=reply))
+    assert move.kind == "reconstruct" and move.warrant == (("compiler", "declaration"),)
+    assert move.slots == (F_SLOT,) and move.refusals == ((("docs", "f"), "declaration", "declaration differs"),)
+
+
+def test_a_refused_slot_and_a_missing_one_are_both_reopened():
     refused = Compiled("declaration", None, None, "declaration differs", ("docs", "f"))
     reply = WriterReply("replied", "", ((("docs", "f"), "def f(n): ..."),), (("docs", "g"),), REPLY)
     move = next_move(base(candidate=candidate(compiled=(refused,)), writer_reply=reply))
-    assert move.kind == "reconstruct" and move.warrant == (("compiler", "declaration"),)
-    assert move.slots == (F_SLOT, G_SLOT)
+    assert move.slots == (F_SLOT, G_SLOT) and move.warrant == (("compiler", "declaration"), ("writer", "replied"))
 
 
 def test_after_reply_incomplete_only_the_first_open_slot_is_reopened():
