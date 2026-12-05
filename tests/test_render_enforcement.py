@@ -1,0 +1,214 @@
+"""Tests for uroboros/render_enforcement.py: the move as compiler enforcement (L7). Each case builds a Move by hand."""
+
+import ast
+import sys
+import types
+
+import pytest
+
+from operator_fixtures import brief as docstore_brief
+from operator_fixtures import expression_obligation, history_obligation
+from uroboros import observer, separators
+from uroboros.brief import read_brief
+from uroboros.histories import Call, Expect, History
+from uroboros.next_move import Move
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.python_compiler import Slot, realization_key
+from uroboros.render_enforcement import Enforcement, enforce, histories_as_python
+from uroboros.scope import Scope, Unit
+from uroboros.terms import AtEvent, Lit, Op, Role
+
+SPAN = (0, 5)
+KV = '''
+class KV:
+    def __init__(self) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def get(self, key: str) -> int: ...
+    def size(self) -> int: ...
+
+def clamp(x: int, /, lo: int, *, hi: int) -> int: ...
+def note(n: int) -> None: ...
+def bare(n: int): ...
+'''
+
+
+def kv_brief():
+    return read_brief("A key-value store.", "kv", KV)
+
+
+def move(tests, exclusions=(), slots=()):
+    return Move("construct", (), None, slots, tuple(tests), tuple(exclusions), (), (), (), None, None, ())
+
+
+def expression_test(path, assignment, body, sign="required", applicability=None):
+    ob = Obligation("o1", sign, body, Scope(Unit("function", path)), "known", Provenance("brief", SPAN),
+                    Lit(True) if applicability is None else applicability)
+    probe = separators.Probe(path, tuple(assignment), "expression", ())
+    return observer.Test(observer.test_id(ob.id, probe), ob, probe)
+
+
+def history_test(history, params=(), grounding=(), sign="required"):
+    ob = HistoryObligation("h1", sign, history, params, grounding, Scope(Unit("class", ("kv", "KV"))), "known", Provenance("brief", SPAN))
+    probe = separators.Probe(("kv", "KV"), tuple(grounding), "history", ())
+    return observer.Test(observer.test_id(ob.id, probe), ob, probe)
+
+
+def only(tests, brief=None, module="kv"):
+    (_id, source), = histories_as_python(move(tests), module, brief or kv_brief())
+    return source
+
+
+# Expression tests.
+
+def test_expression_test_is_a_call_then_the_claim_with_values_substituted():
+    test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))))
+    (test_id, source), = histories_as_python(move([test]), "docs", docstore_brief())
+    assert test_id == test.id
+    assert source == "result = docs.size(3)\nassert ((not True) or (3 < 10))"
+
+
+def test_the_claim_may_read_the_result_role():
+    body = Op("ge", (Role("result", "int"), Lit(0)))
+    test = expression_test(("docs", "size"), (("n", 3),), body)
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not True) or (result >= 0))"
+
+
+def test_arguments_by_kind_in_declared_order():
+    test = expression_test(("kv", "clamp"), (("hi", 9), ("lo", 1), ("x", 5)), Lit(True))
+    assert only([test]).splitlines()[0] == "result = kv.clamp(5, 1, hi=9)"
+
+
+def test_a_method_is_called_on_a_constructed_object():
+    test = expression_test(("kv", "KV", "get"), (("key", "a"),), Op("ge", (Role("result", "int"), Lit(0))))
+    assert only([test]).splitlines()[:2] == ["obj = kv.KV()", "result = obj.get('a')"]
+
+
+def test_a_callable_with_no_return_role_is_a_bare_call():
+    test = expression_test(("kv", "bare"), (("n", 1),), Lit(True))
+    assert only([test]).splitlines()[0] == "kv.bare(1)"
+
+
+def test_a_forbidden_claim_is_rendered_as_it_stands():
+    test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))), sign="forbidden")
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not True) or (not (3 < 10)))"
+
+
+def test_an_applicability_is_part_of_the_claim():
+    when = Op("gt", (Role("n", "int"), Lit(0)))
+    test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))), applicability=when)
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not (3 > 0)) or (3 < 10))"
+
+
+def test_a_class_is_not_an_expression_target():
+    test = expression_test(("kv", "KV"), (), Lit(True))
+    with pytest.raises(ValueError, match="class"):
+        only([test])
+
+
+def test_an_undeclared_unit_is_refused():
+    test = expression_test(("kv", "nothing"), (), Lit(True))
+    with pytest.raises(ValueError, match="declared callable"):
+        only([test])
+
+
+# History tests.
+
+def kv_history(*expects):
+    calls = (
+        Call("e0", None, "KV", (), (), "s"),
+        Call("e1", "s", "put", (Role("k", "str"), Lit(1)), (), None),
+        Call("e2", "s", "size", (), (), "n"),
+        Call("e3", "s", "get", (Role("k", "str"),), (), "v"),
+    )
+    return History(calls, tuple(expects))
+
+
+def test_a_history_test_substitutes_params_and_places_each_expectation_at_its_event():
+    history = kv_history(Expect("e2", "assert", term=Op("eq", (Role("n", "int"), Lit(1)))), Expect("e3", "raise", exception="KeyError"))
+    test = history_test(history, params=(("k", "str"),), grounding=(("k", "a"),))
+    assert only([test]).splitlines() == [
+        "s = kv.KV()",
+        "s.put('a', 1)",
+        "n = s.size()",
+        "assert (n == 1)",
+        "with pytest.raises(KeyError):",
+        "    v = s.get('a')",
+    ]
+
+
+def test_a_return_expectation_compares_the_result_role():
+    test = history_test(kv_history(Expect("e2", "return", term=Lit(1))))
+    lines = only([test]).splitlines()
+    assert lines[lines.index("n = s.size()") + 1] == "assert n == 1"
+
+
+def test_a_return_expectation_on_a_call_with_no_result_role_is_refused():
+    test = history_test(kv_history(Expect("e1", "return", term=Lit(None))))
+    with pytest.raises(ValueError, match="no result role"):
+        only([test])
+
+
+def test_a_forbidden_history_is_rendered_as_its_calls_and_expectations():
+    test = history_test(kv_history(Expect("e2", "assert", term=Op("eq", (Role("n", "int"), Lit(1))))), sign="forbidden")
+    assert "assert (n == 1)" in only([test]).splitlines()
+
+
+def test_a_state_read_at_an_event_has_no_python_form():
+    history = kv_history(Expect("e3", "assert", term=Op("eq", (AtEvent("n", "e2"), Lit(1)))))
+    with pytest.raises(ValueError, match="state at an event"):
+        only([history_test(history)])
+
+
+def test_a_probe_kind_that_does_not_match_its_obligation_is_refused():
+    test = expression_test(("kv", "note"), (("n", 1),), Lit(True))
+    odd = observer.Test(test.id, history_obligation(), test.probe)
+    with pytest.raises(ValueError, match="no Python form"):
+        only([odd])
+
+
+# Enforcement.
+
+def test_enforce_carries_slots_tests_and_realization_keys_of_the_excluded_text():
+    test = expression_test(("kv", "note"), (("n", 1),), Lit(True))
+    slot = Slot(("kv", "note"), "def note(n: int) -> None: ...")
+    text = "def note(n: int) -> None:\n    return None\n"
+    enforcement = enforce(move([test], exclusions=(text,), slots=(slot,)), "kv", kv_brief())
+    assert isinstance(enforcement, Enforcement)
+    assert enforcement.slots == (slot,)
+    assert enforcement.tests == (test,)
+    assert enforcement.excluded == frozenset({realization_key(ast.parse(text).body[0])})
+
+
+def test_an_excluded_text_that_is_not_a_def_is_refused():
+    with pytest.raises(ValueError, match="not a def"):
+        enforce(move([], exclusions=("x = 1",)), "kv", kv_brief())
+
+
+def test_an_excluded_method_text_as_next_move_cuts_it_has_a_key():
+    text = "def put(self, key: str, value: int) -> None:\n        self.items[key] = value"
+    enforcement = enforce(move([], exclusions=(text,)), "kv", kv_brief())
+    assert len(enforcement.excluded) == 1
+
+
+def test_the_pytest_source_has_one_function_per_test_in_order_and_it_runs():
+    first = expression_test(("kv", "clamp"), (("hi", 9), ("lo", 1), ("x", 5)), Op("le", (Role("result", "int"), Role("hi", "int"))))
+    second = expression_test(("kv", "note"), (("n", 1),), Lit(True))
+    source = enforce(move([first, second]), "kv", kv_brief()).pytest_source
+    tree = ast.parse(source)
+    assert [n.name for n in tree.body if isinstance(n, ast.FunctionDef)] == ["test_0", "test_1"]
+    assert source.startswith("import pytest\nimport kv\n")
+    fake = types.ModuleType("kv")
+    fake.clamp = lambda x, lo, *, hi: min(max(x, lo), hi)  # type: ignore[attr-defined]
+    fake.note = lambda n: None  # type: ignore[attr-defined]
+    sys.modules["kv"] = fake
+    try:
+        scope: dict = {}
+        exec(compile(source, "<pytest_source>", "exec"), scope)
+        scope["test_0"]()
+        scope["test_1"]()
+    finally:
+        del sys.modules["kv"]
+
+
+def test_no_tests_is_a_module_with_only_its_imports():
+    assert enforce(move([]), "kv", kv_brief()).pytest_source == "import pytest\nimport kv\n"
