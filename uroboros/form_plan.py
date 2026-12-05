@@ -9,7 +9,7 @@ no_structure.
 Frozen interface (L6, unit 1; the design is the lead's, from FORM.md):
     Procedure(slot, kind, code, groups, seam_with): frozen dataclass. slot is a python_compiler.Slot. kind is "callable"
         or "relation". code is a form_planner code. groups holds the rival ids of each group, in plan order.
-        seam_with is, for a relation with code seam, the dotted path of the callable it is seamed from; else ().
+        seam_with is, for a relation with code seam, the dotted paths of the callables it is seamed from; else ().
     FormPlan(procedures): frozen dataclass; each declared callable in declaration order, each followed by its relation
         procedures. A class's constructor is not a slot.
     plan_form(obligations, generated, plan, brief, relations) -> FormPlan.
@@ -17,16 +17,16 @@ Frozen interface (L6, unit 1; the design is the lead's, from FORM.md):
 Procedures. Every declared function and method is a procedure. Every named relation that some confirmed obligation
 (status known or interpolated, an Obligation whose scope path is the callable's path) of a callable applies, in its
 body or its applicability, at any depth, is a procedure of that callable's module, with path (module, relation.name),
-listed once, after the first callable that applies it. A relation applied by an obligation but absent from the
+listed once, after the first callable that applies it. Its rivals are the rivals of every obligation that applies it. A relation applied by an obligation but absent from the
 relations is a ValueError.
 
 Rival groups. The rivals of a callable are the separations with code "separating" of the rivals generated from its
 confirmed obligations. Two rivals are linked when they share a separating probe (equal Probe); the groups are the
 connected components, in plan order. The code of a callable: no separated rivals, no_structure; one group, entangled;
 more than one, independent. A relation procedure's rivals are the rivals of the obligations that apply it. It is a
-seam, with γ = 0 between it and the callable, when it has rivals, the rest of the callable's rivals are not empty,
-and the two share no probe. Otherwise it is still a procedure, and its own code is computed from its own rivals by
-the same rule as a callable's; the callable's code stands.
+seam, with γ = 0 between it and the callables that apply it, when it has rivals, the other rivals of all those callables
+are not empty, and the two share no probe. seam_with then holds the dotted paths of all of them, in declaration order. Otherwise it is still a procedure, and its own code is computed from its own rivals by
+the same rule as a callable's; the callables' codes stand.
 
 Independent groups with no named relation are not split into invented helper procedures: a separate function needs
 a contract name (the naming hygiene, prompt 092), and only named relations bring one. They stay in their callable's
@@ -76,20 +76,38 @@ def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
     owners = _rival_owners(generated)
     separating = tuple(sep for sep in plan.separations if sep.code == "separating")
     module = brief.declarations.module
+    units = [_unit(declared, _confirmed(obligations, declared.path), separating, owners)
+             for declared in brief.declarations.callables if declared.kind != "class"]
+    appliers = _appliers(units, relations)
     procedures: list[Procedure] = []
     emitted: set[str] = set()
-    for declared in brief.declarations.callables:
-        if declared.kind == "class":
-            continue
-        mine = _confirmed(obligations, declared.path)
-        rivals = _rivals_of(separating, owners, {ob.id for ob in mine})
-        procedures.append(_callable_procedure(declared, rivals))
-        for name in _relation_names(mine, relations):
+    for unit in units:
+        procedures.append(_callable_procedure(unit.declared, unit.rivals))
+        for name in _relation_names(unit.mine, relations):
             if name not in emitted:
                 emitted.add(name)
-                procedures.append(_relation_procedure(
-                    module, relations[name], declared, mine, separating, owners, rivals))
+                procedures.append(_relation_procedure(module, relations[name], appliers[name], separating, owners))
     return FormPlan(tuple(procedures))
+
+
+@dataclass(frozen=True)
+class _Unit:
+    declared: Callable
+    mine: tuple[Obligation, ...]
+    rivals: tuple[Separation, ...]
+
+
+def _unit(declared: Callable, mine: tuple[Obligation, ...], separating: tuple[Separation, ...],
+          owners: dict[str, str]) -> _Unit:
+    return _Unit(declared, mine, _rivals_of(separating, owners, {ob.id for ob in mine}))
+
+
+def _appliers(units: list[_Unit], relations: dict[str, Relation]) -> dict[str, list[_Unit]]:
+    found: dict[str, list[_Unit]] = {}
+    for unit in units:
+        for name in _relation_names(unit.mine, relations):
+            found.setdefault(name, []).append(unit)
+    return found
 
 
 # Which rivals belong to what.
@@ -134,16 +152,15 @@ def _applied_in(term: Term) -> tuple[str, ...]:
     return ()
 
 
-def _relation_procedure(module: str, relation: Relation, owner: Callable, mine: tuple[Obligation, ...],
-                        separating: tuple[Separation, ...], owners: dict[str, str],
-                        callable_rivals: tuple[Separation, ...]) -> Procedure:
-    applying = {ob.id for ob in mine if relation.name in _applied(ob)}
+def _relation_procedure(module: str, relation: Relation, appliers: list[_Unit],
+                        separating: tuple[Separation, ...], owners: dict[str, str]) -> Procedure:
+    applying = {ob.id for unit in appliers for ob in unit.mine if relation.name in _applied(ob)}
     own = _rivals_of(separating, owners, applying)
     own_ids = {sep.rival_id for sep in own}
-    rest = tuple(sep for sep in callable_rivals if sep.rival_id not in own_ids)
+    rest = tuple(sep for unit in appliers for sep in unit.rivals if sep.rival_id not in own_ids)
     slot = python_compiler.Slot((module, relation.name), _relation_header(relation))
     if own and rest and not (_probes(own) & _probes(rest)):
-        return Procedure(slot, "relation", SEAM, _groups(own), (".".join(owner.path),))
+        return Procedure(slot, "relation", SEAM, _groups(own), tuple(".".join(unit.declared.path) for unit in appliers))
     return Procedure(slot, "relation", _code(own), _groups(own), ())
 
 

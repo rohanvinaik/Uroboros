@@ -191,3 +191,18 @@ def test_a_callable_header_is_the_exact_declared_text_and_admits_against_its_own
         reply = procedure.slot.header.removesuffix("...") + "pass"
         assert compile_reply(reply, procedure.slot, frozenset()).code == "admitted", procedure.slot.header
     assert [c.header for c in brief.declarations.callables if c.kind == "class"] == ["def __init__(self, size: int = 2): ..."]
+
+
+def test_a_relation_applied_by_two_callables_is_not_seam_if_either_callable_shares_a_probe():
+    obs = [ob("size", "o1", Apply("small", (N,))), ob("size", "o2"), ob("free", "o3", Apply("small", (N,))),
+           ob("free", "o4")]
+    rivals = [rival("o1", 1, probe(0)), rival("o2", 1, probe(5)), rival("o4", 1, probe(0))]
+    small = by_path(run(obs, rivals, {"small": SMALL}), "docs", "small")
+    assert (small.code, small.seam_with) == ("entangled", ())
+
+
+def test_a_relation_seamed_from_every_applier_names_them_all():
+    obs = [ob("size", "o1", Apply("small", (N,))), ob("size", "o2"), ob("free", "o3", Apply("small", (N,)))]
+    rivals = [rival("o1", 1, probe(0)), rival("o2", 1, probe(5))]
+    small = by_path(run(obs, rivals, {"small": SMALL}), "docs", "small")
+    assert (small.code, small.seam_with) == ("seam", ("docs.size", "docs.free"))
