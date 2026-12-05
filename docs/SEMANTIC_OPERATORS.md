@@ -6,7 +6,7 @@ contract at a site and produces a rival meaning: a reading of the request that d
 that point (prompt 188, in [rulings.md](rulings.md)).
 
 Rulings: 2026-11-28 (prompt 188), 2026-12-02 (prompt 282), 2026-12-01 (prompt 272), and the 2026-12-04 entries on
-the operator tables and on the six additions to the operator universe. Nothing here is marked as implemented.
+the operator tables and on the six additions to the operator universe. What is built is marked in BUILD_SPEC.md's module tables.
 
 The operators are not mathematical or coding operators. They act on semantic concepts. Sites, roles and
 histories are those of [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).

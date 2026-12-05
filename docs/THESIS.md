@@ -1,7 +1,7 @@
 # Thesis
 
 Each claim cites the ruling it comes from, by prompt number or date, in [rulings.md](rulings.md). His prompts
-are in [SESSION_USER_PROMPTS.md](SESSION_USER_PROMPTS.md). Nothing here is marked as implemented.
+are in [SESSION_USER_PROMPTS.md](SESSION_USER_PROMPTS.md). What is built is marked in BUILD_SPEC.md's module tables.
 
 Rulings: 2026-11-20 (prompt 093), 2026-11-21 (prompt 100), 2026-11-27 (prompts 103, 128, 132), 2026-11-28
 (prompt 188), 2026-11-30 (prompt 246), 2026-12-01 (prompts 270, 272), 2026-12-02 (prompts 282, 283, 284), and the

@@ -2,7 +2,7 @@
 
 Uroboros is a semantic computer in the sense of Detective's CLI: a set of sources, each deciding only its own
 part, and a controller that composes them (prompt 103, in [rulings.md](rulings.md)). Nothing in it decides
-success. This document describes the intended design. Nothing here is marked as implemented.
+success. This document describes the intended design. What is built is marked in BUILD_SPEC.md's module tables.
 
 Rulings: 2026-11-27 (prompts 103, 132), 2026-12-02 (prompt 284), 2026-12-01 (prompt 270), and the 2026-12-04
 entries on where judgement lives, on the reader, on the operator tables and the resolution of rivals, on taste,

@@ -3,7 +3,7 @@
 Behaviour says what the code does. Form says how the code is shaped while doing it. Form is an information
 channel in its own right. The taste elements of Detective "are absolutely available as first-class,
 above-entropic information channels that can feed into the logic of the semantic computer" (rulings, 2026-12-04).
-Nothing here is marked as implemented.
+What is built is marked in BUILD_SPEC.md's module tables.
 
 Rulings: the 2026-12-04 entries on taste (as σ_form, what it does before delivery, an authored form as an
 obligation that gates) on the second review's decisions (the declarations, the banks Detective has not built, how a form move is carried out, the budget), and on the scope of the first build; prompt 092 (the naming hygiene); prompt 103.

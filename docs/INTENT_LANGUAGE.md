@@ -1,7 +1,7 @@
 # The intent language
 
 The intent language is what Uroboros reads a request into, and what every other part reasons over. It is
-built as SICP builds a language. Nothing here is marked as implemented.
+built as SICP builds a language. What is built is marked in BUILD_SPEC.md's module tables.
 
 Rulings: the 2026-12-04 entries in [rulings.md](rulings.md) on the reader (GSE, the proposal checked against the
 spec), on the form of the small model's proposed reading, on its extension to sequences of calls, and on the scope
