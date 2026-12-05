@@ -317,7 +317,7 @@ def _domain_of(sort: str, pool: list, fresh_wanted: int, closed_only: bool = Fal
 
 # Claims, and the solver's answer.
 
-def _claim(ob: Obligation) -> Term:
+def claim(ob: Obligation) -> Term:
     """What the obligation constrains, as a term."""
     if ob.sign == "required":
         return Op("or", (Op("not", (ob.applicability,)), ob.body))
@@ -437,8 +437,8 @@ class _Expression:
     def directions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
         target, varied, target_set, rival_set = self._readings(rival)
         domains = self._domains(assignment, (target_set, (varied,), rival_set))
-        forward = _holds(target_set, _claim(varied), self.context, domains, self.ceiling)
-        backward = _holds(rival_set, _claim(target), self.context, domains, self.ceiling)
+        forward = _holds(target_set, claim(varied), self.context, domains, self.ceiling)
+        backward = _holds(rival_set, claim(target), self.context, domains, self.ceiling)
         return forward, backward
 
     def predictions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
@@ -557,9 +557,9 @@ class _History:
         return _combined(forward), _combined(backward)
 
     def _on(self, premise: Obligation | None, described: Obligation | None, domains: dict[str, Domain]) -> Answer:
-        claim = Lit(True) if described is None else _claim(described)
+        term = Lit(True) if described is None else claim(described)
         premises = () if premise is None else (premise,)
-        return _holds(premises, claim, self.context, domains, self.ceiling)
+        return _holds(premises, term, self.context, domains, self.ceiling)
 
     def predictions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
         return (Prediction((), self._grounded(self.target, assignment), "allows"),

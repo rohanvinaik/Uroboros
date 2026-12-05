@@ -31,9 +31,9 @@ a literal flag, which the parent re-reads with ast.literal_eval. Each call runs 
 (signal.setitimer, a float of seconds: the per-call timeout); a call that exceeds it records channel "timeout" and the
 run stops.
 
-Judgement (the lead's brief, section "Unit 1"). An expression test takes the claim of its obligation: required is
-or(not applicability, body); forbidden is or(not applicability, not body). Open and permitted obligations are refused
-(see observe). The claim is evaluated with evaluate.evaluate over the probe's
+Judgement (the lead's brief, section "Unit 1"). An expression test takes the claim of its obligation, as
+separators.claim derives it: required is or(not applicability, body); forbidden is or(not applicability, not body). Open
+and permitted obligations are refused (see observe). The claim is evaluated with evaluate.evaluate over the probe's
 inputs plus the return role bound to the returned value, when that value is literal. True is passed; False, Undefined
 (with its reason in the detail) and a raise or timeout are contradicted. An import failure, or a constructor (method
 targets) that raises or does not return, is prerequisite_failed.
@@ -167,7 +167,7 @@ def _expression_test(directory: str, module: str, test: Test, brief: Brief, time
     }
     run = _execute(directory, plan, timeout)
     obligation = test.obligation
-    code, detail = _judge_expression(run, _claim(obligation), returns, test.probe.assignment)
+    code, detail = _judge_expression(run, separators.claim(obligation), returns, test.probe.assignment)
     return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped)
 
 
@@ -182,14 +182,6 @@ def _return_role(brief: Brief, target: Callable) -> str | None:
     params = {param.name for param in target.params}
     returns = [role for role in roles_for(brief.declarations, target.path) if role not in params]
     return returns[0] if returns else None
-
-
-def _claim(obligation: obligations.Obligation) -> terms.Term:
-    """What the obligation constrains: required as or(not applicability, body), forbidden as
-    or(not applicability, not body). observe() admits no other sign."""
-    if obligation.sign == "forbidden":
-        return terms.Op("or", (terms.Op("not", (obligation.applicability,)), terms.Op("not", (obligation.body,))))
-    return terms.Op("or", (terms.Op("not", (obligation.applicability,)), obligation.body))
 
 
 def _judge_expression(run: _Run, claim: terms.Term, returns: str | None, assignment) -> tuple[str, str]:

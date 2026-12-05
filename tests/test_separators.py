@@ -132,7 +132,7 @@ def test_the_docstore_relation_is_decided_on_a_grounding_with_two_different_nows
     rival = generated_by("substitute_role", target, brief)[0].rival.rival  # type: ignore[union-attr]
     domains = unit._domains({}, (target, rival))
     assert len(domains["now_e2"].values) >= 2 and 0 in domains["now_e2"].values and 1 in domains["now_e2"].values
-    decision = solver.decide(separators._claim(unit._as_obligation(rival)), (unit._as_obligation(target),),
+    decision = solver.decide(separators.claim(unit._as_obligation(rival)), (unit._as_obligation(target),),
                              target.scope.unit, domains, CEILING)
     assert decision.code == "undetermined"
     counter = decision.witness["negative"]  # type: ignore[index]
