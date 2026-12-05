@@ -8,8 +8,9 @@ Frozen interface (L4, unit 4):
         per line. An expression unit: the callable with its probe's inputs, as "<module>.<name>(<param>=<repr>, ...)"; a
         method: "obj = <module>.<Class>()" then "obj.<method>(...)". A history unit: its calls, rendered by
         review.history_lines with the params replaced by the probe's values (terms.substitute), and no expectations.
-    observed_text(separation, index) -> str: the result roles' witness values at the separation's probe index, one
-        "name = value" per line, "" if none. A value nothing names is "a value the brief never names".
+    observed_text(separation, index, outcome_roles) -> str: the call results' witness values at the separation's probe index,
+        one "name = value" per line, "" if none. An expression unit's return role is excluded (it is the predicted outcome).
+        A value nothing names is "a value the brief never names".
     readings_of(separation, index, history) -> (Reading, Reading): the outcomes of the two readings at that probe index.
         An expression reading: "returns one of ..." / "returns ..." (or "allows no return value"); a history reading: its
         grounded expectations ("raises X at <event>", "<event> returns <value>", the assert term rendered).
@@ -30,7 +31,7 @@ import dataclasses
 from dataclasses import dataclass
 
 from uroboros import histories, resolvers, review, separators, terms
-from uroboros.brief import Brief
+from uroboros.brief import Brief, roles_for
 from uroboros.evaluate import UNLISTED
 from uroboros.obligations import HistoryObligation
 from uroboros.proposal_expr import render_term
@@ -86,14 +87,15 @@ def _substituted(call: histories.Call, mapping: dict[str, terms.Term]) -> histor
     )
 
 
-def observed_text(separation: separators.Separation, index: int) -> str:
-    """The result roles' values under the disagreement at the probe index: a witness's names that are not the probe's
-    inputs and not role-at-event keys."""
+def observed_text(separation: separators.Separation, index: int, outcome_roles: frozenset[str] = frozenset()) -> str:
+    """The call results' values under the disagreement at the probe index: a witness's names that are not the probe's
+    inputs, not an expression unit's return role (outcome_roles: the outcome the readings predict, not an observed call
+    result), and not role-at-event keys."""
     if index >= len(separation.witnesses):
         return ""
     inputs = {name for name, _value in separation.probes[index].assignment}
     lines = [f"{name} = {_value_text(value)}" for name, value in separation.witnesses[index]
-             if "@" not in name and name not in inputs]
+             if "@" not in name and name not in inputs and name not in outcome_roles]
     return "\n".join(lines)
 
 
@@ -165,10 +167,19 @@ def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pendin
         probe=probe,
         kappa=kappa,
         calls=calls_text(probe, ob, brief),
-        observed=observed_text(first, index),
+        observed=observed_text(first, index, _outcome_roles(probe, brief, history)),
         readings=readings_of(first, index, history),
         rival_ids=tuple(sep.rival_id for sep, _i in separated),
     )
+
+
+def _outcome_roles(probe: separators.Probe, brief: Brief, history: bool) -> frozenset[str]:
+    """An expression unit's return role: the roles_for entry that is not an input. A history has none."""
+    if history:
+        return frozenset()
+    inputs = {name for name, _value in probe.assignment}
+    declared = roles_for(brief.declarations, probe.unit)
+    return frozenset(name for name in declared if name not in inputs)
 
 
 def _history_of(probe: separators.Probe, obligations: tuple) -> HistoryObligation:

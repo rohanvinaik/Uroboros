@@ -176,9 +176,21 @@ def test_an_answered_rival_is_not_a_rival_of_the_question():
 def test_a_question_renders_its_calls_observed_values_and_readings():
     p1 = fn_probe(1)
     out, _plan = run([pending_separation("a", (p1,))], {"a"})
-    assert questions.render(out[0]) == (
-        "docs.size(n=1)\nIf the calls return:\nresult = 9\nA: returns 1\nB: returns 2\nWhich do you want: A or B?"
-    )
+    assert questions.render(out[0]) == "docs.size(n=1)\nA: returns 1\nB: returns 2\nWhich do you want: A or B?"
+
+
+def test_an_expression_units_return_role_is_not_an_observed_call_result():
+    p1 = fn_probe(1)
+    out, _plan = run([pending_separation("a", (p1,))], {"a"})
+    assert out[0].observed == ""
+    assert "If the calls return:" not in questions.render(out[0])
+
+
+def test_a_history_units_call_result_is_observed_when_it_disagrees():
+    probe = separators.Probe(("history", "h1"), ())
+    sep = separators.Separation("h", "separating", "narrowing", (probe,), (prediction(),), (prediction(),),
+                                ((("now_e2", 7), ("r", 3)),), "")
+    assert questions.observed_text(sep, 0, frozenset()) == "now_e2 = 7\nr = 3"
 
 
 def test_a_history_question_uses_its_history_obligation_for_the_calls():
