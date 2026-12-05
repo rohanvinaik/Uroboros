@@ -1,0 +1,107 @@
+"""The checker: one proposed entry, read as the compiler reads it (docs/RULINGS, 2026-12-04 approval of the L2 proposal
+forms, expression subset and reader; docs/BUILD_SPEC.md, L2).
+
+Frozen interface (L2, part 2):
+    FORMS = ("expr", "history").
+    Entry(span_id, sign, scope, event, form, body): frozen dataclass, the reader's entry as it arrives. scope is a
+        dotted path from the declarations: the module name, a declared class ("store.DocStore"), or a declared
+        callable ("store.DocStore.get"). form is "expr" or "history". body is Python text.
+    Checked(code, obligation, detail): frozen dataclass. code is a checker code (codes.codes_of("checker")).
+        obligation is an obligations.Obligation (form "expr") or an obligations.HistoryObligation (form "history")
+        when code is "admitted", else None. detail is "" when admitted, else says what was refused.
+    check(entry, brief, ordinal) -> Checked. The obligation id is f"{span_id}.{ordinal}". Its provenance is the
+        "brief" authority with the span's offsets; its status is "proposed".
+
+The order of refusal: span_id (unsupported_form), sign (unsupported_form), form (unsupported_form), scope
+(undeclared_call), then the body. A scope is the module, a declared class, a method or a function. Unit kinds are
+"module", "class", "method" and "function". An expression at a method or a function sees that callable's roles
+(brief.roles_for); at a class or module scope it sees no roles, so any name in it is undeclared_call. A history is
+parsed by proposal_history and lifted by lifting; a refusal from either passes through with its code and detail.
+
+Standard library only.
+"""
+
+from dataclasses import dataclass
+
+from uroboros import codes, lifting, obligations, proposal_expr, proposal_history
+from uroboros.brief import Brief, roles_for
+from uroboros.scope import Scope, Unit
+
+FORMS: tuple[str, ...] = ("expr", "history")
+_ROLED_KINDS = ("method", "function")
+
+
+@dataclass(frozen=True)
+class Entry:
+    span_id: str
+    sign: str
+    scope: str
+    event: str | None
+    form: str
+    body: str
+
+
+@dataclass(frozen=True)
+class Checked:
+    code: str
+    obligation: object | None
+    detail: str
+
+
+def check(entry: Entry, brief: Brief, ordinal: int) -> Checked:
+    span = _span(brief, entry.span_id)
+    if span is None:
+        return _refused("unsupported_form", f"no span named {entry.span_id}")
+    if entry.sign not in obligations.SIGNS:
+        return _refused("unsupported_form", f"sign {entry.sign!r} is not one of {', '.join(obligations.SIGNS)}")
+    if entry.form not in FORMS:
+        return _refused("unsupported_form", f"form {entry.form!r} is not one of {', '.join(FORMS)}")
+    unit = _unit(brief, entry.scope)
+    if unit is None:
+        return _refused("undeclared_call", f"scope {entry.scope} is not declared")
+    obligation_id = f"{entry.span_id}.{ordinal}"
+    provenance = obligations.Provenance("brief", (span.start, span.end))
+    if entry.form == "expr":
+        return _check_expr(entry, brief, unit, obligation_id, provenance)
+    return _check_history(entry, brief, unit, obligation_id, provenance)
+
+
+def _refused(code: str, detail: str) -> Checked:
+    assert code in codes.codes_of("checker"), code
+    return Checked(code, None, detail)
+
+
+def _span(brief: Brief, span_id: str):
+    return next((span for span in brief.spans if span.id == span_id), None)
+
+
+def _unit(brief: Brief, scope: str) -> Unit | None:
+    path = tuple(scope.split("."))
+    if path == (brief.declarations.module,):
+        return Unit("module", path)
+    for callable_ in brief.declarations.callables:
+        if callable_.path == path:
+            return Unit(callable_.kind, path)
+    return None
+
+
+def _check_expr(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, provenance) -> Checked:
+    roles = roles_for(brief.declarations, unit.path) if unit.kind in _ROLED_KINDS else {}
+    parsed = proposal_expr.parse_expr(entry.body, roles)
+    if parsed.code != "admitted" or parsed.term is None:
+        return _refused(parsed.code, parsed.detail)
+    made = obligations.Obligation(obligation_id, entry.sign, parsed.term, Scope(unit, entry.event), "proposed",
+                                  provenance)
+    return Checked("admitted", made, "")
+
+
+def _check_history(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, provenance) -> Checked:
+    code, history, detail = proposal_history.parse_history(entry.body, brief.declarations)
+    if code != "admitted" or history is None:
+        return _refused(code, detail)
+    lifted = lifting.lift(history, brief.declarations)
+    if lifted.code != "admitted" or lifted.history is None:
+        return _refused(lifted.code, lifted.detail)
+    made = obligations.HistoryObligation(obligation_id, entry.sign, lifted.history, lifted.params, lifted.grounding,
+                                         Scope(unit, entry.event), "proposed", provenance)
+    return Checked("admitted", made, "")

@@ -1,0 +1,172 @@
+"""Tests for uroboros/checker.py: one proposed entry checked into an obligation, or refused with its code."""
+
+from uroboros import codes, histories
+from uroboros.brief import read_brief
+from uroboros.checker import Entry, check
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit, Op, Role
+
+SOURCE = '''
+class DocStore:
+    def __init__(self, capacity: int = 8) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def size(self) -> int: ...
+    def get(self, key: str) -> int: ...
+    def remove(self, key: str) -> None: ...
+
+
+def total(xs: list) -> float: ...
+'''
+
+TEXT = "The store keeps each key. Its size never goes below zero."
+
+
+def _brief():
+    return read_brief(TEXT, "store", SOURCE)
+
+
+def _entry(**changes) -> Entry:
+    fields = {"span_id": "s1", "sign": "required", "scope": "store.DocStore.get", "event": None,
+              "form": "expr", "body": "len(key) > 0"}
+    fields.update(changes)
+    return Entry(**fields)
+
+
+def test_admitted_expression_at_a_method_becomes_an_obligation():
+    brief = _brief()
+    span = brief.spans[0]
+    result = check(_entry(), brief, 1)
+    assert result.code == "admitted" and result.detail == ""
+    assert isinstance(result.obligation, Obligation)
+    assert result.obligation.id == "s1.1"
+    assert result.obligation.sign == "required"
+    assert result.obligation.status == "proposed"
+    assert result.obligation.scope == Scope(Unit("method", ("store", "DocStore", "get")), None)
+    assert result.obligation.provenance == Provenance("brief", (span.start, span.end))
+    assert result.obligation.body == Op("gt", (Op("len", (Role("key", "str"),)), Lit(0)))
+
+
+def test_expression_at_a_function_sees_its_parameters_and_result():
+    brief = _brief()
+    result = check(_entry(scope="store.total", body="result >= 0 and len(xs) > 0"), brief, 2)
+    assert result.code == "admitted"
+    assert result.obligation.id == "s1.2"
+    assert result.obligation.scope.unit == Unit("function", ("store", "total"))
+
+
+def test_class_scope_expression_sees_no_roles():
+    result = check(_entry(scope="store.DocStore", body="key == key"), _brief(), 1)
+    assert result.code == "undeclared_call"
+    assert "key" in result.detail
+    assert result.obligation is None
+
+
+def test_module_scope_expression_sees_no_roles_and_may_be_closed():
+    brief = _brief()
+    result = check(_entry(scope="store", body="1 == 1"), brief, 1)
+    assert result.code == "admitted"
+    assert result.obligation.scope.unit == Unit("module", ("store",))
+    refused = check(_entry(scope="store", body="xs"), brief, 1)
+    assert refused.code == "undeclared_call"
+
+
+def test_class_scope_unit_kind_is_class():
+    result = check(_entry(scope="store.DocStore", body="1 == 1"), _brief(), 1)
+    assert result.code == "admitted"
+    assert result.obligation.scope.unit == Unit("class", ("store", "DocStore"))
+
+
+def test_unknown_span_is_unsupported_form():
+    result = check(_entry(span_id="s9"), _brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "s9" in result.detail
+
+
+def test_sign_outside_the_four_is_unsupported_form():
+    result = check(_entry(sign="maybe"), _brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "maybe" in result.detail
+
+
+def test_form_outside_the_two_is_unsupported_form():
+    result = check(_entry(form="prose"), _brief(), 1)
+    assert result.code == "unsupported_form"
+
+
+def test_undeclared_scope_is_undeclared_call():
+    result = check(_entry(scope="store.DocStore.drop"), _brief(), 1)
+    assert result.code == "undeclared_call"
+    assert "store.DocStore.drop" in result.detail
+
+
+def test_expression_naming_an_undeclared_name_is_undeclared_call():
+    result = check(_entry(body="missing > 0"), _brief(), 1)
+    assert result.code == "undeclared_call"
+    assert result.detail == "missing"
+
+
+def test_expression_syntax_error_is_syntax():
+    result = check(_entry(body="key >"), _brief(), 1)
+    assert result.code == "syntax"
+
+
+def test_expression_outside_the_subset_is_unsupported_form():
+    result = check(_entry(body="[x for x in xs]"), _brief(), 1)
+    assert result.code == "unsupported_form"
+
+
+def test_expression_type_mismatch_passes_through():
+    result = check(_entry(body="key == 1"), _brief(), 1)
+    assert result.code == "type_mismatch"
+
+
+_HISTORY = (
+    's.put("k", 7)\n'
+    "n = s.size()\n"
+    's.remove("k")\n'
+    'with raises(KeyError): s.get("k")\n'
+    "assert s.size() == n - 1\n"
+)
+
+
+def test_approved_history_becomes_a_history_obligation_with_grounding():
+    brief = _brief()
+    result = check(_entry(scope="store.DocStore", form="history", body=_HISTORY), brief, 4)
+    assert result.code == "admitted", result.detail
+    made = result.obligation
+    assert isinstance(made, HistoryObligation)
+    assert made.id == "s1.4"
+    assert made.scope == Scope(Unit("class", ("store", "DocStore")), None)
+    assert made.params == (("key_e1", "str"), ("value_e1", "int"))
+    assert made.grounding == (("key_e1", "k"), ("value_e1", 7))
+    assert isinstance(made.history, histories.History)
+
+
+def test_history_at_a_method_scope_is_admitted_with_the_event_kept():
+    body = 's = DocStore()\ns.put("k", 1)\n'
+    result = check(_entry(scope="store.DocStore.put", event="e2", form="history", body=body), _brief(), 1)
+    assert result.code == "admitted", result.detail
+    assert result.obligation.scope == Scope(Unit("method", ("store", "DocStore", "put")), "e2")
+
+
+def test_history_with_an_undeclared_callee_is_undeclared_call():
+    result = check(_entry(form="history", body="s.drop()\n"), _brief(), 1)
+    assert result.code == "undeclared_call"
+    assert "s" in result.detail
+
+
+def test_history_literal_of_the_wrong_sort_is_type_mismatch_from_lifting():
+    result = check(_entry(form="history", body='s = DocStore()\ns.put(5, 7)\n'), _brief(), 1)
+    assert result.code == "type_mismatch"
+    assert result.obligation is None
+
+
+def test_every_refusal_code_is_a_checker_code():
+    brief = _brief()
+    bodies = [("s9", "required", "store.DocStore.get", "expr", "key"), ("s1", "x", "store", "expr", "1"),
+              ("s1", "required", "nowhere", "expr", "1"), ("s1", "required", "store.total", "expr", "key")]
+    for span_id, sign, scope, form, body in bodies:
+        result = check(Entry(span_id, sign, scope, None, form, body), brief, 1)
+        assert result.code in codes.codes_of("checker"), result.code
+
