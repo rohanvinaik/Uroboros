@@ -406,14 +406,6 @@ def test_another_precondition_still_excludes_probes_for_a_rival_of_the_varied_ob
     assert 60 in [dict(p.assignment)["n"] for p in planned.excluded_inputs]
     assert 60 not in [dict(p.assignment)["n"] for p in only(planned).probes]
 
-def test_is_precondition_names_roles_and_all_of_them_are_inputs():
-    only_inputs = ob("size", Op("gt", (var("n"), Lit(1))))
-    assert separators.is_precondition(only_inputs, ["n"]) is True
-    assert separators.is_precondition(only_inputs, []) is False  # n is not a declared input
-    assert separators.is_precondition(ob("size", eq(result(), var("n"))), ["n"]) is False  # mentions the result
-    assert separators.is_precondition(ob("size", Lit(True)), ["n"]) is False  # names no role
-    assert separators.is_precondition(ob("size", Op("gt", (var("n"), Lit(1))), sign="permitted"), ["n"]) is False
-
 CLAMP = "def clamp(value: int, low: int, high: int) -> int: ...\n"
 
 

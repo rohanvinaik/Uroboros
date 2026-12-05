@@ -77,15 +77,26 @@ def test_precondition_renders_as_an_assumption_about_the_inputs():
     obligation = _obligation()
     assert render_proposal(obligation, input_names(brief, obligation)) == (
         "scope: store.DocStore.get\n"
-        "assumes: ((not True) or (len(key) > 0))\n"
+        "assumes: (len(key) > 0)\n"
         "(an assumption about the inputs: the function is never called where it is false)"
     )
+
+
+def test_precondition_with_an_applicability_renders_it_as_when_before_the_assumption():
+    brief = _brief()
+    obligation = _obligation(applicability=Op("eq", (Role("key", "str"), Lit("k"))))
+    assert render_proposal(obligation, input_names(brief, obligation)).splitlines() == [
+        "scope: store.DocStore.get",
+        "when: (key == 'k')",
+        "assumes: (len(key) > 0)",
+        "(an assumption about the inputs: the function is never called where it is false)",
+    ]
 
 
 def test_forbidden_precondition_renders_its_claim_with_the_not():
     obligation = _obligation(sign="forbidden", body=Op("eq", (Role("key", "str"), Lit(""))))
     text = render_proposal(obligation, ("key",))
-    assert text.splitlines()[1] == "assumes: ((not True) or (not (key == '')))"
+    assert text.splitlines()[1] == "assumes: (not (key == ''))"
     assert "sign:" not in text
     assert text.splitlines()[-1] == "(an assumption about the inputs: the function is never called where it is false)"
 

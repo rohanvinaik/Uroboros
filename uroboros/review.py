@@ -8,8 +8,8 @@ Frozen interface (L2, part 2):
     input_names(brief, obligation) -> tuple: the declared parameter names of the obligation's scope callable.
     render_proposal(obligation, inputs=()) -> str: the proposal as Python-shaped text. An Obligation gives lines "sign:",
         "scope:" (dotted path, " at <event>" when anchored), "when:" (omitted when the applicability is Lit(True)) and
-        "body:". An Obligation that is a precondition over inputs (separators.is_precondition, with inputs) instead
-        gives "scope:", "assumes:" (its claim) and the line that says it is an assumption about the inputs, with no
+        "body:". An Obligation that is a precondition over inputs (obligations.is_precondition, with inputs) instead
+        gives "scope:", "when:" (as ordinary), "assumes:" (its body, negated when forbidden) and the line that says it is an assumption about the inputs, with no
         sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
         sort, so the history is read for all such values.
@@ -27,10 +27,10 @@ Standard library only.
 import json
 from dataclasses import dataclass
 
-from uroboros import histories, model_client, obligations, separators
+from uroboros import histories, model_client, obligations
 from uroboros.brief import Brief, Span
 from uroboros.reader import declaration_headers
-from uroboros.terms import Lit
+from uroboros.terms import Lit, Op
 from uroboros.proposal_expr import render_term
 
 VERDICTS: tuple[str, ...] = ("confirmed", "dissent", "abstained")
@@ -68,7 +68,7 @@ def input_names(brief: Brief, obligation) -> tuple[str, ...]:
 def render_proposal(obligation: obligations.Obligation | obligations.HistoryObligation, inputs=()) -> str:
     if isinstance(obligation, obligations.HistoryObligation):
         return _render_history(obligation)
-    if separators.is_precondition(obligation, inputs):
+    if obligations.is_precondition(obligation, inputs):
         return _render_precondition(obligation)
     lines = [f"sign: {obligation.sign}", f"scope: {_scope_text(obligation)}"]
     if obligation.applicability != Lit(True):
@@ -131,13 +131,15 @@ def _scope_text(obligation) -> str:
 
 
 def _render_precondition(obligation: obligations.Obligation) -> str:
-    """A precondition is an assumption about the inputs, not a demand on the function: no sign, and the claim as it
-    holds (a forbidden precondition's claim already carries the not)."""
-    return "\n".join([
-        f"scope: {_scope_text(obligation)}",
-        f"assumes: {render_term(separators.claim(obligation))}",
-        "(an assumption about the inputs: the function is never called where it is false)",
-    ])
+    """A precondition is an assumption about the inputs, not a demand on the function: no sign. Its applicability is
+    shown as when (omitted when it is Lit(True)), and the assumption is the body, negated for a forbidden one."""
+    assumed = obligation.body if obligation.sign == "required" else Op("not", (obligation.body,))
+    lines = [f"scope: {_scope_text(obligation)}"]
+    if obligation.applicability != Lit(True):
+        lines.append(f"when: {render_term(obligation.applicability)}")
+    lines.append(f"assumes: {render_term(assumed)}")
+    lines.append("(an assumption about the inputs: the function is never called where it is false)")
+    return "\n".join(lines)
 
 
 def _render_history(obligation: obligations.HistoryObligation) -> str:

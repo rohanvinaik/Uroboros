@@ -332,13 +332,6 @@ def _domain_of(sort: str, pool: list, fresh_wanted: int, closed_only: bool = Fal
 
 # Claims, and the solver's answer.
 
-def is_precondition(obligation: Obligation, inputs: Iterable[str]) -> bool:
-    """Whether the obligation constrains the inputs only: its claim names roles, and all of them are in inputs (the
-    declared input names of its scope). The one derivation of "precondition" (the lead's decision)."""
-    names = _keys(claim(obligation))
-    return bool(names) and names <= frozenset(inputs)
-
-
 def claim(ob: Obligation) -> Term:
     """What the obligation constrains, as a term."""
     if ob.sign == "required":
@@ -453,7 +446,7 @@ class _Expression:
     def preconditions(self, varied: str) -> list[Term]:
         """The claims of the target set that mention only input roles, the obligation being varied excepted."""
         names = [name for name, _sort in self.inputs]
-        return [claim(ob) for ob in self.target_set if ob.id != varied and is_precondition(ob, names)]
+        return [claim(ob) for ob in self.target_set if ob.id != varied and obligations.is_precondition(ob, names)]
 
     def _readings(self, rival: Obligation) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
         """The target, the rival, the target's set and the rival's set, with an open target and its rival taken as

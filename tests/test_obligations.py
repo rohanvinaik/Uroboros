@@ -3,9 +3,9 @@
 import pytest
 
 from uroboros.histories import Call, History
-from uroboros.obligations import HistoryObligation, Obligation, Provenance, weakest
+from uroboros.obligations import HistoryObligation, Obligation, Provenance, is_precondition, weakest
 from uroboros.scope import Scope, Unit
-from uroboros.terms import Lit, Role
+from uroboros.terms import Lit, Op, Role
 
 SCOPE = Scope(Unit("method", ("store", "DocStore", "restore")))
 
@@ -112,3 +112,15 @@ def test_history_obligation_grounding_names_must_match_params():
         _hob(grounding=(("other", [1]),))
     with pytest.raises(ValueError):
         _hob(grounding=())
+
+
+def test_precondition_names_roles_in_applicability_and_body_and_all_of_them_are_inputs():
+    n = Role("n", "int")
+    only_inputs = _ob(body=Op("gt", (n, Lit(1))))
+    assert is_precondition(only_inputs, ["n"]) is True
+    assert is_precondition(only_inputs, []) is False  # n is not a declared input
+    assert is_precondition(_ob(body=Op("eq", (Role("result", "int"), n))), ["n"]) is False  # mentions the result
+    assert is_precondition(_ob(body=Lit(True)), ["n"]) is False  # names no role
+    assert is_precondition(_ob(body=Lit(True), applicability=Op("gt", (n, Lit(1)))), ["n"]) is True
+    assert is_precondition(_ob(sign="open", body=Op("gt", (n, Lit(1)))), ["n"]) is False  # open is no constraint
+    assert is_precondition(_ob(sign="permitted", body=Op("gt", (n, Lit(1)))), ["n"]) is False
