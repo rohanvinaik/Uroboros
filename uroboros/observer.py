@@ -13,12 +13,15 @@ Frozen interface (L5, part 2, unit 1):
         the returned value (when not literal), the exception class name (raise), or None (timeout). literal is True when
         value is the exact returned value: its repr round-trips through ast.literal_eval and every part of it is a
         plain sort (values.SORTS). A raise or timeout is never literal.
-    Observation(test_id, obligation_id, code, events, detail, memory_capped): frozen dataclass. code is one of
+    Observation(test_id, obligation_id, code, events, detail, memory_capped, violated): frozen dataclass. code is one of
         codes.codes_of("observer"). events is () when no call ran (an import failure, a constructor failure, or a runner
         failure). memory_capped is "limit_set" when the child's address-space soft limit was set (setrlimit
         accepted; enforcement is NOT verified: on macOS RLIMIT_AS is accepted but not enforced, observed 2026-12-05,
         an 8 GB allocation still succeeds), "refused" when the platform refused the limit, and "unknown" when the child
         reported nothing (absence is never read as a state). No state here says a cap is enforced.
+        violated (lead's decision, 2026-12-06): for a history test, the indices into the history's expectations, in order, of
+        those whose check was contradicted or undetermined; () for an expression test, for a test with no verdict on
+        an expectation (prerequisite, timeout, unavailable), and for a forbidden history realized (every expectation held).
     observe(source, module, tests, brief, *, timeout) -> tuple[Observation, ...]: one Observation per test, in order.
         ValueError for a test whose obligation's sign is open or permitted: no test checks those (the lead's decision).
 
@@ -118,6 +121,7 @@ class Observation:
     events: tuple[Event, ...]
     detail: str
     memory_capped: str
+    violated: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -166,7 +170,7 @@ def _observe_one(directory: str, module: str, test: Test, brief: Brief, timeout:
         if test.probe.kind == "history":
             return _history_test(directory, module, test, timeout)
     except _RunnerFault as fault:
-        return Observation(test.id, obligation_id, UNAVAILABLE, (), str(fault), UNKNOWN_MEMORY)
+        return Observation(test.id, obligation_id, UNAVAILABLE, (), str(fault), UNKNOWN_MEMORY, ())
     raise ValueError(f"no observer for probe kind {test.probe.kind!r}")
 
 
@@ -192,7 +196,7 @@ def _expression_test(directory: str, module: str, test: Test, brief: Brief, time
     run = _execute(directory, plan, timeout)
     obligation = test.obligation
     code, detail = _judge_expression(run, separators.claim(obligation), obligation.sign, returns, test.probe.assignment)
-    return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped)
+    return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped, ())
 
 
 def _callable(brief: Brief, path: tuple[str, ...]) -> Callable:
@@ -265,8 +269,8 @@ def _history_test(directory: str, module: str, test: Test, timeout: float) -> Ob
         "steps": _steps(obligation, test.probe.assignment),
     }
     run = _execute(directory, plan, timeout)
-    code, detail = _judge_history(obligation, run, test.probe.assignment)
-    return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped)
+    code, detail, violated = _judge_history(obligation, run, test.probe.assignment)
+    return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped, violated)
 
 
 def _steps(obligation: obligations.HistoryObligation, assignment) -> list[dict]:
@@ -296,24 +300,25 @@ def _render(term: terms.Term, mapping: dict) -> str:
     return proposal_expr.render_term(terms.substitute(term, mapping))
 
 
-def _judge_history(obligation: obligations.HistoryObligation, run: _Run, assignment) -> tuple[str, str]:
+def _judge_history(obligation: obligations.HistoryObligation, run: _Run, assignment) -> tuple[str, str, tuple[int, ...]]:
     prerequisite = _prerequisite(run)
     if prerequisite is not None:
-        return prerequisite
+        return prerequisite + ((),)
     if not run.events:
         raise _RunnerFault("the child reported no event for the history")
     expected_raises = {expect.event for expect in obligation.history.expects if expect.kind == "raise"}
     first = run.events[0]
     if first.channel == "raise" and first.event not in expected_raises:
-        return PREREQUISITE_FAILED, f"the first call ({first.event}) raised {first.value}"
+        return PREREQUISITE_FAILED, f"the first call ({first.event}) raised {first.value}", ()
     timeouts = [f"the call at {event.event} timed out" for event in run.events if event.channel == "timeout"]
     if timeouts:
-        return CONTRADICTED, "; ".join(timeouts)
+        return CONTRADICTED, "; ".join(timeouts), ()
     by_event = {event.event: event for event in run.events}
     checks = [_check(expect, obligation.history, run.events, by_event, assignment) for expect in obligation.history.expects]
-    if obligation.sign == "forbidden":
-        return _combine_forbidden(checks)
-    return _combine(checks)
+    violated = tuple(index for index, (verdict, _detail) in enumerate(checks) if verdict in (CONTRADICTED, UNDETERMINED))
+    combine = _combine_forbidden if obligation.sign == "forbidden" else _combine
+    code, detail = combine(checks)
+    return code, detail, violated
 
 
 def _check(expect, history: histories.History, events, by_event: dict, assignment) -> tuple[str, str]:

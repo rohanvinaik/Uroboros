@@ -153,7 +153,7 @@ def _separation(rival_id: str, probes, directions, code: str = "separating"):
 def _incumbent(*observations) -> Candidate:
     from uroboros.observer import Observation
 
-    built = [Observation(tid, "o1", code, (), "", "limit_set") for tid, code in observations]
+    built = [Observation(tid, "o1", code, (), "", "limit_set", ()) for tid, code in observations]
     return dataclasses.replace(_candidate(), observations=tuple(built))
 
 

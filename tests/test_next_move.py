@@ -85,7 +85,7 @@ def f_test_id():
 
 def observation(code, value=0, tid=None):
     events = (observer.Event("call", "return", value, True),)
-    return observer.Observation(tid or f_test_id(), "o1", code, events, "", "limit_set")
+    return observer.Observation(tid or f_test_id(), "o1", code, events, "", "limit_set", ())
 
 
 def candidate(source=SOURCE_V1, observations=(), moves=(), verdicts=(), compiled=(), compile_code="admitted", standings=()):
@@ -273,7 +273,7 @@ def test_a_prerequisite_failure_or_an_unreached_test_is_repair_prerequisite_for_
 def test_a_history_prerequisite_failure_has_no_owning_slot_so_it_is_handed_back_with_its_cause():
     history = history_obligation()
     tid = observer.test_id("h1", separators.Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")))
-    seen = observer.Observation(tid, "h1", "unreached", (), "", "limit_set")
+    seen = observer.Observation(tid, "h1", "unreached", (), "", "limit_set", ())
     move = next_move(base(obligations=(history,), generated=(), plan=None, rival_states=(), brief=dataclasses.replace(docstore_brief(), spans=(Span("s1", 0, 5, "x"),)),
                           form_plan=None, candidate=candidate(observations=(seen,))))
     assert move.kind == "hand_back" and "a prerequisite failed, but no owning procedure can be named" in move.residuals
@@ -517,7 +517,7 @@ def kv_state():
 def history_observation(probe, value):
     events = (observer.Event("e0", "return", None, False), observer.Event("e1", "return", None, True),
               observer.Event("e2", "return", value, True))
-    return observer.Observation(observer.test_id("h1", probe), "h1", "contradicted", events, "", "limit_set")
+    return observer.Observation(observer.test_id("h1", probe), "h1", "contradicted", events, "", "limit_set", ())
 
 
 def test_a_history_observation_matches_the_rival_whose_expectations_hold_on_the_events():

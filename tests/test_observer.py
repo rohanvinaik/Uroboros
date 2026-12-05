@@ -167,6 +167,25 @@ def test_a_history_contradicted_by_a_wrong_value():
     assert "expected 2" in observation.detail
 
 
+def test_a_history_names_the_expectations_it_violated_by_index():
+    calls = [
+        Call("e0", None, "Store", (), (), "s"),
+        Call("e1", "s", "put", (Lit("k"), Lit(1))),
+        Call("e2", "s", "get", (Lit("k"),), (), "v"),
+    ]
+    expects = [Expect("e2", "return", Lit(1)), Expect("e2", "return", Lit(2)), Expect("e2", "raise", exception="KeyError")]
+    observation = one(observer.Test("t1", history_ob(calls, expects), history_probe()))
+    assert observation.code == "contradicted" and observation.violated == (1, 2)
+    holding = one(observer.Test("t1", history_ob(calls, expects[:1]), history_probe()))
+    assert holding.code == "passed" and holding.violated == ()
+
+
+def test_an_expression_test_has_no_violated_expectations():
+    body = Op("eq", (result(), Op("mul", (Lit(2), Role("n", "int")))))
+    test = observer.Test("t1", expression_ob(DOUBLE, body), expression_probe(DOUBLE, [("n", 3)]))
+    assert one(test).violated == ()
+
+
 def test_a_history_contradicted_by_a_missing_raise():
     calls = [
         Call("e0", None, "Store", (), (), "s"),
