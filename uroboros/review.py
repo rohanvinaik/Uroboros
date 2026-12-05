@@ -13,7 +13,9 @@ Frozen interface (L2, part 2):
         sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
         sort, so the history is read for all such values.
-    review_messages(brief, span, obligation, gse=None) -> list[dict]: a fresh conversation. The user message holds only the span
+    example_turns() -> list[dict]: the one fixed example pair (area over width and height, confirmed), before the real user message.
+    review_messages(brief, span, obligation, gse=None) -> list[dict]: a fresh conversation: the system message, the example pair, then
+        the user message. The user message holds only the span
         text, the declarations as Python headers and render_proposal(obligation, input_names(...)). It never holds the reader's messages
         or reply. GSE is a cross-check for the reviewer (BUILD_SPEC, Codes and wiring): when gse_disagrees (GSE recovered a
         Conditional, a structured result with a proposition of kind "Conditional", and the proposal is an expression
@@ -95,7 +97,31 @@ def gse_disagrees(obligation, gse: GseResult | None) -> bool:
     return obligation.applicability == Lit(True) and any(p.get("kind") == "Conditional" for p in gse.propositions)
 
 
+_EXAMPLE_SOURCE = "def area(width: int, height: int) -> int: ...\n"
+_EXAMPLE_SENTENCE = "area returns width times height."
+_EXAMPLE_VERDICT = {"verdict": "confirmed",
+                    "reason": "The result equals width times height, which is what the sentence says area returns."}
+
+
+def example_turns() -> list[dict]:
+    """The one fixed worked example, a prior user/assistant pair (the lead's decision, 2026-12-05): the user message built by
+    review_messages over a function of no tested brief, and a confirming answer. The reviewer stays a fresh call: nothing of
+    the run is in it."""
+    from uroboros.brief import read_brief
+    from uroboros.checker import Entry, check
+
+    brief = read_brief(_EXAMPLE_SENTENCE, "g", _EXAMPLE_SOURCE)
+    obligation = check(Entry("s1", "required", "g.area", None, "expr", "result == width * height", None), brief, 1).obligation
+    return [{"role": "user", "content": _user_message(brief, brief.spans[0], obligation, None)},
+            {"role": "assistant", "content": json.dumps(_EXAMPLE_VERDICT)}]
+
+
 def review_messages(brief: Brief, span: Span, obligation, gse: GseResult | None = None) -> list[dict]:
+    return [{"role": "system", "content": _SYSTEM}, *example_turns(),
+            {"role": "user", "content": _user_message(brief, span, obligation, gse)}]
+
+
+def _user_message(brief: Brief, span: Span, obligation, gse: GseResult | None) -> str:
     parts = [
         f"Sentence:\n{span.text}",
         f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
@@ -103,8 +129,7 @@ def review_messages(brief: Brief, span: Span, obligation, gse: GseResult | None 
     ]
     if gse_disagrees(obligation, gse):
         parts.append(GSE_CONDITION_LINE)
-    user = "\n\n".join(parts)
-    return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+    return "\n\n".join(parts)
 
 
 def review_schema() -> dict:

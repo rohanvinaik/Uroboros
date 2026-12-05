@@ -138,8 +138,8 @@ def test_review_messages_hold_the_span_declarations_and_the_proposal_only():
     brief = _brief()
     obligation = _obligation()
     messages = review_messages(brief, brief.spans[0], obligation)
-    assert [message["role"] for message in messages] == ["system", "user"]
-    user = messages[1]["content"]
+    assert [message["role"] for message in messages] == ["system", "user", "assistant", "user"]
+    user = messages[-1]["content"]
     assert brief.spans[0].text in user
     assert "    def get(self, key: str) -> int: ..." in user
     assert render_proposal(obligation, input_names(brief, obligation)) in user
@@ -197,7 +197,7 @@ def _gse(code, *kinds):
 
 
 def _message(obligation, gse):
-    return review_messages(_brief(), _brief().spans[0], obligation, gse)[1]["content"]
+    return review_messages(_brief(), _brief().spans[0], obligation, gse)[-1]["content"]
 
 
 def test_a_recovered_conditional_against_a_proposal_with_no_when_adds_the_line_at_the_end():
@@ -223,10 +223,23 @@ def test_review_passes_gse_to_the_messages():
     seen = []
 
     def chat(messages, **kwargs):
-        seen.append(messages[1]["content"])
+        seen.append(messages[-1]["content"])
         return model_client.Reply(code="replied", text=json.dumps({"verdict": "confirmed", "reason": "r"}), done_reason="stop",
                                   prompt_tokens=None, reply_tokens=None, request={}, error=None)
 
     review(_brief(), _brief().spans[0], _obligation(), num_predict=10, timeout=1.0,
            gse=_gse("structured", "Conditional"), chat=chat)
     assert seen[0].endswith(LINE)
+
+
+def test_one_fixed_example_pair_precedes_the_real_user_message_and_holds_nothing_of_the_run():
+    brief = _brief()
+    messages = review_messages(brief, brief.spans[0], _obligation())
+    example_user, example_answer = messages[1], messages[2]
+    assert example_user["content"] == (
+        "Sentence:\narea returns width times height.\n\nDeclarations:\n```python\n"
+        "def area(width: int, height: int) -> int: ...\n```\n\nProposed obligation:\n"
+        "sign: required\nscope: g.area\nbody: (result == (width * height))")
+    assert json.loads(example_answer["content"]) == {
+        "verdict": "confirmed", "reason": "The result equals width times height, which is what the sentence says area returns."}
+    assert messages[1:3] == review_messages(brief, brief.spans[1], _obligation())[1:3]
