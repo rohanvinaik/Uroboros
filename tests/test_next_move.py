@@ -235,7 +235,7 @@ def test_without_a_form_plan_the_first_request_has_nothing_to_construct():
 # 5. reconstruct.
 
 def test_a_compiler_refusal_reconstructs_the_issued_slots_with_the_refusal_in_the_warrant():
-    refused = Compiled("declaration", None, None, "declaration differs")
+    refused = Compiled("declaration", None, None, "declaration differs", ("docs", "f"))
     reply = WriterReply("replied", "", ((("docs", "f"), "def f(n): ..."),), (("docs", "g"),), REPLY)
     move = next_move(base(candidate=candidate(compiled=(refused,)), writer_reply=reply))
     assert move.kind == "reconstruct" and move.warrant == (("compiler", "declaration"),)
@@ -449,7 +449,7 @@ def test_two_triggers_at_once_the_earlier_wins():
     assert kinds(unconfirmed(questions=(question,))) == "read"
     assert kinds(base(questions=(question,))) == "ask"
     assert kinds(base(residuals=(Residual(("docs", "f"), PROBE, "0", "1"),), questions=(question,))) == "ask"
-    refused = Compiled("syntax", None, None, "x")
+    refused = Compiled("syntax", None, None, "x", ("docs", "f"))
     both = base(candidate=candidate(compiled=(refused,), observations=(observation("prerequisite_failed"),)))
     assert kinds(both) == "reconstruct"
     mixed = base(candidate=candidate(observations=(observation("prerequisite_failed"), observation("contradicted", 1))))

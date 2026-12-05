@@ -150,4 +150,14 @@ def test_every_code_emitted_is_in_the_compiler_table():
 
 def test_an_unknown_code_is_refused_by_the_record():
     with pytest.raises(ValueError):
-        python_compiler.Compiled("unknown", None, None, "")
+        python_compiler.Compiled("unknown", None, None, "", ())
+
+
+def test_every_result_carries_the_path_of_the_slot_it_was_compiled_for():
+    good = "def get(self, key: str) -> int:\n    return 1\n"
+    assert compile_reply(good, METHOD, NONE).path == METHOD.path
+    for reply in ("def broken(", "x = 1", "def other() -> int:\n    return 1\n"):
+        result = compile_reply(reply, METHOD, NONE)
+        assert result.code != "admitted" and result.path == METHOD.path
+    key = realization_key(ast.parse(good).body[0])
+    assert compile_reply(good, METHOD, frozenset({key})).path == METHOD.path

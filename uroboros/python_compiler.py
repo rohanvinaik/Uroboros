@@ -4,9 +4,10 @@ python_compiler.py row; docs/SEMANTIC_COMPUTER.md, The source table, Compiler; r
 
 Frozen interface (L5, unit 1):
     Slot(path, header): path is (module, function) or (module, Class, method); header is the declared def line.
-    Compiled(code, source, realization, detail): code is one of codes.codes_of("compiler"). source is the reply's
+    Compiled(code, source, realization, detail, path): code is one of codes.codes_of("compiler"). source is the reply's
         def text when admitted, else None. realization is realization_key of the admitted def, else None. detail is ""
-        when admitted, else what was refused, naming the node or name.
+        when admitted, else what was refused, naming the node or name. path is the path of the slot the reply was compiled
+        for, set by compile_reply on every result (lead's decision, 2026-12-06), so a refusal names its slot.
     realization_key(func) -> str: ast.dump of the body with a leading docstring removed, attributes excluded.
     compile_reply(reply, slot, excluded) -> Compiled. Checks in order:
         1. syntax: the reply does not parse.
@@ -44,6 +45,7 @@ class Compiled:
     source: str | None
     realization: str | None
     detail: str
+    path: tuple[str, ...]
 
     def __post_init__(self):
         if not codes.is_code(SOURCE, self.code):
@@ -66,21 +68,21 @@ def compile_reply(reply: str, slot: Slot, excluded: frozenset[str]) -> Compiled:
     try:
         tree = ast.parse(reply)
     except (SyntaxError, ValueError) as error:
-        return _refused("syntax", f"the reply does not parse: {error}")
+        return _refused(slot, "syntax", f"the reply does not parse: {error}")
     func, fault = _scope(tree)
     if func is None:
-        return _refused("scope", fault)
+        return _refused(slot, "scope", fault)
     fault = _declaration_fault(func, slot.header)
     if fault:
-        return _refused("declaration", fault)
+        return _refused(slot, "declaration", fault)
     key = realization_key(func)
     if key in excluded:
-        return _refused("excluded_realization", f"the realization of {func.name} is excluded: it was tried before")
-    return Compiled("admitted", reply, key, "")
+        return _refused(slot, "excluded_realization", f"the realization of {func.name} is excluded: it was tried before")
+    return Compiled("admitted", reply, key, "", slot.path)
 
 
-def _refused(code: str, detail: str) -> Compiled:
-    return Compiled(code, None, None, detail)
+def _refused(slot: Slot, code: str, detail: str) -> Compiled:
+    return Compiled(code, None, None, detail, slot.path)
 
 
 def _scope(tree: ast.Module) -> tuple[_FuncDef | None, str]:
