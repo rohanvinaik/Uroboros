@@ -88,3 +88,37 @@ def test_result_relation_is_inapplicable_without_another_literal_of_the_sort():
     ob = expression_obligation(body=Op("eq", (Role("n", "int"), Lit(3))))
     out = OPS["result_relation"].apply(ob, {"n": "int"})
     assert all(g.rival.site != "body" for g in out if g.code == "generated")
+
+
+def _sites(out):
+    return [g.rival.site for g in out if g.code == "generated"]
+
+
+def test_exact_type_does_not_retype_an_applicability_literal():
+    ob = expression_obligation(body=Op("eq", (Role("n", "int"), Lit(1))), applicability=Lit(True))
+    out = OPS["exact_type"].apply(ob, {"n": "int"})
+    assert not any(site.startswith("applicability") for site in _sites(out))
+    assert any(site == "body/1" for site in _sites(out))
+
+
+def test_exact_type_does_not_retype_operands_of_and_or_not_or_an_ifelse_condition():
+    body = Op(
+        "and",
+        (
+            Lit(True),
+            Op("not", (Lit(False),)),
+            Op("ifelse", (Lit(True), Lit(1), Lit(2))),
+        ),
+    )
+    out = OPS["exact_type"].apply(expression_obligation(body=body), {})
+    sites = _sites(out)
+    assert "body/0" not in sites and "body/1/0" not in sites and "body/2/0" not in sites
+    assert "body/2/1" in sites and "body/2/2" in sites
+
+
+def test_exact_type_does_not_retype_the_root_of_an_assert():
+    ob = history_obligation()
+    expects = (Expect("e4", "assert", term=Lit(True)),)
+    ob = HistoryObligation(ob.id, ob.sign, History(ob.history.calls, expects), ob.params, ob.grounding, ob.scope, ob.status, ob.provenance)
+    out = OPS["exact_type"].apply(ob, {})
+    assert "expect/0" not in _sites(out)

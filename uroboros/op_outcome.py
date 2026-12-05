@@ -12,6 +12,7 @@ from uroboros.operators import (
     Operator,
     history_variant,
     results,
+    term_at,
     term_sites,
     vary_terms,
 )
@@ -113,14 +114,41 @@ def _exact_values(value: object) -> tuple[object, ...]:
 
 
 def _exact_fn(root: Term, path: tuple[int, ...], sub: Term) -> tuple[Term, ...]:
+    """A literal in a value position. Operands of and, or and not, and an ifelse condition are Boolean positions:
+    a literal there is a guard, not a meaning, so it is not retyped (2026-12-04 ruling on exact_type)."""
     if not isinstance(sub, Lit):
         return ()
+    if path:
+        parent = term_at(root, path[:-1])
+        if isinstance(parent, Op) and parent.name in ("and", "or", "not"):
+            return ()
+        if isinstance(parent, Op) and parent.name == "ifelse" and path[-1] == 0:
+            return ()
     return tuple(Lit(value) for value in _exact_values(sub.value))
+
+
+def _boolean_root_sites(ob) -> frozenset[str]:
+    """Sites that are a whole Boolean position: an Obligation's applicability (every site in it), and a HistoryObligation's
+    assert term (its root)."""
+    if isinstance(ob, obligations.HistoryObligation):
+        return frozenset(
+            f"expect/{index}" for index, expect in enumerate(ob.history.expects) if expect.kind == "assert"
+        )
+    return frozenset()
+
+
+def _is_boolean_site(site: str, roots: frozenset[str]) -> bool:
+    return site in roots or site == "applicability" or site.startswith("applicability/")
 
 
 def exact_type(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
     skipped: list[str] = []
-    variants = vary_terms(ob, _exact_fn, skipped)
+    roots = _boolean_root_sites(ob)
+    variants = tuple(
+        variant
+        for variant in vary_terms(ob, _exact_fn, skipped)
+        if not _is_boolean_site(variant[0], roots)
+    )
     return results("exact_type", FAMILY, ("return",), ob, variants, skipped)
 
 
