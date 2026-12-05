@@ -12,6 +12,8 @@ are pure and read the state only.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
+answer_log: every answer given in the run, as (the first line of the question's text, the rival ids at the time of the answer, the
+    letter, the choice, the authority); the report lists them whatever became of the rivals (lead's decision, 2026-12-05).
 answered: (obligation id, probe) for each answered question: the history the answer settled, which tests_for enrols as a test of
     the chosen obligation (SEMANTIC_COMPUTER, Rival resolution; lead's decision, 2026-12-05). A residual answer's probe is its witness.
 unsupported: the ids of the obligations whose rivals were all void for unsupported_query at every probe (the planner's
@@ -102,6 +104,7 @@ class State:
     questions: tuple[Question, ...]
     answers: tuple[Answer, ...]
     answered: tuple[tuple[str, Probe], ...]
+    answer_log: tuple[tuple[str, tuple[str, ...], str, str, str], ...]
     form_plan: FormPlan | None
     incumbent: Candidate | None
     candidate: Candidate | None

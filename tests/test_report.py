@@ -23,7 +23,7 @@ from uroboros.transition import Attempt
 def state(**overrides) -> State:
     fields: dict[str, Any] = dict(
         brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
-        kappas=(), questions=(), answers=(), answered=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
+        kappas=(), questions=(), answers=(), answered=(), answer_log=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
     )
@@ -210,3 +210,13 @@ def test_after_a_reading_an_empty_universe_is_zero_and_an_empty_h_star_is_empty(
 
 def test_an_unsupported_query_obligation_is_a_named_residual():
     assert "unsupported_query: o1" in delivered(unsupported=("o1",)).residuals
+
+
+def test_every_answer_in_the_log_is_listed_under_settled_by_teacher_and_a_resolution_it_does_not_name_follows():
+    log = (("calc.inc(n=1)", ("r1", "r2"), "A", "target", "operator"),)
+    got = delivered(answer_log=log, resolutions=(resolution("r1", "settled_by_teacher", Answer("r1", "target", "operator")),
+                                                 resolution("r9", "settled_by_teacher", Answer("r9", "target", "person"))))
+    section = report.render(got).split("settled by teacher:")[1]
+    assert "calc.inc(n=1) | rivals r1, r2 | letter A | choice target | operator" in section
+    assert "r9: person" in section and "r1: operator" not in section
+    assert json.loads(report.as_json(got))["answers"] == [["calc.inc(n=1)", ["r1", "r2"], "A", "target", "operator"]]

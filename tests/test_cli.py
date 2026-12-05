@@ -261,6 +261,21 @@ def test_an_open_site_is_asked_and_letter_a_keeps_the_brief_s_reading_with_the_a
     assert "question" in kinds(out) and "ask" in moves(out)
 
 
+def test_the_report_names_every_answer_given_with_its_authority_though_its_rivals_were_regenerated(tmp_path):
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="A\n", brief=brief)
+    assert code == 0
+    saved = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert len(saved["answers"]) == 1
+    first_line, rivals, letter, choice, authority = saved["answers"][0]
+    assert first_line.startswith("calc.inc(n=") and letter == "A" and choice == "target" and authority == "operator"
+    assert rivals and all(isinstance(r, str) for r in rivals)
+    text = (out / "report.txt").read_text(encoding="utf-8")
+    section = text.split("settled by teacher:")[1]
+    assert "operator" in section.split("\n", 3)[1] and "letter A" in section
+
+
 def test_the_authority_flag_is_what_an_answer_is_recorded_with(tmp_path):
     entries = {**REQUIRED, **OPEN}
     brief = BRIEF + " The sign of inc's result is left open."

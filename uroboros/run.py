@@ -147,6 +147,7 @@ class Run:
     replaced: dict[str, Any] = field(default_factory=dict)
     added: list[Any] = field(default_factory=list)
     answered: list[tuple[str, separators.Probe]] = field(default_factory=list)
+    answer_log: list[tuple[str, tuple[str, ...], str, str, str]] = field(default_factory=list)
     resolved: list[Residual] = field(default_factory=list)
     resolved_fates: list[detective_adapter.Fate] = field(default_factory=list)
     answers: list[Answer] = field(default_factory=list)
@@ -221,6 +222,7 @@ def assemble(run: Run) -> State:
         questions=asked,
         answers=answers,
         answered=tuple(run.answered),
+        answer_log=tuple(run.answer_log),
         form_plan=form_plan.plan_form(obligations, generated, plan, run.brief, {}),
         incumbent=run.incumbent,
         candidate=run.candidate,
@@ -479,6 +481,7 @@ def _ask_residual(run: Run, current: State) -> Finish | None:
         return Finish(HANDED_BACK, "no answer", current)
     run.asked.add(digest)
     chosen = residual.original if letter == FIRST_LETTER else residual.mutant
+    run.answer_log.append((text.splitlines()[0], (f"residual:{'.'.join(residual.function)}",), letter, chosen, run.options.authority))
     _log(run, "answer", authority=run.options.authority, rival_ids=[f"residual:{'.'.join(residual.function)}"], choice=chosen,
          letter=letter)
     try:
@@ -542,6 +545,8 @@ def _take_answers(run: Run, current: State, question: questions.Question, letter
     for answer in given:
         _log(run, "answer", authority=answer.authority, rival_ids=[answer.rival_id], choice=answer.choice, letter=letter)
     run.answers.extend(given)
+    run.answer_log.append((questions.render(question).splitlines()[0], tuple(question.rival_ids), letter,
+                           "target" if letter == FIRST_LETTER else "chosen", run.options.authority))
     _settle_reading(run, current, question, letter)
     targets = dict.fromkeys(e.obligation_id for e in current.generated
                             if e.code == "generated" and e.rival is not None and e.rival.id in question.rival_ids)

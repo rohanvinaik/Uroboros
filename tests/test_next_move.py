@@ -109,7 +109,7 @@ def base(**overrides) -> State:
     fields: dict[str, Any] = dict(
         brief=brief(), readings=(), obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
         rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
-        answers=(), answered=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
+        answers=(), answered=(), answer_log=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
         excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
     )

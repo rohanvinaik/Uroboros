@@ -26,7 +26,9 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
     - out_of_scope: the rivals whose state is out_of_scope, reported apart from H* (kept for the unit whose scope it is, L8;
         lead's decision, 2026-12-05).
     - i_ext: questions.render of each pending question, with its kappa, in kappa order (state.pending_questions).
-    - settled_by_teacher: (rival id, the answer's authority).
+    - settled_by_teacher: (rival id, the answer's authority). answers: every answer given in the run, from state.answer_log, whatever
+        became of its rivals: (the first line of the question's text, its rival ids, the letter, the choice, the authority); the section
+        "settled by teacher" lists them first (lead's decision, 2026-12-05).
     - admissible: the rival states admissible; equivalent: the rival states equivalent.
     - coverage: every generated entry whose code is inapplicable, unsupported or bounded, kept whole.
     - survivors: each Detective survivor with its fate (detective_adapter.Fate: grounded_probe, question, outside_inputs or
@@ -77,6 +79,7 @@ class Report:
     outcome: str
     reason: str
     survivors: tuple[tuple[str, str, str, str, str], ...] = ()
+    answers: tuple[tuple[str, tuple[str, ...], str, str, str], ...] = ()
 
 
 def report(state: State, outcome: str, reason: str) -> Report:
@@ -96,6 +99,7 @@ def report(state: State, outcome: str, reason: str) -> Report:
         outcome=outcome,
         reason=reason,
         survivors=_survivors(state),
+        answers=state.answer_log,
     )
 
 
@@ -229,7 +233,7 @@ def render(report: Report) -> str:
     lines += [f"H* (still open): {NOT_READ}"] if isinstance(report.h_star, str) else _section("H* (still open)", report.h_star)
     lines += _section("out_of_scope (kept for L8)", report.out_of_scope)
     lines += _section("teacher's queue (I_ext), by kappa", [f"kappa {k}:\n{text}" for text, k in report.i_ext])
-    lines += _section("settled by teacher", [f"{rid}: {authority}" for rid, authority in report.settled_by_teacher])
+    lines += _section("settled by teacher", _teacher_lines(report))
     lines += _section("admissible (apart from H*)", report.admissible)
     lines += _section("equivalent (out)", report.equivalent)
     lines += _section("coverage", [_coverage_text(row) for row in report.coverage])
@@ -261,6 +265,15 @@ def _witness_text(fate) -> str:
 def _survivor_text(row: tuple[str, str, str, str, str]) -> str:
     function, mutant_id, category, witness, fate = row
     return f"{function} {mutant_id} ({category}) at {witness}: {fate}"
+
+
+def _teacher_lines(report: Report) -> list[str]:
+    """Every answer given, with its question, rivals, letter, choice and authority; then a rival still settled by an answer the
+    log does not name."""
+    lines = [f"{first} | rivals {', '.join(rivals)} | letter {letter} | choice {choice} | {authority}"
+             for first, rivals, letter, choice, authority in report.answers]
+    named = {rival for _first, rivals, *_rest in report.answers for rival in rivals}
+    return lines + [f"{rid}: {authority}" for rid, authority in report.settled_by_teacher if rid not in named]
 
 
 def _coverage_text(row: tuple[str, str, str, str]) -> str:

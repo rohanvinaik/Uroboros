@@ -54,6 +54,7 @@ def _state(**overrides) -> State:
         questions=(),
         answers=(),
         answered=(),
+        answer_log=(),
         form_plan=None,
         incumbent=None,
         candidate=None,
@@ -78,7 +79,7 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 27
+    assert len(dataclasses.fields(State)) == 28
 
 
 def test_state_is_frozen():
