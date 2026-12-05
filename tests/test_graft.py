@@ -145,3 +145,18 @@ def test_experiments_graft_each_changed_procedure_alone_in_changed_order():
 
 def procedures_of(source):
     return [f"{'.'.join(path)}" for path in graft.procedures(source, MODULE)]
+
+
+def test_a_header_only_change_is_a_changed_procedure():
+    candidate = INCUMBENT.replace("def size(xs):", "def size(xs, default=0):")
+    assert graft.changed(INCUMBENT, candidate, MODULE) == ((MODULE, "size"),)
+
+
+def test_a_decorator_only_change_is_a_changed_procedure():
+    candidate = INCUMBENT.replace("def size(xs):", "@cache\ndef size(xs):")
+    assert graft.changed(INCUMBENT, candidate, MODULE) == ((MODULE, "size"),)
+
+
+def test_a_docstring_added_to_a_def_is_still_not_a_changed_procedure():
+    candidate = INCUMBENT.replace("def size(xs):\n", 'def size(xs):\n    """Count."""\n')
+    assert graft.changed(INCUMBENT, candidate, MODULE) == ()

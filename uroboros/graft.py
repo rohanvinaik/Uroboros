@@ -5,9 +5,9 @@ The purpose is to separate the effects of an edit (rulings, 2026-11-21, prompt 1
 Frozen interface (L5, unit 3):
     procedures(source, module) -> dict[path, def node]: top-level defs at (module, name); defs directly in a top-level
         class at (module, Class, name).
-    changed(incumbent, candidate, module) -> paths: paths in both whose python_compiler.realization_key differs, in the
-        incumbent's order, then paths only in the candidate, in the candidate's order. A change of header alone is not
-        a changed procedure here; realization_key compares the body only.
+    changed(incumbent, candidate, module) -> paths: paths in both whose whole def differs (decorators, header and body,
+        a leading docstring removed), in the incumbent's order, then paths only in the candidate, in the candidate's
+        order. The whole def is the lead's decision: a header-only or decorator-only edit is a change.
     graft(incumbent, candidate, module, paths) -> source: for each path, the incumbent's def text (its line span,
         decorators included) is replaced by the candidate's def text, re-indented to the incumbent's indentation. A path
         only in the candidate is appended at the end of the module, or of its class body. ValueError for a path the
@@ -20,6 +20,7 @@ Standard library only.
 """
 
 import ast
+import copy
 
 from uroboros import python_compiler
 
@@ -44,10 +45,18 @@ def changed(incumbent: str, candidate: str, module: str) -> tuple[Path, ...]:
     after = procedures(candidate, module)
     edited = tuple(
         path for path, node in before.items()
-        if path in after and python_compiler.realization_key(node) != python_compiler.realization_key(after[path])
+        if path in after and _whole_def_key(node) != _whole_def_key(after[path])
     )
     added = tuple(path for path in after if path not in before)
     return edited + added
+
+
+def _whole_def_key(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    # The whole def: decorators, header and body, with a leading docstring removed. Unlike python_compiler.realization_key
+    # (which keys excluded realizations by the body alone), a header-only or decorator-only edit is a change here.
+    whole = copy.copy(node)
+    whole.body = node.body[1:] if python_compiler.has_docstring(node) else node.body
+    return ast.dump(whole, include_attributes=False)
 
 
 def graft(incumbent: str, candidate: str, module: str, paths: tuple[Path, ...]) -> str:

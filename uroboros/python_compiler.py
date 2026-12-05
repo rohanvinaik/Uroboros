@@ -51,11 +51,11 @@ class Compiled:
 
 
 def realization_key(func: _FuncDef) -> str:
-    body = func.body[1:] if _has_docstring(func) else func.body
+    body = func.body[1:] if has_docstring(func) else func.body
     return ast.dump(ast.Module(body=body, type_ignores=[]), include_attributes=False)
 
 
-def _has_docstring(func: _FuncDef) -> bool:
+def has_docstring(func: _FuncDef) -> bool:
     if not func.body:
         return False
     first = func.body[0]
