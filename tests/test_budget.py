@@ -218,6 +218,6 @@ def test_the_reply_allowance_is_two_tokens_per_three_characters_of_the_request(r
     assert budget.reply_allowance(request_text) == allowance
 
 
-def test_the_reply_allowance_grows_with_the_request_and_never_with_a_retry():
+def test_the_reply_allowance_grows_with_the_slots_text_and_is_a_function_of_it_alone_so_a_retry_gets_the_same():
     assert budget.reply_allowance("x" * 300) > budget.reply_allowance("x" * 3)
     assert budget.reply_allowance("same request") == budget.reply_allowance("same request")

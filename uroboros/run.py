@@ -504,6 +504,15 @@ def _write(run: Run, current: State, move: next_move.Move) -> Finish | None:
     return _send(run, move, enforcement, request)
 
 
+def _slots_allowance(move: next_move.Move, module: str, brief: Brief) -> int:
+    """The writer's reply allowance: the text of the opened slots (the kept def when there is one, else the header) and their
+    checks only, never the context or the exclusions."""
+    kept = dict(move.current)
+    shown = "\n".join(kept.get(slot.path, slot.header) for slot in move.slots)
+    checks = "\n".join(source for _id, source in render_enforcement.histories_as_python(move, module, brief))
+    return budget.reply_allowance(shown + "\n" + checks)
+
+
 def _begin_attempt(run: Run, move: next_move.Move) -> None:
     run.attempt = move
     if move.kind != next_move.RECONSTRUCT or not run.pending:
@@ -532,7 +541,7 @@ def _hold_exclusions(run: Run, move: next_move.Move) -> None:
 
 
 def _send(run: Run, move: next_move.Move, enforcement: Enforcement, request: str) -> Finish | None:
-    reply = run.instruments.write(request, enforcement.slots, num_predict=budget.reply_allowance(request),
+    reply = run.instruments.write(request, enforcement.slots, num_predict=_slots_allowance(move, run.options.module, run.brief),
                                   timeout=run.options.model_timeout)
     return _take_reply(run, move, enforcement, reply)
 

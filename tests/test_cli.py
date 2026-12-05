@@ -661,6 +661,20 @@ def test_an_ask_with_no_question_prints_its_text_and_hands_back_with_it(tmp_path
     assert "the brief conflicts at f(n=1)" in r.stdout.getvalue()
 
 
+def test_the_reply_allowance_follows_the_opened_slots_and_their_checks_not_the_context_or_the_exclusions(tmp_path):
+    from uroboros import next_move
+
+    r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1", "s2")))
+    move = next_move.next_move(run.assemble(r))
+    plain = run._slots_allowance(move, r.options.module, r.brief)
+    excluded = dataclasses.replace(move, exclusions=("def double(n: int) -> int:\n    return n * 2 + 1",) * 5,
+                                   context=("def other(n: int) -> int:\n    return n\n" * 20,))
+    assert plain == run._slots_allowance(excluded, r.options.module, r.brief)
+    one = dataclasses.replace(move, slots=move.slots[:1])
+    assert run._slots_allowance(one, r.options.module, r.brief) < plain
+
+
 # Tests the incumbent has not run.
 
 def test_the_incumbent_is_observed_on_a_test_enrolled_after_it_was_accepted(tmp_path):

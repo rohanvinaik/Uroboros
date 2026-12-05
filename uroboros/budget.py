@@ -11,7 +11,7 @@ records" (BUILD_SPEC, Budgets); "never doubled without bound" (prompt 234). The 
     lead's, approved by Rohan as "(σ remaining)");
   - max(…, 1): with nothing remaining, one non-progress attempt ends that phase;
   - the counters reset to 0 on progress and rise by 1 otherwise;
-  - the reply allowance 2 × ceil(len(request) / 3) tokens, in characters of the request;
+  - the reply allowance 2 × ceil(len(slots_text) / 3) tokens, in characters of the opened slots and their checks only;
   - the instrument ceiling has no default: a flag or the UROBOROS_CEILING variable must declare it;
   - sigma_remaining's exact is also False when the plan's own σ is not exact (a cut or a bounded rival anywhere).
 
@@ -25,7 +25,7 @@ Frozen interface (L7, unit 2):
     after_construction / after_reading / after_form(counters, progressed) -> Counters.
     construction_exhausted(counters, sigma_remaining), reading_exhausted(counters, unconfirmed_spans),
     form_exhausted(counters, constructive_regions) -> bool.
-    reply_allowance(request) -> int.
+    reply_allowance(slots_text) -> int.
 
 Standard library and uroboros.separators only.
 """
@@ -159,7 +159,9 @@ def form_exhausted(counters: Counters, constructive_regions: int) -> bool:
     return counters.form >= _limit(constructive_regions)
 
 
-def reply_allowance(request: str) -> int:
-    """2 × ceil(len(request) / 3) tokens: in proportion to the open slots' rendering the request carries. Never grows
-    on a retry; reply_incomplete narrows the slot instead."""
-    return 2 * math.ceil(len(request) / 3)
+def reply_allowance(slots_text: str) -> int:
+    """2 × ceil(len(slots_text) / 3) tokens, where slots_text is the text of the opened slots and their checks only (BUILD_SPEC:
+    in proportion to the open slots; not the context and not the exclusions). It is a function of that text alone, so a retry of the
+    same slots gets the same allowance: nothing here grows it; reply_incomplete narrows the slot, and a narrower slot has a
+    smaller text and so a smaller allowance."""
+    return 2 * math.ceil(len(slots_text) / 3)
