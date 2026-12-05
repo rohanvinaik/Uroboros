@@ -189,3 +189,52 @@ the writer request and any repair change, with no code that knows what a documen
 
 `return_phase` is a separate operator because it varies the call's own boundary (the value read before or after the
 operation's own effect), not a stored capture. `rebind_event` varies only between named events in the history.
+
+## Realization
+
+Rulings: 2026-12-04, the split on how operators act on the two kinds of obligation. The table below is the lead's
+realization of the families above under that split. It is decided; the operator modules (L3) build it as written.
+
+The split, in two sentences. Expression obligations: every operator acts as the tables say, with predictions from
+the solver. History obligations: operators act only on what the history states (the expected outcomes, the sign,
+the exception class and the assert terms), and effects described only by example stay open and go to the person
+as questions; nothing infers what a method does.
+
+Vocabulary. "Terms" means an Obligation's body and applicability, and a HistoryObligation's assert and return
+terms. "Histories" means HistoryObligation only. A rival never changes anything except its one site. An operator
+produces one rival per variant.
+
+| Module | Operator | Site and applicability | Transformation | Footprint |
+|---|---|---|---|---|
+| op_binding | `swap_operands` | terms: `sub`, `truediv`, `floordiv`, `mod`, `lt`, `le`, `gt`, `ge` whose two arguments have the same static sort (not none) | swap the two arguments | return |
+| op_binding | `substitute_role` | terms: each role occurrence `r`, for each other role `r'` in the role table with the same sort | replace that occurrence by `r'` | return |
+| op_binding | `rebind_event` | histories: an assert or return term's role bound as the result of call `ei` (method `m`, receiver `s`) where another call `ej` (ej ≠ ei) of `m` on `s` has a result role | replace with `ej`'s result role | later_read |
+| op_domain | `shift_boundary` | terms: `lt` ↔ `le`, `gt` ↔ `ge`; and an int (not bool) literal operand of a comparison | the swap; the literal ± 1 (two variants) | return |
+| op_domain | `negate_guard` | an Obligation's applicability other than `Lit(True)`; terms: an `ifelse` condition | wrap in `not` | return |
+| op_domain | `drop_guard` | an Obligation's applicability other than `Lit(True)` | applicability := `Lit(True)` | return |
+| op_domain | `change_sign` | any obligation whose sign is required, forbidden or permitted | each of the other two of those three | return, raise |
+| op_outcome | `return_or_raise` | histories: a raise expectation (→ remove it: the call returns); an assert reading the result role of a call (→ replace that assert by a raise expectation at that call, one variant per exception class named in the obligation's history) | as stated | raise, return |
+| op_outcome | `exception_class` | histories: a raise expectation of `X` | `X` → each of `KeyError`, `ValueError`, `IndexError`, `TypeError` other than `X` | raise |
+| op_outcome | `exact_type` | terms: `Lit` | int `v` → `float(v)`, and `bool(v)` if `v` in (0, 1); bool → int; integral float → int; list ↔ tuple; `None` → `[]`; `[]` → `None` | return |
+| op_outcome | `result_relation` | terms: `eq` whose one side is a literal `L`, when the obligation's terms name at least one other literal of `L`'s sort | `eq(t, L)` → `in(t, Lit(tuple of L and those literals))` | return |
+| op_identity | `count_unit` | terms: `len(t)` | `len(distinct(t))` | return |
+| op_identity | `identity_key` | — | unsupported: "the language declares no keys yet" | return |
+| op_identity | `vary_quantifier` | terms: a quantifier | `all` ↔ `any` (over every member ever added is unsupported: said so in the detail when a quantifier is present) | return |
+| op_identity | `alias_or_copy` | — | unsupported: "histories carry no handle writes yet" | later_read |
+| op_identity | `output_order` | terms: `sorted(t)` (→ `t`); `eq(a, b)` where `a` or `b` has static sort list (→ `eq(sorted(a), sorted(b))`) | as stated | return |
+| op_effects | `drop_effect` | histories: a call `ei` with no result role (an effect call) that has at least one expectation after it | one variant per later expectation: that expectation negated (assert `t` → assert `not t`; a raise expectation removed) | later_read |
+| op_effects | `effect_on_refusal` | histories: a call `ei` under a raise expectation, with an expectation after it | as `drop_effect`, for expectations after `ei` | later_read |
+| op_effects | `reorder_effect` | histories: two consecutive effect calls `ei`, `ei+1` with no expectation between them | swap the two calls (events keep their names in the new order); expectations unchanged | later_read |
+| op_effects | `repeat_policy` | histories: a call that repeats an earlier call of the same method with the same argument terms, with an expectation after it | as `drop_effect`, for expectations after the repeat | later_read |
+| op_effects | `effect_target`, `return_phase` | — | unsupported: "needs a stated relation over regions / call boundaries; effects by example stay open (2026-12-04 split ruling)" | later_read / return |
+| op_effects | all five, on an Obligation | — | inapplicable (effects act on histories) | — |
+| op_selection | `direction` | terms: `min` ↔ `max` | swap | return |
+| op_selection | `objective`, `tie_rule`, `infeasible_outcome` | — | unsupported: "needs a stated selection relation" | return |
+| op_computation | `rounding_mode` | terms: `round` with one argument | `round` → `floor`, `trunc`, `round_half_up` (three variants) | return |
+| op_computation | `division_kind` | terms: `truediv` ↔ `floordiv`; `mod` → `fmod` | as stated | return |
+| op_computation | `index_base` | terms: `getitem(x, i)` where `x`'s static sort is list, tuple or str | `i` → `sub(i, 1)`, `i` → `add(i, 1)` | return |
+| op_computation | `range_inclusive` | terms: `and(c1, c2)` where `c1` is `lt`/`le`(a, m) and `c2` is `lt`/`le`(m, b) with the same middle term `m` | toggle `c2`'s `lt` ↔ `le` | return |
+| op_composition | `move_owner`, `interface_assumption`, `effect_owner` | — | unsupported: "multi-module phase (L8)" | — |
+
+A variant that cannot be constructed (a ValueError from the obligation's own validation) is skipped. If no variant
+at a site survives, the site's result is inapplicable and its detail says so.
