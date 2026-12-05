@@ -7,7 +7,10 @@ Frozen interface (L2, part 1):
         declaration (the lead's decision: the observer calls each parameter the way its kind takes it). sort from the annotation: int bool float str map to themselves; None maps to
         "none"; list and List to "list"; tuple to "tuple"; dict to "dict"; set to "set"; frozenset to "frozenset";
         any other bare class name to that name (a nominal sort); a missing annotation is "".
-    Callable(path, kind, params, returns): path is (module, name) for a function, (module, class, method) for a
+    Callable(path, kind, params, returns, header): header is the exact source text of the def line(s), from def (or async
+        def) through the colon that ends the signature (decorators excluded), with " ..." appended; for a class, its
+        __init__ header, "" when it has none (the lead's decision: a slot shows the person's own declared interface).
+        path is (module, name) for a function, (module, class, method) for a
         method, (module, class) for a class (its constructor). kind is "function", "method" or "class". params
         exclude self. returns is the sort of the return annotation, "" if none; for a class, the class name.
     Declarations(module, callables): the top-level functions and classes with their methods. Names starting with
@@ -29,7 +32,10 @@ Standard library only.
 """
 
 import ast
+import io
 import re
+import tokenize
+import types
 from dataclasses import dataclass
 
 
@@ -55,6 +61,7 @@ class Callable:
     kind: str
     params: tuple[Param, ...]
     returns: str
+    header: str = ""
 
 
 @dataclass(frozen=True)
@@ -94,9 +101,9 @@ def read_declarations(module: str, source: str) -> Declarations:
     callables: list[Callable] = []
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and _is_public(node.name):
-            callables.append(_function(module, node))
+            callables.append(_function(module, node, source))
         elif isinstance(node, ast.ClassDef) and _is_public(node.name):
-            callables.extend(_class(module, node))
+            callables.extend(_class(module, node, source))
     return Declarations(module, tuple(callables))
 
 
@@ -137,24 +144,49 @@ def _find(decl: Declarations, path: tuple[str, ...]) -> Callable:
     raise KeyError(path)
 
 
-def _function(module: str, node: ast.FunctionDef) -> Callable:
+def _function(module: str, node: ast.FunctionDef, source: str) -> Callable:
     return Callable((module, node.name), "function", _params(node.args, drop_first=False),
-                    _annotation_sort(node.returns))
+                    _annotation_sort(node.returns), _header(source, node))
 
 
-def _class(module: str, node: ast.ClassDef) -> list[Callable]:
-    out = [_constructor(module, node)]
+def _class(module: str, node: ast.ClassDef, source: str) -> list[Callable]:
+    out = [_constructor(module, node, source)]
     for item in node.body:
         if isinstance(item, ast.FunctionDef) and _is_public(item.name):
             out.append(Callable((module, node.name, item.name), "method",
-                                _params(item.args, drop_first=True), _annotation_sort(item.returns)))
+                                _params(item.args, drop_first=True), _annotation_sort(item.returns),
+                                _header(source, item)))
     return out
 
 
-def _constructor(module: str, node: ast.ClassDef) -> Callable:
+def _constructor(module: str, node: ast.ClassDef, source: str) -> Callable:
     init = next((item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__"), None)
     params = _params(init.args, drop_first=True) if init is not None else ()
-    return Callable((module, node.name), "class", params, node.name)
+    header = _header(source, init) if init is not None else ""
+    return Callable((module, node.name), "class", params, node.name, header)
+
+
+def _header(source: str, node: ast.FunctionDef) -> str:
+    """The def line(s) as written, from `def` (or `async def`) through the colon that ends the signature, then " ..."."""
+    start = types.SimpleNamespace(lineno=node.lineno, col_offset=node.col_offset,
+                                  end_lineno=node.body[0].lineno, end_col_offset=node.body[0].col_offset)
+    segment = ast.get_source_segment(source, start) or ""  # type: ignore[arg-type]
+    return segment[:_signature_end(segment)] + " ..."
+
+
+def _signature_end(segment: str) -> int:
+    """The offset just past the first colon outside brackets."""
+    starts = [0]
+    for line in segment.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    depth = 0
+    for token in tokenize.generate_tokens(io.StringIO(segment).readline):
+        if token.type != tokenize.OP:
+            continue
+        depth += token.string in "([{" and 1 or token.string in ")]}" and -1 or 0
+        if token.string == ":" and depth == 0:
+            return starts[token.end[0] - 1] + token.end[1]
+    raise ValueError("no signature colon")
 
 
 def _params(args: ast.arguments, drop_first: bool) -> tuple[Param, ...]:

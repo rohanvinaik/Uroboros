@@ -141,9 +141,9 @@ def test_an_unknown_relation_is_a_value_error():
 def test_headers_are_the_declared_signature():
     form = run([], [])
     assert by_path(form, "docs", "pick").slot.header == \
-        "def pick(a: int, b: int, /, c: str = ..., *, d: bool = ...) -> int: ..."
+        'def pick(a: int, b: int, /, c: str = "", *, d: bool = False) -> int: ...'
     assert by_path(form, "docs", "Box", "put").slot.header == \
-        "def put(self, key: str, value: int = ...) -> None: ..."
+        "def put(self, key: str, value: int = 0) -> None: ..."
     assert by_path(form, "docs", "free").slot.header == "def free(x): ..."
 
 
@@ -161,3 +161,33 @@ def test_every_header_round_trips_through_python_compiler():
     for procedure in form.procedures:
         reply = procedure.slot.header.removesuffix("...") + "pass"
         assert compile_reply(reply, procedure.slot, frozenset()).code == "admitted", procedure.slot.header
+
+
+EXACT = '''
+from typing import List, Optional
+
+@decorated
+def keep(xs: List[int], n: int = 3, name: Optional[str] = None) -> Optional[int]:
+    return None
+
+def wrapped(
+    a: int,  # the first
+    b: "Widget" = None,
+) -> int: return a
+
+class Gadget:
+    def __init__(self, size: int = 2): ...
+'''
+
+
+def test_a_callable_header_is_the_exact_declared_text_and_admits_against_its_own_slot():
+    brief = read_brief("Keep.", "docs", EXACT)
+    form = plan_form((), (), Plan((), (), 0, True), brief, {})
+    keep = by_path(form, "docs", "keep")
+    assert keep.slot.header == "def keep(xs: List[int], n: int = 3, name: Optional[str] = None) -> Optional[int]: ..."
+    wrapped = by_path(form, "docs", "wrapped")
+    assert wrapped.slot.header == 'def wrapped(\n    a: int,  # the first\n    b: "Widget" = None,\n) -> int: ...'
+    for procedure in form.procedures:
+        reply = procedure.slot.header.removesuffix("...") + "pass"
+        assert compile_reply(reply, procedure.slot, frozenset()).code == "admitted", procedure.slot.header
+    assert [c.header for c in brief.declarations.callables if c.kind == "class"] == ["def __init__(self, size: int = 2): ..."]

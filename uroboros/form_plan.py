@@ -32,11 +32,11 @@ Independent groups with no named relation are not split into invented helper pro
 a contract name (the naming hygiene, prompt 092), and only named relations bring one. They stay in their callable's
 slot, and the plan records the groups (the lead's decision).
 
-Headers. A header is rebuilt from the declarations as read_declarations parsed them: the sorts are the normalized
-sorts (a container's subscript and a default's value are not kept), so a default is written `= ...`, a method
-carries `self`, "none" is written None, and a sort that is "" or not an identifier is written without an annotation.
-A relation's header has its params in order and the relation body's static sort (operators.static_sort) as the return
-sort. Every header ends with ` ...` so that it parses as a def.
+Headers. A callable's header is brief.Callable.header unchanged: the person's own declared def line(s), exact (the
+lead's decision). A relation has no declared text, so its header is built: its params in order, each annotated with its
+sort, and the relation body's static sort (operators.static_sort) as the return sort; a sort that is "" or not an
+identifier is written without an annotation, and "none" is written None. Every header ends with ` ...` so that it
+parses as a def.
 
 Standard library only, besides the package.
 """
@@ -44,7 +44,7 @@ Standard library only, besides the package.
 from dataclasses import dataclass
 
 from uroboros import operators, python_compiler
-from uroboros.brief import Brief, Callable, Param
+from uroboros.brief import Brief, Callable
 from uroboros.obligations import Obligation
 from uroboros.relations import Relation
 from uroboros.separators import Plan, Probe, Separation
@@ -179,7 +179,7 @@ def _code(rivals: tuple[Separation, ...]) -> str:
 
 
 def _callable_procedure(declared: Callable, rivals: tuple[Separation, ...]) -> Procedure:
-    slot = python_compiler.Slot(declared.path, _callable_header(declared))
+    slot = python_compiler.Slot(declared.path, declared.header)
     return Procedure(slot, "callable", _code(rivals), _groups(rivals), ())
 
 
@@ -193,29 +193,6 @@ def _annotation(sort: str) -> str:
 
 def _returns(sort: str) -> str:
     return _annotation(sort).replace(": ", " -> ", 1)
-
-
-def _callable_header(declared: Callable) -> str:
-    parts = ["self"] if declared.kind == "method" else []
-    parts += _param_parts(declared.params)
-    return f"def {declared.path[-1]}({', '.join(parts)}){_returns(declared.returns)}: ..."
-
-
-def _param_parts(params: tuple[Param, ...]) -> list[str]:
-    parts: list[str] = []
-    keyword_started = False
-    for index, param in enumerate(params):
-        if param.kind == "keyword_only" and not keyword_started:
-            parts.append("*")
-            keyword_started = True
-        parts.append(f"{param.name}{_annotation(param.sort)}{' = ...' if param.has_default else ''}")
-        if param.kind == "positional_only" and _last_positional_only(params, index):
-            parts.append("/")
-    return parts
-
-
-def _last_positional_only(params: tuple[Param, ...], index: int) -> bool:
-    return index + 1 == len(params) or params[index + 1].kind != "positional_only"
 
 
 def _relation_header(relation: Relation) -> str:

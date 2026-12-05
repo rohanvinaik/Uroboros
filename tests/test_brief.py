@@ -166,3 +166,15 @@ def test_a_parameter_records_its_kind_from_the_declaration():
     decl = read_declarations("m", "def f(a, /, b, *, c): ...\n")
     kinds = [param.kind for param in decl.callables[0].params]
     assert kinds == ["positional_only", "positional_or_keyword", "keyword_only"]
+
+
+def test_a_callable_header_is_the_exact_def_text_with_an_ellipsis():
+    source = (
+        "from typing import List, Optional\n\n@deco\ndef keep(xs: List[int], n: int = 3, s: Optional[str] = None)"
+        " -> Optional[int]:\n    return None\n\nclass K:\n    def get(self, key: str = 'a'): ...\n"
+    )
+    decl = read_declarations("m", source)
+    headers = {c.path: c.header for c in decl.callables}
+    assert headers[("m", "keep")] == "def keep(xs: List[int], n: int = 3, s: Optional[str] = None) -> Optional[int]: ..."
+    assert headers[("m", "K", "get")] == "def get(self, key: str = 'a'): ..."
+    assert headers[("m", "K")] == ""
