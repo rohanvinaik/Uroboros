@@ -279,3 +279,96 @@ def test_a_residual_is_positive_unless_its_sign_says_otherwise():
     assert detective_adapter.Residual(("m", "f"), probe, "1", "2").sign == "positive"
     assert detective_adapter.Residual(("m", "f"), probe, "1", "2", "negative").sign == "negative"
 
+
+
+# Phase 2S, unit 7: the two-sign standing.
+
+def test_the_plan_says_two_sign_by_default_and_false_when_asked():
+    fake = Fake(stdout=report())
+    stand(fake)
+    assert json.loads(fake.calls[0][0][3])["two_sign"] is True
+    off = Fake(stdout=report())
+    detective_adapter.standing("", MODULE, "", (DOUBLE,), deadline=5.0, two_sign=False, run=off)
+    assert json.loads(off.calls[0][0][3])["two_sign"] is False
+
+
+def test_the_script_parses_and_asks_converge_for_two_sign_and_reads_the_catalog():
+    import ast
+    ast.parse(detective_adapter.CONVERGE_SCRIPT)
+    assert 'two_sign=plan["two_sign"]' in detective_adapter.CONVERGE_SCRIPT
+    assert "MU_MINUS_CATALOG" in detective_adapter.CONVERGE_SCRIPT
+
+
+def test_the_unbuilt_operators_are_carried_and_absent_means_none():
+    payload = json.loads(report())
+    payload["unbuilt"] = [["stale", "built: x"]]
+    assert stand(Fake(stdout=json.dumps(payload))).unbuilt == (("stale", "built: x"),)
+    assert stand(Fake(stdout=report())).unbuilt == ()
+
+
+def test_sign_of_a_category():
+    assert detective_adapter.sign_of("OUTPUT") == "negative"
+    assert detective_adapter.sign_of("VALUE") == "positive"
+    assert detective_adapter.sign_of("") == "positive"
+
+
+def _two_sign_payload(verdicts, catalog):
+    payload = json.loads(report(verdicts=verdicts))
+    payload["catalog"] = catalog
+    return json.dumps(payload)
+
+
+def _kind(mutant_id, category, args=(3,)):
+    made = verdict(mutant_id, True, args=args)
+    made["category"] = category
+    return made
+
+
+def test_a_negative_survivor_carries_the_key_of_the_catalog_entry_whose_mode_the_id_or_the_diff_names():
+    catalog = [["none", ["OUTPUT:return_none"]], ["abs", ["OUTPUT:return_abs"]], ["stale", ["OUTPUT:return_stale"]]]
+    named_in_id = _kind("double:return_none:1", "OUTPUT")
+    named_in_diff = _kind("OUTPUT_f3ddc036", "OUTPUT")
+    named_in_diff["diff_summary"] = "+ @__import__('Wesker.mu_minus', fromlist=['form_b']).form_b('return_stale')"
+    verdicts = [named_in_id, named_in_diff, _kind("OUTPUT_822e7ee1", "OUTPUT"), _kind("double:return_none:3", "VALUE")]
+    survivors = stand(Fake(stdout=_two_sign_payload(verdicts, catalog))).survivors
+    assert [s.perturbation for s in survivors] == ["none", "stale", "", ""]
+
+
+def test_a_negative_survivor_with_no_obligation_is_a_negative_residual_asked_as_a_question():
+    survivor = detective_adapter.Survivor("m0", "OUTPUT", "", (3,), "6", "None")
+    stood = detective_adapter.Standing(DOUBLE, 1, "gap_or_refusal", (), (survivor,), "")
+    probes, residuals, fates = detective_adapter.grounded((stood,), brief(), ())
+    assert probes == () and [r.sign for r in residuals] == ["negative"]
+    assert [f.fate for f in fates] == ["question"]
+
+
+def test_a_positive_survivor_at_the_same_witness_is_a_positive_residual():
+    survivor = detective_adapter.Survivor("m0", "VALUE", "", (3,), "6", "9")
+    stood = detective_adapter.Standing(DOUBLE, 1, "gap_or_refusal", (), (survivor,), "")
+    assert [r.sign for r in detective_adapter.grounded((stood,), brief(), ())[1]] == ["positive"]
+
+
+def test_a_negative_survivor_under_a_speaking_obligation_is_a_probe_and_no_residual():
+    obligation = Obligation("o1", "required", Op("eq", (Role("result", "int"), Lit(2))),
+                            Scope(Unit("function", DOUBLE)), "known", Provenance("brief", (0, 5)))
+    survivor = detective_adapter.Survivor("m0", "OUTPUT", "", (3,), "6", "None")
+    stood = detective_adapter.Standing(DOUBLE, 1, "gap_or_refusal", (), (survivor,), "")
+    probes, residuals, fates = detective_adapter.grounded((stood,), brief(), (obligation,))
+    assert len(probes) == 1 and residuals == () and fates[0].fate == "grounded_probe"
+
+
+def test_acknowledged_free_is_a_fate_and_a_bogus_one_is_not():
+    detective_adapter.Fate(DOUBLE, "m", "OUTPUT", None, "acknowledged_free", None)
+    with pytest.raises(ValueError):
+        detective_adapter.Fate(DOUBLE, "m", "OUTPUT", None, "bogus", None)
+
+
+@pytest.mark.skipif(not os.environ.get("UROBOROS_LIVE_DETECTIVE"), reason="runs the real Detective; set UROBOROS_LIVE_DETECTIVE")
+def test_the_real_two_sign_standing_gives_each_negative_survivor_a_perturbation_key():
+    source = "def double(n):\n    return 2 * n\n"
+    test_source = "from store import double\n\n\ndef test_double():\n    assert double(0) == 0\n"
+    (result,) = detective_adapter.standing(source, MODULE, test_source, (DOUBLE,), deadline=120)
+    seen = [(s.mutant_id, s.category, s.perturbation, s.diff) for s in result.survivors]
+    stale = [s for s in result.survivors if "form_b('return_stale')" in s.diff]
+    assert stale and all(s.perturbation == "stale" for s in stale), f"(mutant_id, category, perturbation, diff): {seen}"
+    assert result.unbuilt, result

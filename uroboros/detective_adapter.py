@@ -14,7 +14,9 @@ Frozen interface (L5, part 2, unit 2):
     Residual(function, probe, original, mutant): frozen dataclass: a survivor where no obligation speaks, the intent
         residual of Knowability §10. probe is an expression probe, events (). Its outcomes are the reprs as Detective
         gave them. sign is the premise sign at the probe, "positive" by default (Phase 2S, unit 6; unit 7 fills it).
-    standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
+    Survivor.perturbation (Phase 2S, unit 7): the Wesker mu-minus catalog key of a negative survivor, "" when none is
+        named; Standing.unbuilt: the catalog's partial and unsupported operators as (key, "status: note"), named residuals.
+    standing(source, module, test_source, functions, *, deadline, parent=None, two_sign=True, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> (probes, residuals, fates), fates being one Fate per survivor.
     Fate(function, mutant_id, category, witness, fate, witness_text): witness_text is Detective's witness arguments as
         their repr text (None when it gave none), whatever the fate, so that what could not be expressed shows. fate is one of FATES (the lead's decision, so that BUILD_SPEC's
@@ -78,6 +80,7 @@ class Survivor:
     witness_args: tuple | None
     original: str | None
     mutant: str | None
+    perturbation: str = ""
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,7 @@ class Standing:
     causes: tuple[str, ...]
     survivors: tuple[Survivor, ...]
     detail: str
+    unbuilt: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -97,6 +101,15 @@ class Residual:
     original: str
     mutant: str
     sign: str = "positive"
+
+
+# The two signs (Phase 2S, unit 7). A survivor of Wesker's OUTPUT category is a negative survivor: the mu-minus
+# operator's category (Wesker.engine.MutationCategory.OUTPUT.value). The sign never depends on the perturbation key.
+NEGATIVE_CATEGORY = "OUTPUT"
+
+
+def sign_of(category: str) -> str:
+    return "negative" if category == NEGATIVE_CATEGORY else "positive"
 
 
 # standing: Detective's converge, with nothing added, one run per function.
@@ -147,11 +160,17 @@ def main():
         from Detective.converge import converge
         from Detective.exits import exit_code, exit_meaning
 
-        result = converge(plan["file"], plan["function"], plan["root"], write_dir=None, deadline_s=plan["deadline"])
+        from Wesker.mu_minus import MU_MINUS_CATALOG
+
+        result = converge(plan["file"], plan["function"], plan["root"], write_dir=None, deadline_s=plan["deadline"],
+                          two_sign=plan["two_sign"])
         causes = _converge_causes(result)
         code = exit_code(causes)
         out.update(exit_code=code, exit_meaning=exit_meaning(code), exit_causes=list(causes),
                    survivor_report=_survivor_report(result))
+        out["unbuilt"] = [[op.key, f"{op.status}: {op.note}"] for op in MU_MINUS_CATALOG
+                          if op.status in ("partial", "unsupported")]
+        out["catalog"] = [[op.key, list(op.modes)] for op in MU_MINUS_CATALOG]
     except Exception as exc:
         out["error"] = f"{type(exc).__name__}: {exc}"
     sys.stdout = real_stdout
@@ -163,7 +182,7 @@ main()
 
 
 def standing(source: str, module: str, test_source: str, functions: tuple[tuple[str, ...], ...], *, deadline: float,
-             parent: str | None = None, run=subprocess.run) -> tuple[Standing, ...]:
+             parent: str | None = None, two_sign: bool = True, run=subprocess.run) -> tuple[Standing, ...]:
     for path in functions:
         if not path or path[0] != module:
             raise ValueError(f"the callable {path} is not in module {module}")
@@ -171,7 +190,7 @@ def standing(source: str, module: str, test_source: str, functions: tuple[tuple[
     home.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=home) as root:
         _write_project(root, module, source, test_source)
-        return tuple(_converge(root, module, path, deadline, run) for path in functions)
+        return tuple(_converge(root, module, path, deadline, two_sign, run) for path in functions)
 
 
 def default_parent() -> Path:
@@ -193,12 +212,13 @@ def _write(path: str, text: str) -> None:
         handle.write(text)
 
 
-def _converge(root: str, module: str, path: tuple[str, ...], deadline: float, run) -> Standing:
+def _converge(root: str, module: str, path: tuple[str, ...], deadline: float, two_sign: bool, run) -> Standing:
     plan = {
         "file": f"{module}.py",
         "function": ".".join(path[1:]),
         "root": root,
         "deadline": deadline if deadline > 0 else None,
+        "two_sign": two_sign,
     }
     argv = [sys.executable, "-I", os.path.join(root, SCRIPT_NAME), json.dumps(plan)]
     limit = 2 * deadline if deadline > 0 else None  # twice Detective's own deadline: its cut returns with its exit code
@@ -222,6 +242,7 @@ def _standing_from(path: tuple[str, ...], done) -> Standing:
         causes=tuple(payload.get("exit_causes", ())),
         survivors=_survivors(payload),
         detail=_detail(payload),
+        unbuilt=tuple((str(key), str(why)) for key, why in payload.get("unbuilt", ())),
     )
 
 
@@ -240,17 +261,34 @@ def _survivors(payload: dict) -> tuple[Survivor, ...]:
     report = payload.get("survivor_report")
     if not isinstance(report, dict):
         return ()
-    return tuple(_survivor(verdict) for verdict in report.get("verdicts", []))
+    catalog = payload.get("catalog", ())
+    return tuple(_survivor(verdict, catalog) for verdict in report.get("verdicts", []))
 
 
-def _survivor(verdict: dict) -> Survivor:
+def _survivor(verdict: dict, catalog=()) -> Survivor:
     mutant_id = verdict.get("mutant_id", "")
     category = verdict.get("category", "")
     diff = verdict.get("diff_summary", "")
+    key = _perturbation(mutant_id, diff, category, catalog)
     witness = verdict.get("witness")
     if witness is None or verdict.get("killable") is not True:
-        return Survivor(mutant_id, category, diff, None, None, None)
-    return Survivor(mutant_id, category, diff, _literal_args(witness["args"]), witness["original"], witness["mutant"])
+        return Survivor(mutant_id, category, diff, None, None, None, key)
+    return Survivor(mutant_id, category, diff, _literal_args(witness["args"]), witness["original"], witness["mutant"], key)
+
+
+def _perturbation(mutant_id: str, diff: str, category: str, catalog) -> str:
+    """The key of the first catalog entry one of whose modes is OUTPUT:<mode> with <mode> contained in the mutant id or
+    in the diff summary; "" for a verdict that is not of the negative category or that matches no mode. Observed
+    fact (live, 2026-12-05): Detective's mutant_id is a content hash ("OUTPUT_822e7ee1") and never names the mode; only
+    a Form B call mode shows its mode in the diff (`form_b('return_stale')`); a Form A mode's diff shows the replaced
+    body alone ("return 0"), so its verdict is unkeyed."""
+    if category != NEGATIVE_CATEGORY:
+        return ""
+    for key, modes in catalog:
+        prefix = f"{NEGATIVE_CATEGORY}:"
+        if any(mode.startswith(prefix) and mode[len(prefix):] in mutant_id + "\n" + diff for mode in modes):
+            return key
+    return ""
 
 
 def _literal_args(text: str) -> tuple | None:
@@ -282,7 +320,8 @@ def _detail(payload: dict) -> str:
 
 # grounded: witnesses as probes, or residuals.
 
-FATES = ("grounded_probe", "question", "outside_inputs", "no_witness", "witness_inexpressible", "resolved_by_person")
+FATES = ("grounded_probe", "question", "outside_inputs", "no_witness", "witness_inexpressible", "resolved_by_person",
+         "acknowledged_free")
 
 
 @dataclass(frozen=True)
@@ -325,7 +364,7 @@ def grounded(standings: tuple[Standing, ...], brief: Brief, obligations: tuple
             if fate == "grounded_probe":
                 probes.append(probe)
             elif fate == "question":
-                residuals.append(Residual(stood.function, probe, survivor.original, survivor.mutant))
+                residuals.append(Residual(stood.function, probe, survivor.original, survivor.mutant, sign_of(survivor.category)))
     return tuple(probes), tuple(residuals), tuple(fates)
 
 

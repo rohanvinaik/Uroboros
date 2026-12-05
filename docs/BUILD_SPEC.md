@@ -285,6 +285,7 @@ L5 construction and observation:
 - `detective_adapter.py`: Detective's converge is called with `write_dir=None`, so the standing is that of the suite the project holds, with nothing added, since converge's own synthesized tests would pin the candidate's current behaviour.
 - `detective_adapter.py`: after the standing, a survivor is returned as a probe when some confirmed obligation (status known or interpolated) of the callable has an applicability that evaluates True at the probe's inputs.
 - `detective_adapter.py`: a witness argument comes back as an exact literal, so a container argument has the same standing as a scalar.
+- `detective_adapter.py` (Phase 2S unit 7, from the live standing of 2026-12-05): Detective's `mutant_id` is a content hash (`OUTPUT_822e7ee1`) and never names the μ⁻ mode, so the key rule as first written matched nothing. The mode is in the verdict only where the diff shows it: a Form B call mode (`form_b('return_stale')`). A Form A mode's diff shows the replaced body alone (`return 0`), so its negative survivor has `perturbation == ""` (unkeyed, still negative). The rule matches the mode in `mutant_id` or `diff_summary`. Keying every Form A survivor needs the mode from Wesker's `Mutant.dimension`, which the converge result does not carry; that is not built and is a question for Rohan.
 - `detective_adapter.py`: a witness argument is grounded when its exact sort is the parameter's declared sort, or when the parameter declares no sort; any other argument is refused.
 - `graft.py`: a whole def is the unit of change, so a header-only or decorator-only edit is a change.
 - `graft.py`: each changed procedure is grafted alone, one at a time, and is separated from the others.
@@ -632,7 +633,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 | `op_repair.py` | the repair family: `yield_on_region`, `yield_nearest` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | built |
 | `questions.py` | the repair question and the triage question | Haiku | built |
 | `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | built |
-| `detective_adapter.py` | the two-sign standing, the perturbation key on each survivor, Wesker's μ⁻ catalog | Sonnet | |
+| `detective_adapter.py` | the two-sign standing, the perturbation key on each survivor, Wesker's μ⁻ catalog | Sonnet built |
 | `run.py` | the answers to both questions; acceptance checks 1 and 2 | Haiku | |
 | `report.py` | the two-sign counts per unit; survivors by sign | Haiku | |
 | `cli.py`, `run.py`, `episode.py` | `build --from`; acceptance checks 3 and 5 | Haiku | |
@@ -983,7 +984,7 @@ Algorithm.
 1. `CONVERGE_SCRIPT` calls `converge(plan["file"], plan["function"], plan["root"], write_dir=None, deadline_s=plan["deadline"], two_sign=plan["two_sign"])`.
 2. In the same try block it imports `from Wesker.mu_minus import MU_MINUS_CATALOG` and puts `out["unbuilt"] = [[op.key, f"{op.status}: {op.note}"] for op in MU_MINUS_CATALOG if op.status in ("partial", "unsupported")]` and `out["catalog"] = [[op.key, list(op.modes)] for op in MU_MINUS_CATALOG]`, so a failed import is the existing `error` path.
 3. `standing` puts `"two_sign": two_sign` in each plan; `_standing_from` reads `payload.get("unbuilt", [])` into `Standing.unbuilt` as tuples of two strings.
-4. The perturbation key (the lead's decision): for a verdict whose category is `OUTPUT`, `Survivor.perturbation` is the key of the first catalog entry one of whose `modes` is `OUTPUT:<mode>` with `<mode>` contained in the verdict's `mutant_id`; `""` when none matches. The match is on text that Detective's report gives; whether `mutant_id` always names the mode was not verified (see the unit's first test, which records what a live survivor gives). The sign never depends on it: it is `sign_of(category)`.
+4. The perturbation key (the lead's decision): for a verdict whose category is `OUTPUT`, `Survivor.perturbation` is the key of the first catalog entry one of whose `modes` is `OUTPUT:<mode>` with `<mode>` contained in the verdict's `mutant_id` or its `diff_summary` (corrected from the live fact, see the decisions made during the build); `""` when none matches. The match is on text that Detective's report gives; whether `mutant_id` always names the mode was not verified (see the unit's first test, which records what a live survivor gives). The sign never depends on it: it is `sign_of(category)`.
 5. `grounded` builds each `Residual` with `sign=sign_of(survivor.category)`. Its routing of every survivor is otherwise unchanged: the fates `grounded_probe`, `question`, `outside_inputs`, `no_witness` and `witness_inexpressible` apply to a negative survivor exactly as to a positive one.
 6. `acknowledged_free` is the run's (unit 8), like `resolved_by_person`.
 
