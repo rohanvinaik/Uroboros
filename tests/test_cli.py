@@ -273,7 +273,9 @@ def test_a_rival_s_letter_settles_the_reading_as_required_and_a_reading_that_con
     code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="B\n", brief=brief)
     answers = [e["payload"] for e in entries_of(out) if e["kind"] == "answer"]
     assert code == 1 and moves(out) == ["read", "ask", "ask"]
-    assert len(answers) == 5 and {a["letter"] for a in answers} == {"B"} and {a["authority"] for a in answers} == {"operator"}
+    # four rivals ask: shift_boundary of the open `result > n` agrees with it given the required `result == n + 1`
+    # (each entails the other), which compared against its own obligation, not the callable's first, is no question
+    assert len(answers) == 4 and {a["letter"] for a in answers} == {"B"} and {a["authority"] for a in answers} == {"operator"}
     reason = json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
     assert "the brief conflicts at calc.inc" in reason and "s3.1" in reason
 
