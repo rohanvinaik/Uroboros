@@ -24,7 +24,8 @@ Frozen interface (L7, unit 7):
         state (None when not eligible); hand_back, the last, is eligible only when no rule before it is. next_move(state) is the
         first move of this list, from the same order. eligibility(state) -> tuple[Eligibility(rule, eligible, reason), ...]: the
         same list as the episode record's decision trace (docs/BUILD_SPEC.md, The episode record); an eligible rule's reason is its
-        move's warrant, a rule that is not eligible says its condition does not hold (the rules return no reason of their own).
+        move's warrant, a rule that is not eligible gives the condition that failed, in terms of the state: each rule returns a Verdict,
+        its move or None with that reason, from the one predicate that decides it. considered returns (rule, move, reason).
 
 The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
     1 remeasure, 1b repeat (a repeated request forces a different move, prompt 235), 2 read, 3 ask, 4 construct, (construction budget exhausted: hand_back, lead's decision 2026-12-05),
@@ -180,6 +181,18 @@ class Move:
                 raise ValueError(f"the warrant names a code the table does not hold: ({source}, {code})")
 
 
+Verdict = tuple["Move | None", str]
+"""What a rule returns: its move, or None with the condition that failed, in terms of the state (the episode record's reason)."""
+
+
+def _no(reason: str) -> Verdict:
+    return None, reason
+
+
+def _yes(move: Move) -> Verdict:
+    return move, ""
+
+
 def _move(
     kind: str,
     warrant: tuple[Pair, ...] = (),
@@ -313,16 +326,26 @@ def _test_for(state: State, test_id: str) -> observer.Test | None:
     return next((test for test in tests_for(state) if test.id == test_id), None)
 
 
-def _all_enrolled_passed(state: State) -> bool:
-    """Every enrolled test has an observation on the incumbent and all of its observations passed. Absence is not a pass."""
+def _unpassed(state: State) -> str | None:
+    """None when every enrolled test has an observation on the incumbent and all of its observations passed (absence is not a
+    pass); else the first fact that says otherwise."""
     tests = tests_for(state)
-    if state.incumbent is None or not tests:
-        return False
+    if state.incumbent is None:
+        return "there is no incumbent"
+    if not tests:
+        return "no test is enrolled"
     for test in tests:
         seen = [o for o in state.incumbent.observations if o.test_id == test.id]
-        if not seen or any(o.code != observer.PASSED for o in seen):
-            return False
-    return True
+        if not seen:
+            return f"test {test.id} has no observation on the incumbent"
+        bad = next((o for o in seen if o.code != observer.PASSED), None)
+        if bad is not None:
+            return f"test {test.id} has not passed on the incumbent ({bad.code})"
+    return None
+
+
+def _all_enrolled_passed(state: State) -> bool:
+    return _unpassed(state) is None
 
 
 # accepts.
@@ -339,7 +362,7 @@ def accepts(transition: Transition, last_move: str | None) -> bool:
 
 # 1. remeasure.
 
-def _remeasure(state: State) -> Move | None:
+def _remeasure(state: State) -> Verdict:
     unavailable = tuple(o for o in _observations(state) if o.code == observer.UNAVAILABLE)
     spans = _unavailable_spans(state)
     writer = state.writer_reply is not None and state.writer_reply.code == "unavailable"
@@ -350,14 +373,17 @@ def _remeasure(state: State) -> Move | None:
         warrant.append(("writer", "unavailable"))
     unmeasured = _unmeasured_bounds(state)
     if unmeasured and state.last_move == REMEASURE:
-        return _unmeasured_hand_back(unmeasured)
+        return _yes(_unmeasured_hand_back(unmeasured))
     if unmeasured:
         warrant.append(("budget_measurement", "unmeasured"))
     if not warrant:
-        return None
+        reply = "none" if state.writer_reply is None else state.writer_reply.code
+        return _no(f"no instrument faulted on the latest attempt: {len(_observations(state))} observations, none unavailable; "
+                   f"writer reply {reply}; no span's reader or reviewer was the unavailable writer; "
+                   f"{len(state.authored)} authored bound(s), none unmeasured")
     ids = {o.test_id for o in unavailable}
-    return _move(REMEASURE, tuple(warrant), tests=tuple(t for t in tests_for(state) if t.id in ids), spans=spans,
-                 residuals=tuple(_bound_text(bound, "unmeasured") for bound in unmeasured))
+    return _yes(_move(REMEASURE, tuple(warrant), tests=tuple(t for t in tests_for(state) if t.id in ids), spans=spans,
+                      residuals=tuple(_bound_text(bound, "unmeasured") for bound in unmeasured)))
 
 
 def _bound_status(state: State) -> tuple[tuple[AuthoredBound, str], ...]:
@@ -435,34 +461,43 @@ def _unsupported_spans(state: State) -> dict[str, tuple[Pair, ...]]:
     return {span_id: (("solver", "unsupported_query"),) for span_id in _spans_of(state, state.unsupported)}
 
 
-def _read(state: State) -> Move | None:
+def _read(state: State) -> Verdict:
     needing = {**_unsupported_spans(state), **_spans_needing_reading(state)}
-    if not needing or _reading_exhausted(state):
-        return None
-    return _move(READ, tuple(pair for pairs in needing.values() for pair in pairs), spans=tuple(needing))
+    if not needing:
+        settled = len(state.brief.spans) - len(unconfirmed_spans(state))
+        return _no(f"every span is confirmed or needs no reading: {settled} of {len(state.brief.spans)} spans confirmed, "
+                   f"none refused, abstained, dissented or unsupported")
+    if _reading_exhausted(state):
+        return _no(f"the reading budget is exhausted ({state.counters.reading} non-progress re-reads, "
+                   f"{len(unconfirmed_spans(state))} unconfirmed span(s)); {len(needing)} span(s) needing reading go to ask")
+    return _yes(_move(READ, tuple(pair for pairs in needing.values() for pair in pairs), spans=tuple(needing)))
 
 
 # 3. ask.
 
-def _ask(state: State) -> Move | None:
+def _ask(state: State) -> Verdict:
+    reasons: list[str] = []
     for rule in (_ask_conflict, _ask_ruled_out, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
-        move = rule(state)
+        move, reason = rule(state)
         if move is not None:
-            return move
-    return None
+            return _yes(move)
+        reasons.append(reason)
+    return _no("; ".join(reasons))
 
 
-def _ask_conflict(state: State) -> Move | None:
+def _ask_conflict(state: State) -> Verdict:
     """One line per set of obligations that allow no outcome, not one per input (the lead's decision): the sentences of
     the set, one example input, and how many other inputs conflict. The full list stays in the run record."""
-    if state.plan is None or not state.plan.empty_target:
-        return None
+    if state.plan is None:
+        return _no("no conflict: there is no plan yet")
+    if not state.plan.empty_target:
+        return _no("no conflict: no obligations allow no outcome at any probe")
     groups: dict[tuple[str, ...], list[separators.Probe]] = {}
     for probe, ids in state.plan.empty_target:
         groups.setdefault(tuple(ids), []).append(probe)
     texts = tuple(_conflict_text(state, ids, probes) for ids, probes in groups.items())
     spans = _distinct(span for ids in groups for span in _spans_of(state, ids))
-    return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
+    return _yes(_move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans))
 
 
 def _conflict_text(state: State, ids: tuple[str, ...], probes: list[separators.Probe]) -> str:
@@ -472,11 +507,11 @@ def _conflict_text(state: State, ids: tuple[str, ...], probes: list[separators.P
     return f"the brief conflicts: the obligations {sentences} allow no outcome at {_probe_text(probes[0])}{more}"
 
 
-def _ask_ruled_out(state: State) -> Move | None:
+def _ask_ruled_out(state: State) -> Verdict:
     """An obligation whose applicability only holds where a precondition says the function is never called (Rohan,
     2026-12-05, "Agreed, yes"): a conflict between the two, handed back like any brief conflict."""
     if state.plan is None or not state.plan.ruled_out:
-        return None
+        return _no("no obligation is ruled out by a precondition")
     by_id = {ob.id: ob for ob in state.obligations}
     texts = tuple(
         f"{_sentence(state, obligation_id)} applies only where {_sentence(state, precondition_id)} says "
@@ -484,7 +519,7 @@ def _ask_ruled_out(state: State) -> Move | None:
         for obligation_id, precondition_id in state.plan.ruled_out
     )
     spans = _distinct(span for pair in state.plan.ruled_out for span in _spans_of(state, pair))
-    return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
+    return _yes(_move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans))
 
 
 def _sentence(state: State, obligation_id: str) -> str:
@@ -494,12 +529,12 @@ def _sentence(state: State, obligation_id: str) -> str:
     return f'"{span.text}" [{obligation_id}]' if span is not None else f"[{obligation_id}]"
 
 
-def _ask_residual(state: State) -> Move | None:
+def _ask_residual(state: State) -> Verdict:
     if not state.residuals:
-        return None
+        return _no("no Detective residual is open")
     texts = tuple(_residual_text(residual) for residual in state.residuals)
     warrant = tuple(_residual_warrant(state, residual) for residual in state.residuals)
-    return _move(ASK, warrant, residuals=texts)
+    return _yes(_move(ASK, warrant, residuals=texts))
 
 
 def _residual_text(residual: Residual) -> str:
@@ -514,15 +549,17 @@ def _residual_warrant(state: State, residual: Residual) -> Pair:
     return (codes.DETECTIVE_PASSTHROUGH, meaning)
 
 
-def _ask_unread(state: State) -> Move | None:
+def _ask_unread(state: State) -> Verdict:
     needing = _spans_needing_reading(state)
-    if not needing or not _reading_exhausted(state):
-        return None
+    if not needing:
+        return _no("no span is left unconfirmed")
+    if not _reading_exhausted(state):
+        return _no(f"the reading budget is not exhausted ({state.counters.reading} non-progress re-reads)")
     texts = tuple(f"span {span_id}: not confirmed within the reading budget" for span_id in needing)
-    return _move(ASK, tuple(pair for pairs in needing.values() for pair in pairs), residuals=texts, spans=tuple(needing))
+    return _yes(_move(ASK, tuple(pair for pairs in needing.values() for pair in pairs), residuals=texts, spans=tuple(needing)))
 
 
-def _ask_abstained(state: State) -> Move | None:
+def _ask_abstained(state: State) -> Verdict:
     settled = {ob.provenance.span for ob in confirmed(state)}
     spans = {span.id: (span.start, span.end) for span in state.brief.spans}
     found = tuple(
@@ -532,16 +569,16 @@ def _ask_abstained(state: State) -> Move | None:
         and spans.get(reading.span_id) not in settled
     )
     if not found:
-        return None
+        return _no("no reviewer abstained on an unconfirmed span")
     texts = tuple(f"span {span_id}: the reviewer abstained; the proposal stays proposed" for span_id in found)
-    return _move(ASK, (("reviewer", "abstained"),), residuals=texts, spans=found)
+    return _yes(_move(ASK, (("reviewer", "abstained"),), residuals=texts, spans=found))
 
 
-def _ask_question(state: State) -> Move | None:
+def _ask_question(state: State) -> Verdict:
     pending = pending_questions(state)
     if not pending:
-        return None
-    return _move(ASK, (("resolvers", "pending_teacher"),), question=pending[0])
+        return _no(f"no question has kappa > 0 ({len(state.questions)} question(s) held)")
+    return _yes(_move(ASK, (("resolvers", "pending_teacher"),), question=pending[0]))
 
 
 # Source text of the procedures.
@@ -632,28 +669,34 @@ def _history_callees(state: State, obligation: HistoryObligation) -> tuple[tuple
 
 # 4. construct.
 
-def _construct(state: State) -> Move | None:
-    if state.incumbent is not None or state.candidate is not None or state.writer_reply is not None:
-        return None
+def _construct(state: State) -> Verdict:
+    if state.incumbent is not None:
+        return _no("an incumbent exists")
+    if state.candidate is not None:
+        return _no("a candidate exists")
+    if state.writer_reply is not None:
+        return _no(f"the writer has already replied ({state.writer_reply.code})")
     if state.form_plan is None:
-        return None
+        return _no("there is no form plan")
     warrant = tuple(("form_planner", procedure.code) for procedure in state.form_plan.procedures)
-    return _move(CONSTRUCT, warrant, slots=_form_slots(state), tests=tests_for(state))
+    return _yes(_move(CONSTRUCT, warrant, slots=_form_slots(state), tests=tests_for(state)))
 
 
 # 5. reconstruct.
 
-def _reconstruct(state: State) -> Move | None:
+def _reconstruct(state: State) -> Verdict:
     refusals = _refusals(state)
     reply = state.writer_reply
     incomplete = reply is not None and reply.code == "reply_incomplete"
     missing = set(reply.missing) if reply is not None else set()
     if not (refusals or incomplete or missing):
-        return None
+        shown = "none" if reply is None else reply.code
+        return _no(f"the compiler refused no slot ({len(state.candidate.compiled) if state.candidate else 0} compiled), "
+                   f"the writer reply is {shown} and left no slot missing")
     wanted = {path for path, _code, _detail in refusals} | missing
     slots = tuple(slot for slot in _form_slots(state) if slot.path in wanted)
     if not slots:
-        return None
+        return _no("the refused or missing slots match no slot of the form plan")
     warrant = [("compiler", code) for _path, code, _detail in refusals]
     if incomplete:
         slots = _narrowed(state, slots)
@@ -662,8 +705,8 @@ def _reconstruct(state: State) -> Move | None:
         warrant.append(("writer", "replied"))
     if not incomplete:
         slots = _not_init_alone(state, slots)
-    return _move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
-                 context=_context(state, slots), refusals=refusals, current=_current(state, slots))
+    return _yes(_move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
+                      context=_context(state, slots), refusals=refusals, current=_current(state, slots)))
 
 
 def _narrowed(state: State, slots: tuple[Slot, ...]) -> tuple[Slot, ...]:
@@ -700,61 +743,74 @@ def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:
 
 # 6. repair_prerequisite.
 
-def _repeat(state: State) -> Move | None:
+def _repeat(state: State) -> Verdict:
     """A repeated request forces a different move whatever the move kind (prompt 235): the rejecting repair with the
     candidate's realization excluded, or hand_back when nothing new can be excluded."""
     if not state.repeated:
-        return None
+        return _no("the last request was not a repeat of an earlier one with the state unchanged")
     found = _repair_step(state)
     if found is not None and found[1]:
-        return _repair_rejecting(state, _repair_triggers(state), found[0], found[1])
-    return _move(HAND_BACK, (("run_record", "repeated_request"),),
-                 residuals=("repeated request with nothing new to exclude",) + _named_residuals(state))
+        return _yes(_repair_rejecting(state, _repair_triggers(state), found[0], found[1]))
+    return _yes(_move(HAND_BACK, (("run_record", "repeated_request"),),
+                      residuals=("repeated request with nothing new to exclude",) + _named_residuals(state)))
+
+
+def _rejection_status(state: State) -> tuple[bool, str]:
+    """Whether the candidate is rejected by the ladder and is not an isolate case (gained and lost together), and the fact that
+    decides it."""
+    transition = state.transition
+    if transition is None:
+        return False, "no candidate was compared with the incumbent (there is no transition)"
+    if state.candidate is None:
+        return False, "there is no candidate"
+    if accepts(transition, state.last_move):
+        return False, f"the candidate's transition (step {transition.step}) is accepted"
+    codes_seen = {code for _oid, code in transition.changes}
+    if {"gained", "lost"} <= codes_seen:
+        return False, "the candidate gained and lost obligations together, which isolate takes"
+    return True, f"the candidate's transition (step {transition.step}) is rejected"
 
 
 def _rejected(state: State) -> bool:
-    """The candidate is rejected by the ladder and is not an isolate case (gained and lost together)."""
-    transition = state.transition
-    if transition is None or state.candidate is None or accepts(transition, state.last_move):
-        return False
-    codes_seen = {code for _oid, code in transition.changes}
-    return not {"gained", "lost"} <= codes_seen
+    return _rejection_status(state)[0]
 
 
-def _rejection(state: State) -> Move | None:
+def _rejection(state: State) -> Verdict:
     """A rejected candidate outranks a prerequisite repair (lead's decision): the ladder path runs, the previous realization
     excluded, or hand_back when nothing new can be excluded."""
-    return _repair(state) if _rejected(state) else None
+    rejected, why = _rejection_status(state)
+    return _repair(state) if rejected else _no(why)
 
 
-def _repair_prerequisite(state: State) -> Move | None:
+def _repair_prerequisite(state: State) -> Verdict:
     if _rejected(state):
-        return None
+        return _no("a rejected candidate is repaired first (rejection)")
     failing = tuple(o for o in _observations(state) if o.code in (observer.PREREQUISITE_FAILED, observer.UNREACHED))
     if not failing:
-        return None
+        return _no(f"no observation of the latest attempt is prerequisite_failed or unreached ({len(_observations(state))} observations)")
     slots = _owning_slots(state, tuple(o.obligation_id for o in failing))
     if not slots:
-        return None
+        return _no("a prerequisite failed, but no procedure owns the failing obligations")
     ids = {o.test_id for o in failing}
-    return _move(REPAIR_PREREQUISITE, tuple(("observer", o.code) for o in failing), slots=slots,
-                 tests=tuple(t for t in tests_for(state) if t.id in ids), exclusions=_exclusions(state),
-                 context=_context(state, slots), current=_current(state, slots))
+    return _yes(_move(REPAIR_PREREQUISITE, tuple(("observer", o.code) for o in failing), slots=slots,
+                      tests=tuple(t for t in tests_for(state) if t.id in ids), exclusions=_exclusions(state),
+                      context=_context(state, slots), current=_current(state, slots)))
 
 
 # 7. isolate.
 
-def _isolate(state: State) -> Move | None:
+def _isolate(state: State) -> Verdict:
     transition = state.transition
     if transition is None or state.incumbent is None or state.candidate is None:
-        return None
+        return _no("there is no incumbent and rejected candidate with a transition to isolate")
     changes = {code for _oid, code in transition.changes}
     if not {"gained", "lost"} <= changes:
-        return None
+        return _no(f"the transition's changes are {sorted(changes) or 'none'}, not both gained and lost")
     module = state.brief.declarations.module
     edited = set(graft.changed(state.incumbent.source, state.candidate.source, module))
     slots = _with_init(state, tuple(slot for slot in _form_slots(state) if slot.path in edited))
-    return _move(ISOLATE, (("comparator", "gained"), ("comparator", "lost")), slots=slots, tests=tests_for(state), current=_current(state, slots))
+    return _yes(_move(ISOLATE, (("comparator", "gained"), ("comparator", "lost")), slots=slots, tests=tests_for(state),
+                      current=_current(state, slots)))
 
 
 # 8. repair.
@@ -785,18 +841,23 @@ def _ladder_triggers(transition: Transition | None, last_move: str | None) -> tu
     return tuple(found)
 
 
-def _repair(state: State) -> Move | None:
+def _repair(state: State) -> Verdict:
     triggers = _repair_triggers(state)
-    found = _repair_step(state) if triggers else None
+    if not triggers:
+        step_code = "none" if state.transition is None else state.transition.step
+        return _no(f"nothing calls for a repair: no observation contradicted ({len(_observations(state))} observations), "
+                   f"no authored bound exceeded, no rejecting transition (step {step_code}), no repeated request")
+    found = _repair_step(state)
+    named = ", ".join(f"{source} {code}" for source, code in triggers)
     if found is None:
-        return None
+        return _no(f"a repair is called for ({named}), but no step can be named")
     step, slots = found
     if not slots:
-        return None
+        return _no(f"a repair is called for ({named}), but no procedure owns the step")
     if not any(trigger in _REJECTING for trigger in triggers):
-        return _move(REPAIR, triggers, step=step, slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
-                     context=_context(state, slots), current=_current(state, slots))
-    return _repair_rejecting(state, triggers, step, slots)
+        return _yes(_move(REPAIR, triggers, step=step, slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
+                          context=_context(state, slots), current=_current(state, slots)))
+    return _yes(_repair_rejecting(state, triggers, step, slots))
 
 
 def _repair_rejecting(state: State, triggers: tuple[Pair, ...], step: Step, slots: tuple[Slot, ...]) -> Move:
@@ -975,15 +1036,24 @@ def _violated_site(test: observer.Test, observation: observer.Observation) -> st
 
 # 9. form_move.
 
-def _form_move(state: State) -> Move | None:
+def _form_move(state: State) -> Verdict:
     incumbent = state.incumbent
-    if incumbent is None or not incumbent.moves or _form_exhausted(state) or not _all_enrolled_passed(state):
-        return None
+    if incumbent is None:
+        return _no("there is no incumbent")
+    if not incumbent.moves:
+        return _no("the incumbent has no form move")
+    if _form_exhausted(state):
+        return _no(f"the form budget is exhausted ({state.counters.form} non-progress form moves, "
+                   f"{constructive_regions(state)} constructive region(s))")
+    unpassed = _unpassed(state)
+    if unpassed is not None:
+        return _no(f"form waits for the tests: {unpassed}")
     chosen = incumbent.moves[0]
     region = tuple(chosen.region)
     slots = _with_init(state, tuple(slot for slot in _form_slots(state) if slot.path[: len(region)] == region))
-    return _move(FORM_MOVE, (("form_controller", "constructive"),), slots=slots, tests=tests_for(state),
-                 exclusions=_exclusions(state), context=_context(state, slots), form_move=chosen, current=_current(state, slots))
+    return _yes(_move(FORM_MOVE, (("form_controller", "constructive"),), slots=slots, tests=tests_for(state),
+                      exclusions=_exclusions(state), context=_context(state, slots), form_move=chosen,
+                      current=_current(state, slots)))
 
 
 def _form_exhausted(state: State) -> bool:
@@ -1024,10 +1094,13 @@ def _admission_blockers(state: State) -> tuple[str, ...]:
     return ()
 
 
-def _deliver(state: State) -> Move | None:
-    if _delivery_blockers(state):
-        return None
-    return _move(DELIVER, (("admission", "admitted"),), residuals=_named_residuals(state))
+def _deliver(state: State) -> Verdict:
+    blockers = _delivery_blockers(state)
+    if blockers:
+        unpassed = _unpassed(state)
+        detail = tuple(f"{text} ({unpassed})" if text.startswith("an enrolled test") and unpassed else text for text in blockers)
+        return _no("; ".join(detail))
+    return _yes(_move(DELIVER, (("admission", "admitted"),), residuals=_named_residuals(state)))
 
 
 def _named_residuals(state: State) -> tuple[str, ...]:
@@ -1062,11 +1135,17 @@ def _resolved_text(fate) -> str:
 
 # 11. hand_back.
 
-def _construction_exhausted(state: State) -> bool:
+def _construction_budget(state: State) -> tuple[bool, str]:
+    """Whether the construction budget is exhausted, with the counts that say so."""
     if state.plan is None:
-        return False
+        return False, "there is no plan, so no sigma remaining"
     remaining, _exact = budget.sigma_remaining(state.plan, refuted_on_incumbent(state), state.ceiling.value)
-    return budget.construction_exhausted(state.counters, remaining)
+    exhausted = budget.construction_exhausted(state.counters, remaining)
+    return exhausted, f"{state.counters.construction} consecutive non-progress attempts against sigma remaining {remaining}"
+
+
+def _construction_exhausted(state: State) -> bool:
+    return _construction_budget(state)[0]
 
 
 def _hand_back(state: State) -> Move:
@@ -1092,15 +1171,16 @@ def _prerequisite_failures(state: State) -> bool:
 
 # The order.
 
-def _construction_stop(state: State) -> Move | None:
+def _construction_stop(state: State) -> Verdict:
     """The run reaches its boundary when a budget is exhausted (SEMANTIC_COMPUTER, the controller's moves; lead's decision,
     2026-12-05): with the construction budget exhausted, a move of the construction phase (reconstruct, repair_prerequisite,
     isolate, repair) is hand_back instead. Reading and asking have their own budgets; form_move and deliver are not preempted."""
-    if not _construction_exhausted(state):
-        return None
-    if any(rule(state) is not None for rule in _CONSTRUCTION_PHASE):
-        return _hand_back(state)
-    return None
+    exhausted, counts = _construction_budget(state)
+    if not exhausted:
+        return _no(f"the construction budget is not exhausted ({counts})")
+    if any(rule(state)[0] is not None for rule in _CONSTRUCTION_PHASE):
+        return _yes(_hand_back(state))
+    return _no(f"the construction budget is exhausted ({counts}), but no move of the construction phase is called for")
 
 
 _CONSTRUCTION_PHASE = (_reconstruct, _rejection, _repair_prerequisite, _isolate, _repair)
@@ -1125,7 +1205,7 @@ _ORDER = (
 def next_move(state: State) -> Move:
     """The one next move: the first eligible in _ORDER, else hand_back with its reasons."""
     for rule in _ORDER:
-        move = rule(state)
+        move, _reason = rule(state)
         if move is not None:
             return move
     return _hand_back(state)
@@ -1140,38 +1220,41 @@ class Eligibility:
     reason: str
 
 
-_RULES = _ORDER + (_hand_back,)
-_NOT_HELD = "its condition does not hold on this state"
 _PREEMPTED = "an earlier rule is eligible"
+
+
+def _hand_back_rule(state: State) -> Verdict:
+    return _yes(_hand_back(state))
+
+
+_hand_back_rule.__name__ = "_hand_back"
+_RULES = _ORDER + (_hand_back_rule,)
 
 
 def _rule_name(rule) -> str:
     return rule.__name__.lstrip("_")
 
 
-def considered(state: State) -> tuple[tuple[str, Move | None], ...]:
-    """Every rule of the order, in order, with the move it returns on the state or None when it is not eligible. hand_back, the
-    last, is eligible only when no rule before it is. next_move is the first move of this list, derived from the same _ORDER."""
-    found: list[tuple[str, Move | None]] = []
+def considered(state: State) -> tuple[tuple[str, Move | None, str], ...]:
+    """Every rule of the order, in order, with the move it returns on the state, or None and the condition that failed. The
+    reason of a rule that is eligible is empty (its move's warrant says why). hand_back, the last, is eligible only when no rule
+    before it is. next_move is the first move of this list, derived from the same _ORDER; the predicate that decides each rule
+    is the one that gives its reason."""
+    found: list[tuple[str, Move | None, str]] = []
     settled = False
     for rule in _RULES:
-        move = None if settled and rule is _hand_back else rule(state)
+        name = _rule_name(rule)
+        move, reason = (None, _PREEMPTED) if settled and rule is _hand_back_rule else rule(state)
         settled = settled or move is not None
-        found.append((_rule_name(rule), move))
+        found.append((name, move, reason))
     return tuple(found)
 
 
 def eligibility(state: State) -> tuple[Eligibility, ...]:
     """Each rule of the order with whether it is eligible on the state and why: an eligible rule's reason is its move's warrant (and
-    its residuals); a rule that is not eligible says its condition does not hold, and hand_back after an eligible rule says an
-    earlier rule is eligible."""
-    entries = []
-    settled = False
-    for name, move in considered(state):
-        reason = _eligible_reason(move) if move is not None else (_PREEMPTED if settled and name == "hand_back" else _NOT_HELD)
-        entries.append(Eligibility(name, move is not None, reason))
-        settled = settled or move is not None
-    return tuple(entries)
+    its residuals); a rule that is not eligible gives the condition that failed, in terms of the state."""
+    return tuple(Eligibility(name, move is not None, _eligible_reason(move) if move is not None else reason)
+                 for name, move, reason in considered(state))
 
 
 def _eligible_reason(move: Move) -> str:

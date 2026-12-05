@@ -855,7 +855,7 @@ def test_the_first_eligible_rule_of_the_trace_is_the_rule_whose_move_next_move_r
 
 def test_a_rule_whose_condition_does_not_hold_is_not_eligible_and_says_so():
     trace = {entry.rule: entry for entry in eligibility(passing())}
-    assert trace["remeasure"].eligible is False and "does not hold" in trace["remeasure"].reason
+    assert trace["remeasure"].eligible is False and trace["remeasure"].reason.startswith("no instrument faulted")
     assert trace["deliver"].eligible is True and trace["hand_back"].eligible is False
 
 
@@ -878,8 +878,52 @@ def test_next_move_equals_the_first_eligible_rule_s_move_on_every_state_a_real_r
     assert len(states) >= 12
     for current in states:
         considered = next_move_module.considered(current)
-        assert tuple(name for name, _ in considered) == RULE_NAMES
-        first = next(move for _, move in considered if move is not None)
+        assert tuple(name for name, _, _ in considered) == RULE_NAMES
+        first = next(move for _, move, _ in considered if move is not None)
         assert first == next_move(current)
         trace = eligibility(current)
-        assert [entry.eligible for entry in trace] == [move is not None for _, move in considered]
+        assert [entry.eligible for entry in trace] == [move is not None for _, move, _ in considered]
+
+
+GENERIC = ("does not hold",)
+
+
+def test_every_ineligible_rule_of_every_real_state_names_the_fact_that_failed(monkeypatch, tmp_path):
+    from test_episode import all_states
+
+    seen = set()
+    for current in all_states(monkeypatch, tmp_path):
+        for entry in eligibility(current):
+            assert entry.reason and not any(word in entry.reason for word in GENERIC), entry
+            if not entry.eligible:
+                assert len(entry.reason) > 10
+                seen.add(entry.rule)
+    assert {"remeasure", "repeat", "read", "ask", "construct", "reconstruct", "repair", "form_move", "deliver"} <= seen
+
+
+def reasons(state: State) -> dict:
+    return {entry.rule: entry.reason for entry in eligibility(state)}
+
+
+def test_the_reasons_name_the_facts_each_rule_read():
+    done = reasons(passing())
+    assert "every span is confirmed" in done["read"] and "1 of 1 spans confirmed" in done["read"]
+    assert "no question has kappa > 0" in done["ask"] and "no Detective residual" in done["ask"]
+    assert done["construct"] == "an incumbent exists"
+    assert "nothing calls for a repair" in done["repair"] and "no observation contradicted (1 observations)" in done["repair"]
+    assert "construction budget is not exhausted" in done["construction_stop"] and "sigma remaining" in done["construction_stop"]
+    assert "no candidate was compared" in done["rejection"]
+    assert "there is no incumbent and rejected candidate" in done["isolate"]
+    assert done["deliver"].startswith("deliver:")
+    fresh = reasons(base())
+    assert fresh["form_move"] == "there is no incumbent"
+    assert "an enrolled test has not passed on the incumbent (there is no incumbent)" in fresh["deliver"]
+    waiting = reasons(passing(admission=Admission("withheld", "d", ("two defs share a name",))))
+    assert "admission withheld: two defs share a name" in waiting["deliver"]
+    failing = reasons(passing(incumbent=candidate(observations=(observation("contradicted"),))))
+    assert f"test {f_test_id()} has not passed on the incumbent (contradicted)" in failing["deliver"]
+
+
+def test_an_exhausted_reading_budget_is_named_with_its_count():
+    state = unconfirmed(counters=Counters(reading=3))
+    assert "the reading budget is exhausted (3 non-progress re-reads" in reasons(state)["read"]

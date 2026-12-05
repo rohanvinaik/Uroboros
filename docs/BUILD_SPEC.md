@@ -509,7 +509,9 @@ Every `uroboros build` writes `<out>/episode/` beside `record/run.jsonl`, which 
   each); a result that changes no fact (a compile with every slot admitted, an isolate experiment that was dropped, a lint
   fix not yet observed) is a call with an empty delta. The incumbent is observed on the tests a move enrolled inside the
   step of that move, so a step's consequence is the State the next step reads. A rule of `next_move` that is not eligible
-  says its condition does not hold: the rules return no reason of their own. A State's delta lists, for each field whose
+  gives the condition that failed, in terms of the state (for example "an incumbent exists", "every span is confirmed: 2 of 2
+  spans confirmed", "test <id> has not passed on the incumbent (contradicted)"): each rule returns its move or that reason
+  from the one predicate that decides it, so the order and the reasons cannot differ. A State's delta lists, for each field whose
   encoding differs, the items added and removed (a tuple field) or the two encodings.
 - **Added by the coder, to be ruled on**: the header also records the authority and whether Detective ran; `run.py`
   keeps the last answer of `_rivals_and_plan` while its inputs are equal (a State is now assembled after every call, and
