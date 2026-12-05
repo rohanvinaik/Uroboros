@@ -306,3 +306,14 @@ def test_the_fourth_example_is_a_counter_history_that_ends_in_an_assert():
     assert counter[0]["body"] == "c = Counter()\nc.add(3)\nc.add(4)\nassert c.total() == 7"
     example = reader._EXAMPLES[3]
     assert example.module == "c" and "def add(self, n: int) -> None: ..." in example.source and "def total(self) -> int: ..." in example.source
+
+
+def test_a_declaration_header_keeps_the_declared_annotation_text_including_its_element_types():
+    from uroboros.brief import read_declarations
+
+    decl = read_declarations("m", "def f(scores: list[int], *, tag: dict[str, int] | None = None) -> tuple[int, ...]: ...\n"
+                                  "class K:\n    def get(self, key: str) -> list[str]: ...\n")
+    text = declaration_headers(decl)
+    assert "def f(scores: list[int], tag: dict[str, int] | None = ...) -> tuple[int, ...]: ..." in text
+    assert "def get(self, key: str) -> list[str]: ..." in text
+    assert decl.callables[0].params[0].sort == "list"  # the sort is unchanged: the intent language still sees a list

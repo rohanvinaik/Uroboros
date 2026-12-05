@@ -3,7 +3,9 @@
 Frozen interface (L2, part 1):
     Span(id, start, end, text): frozen dataclass. id is "s1", "s2", ... in order; start and end are character
         offsets into Brief.text, half-open; text == brief.text[start:end].
-    Param(name, sort, has_default, kind): kind is "positional_only", "positional_or_keyword" or "keyword_only", from the
+    Param(name, sort, has_default, kind, annotation): annotation is the declared annotation text as ast.unparse gives it ("" when
+        none), kept so a header shows `list[int]` where the sort is `list`; it is not compared. Callable.returns_annotation is the same
+        for the return. kind is "positional_only", "positional_or_keyword" or "keyword_only", from the
         declaration (the lead's decision: the observer calls each parameter the way its kind takes it). sort from the annotation: int bool float str map to themselves; None maps to
         "none"; list and List to "list"; tuple to "tuple"; dict to "dict"; set to "set"; frozenset to "frozenset";
         any other bare class name to that name (a nominal sort); a missing annotation is "".
@@ -43,7 +45,7 @@ import io
 import re
 import tokenize
 import types
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,7 @@ class Param:
     sort: str
     has_default: bool
     kind: str = "positional_or_keyword"  # "positional_only", "positional_or_keyword" or "keyword_only" (varargs skipped)
+    annotation: str = field(default="", compare=False)  # the declared annotation text, as ast.unparse gives it; "" when none
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,7 @@ class Callable:
     params: tuple[Param, ...]
     returns: str
     header: str | None
+    returns_annotation: str = field(default="", compare=False)  # the declared return annotation text; "" when none
 
 
 GROWTH_CLASSES: tuple[str, ...] = ("constant", "sublinear", "linear", "superlinear", "quadratic_plus")
@@ -213,7 +217,7 @@ def _find(decl: Declarations, path: tuple[str, ...]) -> Callable:
 
 def _function(module: str, node: ast.FunctionDef, source: str) -> Callable:
     return Callable((module, node.name), "function", _params(node.args, drop_first=False),
-                    _annotation_sort(node.returns), _header(source, node))
+                    _annotation_sort(node.returns), _header(source, node), _annotation_text(node.returns))
 
 
 def _class(module: str, node: ast.ClassDef, source: str) -> list[Callable]:
@@ -222,7 +226,7 @@ def _class(module: str, node: ast.ClassDef, source: str) -> list[Callable]:
         if isinstance(item, ast.FunctionDef) and _is_public(item.name):
             out.append(Callable((module, node.name, item.name), "method",
                                 _params(item.args, drop_first=True), _annotation_sort(item.returns),
-                                _header(source, item)))
+                                _header(source, item), _annotation_text(item.returns)))
     return out
 
 
@@ -262,15 +266,19 @@ def _params(args: ast.arguments, drop_first: bool) -> tuple[Param, ...]:
     kinds = [_positional_kind(index, len(args.posonlyargs)) for index in range(len(positional))]
     if drop_first:
         positional, defaulted, kinds = positional[1:], defaulted[1:], kinds[1:]
-    params = [Param(arg.arg, _annotation_sort(arg.annotation), has, kind)
+    params = [Param(arg.arg, _annotation_sort(arg.annotation), has, kind, _annotation_text(arg.annotation))
               for arg, has, kind in zip(positional, defaulted, kinds)]
-    params += [Param(arg.arg, _annotation_sort(arg.annotation), default is not None, "keyword_only")
+    params += [Param(arg.arg, _annotation_sort(arg.annotation), default is not None, "keyword_only", _annotation_text(arg.annotation))
                for arg, default in zip(args.kwonlyargs, args.kw_defaults)]
     return tuple(params)
 
 
 def _positional_kind(index: int, posonly_count: int) -> str:
     return "positional_only" if index < posonly_count else "positional_or_keyword"
+
+
+def _annotation_text(node: ast.expr | None) -> str:
+    return "" if node is None else ast.unparse(node)
 
 
 def _annotation_sort(node: ast.expr | None) -> str:

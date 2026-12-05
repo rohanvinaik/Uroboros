@@ -213,7 +213,8 @@ def declaration_headers(decl: Declarations) -> str:
 def _arguments(callable_: Callable, leading: list[str]) -> str:
     parts = list(leading)
     for param in callable_.params:
-        text = param.name + (f": {_annotation(param.sort)}" if param.sort else "")
+        shown = param.annotation or _annotation(param.sort)
+        text = param.name + (f": {shown}" if shown else "")
         parts.append(text + (" = ..." if param.has_default else ""))
     return ", ".join(parts)
 
@@ -221,7 +222,7 @@ def _arguments(callable_: Callable, leading: list[str]) -> str:
 def _returns(callable_: Callable) -> str:
     if callable_.returns == "":
         return ""
-    return f" -> {_annotation(callable_.returns)}"
+    return f" -> {callable_.returns_annotation or _annotation(callable_.returns)}"
 
 
 def _annotation(sort: str) -> str:
