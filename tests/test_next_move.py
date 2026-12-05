@@ -182,6 +182,13 @@ def test_an_abstained_reader_a_dissent_and_a_checker_refusal_are_each_read():
     assert next_move(unconfirmed(readings=(refused,))).warrant == (("checker", "unlifted"),)
 
 
+def test_a_reader_reply_incomplete_is_read_again_for_that_span():
+    move = next_move(unconfirmed(readings=(reading(reader_code="reply_incomplete", source="writer"),)))
+    assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), (("writer", "reply_incomplete"),))
+    spent = unconfirmed(readings=(reading(reader_code="reply_incomplete", source="writer"),), counters=Counters(reading=1))
+    assert next_move(spent).kind == "ask"
+
+
 def test_a_span_with_a_confirmed_obligation_is_not_read():
     assert kinds(base(readings=())) != "read"
 

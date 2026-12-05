@@ -30,7 +30,8 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - remeasure: any observation unavailable, the writer reply unavailable, or a span's latest reader or reviewer result
       with source "writer" and code unavailable.
     - read: a span not confirmed that has no reader result, whose reader abstained, whose latest review is dissent, or
-      whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
+      whose reader result is a writer-source reply_incomplete (lead's
+      decision, 2026-12-06: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
       budget.reading_exhausted, when those spans go to ask.
     - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories); a Detective
       Residual (open intent at a survivor's input); the spans left after the reading budget; a span whose latest review
@@ -342,6 +343,8 @@ def _reading_need(reading) -> tuple[Pair, ...] | None:
         pairs.append(("reader", "abstained"))
     if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "dissent":
         pairs.append(("reviewer", "dissent"))
+    if reading.reader.source == "writer" and reading.reader.code == "reply_incomplete":
+        pairs.append(("writer", "reply_incomplete"))
     pairs.extend(("checker", checked.code) for checked in reading.checked if checked.code in _REFUSALS)
     return _distinct(pairs) if pairs else None
 
