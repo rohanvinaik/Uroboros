@@ -263,19 +263,29 @@ In full (the steps are the lead's, under that reading):
   and whose body is `result == e` or `e == result`, with `e` reading inputs only.
 - **X** is the conjunction, in the group's order, of the claims of the group's other premises with the result role replaced by `e`.
   **R** is `not X`: the inputs at which what the pinning premise says violates what the others say.
-- The rivals: for each premise of the group, that premise with its applicability conjoined with X (it applies only where X holds: it
-  yields on R); and one precondition whose body is X (R never occurs: the function is never called there). The witness is the group's
-  first collision probe, which lies in R.
+- The rivals, for each premise of the group, are the **full yield**: that premise with its applicability conjoined with X (it applies
+  only where X holds, so it yields on R, and the others constrain R: any value they allow). For the pinning premise there is also the
+  **minimal yield**, Rohan's second rival (2026-12-05: "Agreed, both as rivals to test against the encoded spec"): on R the result is
+  the value the other premises allow nearest to the value `e` the pinning premise demanded, the projection of `e` onto the allowed
+  set. Against a bound `result >= c`, `<= c`, `> c` or `< c` it is the nearest endpoint, written by substitution as the pin's body
+  `result == max(e, c)` (or `min`), with the integer step for a strict bound; it is offered only where that value is unique and
+  expressible (one other premise, a bound with no applicability, its limit reading inputs only, a strict bound only on an int),
+  otherwise only the full yield is. And one precondition whose body is X (R never occurs: the function is never called there). The
+  witness is the group's first collision probe, which lies in R.
 - The question shows the witness as concrete public calls. Reading A is the brief as written, which allows no outcome for those calls.
-  Each other reading is a rival with the outcome it predicts at the witness, or that the calls never happen.
-- The answer: a premise that yields replaces that premise by its yielding form, known, with the answer's authority and the span kept;
+  Each other reading is a rival with the outcome it predicts at the witness, or that the calls never happen. The full yield of the
+  pinning premise, which allows more than one outcome, is shown as "any value the other sentences allow (the writer chooses)".
+- The answer: a premise that yields (fully or minimally) replaces that premise by its yielding form, known, with the answer's authority and the span kept;
   R never occurs adds the precondition, known, with that authority and no span; the brief as written is a hand back. Either way the run
   records the authority, and a later plan finds any collision that remains and asks again for that group.
 - Where there is no pinning premise, or X reads anything but inputs, there is no repair: the collision is a conflict, handed back as before.
 
-What the repair does not decide. Which premise yields, or that R never occurs, is the person's. It does not decide what a premise
-that yields leaves at R: after the yield, the other premises govern R, and what they allow there is classed like any input (open, DOF⁻
-or DOF⁰). Whether the outcome there is the one the person meant is a further question the table asks only if a rival differs.
+What the repair does not decide. Which premise yields, and how, or that R never occurs, is the person's. After a full yield the other
+premises govern R, and what they allow there is classed like any input (open, DOF⁻ or DOF⁰); after a minimal yield the result on R is
+the one nearest value.
+
+The lead's correction (2026-12-05), recorded: the earlier reading of the table, "the floor wins, so the result is the bound (for a
+price, 0)", was the minimal yield, not the full yield. Under the full yield the bound only allows any value at or above it.
 
 ### Negative survivors and triage
 
@@ -284,12 +294,12 @@ operators perturb the codomain: they replace a return with `None`, a constant, t
 (Wesker's `MU_MINUS_CATALOG`, Def 11.8). A μ⁻ mutant the suite does not kill is a **negative survivor**: an outcome the covering tests
 admit although no correct implementation may have produced it, or one the person never said was acceptable. It carries the sign
 `negative`; a survivor of the program-text operators carries `positive`. The sign is the survivor's category (`OUTPUT`, Wesker's
-`MutationCategory.OUTPUT`; the lead's decision). Detective's standing is always the two-sign standing (the lead's decision).
+`MutationCategory.OUTPUT`; the lead's decision). Detective's standing is always the two-sign standing (Rohan, 2026-12-05, on the triage point: "Agreed, both as rivals to test against the encoded spec, agreed on the triage point").
 
 A negative survivor is routed by the existing fates. A witness with an obligation speaking at it is grounded and becomes a probe for
 `point_outcome`, a test where the site is settled; outside the declared inputs, no witness and a witness the declarations cannot
 express stay as they are. A negative survivor at a witness where no obligation speaks is the intent residual of Knowability §10 and
-becomes a **triage question** (Def 12.1: the finite enumerated survivor set is partitioned by the operator): the calls, then (one triage question per negative survivor: the lead's decision)
+becomes a **triage question** (Def 12.1: the finite enumerated survivor set is partitioned by the operator): the calls, then (one triage question per negative survivor: Rohan's ruling, 2026-12-05, as above)
 
 - A: only y (the candidate's outcome). The answer is a known required obligation `result == y` for those inputs, with the answer's
   authority, as for any residual.

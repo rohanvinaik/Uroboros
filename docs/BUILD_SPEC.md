@@ -587,10 +587,16 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
   brief as written, is a hand back.
 - A premise that yields is replaced by its yielding form, known, with the answer's authority and the span kept. "R never occurs" is
   added as a new known obligation with that authority and no span, id `p<n>.1`.
-- Detective's standing is always the two-sign standing: `standing` has `two_sign=True` as its default, and no flag is added.
+- The rivals per yielding premise are two (Rohan, 2026-12-05: "Agreed, both as rivals to test against the encoded spec"): the full
+  yield (applicability and not R; on R the others constrain, any value they allow) and the minimal yield (on R the result is the value
+  the other premises allow nearest to the yielding premise's demanded value e). The minimal yield is the pinning premise's only, and is
+  offered only where that nearest value is unique and expressible (unit 3); otherwise only the full yield. The lead's correction,
+  recorded here: the earlier reading of the table, "the floor wins, so 0", was the minimal yield, not the full yield. Their
+  construction, and the wording of the question, are the lead's.
+- Detective's standing is always the two-sign standing (Rohan's ruling, 2026-12-05, "agreed on the triage point"): `standing` has `two_sign=True` as its default, and no flag is added.
 - A survivor is negative exactly when its category is `OUTPUT` (Wesker's `MutationCategory.OUTPUT`, the μ⁻ operator).
-- A negative survivor is routed by the existing fates; one with no speaking obligation becomes a triage question, one per survivor.
-  B gives the fate `acknowledged_free`, with no obligation and no test.
+- A negative survivor is routed by the existing fates; one with no speaking obligation becomes a triage question, one per survivor
+  (Rohan's ruling, 2026-12-05, as above). B gives the fate `acknowledged_free` (the lead's name), with no obligation and no test.
 - The μ⁻ operators Wesker's `MU_MINUS_CATALOG` marks `partial` or `unsupported` are named residuals of every report whose standing was
   two-sign.
 - `--from` takes the path of a Python file, not a module name: the text becomes the incumbent of `--module`, whose name differs from the
@@ -607,7 +613,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 | `obligations.py` (`sign_at`, `claim`) | a premise's sign at an input, computed | Haiku | |
 | `partition.py` | the region table; with `separators.outcomes_at`; the partition in State, the episode and `run` | Sonnet | |
 | `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | |
-| `op_repair.py` | the repair family: `yield_on_region` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | |
+| `op_repair.py` | the repair family: `yield_on_region`, `yield_nearest` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | |
 | `questions.py` | the repair question and the triage question | Haiku | |
 | `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | |
 | `detective_adapter.py` | the two-sign standing, the perturbation key on each survivor, Wesker's μ⁻ catalog | Sonnet | |
@@ -776,7 +782,7 @@ Frozen interface.
 
 ```
 terms.substitute_role(term: Term, role: str, replacement: Term) -> Term          # = substitute(term, {role: replacement}); the approved list's substitute(term, role, replacement)
-obligations.Collision(pin: Obligation, members: tuple[Obligation, ...], result: Role, x: Term, r: Term)      # frozen
+obligations.Collision(pin: Obligation, members: tuple[Obligation, ...], result: Role, x: Term, r: Term, nearest: Term | None)      # frozen
 obligations.collision_region(members: tuple[Obligation, ...], inputs: tuple[str, ...], result: Role, witness: dict[str, object]) -> Collision | None
 ```
 
@@ -788,7 +794,8 @@ Algorithm of `collision_region` (the lead's decision, under the approved reading
 4. `free_roles(x) <= set(inputs)`, else None.
 5. `r = Op("not", (x,))`.
 6. `evaluate.evaluate(r, witness) is True`, else None (the witness lies in R).
-7. `Collision(pin, members, result, x, r)`.
+7. `nearest` (the minimal yield's value, the lead's construction of Rohan's "nearest allowed value", 2026-12-05; None unless every condition holds): `len(others) == 1`; the other, `o`, has sign `required`, status known or interpolated and `o.applicability == Lit(True)` (a bound that does not always apply would make `max(e, c)` wrong off R); its body is `Op(op, (result, c))`, or `Op(op, (c, result))` read with `op` reversed (`ge` with `le`, `gt` with `lt`), for `op` in `ge`, `le`, `gt`, `lt`, with `free_roles(c) <= set(inputs)` and `at_events(c)` empty; and `result.sort` is `int` or `float` for `ge` and `le`, `int` only for `gt` and `lt` (a strict bound on a float has no nearest value). Then: `ge`: `Op("max", (e, c))`; `le`: `Op("min", (e, c))`; `gt`: `Op("max", (e, Op("add", (c, Lit(1)))))`; `lt`: `Op("min", (e, Op("sub", (c, Lit(1)))))`. On R the value is `c` (or `c` plus or minus the integer step), off R it is `e`, so `result == nearest` is the pin with its value projected onto what the other allows.
+8. `Collision(pin, members, result, x, r, nearest)`.
 
 Codes added. None. Consumers. `op_repair.py` (unit 4).
 
@@ -804,11 +811,17 @@ Tests that must fail before the unit exists, on `a1` (required `result == n - 5`
 | a forbidden pin | None |
 | `e == result` the other way round | the same condition |
 | witness `{"n": 9}` | None (the witness is not in R) |
-| three members (`a1`, `a2`, `a3` required `result <= 3`) | `x == Op("and", (claim a2 with the result replaced, claim a3 with the result replaced))` |
+| three members (`a1`, `a2`, `a3` required `result <= 3`) | `x == Op("and", (claim a2 with the result replaced, claim a3 with the result replaced))`; `nearest is None` |
+| `nearest`, `a2` required `result >= 0` | `Op("max", (e, Lit(0)))` with `e = Op("sub", (Role("n", "int"), Lit(5)))` |
+| `nearest`, `a2` required `result <= 3` | `Op("min", (e, Lit(3)))` |
+| `nearest`, `a2` required `result > 0` (int) | `Op("max", (e, Op("add", (Lit(0), Lit(1)))))`; `result < 4`: `Op("min", (e, Op("sub", (Lit(4), Lit(1)))))` |
+| `nearest`, `a2` required `0 <= result` | `Op("max", (e, Lit(0)))` |
+| `nearest`, a strict bound on a float result | None |
+| `nearest`, `a2` with applicability `n > 0`; or body `result in (1, 2)`; or `c` reading the result | None |
 
 #### Unit 4: `op_repair.py`
 
-Purpose. "op_repair generates one rival per premise 'this premise yields on R' and one 'R never occurs' (a precondition), separated by one question at a witness in R."
+Purpose. "op_repair generates one rival per premise 'this premise yields on R' and one 'R never occurs' (a precondition), separated by one question at a witness in R"; and, by Rohan's 2026-12-05 ruling ("Agreed, both as rivals to test against the encoded spec"), two yields for a yielding premise: the full yield and the minimal yield.
 
 Files. `uroboros/op_repair.py`, `uroboros/separators.py` (one public addition), `uroboros/state.py`, `uroboros/run.py`, `tests/test_op_repair.py`, `tests/test_separators.py`, and the State helper sites of unit 2 (State becomes 30 fields). Depends on. Units 2 and 3, `operators.py`. The module is not registered in `rivals.py` (`rivals.registry()` still has 33 operators), as `op_point.py` is not.
 
@@ -822,11 +835,11 @@ predict(readings: tuple[tuple[Obligation, ...], ...], probe: Probe, brief: Brief
     domains = unit._domains(dict(probe.assignment), readings); the result is tuple(unit._prediction(r, domains) for r in readings)
 
 # op_repair.py:
-YIELD = "yield_on_region"; EXCLUDE = "exclude_region"; FAMILY = "repair"
-OPERATORS: tuple[operators.Operator, operators.Operator]     # apply(obligation, roles) gives one "inapplicable" Generated: "repair rivals come from collisions (op_repair.repair_rivals), not from an obligation alone"
+YIELD = "yield_on_region"; NEAREST = "yield_nearest"; EXCLUDE = "exclude_region"; FAMILY = "repair"
+OPERATORS: tuple[operators.Operator, operators.Operator, operators.Operator]     # apply(obligation, roles) gives one "inapplicable" Generated: "repair rivals come from collisions (op_repair.repair_rivals), not from an obligation alone"
 Repair(group: tuple[str, ...], pin: str, region: Term, requirement: Term, witness: separators.Probe, kappa: int,
        rivals: tuple[operators.Generated, ...], predictions: tuple[separators.Prediction, ...])     # frozen
-    region is R, requirement is X; rivals are the yield rivals in group order and then the exclude rival; predictions[0] is the brief as written at the witness, predictions[1 + i] is rivals[i]'s
+    region is R, requirement is X; rivals are, for each member in group order, its full yield and, for the pin when `cond.nearest` is not None, its minimal yield straight after, and then the exclude rival; predictions[0] is the brief as written at the witness, predictions[1 + i] is rivals[i]'s
 repair_rivals(obligations: tuple, collisions: tuple[partition.Group, ...], brief: Brief, ceiling: int) -> tuple[Repair, ...]
 ```
 
@@ -836,9 +849,9 @@ Algorithm of `repair_rivals`, for each `Group` of `collisions`, in order:
 
 1. `members` = the `Obligation`s of `obligations` whose id is in `group.ids`, in the order of `obligations`; skip the group unless `len(members) == len(group.ids)` and all share one `scope.unit.path`. `name, sort = separators.result_role(brief, path)` (None skips), `inputs` = the declared parameter names of `path`, `witness = group.regions[0].probe`.
 2. `cond = obligations.collision_region(members, inputs, Role(name, sort), dict(witness.assignment))`; skip the group when None.
-3. `site = f"region/{cond.pin.id}"`. For `n`, `member` in `enumerate(cond.members, start=1)`: `applicability = cond.x` when `member.applicability == Lit(True)`, else `Op("and", (member.applicability, cond.x))`; `varied = dataclasses.replace(member, id=f"{member.id}~{n}", applicability=applicability)`; the rival is `Rival(f"{YIELD}:{member.id}:{site}:{n}", YIELD, FAMILY, member.id, site, varied, ("return",), f"{member.id} yields on the region where {render_term(cond.r)}")` in a `Generated("generated", YIELD, member.id, rival, "")`.
-4. The exclude rival with `n = len(cond.members) + 1`: `Obligation(f"{cond.pin.id}~{n}", "required", cond.x, cond.pin.scope, cond.pin.status, cond.pin.provenance)`; `Rival(f"{EXCLUDE}:{cond.pin.id}:{site}:{n}", EXCLUDE, FAMILY, cond.pin.id, site, that, ("return",), f"{render_term(cond.r)} never occurs")` in a `Generated("generated", EXCLUDE, cond.pin.id, rival, "")`.
-5. `base` = every `Obligation` of `obligations` with status known or interpolated and the scope unit path of the pin. The readings: `base`; for each yield rival, `base` with that member replaced (by id) by `varied`; and `base + (the exclude obligation,)`. `predictions = separators.predict(readings, witness, brief, ceiling)`.
+3. `site = f"region/{cond.pin.id}"`. For `n`, `member` in `enumerate(cond.members, start=1)`: `applicability = cond.x` when `member.applicability == Lit(True)`, else `Op("and", (member.applicability, cond.x))`; `varied = dataclasses.replace(member, id=f"{member.id}~{n}", applicability=applicability)`; the rival is `Rival(f"{YIELD}:{member.id}:{site}:{n}", YIELD, FAMILY, member.id, site, varied, ("return",), f"{member.id} yields on the region where {render_term(cond.r)}")` in a `Generated("generated", YIELD, member.id, rival, "")` (the full yield). When `member` is `cond.pin` and `cond.nearest is not None`, the next rival, with the next `n`, is the minimal yield: `varied = dataclasses.replace(member, id=f"{member.id}~{n}", body=Op("eq", (cond.result, cond.nearest)))` (applicability unchanged), `Rival(f"{NEAREST}:{member.id}:{site}:{n}", NEAREST, FAMILY, member.id, site, varied, ("return",), f"{member.id} gives way to the nearest allowed value where {render_term(cond.r)}")`, in a `Generated("generated", NEAREST, member.id, rival, "")`. `n` runs through the rivals in the order emitted.
+4. The exclude rival, with the next `n`: `Obligation(f"{cond.pin.id}~{n}", "required", cond.x, cond.pin.scope, cond.pin.status, cond.pin.provenance)`; `Rival(f"{EXCLUDE}:{cond.pin.id}:{site}:{n}", EXCLUDE, FAMILY, cond.pin.id, site, that, ("return",), f"{render_term(cond.r)} never occurs")` in a `Generated("generated", EXCLUDE, cond.pin.id, rival, "")`.
+5. `base` = every `Obligation` of `obligations` with status known or interpolated and the scope unit path of the pin. The readings: `base`; for each full or minimal yield rival, `base` with that member replaced (by id) by `varied`; and `base + (the exclude obligation,)`. `predictions = separators.predict(readings, witness, brief, ceiling)`.
 6. `Repair(tuple(m.id for m in cond.members), cond.pin.id, cond.r, cond.x, witness, len(group.regions), rivals, predictions)`: `Repair.group` is in the order of the obligations.
 
 `State` gains `repairs: tuple[Repair, ...]` after `partition`, with no default; `run.assemble` sets `repairs=op_repair.repair_rivals(obligations, partition.collisions, run.brief, ceiling)`; the helper dicts of the tests give `repairs=()`.
@@ -849,14 +862,16 @@ Tests that must fail before the unit exists, on unit 3's contract:
 
 | Test | Expected |
 |---|---|
-| one Repair | `group == ("a1", "a2")`, `pin == "a1"`, `kappa == len(group.regions)`, `witness` the first collision probe, three rivals |
-| the yield rival on `a1` | `rival.rival.id == "a1~1"`, applicability `x`, body unchanged; `rival.id == "yield_on_region:a1:region/a1:1"` |
-| the yield rival on `a2` | `rival.rival.id == "a2~2"`, applicability `x` |
-| the exclude rival | `Obligation` id `"a1~3"`, required, body `x`, applicability `Lit(True)`, status of `a1` |
-| predictions at `n=0` | `[0].kind == "allows_nothing"`; `a1` yields: kind `allows`, `-5` not in `allowed`, every nonnegative value of the domain in it; `a2` yields: `allowed == (-5,)`; exclude: `allows_nothing` |
+| one Repair | `group == ("a1", "a2")`, `pin == "a1"`, `kappa == len(group.regions)`, `witness` the first collision probe, four rivals in the order a1 full, a1 minimal, a2 full, exclude |
+| the full yield on `a1` | `rival.rival.id == "a1~1"`, applicability `x`, body unchanged; `rival.id == "yield_on_region:a1:region/a1:1"` |
+| the minimal yield on `a1` | `rival.rival.id == "a1~2"`, applicability unchanged, body `Op("eq", (Role("result","int"), Op("max", (e, Lit(0)))))`; `rival.id == "yield_nearest:a1:region/a1:2"` |
+| the full yield on `a2` | `rival.rival.id == "a2~3"`, applicability `x`; no minimal yield for `a2` |
+| the exclude rival | `Obligation` id `"a1~4"`, required, body `x`, applicability `Lit(True)`, status of `a1` |
+| predictions at `n=0` | `[0].kind == "allows_nothing"`; `a1` full: kind `allows`, `-5` not in `allowed`, every nonnegative value of the domain in it; `a1` minimal: `allowed == (0,)`; `a2` full: `allowed == (-5,)`; exclude: `allows_nothing` |
+| no minimal yield | with `a2` required `result in (1, 2)`: three rivals, none named `yield_nearest` |
 | a pre-existing applicability | `a1` with applicability `n > 0` gives `and(n > 0, x)` |
 | no pinning premise | the list is empty |
-| not registered | `len(rivals.registry()) == 33`; `OPERATORS[0].apply(...)` gives one `inapplicable` |
+| not registered | `len(rivals.registry()) == 33`; each of the three `OPERATORS` `apply(...)` gives one `inapplicable` |
 | not planned | the module never calls `separators.plan` |
 | the State | `state.repairs` of a real run with a collision has one Repair; `len(fields(State)) == 30`; the episode round trip holds |
 
@@ -878,7 +893,7 @@ Algorithm of `repair_question`.
 1. `probe = repair.witness`, `kappa = repair.kappa`, `calls = calls_text(probe, None, brief)`, `observed = ""`.
 2. `premise_text(id)`: the span text of the obligation of that id (the `brief.spans` entry with `(start, end) == obligation.provenance.span`) in double quotes followed by ` [id]`; the id alone when it has no span.
 3. Reading A: `Reading("A", f"the brief as written, {', '.join(premise_text(i) for i in repair.group)}, allows no outcome for these calls")`.
-4. Letters `B`, `C`, ... in the order of `repair.rivals`. A `yield_on_region` rival: `Reading(letter, f"{premise_text(rival.obligation_id)} does not apply where {render_term(repair.region)}; {_prediction_text(repair.predictions[1 + i])}")`. The `exclude_region` rival: `Reading(letter, f"{render_term(repair.requirement)} always holds, so these calls are never made")`.
+4. Letters `B`, `C`, ... in the order of `repair.rivals`. A `yield_on_region` rival: `Reading(letter, f"{premise_text(rival.obligation_id)} does not apply where {render_term(repair.region)}; {outcome}")`, `outcome` being `"any value the other sentences allow (the writer chooses)"` when its prediction `repair.predictions[1 + i]` allows more than one outcome, else `_prediction_text` of it. A `yield_nearest` rival: `Reading(letter, f"{premise_text(rival.obligation_id)} gives way to the nearest value the other sentences allow where {render_term(repair.region)}; {_prediction_text(repair.predictions[1 + i])}")`. The `exclude_region` rival: `Reading(letter, f"{render_term(repair.requirement)} always holds, so these calls are never made")`.
 5. `rival_ids = tuple(g.rival.id for g in repair.rivals)`; `letters = tuple((letter, (rival id,)))` in the same order.
 6. `Question(probe, kappa, calls, observed, readings, rival_ids, letters)`. `render` is unchanged.
 
@@ -892,8 +907,8 @@ Tests that must fail before the unit exists, on unit 4's contract (spans "A is n
 
 | Test | Expected |
 |---|---|
-| `render(repair_question(...))` | the calls `m.f(n=0)`; `A: the brief as written, "A is n minus five." [a1], "A is never negative." [a2], allows no outcome for these calls`; a `B:` line for `a1` yielding, its outcome the `_prediction_text` of its prediction; a `C:` line for `a2`; a `D:` line `... always holds, so these calls are never made`; `Which do you want: A, B, C or D?` |
-| `letters`, `rival_ids`, `kappa` | `letters == (("B", (id1,)), ("C", (id2,)), ("D", (id3,)))`; `kappa == repair.kappa` |
+| `render(repair_question(...))` | the calls `m.f(n=0)`; `A: the brief as written, "A is n minus five." [a1], "A is never negative." [a2], allows no outcome for these calls`; a `B:` line for `a1` yielding fully, ending `any value the other sentences allow (the writer chooses)`; a `C:` line for `a1` giving way to the nearest value, ending `returns 0`; a `D:` line for `a2` yielding, ending `returns -5`; an `E:` line `... always holds, so these calls are never made`; `Which do you want: A, B, C, D or E?` |
+| `letters`, `rival_ids`, `kappa` | `letters == (("B", (id1,)), ("C", (id2,)), ("D", (id3,)), ("E", (id4,)))`; `kappa == repair.kappa` |
 | a premise with no span | its id alone in the readings |
 | `render(triage_question(...))` | the calls, `A: only 15`, `B: None is also acceptable` (original `15`, mutant `None`), `Which do you want: A or B?` |
 | `residual_question` | unchanged |
@@ -985,7 +1000,7 @@ Algorithm.
 
 1. `_ask` branches first on `current.repairs`: `repair = next((r for r in current.repairs if tuple(g.rival.id for g in r.rivals) == move.question.rival_ids), None)` when `move.question` is not None; with a repair it calls `_ask_repair(run, current, move, repair)`.
 2. `_ask_repair`: as the existing question path: `text = questions.render(question)`, the `asked` digest guard (a question already answered with the same words hands back), the `question` log entry (`rival_ids` the repair's), `_letter`, `_took_person`. Letter `A`: `Finish(HANDED_BACK, f"the person kept the brief as written, which allows no outcome for: {question.calls}", current)`, the `answer` logged with choice `target`. Another letter: `run.answer_log.append((first line of the text, question.rival_ids, letter, "chosen", authority))`, the `answer` logged with choice `chosen`, then `_settle_repair`.
-3. `_settle_repair(run, repair, letter)`: `rival = repair.rivals[ord(letter) - ord("B")].rival`. For `yield_on_region`: `original` is the obligation of `rival.obligation_id` among the current obligations; `run.replaced[rival.obligation_id] = dataclasses.replace(rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(run.options.authority, original.provenance.span))`. For `exclude_region`: `run.added.append(dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known", provenance=Provenance(run.options.authority, None)))`.
+3. `_settle_repair(run, repair, letter)`: `rival = repair.rivals[ord(letter) - ord("B")].rival`. For `yield_on_region` and `yield_nearest` alike: `original` is the obligation of `rival.obligation_id` among the current obligations; `run.replaced[rival.obligation_id] = dataclasses.replace(rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(run.options.authority, original.provenance.span))`. For `exclude_region`: `run.added.append(dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known", provenance=Provenance(run.options.authority, None)))`.
 4. The triage: `_ask_residual` builds `questions.triage_question(residual, run.brief)` when `residual.sign == "negative"`, else `questions.residual_question`. In `_take_residual_answer`, for a negative residual and letter `B`, the literal evaluation of the chosen outcome is skipped, `_acknowledge_free(run, residual)` is called and no obligation is added; letter `A` takes the existing path (chosen = the original). The `answer` entry and the `answer_log` row are as today, with choice `residual.mutant` for B.
 5. `_acknowledge_free(run, residual)`: as `_resolve_by_person` but with `Fate(residual.function, "", "", residual.probe.assignment, "acknowledged_free", None)`; the residual leaves `run.residuals`; and `_mark_resolved` replaces a survivor with `fate=fate.fate` (each resolved Fate keeps its own fate), not always `resolved_by_person`.
 
@@ -995,8 +1010,8 @@ Tests that must fail before the unit exists (`tests/test_two_sign_answers.py`; r
 
 | Test | Expected |
 |---|---|
-| the collision contract (`a1`, `a2` of unit 3), stdin `B\n` | the `question` entry has letters B, C, D; the `answer` entry has choice `chosen`; the next plan has no collision at the group's probes; `a1` is replaced, known, authority `operator`, applicability X |
-| stdin `D\n` | a new obligation `p1.1`, required, body X, known, authority `operator`, no span; the run goes on to construct |
+| the collision contract (`a1`, `a2` of unit 3), stdin `B\n` | the `question` entry has letters B, C, D, E; the `answer` entry has choice `chosen`; the next plan has no collision at the group's probes; `a1` is replaced, known, authority `operator`, applicability X |
+| stdin `E\n` | a new obligation `p1.1`, required, body X, known, authority `operator`, no span; the run goes on to construct |
 | stdin `A\n` | hands back "the person kept the brief as written"; exit 1; no request sent |
 | the repair question asked twice with the same words | hands back, as any question does |
 | a negative survivor with a witness no obligation speaks for, scripted standing, stdin `B\n` | a `question` entry whose text has `A: only` and `is also acceptable`; no obligation added; the survivor's fate in `report.json` is `acknowledged_free`; no request holds a test at the witness |
@@ -1098,7 +1113,7 @@ unread, the writer scripted, `--no-detective` except in the survivor check, ever
    brief, so the test calls `cli.main` with `--ceiling 40`), the moves are `read`, `read`, `ask`, the ask has no question and the run
    hands back with "the brief conflicts: the obligations ... [s3.1], ... [s5.1] allow no outcome at discount_price.price_after(price=0,
    percent_off=0, coupon=100) and 20 other inputs"; `ask_ruled_out` does not fire. After it, the run's first ask carries a `question` entry whose text contains `allows no outcome for these
-   calls` and whose letters include `B`, `C` and `D`, and the run record has no `handed back` for a conflict. With stdin `D\n` the run
+   calls` and whose letters include `B`, `C`, `D` and `E`, and the run record has no `handed back` for a conflict. With stdin `E\n` (R never occurs) the run
    adds an obligation `p1.1`, constructs, and delivers with a scripted writer (`price - price * percent_off // 100 - coupon`). With
    stdin `A\n` it hands back "the person kept the brief as written".
 2. **A negative survivor gives a triage question whose B leaves no pin.** The contract of `triple` in `tests/test_acceptance.py` with a
@@ -1122,10 +1137,10 @@ unread, the writer scripted, `--no-detective` except in the survivor check, ever
    question's rivals; each probe of `plan.empty_target` has a `collision` region; and the report's region counts of each unit add to the
    number of that unit's regions in the final State's partition.
 
-Not specified, by design (open): what a premise that yields leaves at R. After the yield, the other premises govern R. A bound such as
-"never below zero" then allows any non-negative outcome there, which the region table classes by its own rules (open if a rival
-differs, else DOF⁰); whether the outcome the person meant there (a clamp to the bound) is derived is not decided here. No clamp is
-specified.
+What a yielding premise leaves at R is answered by the two yields (Rohan, 2026-12-05: "Agreed, both as rivals to test against the encoded
+spec"): the full yield leaves the other premises' own allowed set, and the minimal yield leaves the nearest allowed value. Which the
+person means is the person's answer; neither is chosen by the system. Whether the writer given the full yield on a bound such as
+"never below zero" then writes the clamp is what the rivals are for testing; no clamp is specified beyond the minimal yield.
 
 ### L8 composition
 
