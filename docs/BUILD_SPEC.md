@@ -328,6 +328,8 @@ adapters (`detective_banks.py`, `bank_budget.py`, `bank_paradigm.py`), following
 built pieces move here later, not now. Uroboros builds duplication, organization, lint surface and naming. Rohan
 approved their designs (rulings, 2026-12-05). This correction is the lead's (2026-12-05).
 
+Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agree on the sixth one also".
+
 ### L7 controller
 
 | Module | Concern | Tier | Built |
