@@ -1255,3 +1255,20 @@ def _history_outcome(unit: _History, probe: Probe, claim_term: Term) -> ProbeOut
     allowed = tuple(d for d, o in zip(domain, outcomes) if evaluate(claim_term, {**env, **o}) is not False)
     signs = ((unit.target.id, obligations.sign_over(claim_term, env, outcomes)),)
     return ProbeOutcome(probe, domain, allowed, signs, (unit.target.id,) if allowed == () else (), "")
+
+
+def predict(readings: tuple[tuple[Obligation, ...], ...], probe: Probe, brief: Brief, ceiling: int) -> tuple[Prediction, ...]:
+    """One Prediction per premise set at the probe, all under ONE domain (Phase 2S, unit 4): the domain is built from the
+    first reading and the obligations of the others, so a repair rival is predicted over the same outcomes as the brief as
+    written. Used by op_repair, whose rivals are not planned, so the planner's own predictions do not reach them."""
+    declared = next((c for c in brief.declarations.callables if c.path == probe.unit), None)
+    if declared is None:
+        raise ValueError(f"the probe's unit {'.'.join(probe.unit)} is not a declared callable")
+    rivals: list[Obligation] = []
+    for reading in readings[1:]:
+        for ob in reading:
+            if ob not in readings[0] and ob not in rivals:
+                rivals.append(ob)
+    unit = _Expression(brief, declared, readings[0], rivals, ceiling)
+    domains = unit._domains(dict(probe.assignment), readings)
+    return tuple(unit._prediction(reading, domains) for reading in readings)

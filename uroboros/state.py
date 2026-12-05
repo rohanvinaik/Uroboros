@@ -55,6 +55,7 @@ from uroboros.form_moves import Move
 from uroboros.form_plan import FormPlan
 from uroboros.gse_reader import GseResult
 from uroboros.observer import Observation
+from uroboros.op_repair import Repair
 from uroboros.operators import Generated
 from uroboros.partition import Partition
 from uroboros.python_compiler import Compiled
@@ -124,6 +125,7 @@ class State:
     last_move: str | None
     survivors: tuple[Fate, ...]
     partition: Partition
+    repairs: tuple[Repair, ...]
 
 
 def confirmed(state: State) -> tuple:

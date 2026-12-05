@@ -28,6 +28,7 @@ def state(**overrides) -> State:
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
         partition=Partition((), ()),
+        repairs=(),
     )
     fields.update(overrides)
     return State(**fields)

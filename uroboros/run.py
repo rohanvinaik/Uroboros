@@ -76,6 +76,7 @@ from uroboros import (
     next_move,
     observer,
     op_point,
+    op_repair,
     partition,
     python_compiler,
     questions,
@@ -276,6 +277,7 @@ def assemble(run: Run) -> State:
     answers = _live_answers(run.answers, states)
     resolutions = resolvers.resolve(states, answers)
     outcomes = _outcomes(run, obligations, generated)
+    split = partition.partition(outcomes, plan, resolutions)
     kappas = resolvers.kappa(plan, states, resolutions)
     asked = questions.questions(plan, kappas, resolutions, generated, run.brief, obligations)
     return State(
@@ -307,7 +309,8 @@ def assemble(run: Run) -> State:
         admission=_admission(run.incumbent),
         last_move=run.last_move,
         survivors=tuple(run.survivors),
-        partition=partition.partition(outcomes, plan, resolutions),
+        partition=split,
+        repairs=op_repair.repair_rivals(obligations, split.collisions, run.brief, run.options.ceiling.value),
     )
 
 
