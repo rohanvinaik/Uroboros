@@ -17,6 +17,7 @@ Frozen interface (L1, unit 2):
         a renamed binder gets a name free in no replacement, free in no body, and bound nowhere inside its body.
         An AtEvent whose role is mapped is re-pointed only when the replacement is a Role; otherwise ValueError.
         A Quant domain mapped to a non-Role is ValueError.
+    substitute_role(term, role, replacement) -> Term: substitute(term, {role: replacement}).
 
 Standard library only.
 """
@@ -234,6 +235,11 @@ def substitute(term: Term, mapping: dict[str, Term]) -> Term:
             binder = fresh
         return Quant(term.kind, binder, domain, substitute(body, mapping))
     return term
+
+
+def substitute_role(term: Term, role: str, replacement: Term) -> Term:
+    """Replace every Role(role) by the replacement: substitute(term, {role: replacement}) (Phase 2S, unit 3)."""
+    return substitute(term, {role: replacement})
 
 
 def _fresh_name(base: str, taken: frozenset[str]) -> str:

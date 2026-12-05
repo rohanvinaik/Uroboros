@@ -4,7 +4,21 @@ from typing import cast
 
 import pytest
 
-from uroboros.terms import OPS, AtEvent, Apply, Lit, Op, Quant, Role, Var, at_events, free_roles, free_vars, substitute
+from uroboros.terms import (
+    OPS,
+    AtEvent,
+    Apply,
+    Lit,
+    Op,
+    Quant,
+    Role,
+    Var,
+    at_events,
+    free_roles,
+    free_vars,
+    substitute,
+    substitute_role,
+)
 
 
 def test_op_rejects_unknown_name():
@@ -168,3 +182,14 @@ def test_internal_operators_have_arity_and_are_listed():
     with pytest.raises(ValueError):
         Op("distinct", (Lit([1]), Lit([2])))
     Op("floor", (Lit(1.5),))
+
+
+def test_substitute_role_replaces_one_role_as_substitute_does():
+    term = Op("add", (Role("r", "int"), Lit(1)))
+    assert substitute_role(term, "r", Lit(7)) == Op("add", (Lit(7), Lit(1)))
+    assert substitute_role(term, "r", Lit(7)) == substitute(term, {"r": Lit(7)})
+
+
+def test_substitute_role_at_event_of_that_role_needs_a_role_replacement():
+    with pytest.raises(ValueError):
+        substitute_role(AtEvent("r", "e1"), "r", Lit(7))

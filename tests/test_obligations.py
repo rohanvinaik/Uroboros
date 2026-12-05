@@ -5,9 +5,16 @@ from typing import Any
 import pytest
 
 from uroboros import codes, obligations, separators
-from uroboros.evaluate import UNLISTED
+from uroboros.evaluate import UNLISTED, evaluate
 from uroboros.histories import Call, History
-from uroboros.obligations import HistoryObligation, Obligation, Provenance, is_precondition, weakest
+from uroboros.obligations import (
+    HistoryObligation,
+    Obligation,
+    Provenance,
+    collision_region,
+    is_precondition,
+    weakest,
+)
 from uroboros.scope import Scope, Unit
 from uroboros.terms import AtEvent, Lit, Op, Role, Term
 
@@ -205,3 +212,131 @@ def test_sign_over_joint_outcomes():
 
 def test_sign_codes_are_the_three_of_the_table():
     assert codes.codes_of("sign") == ("positive", "negative", "silent")
+
+
+# Phase 2S unit 3: the collision region R = not other[result := e] (SEMANTIC_COMPUTER, the two-sign partition).
+NRES = Role("result", "int")
+NN = Role("n", "int")
+E5 = Op("sub", (NN, Lit(5)))
+NOT_TRUE = Op("not", (Lit(True),))
+
+
+def _prem(pid, body, sign="required", status="known", applicability: Term = Lit(True)):
+    return Obligation(id=pid, sign=sign, body=body, scope=SCOPE, status=status,
+                      provenance=Provenance("brief", (0, 10)), applicability=applicability)
+
+
+A1 = _prem("a1", Op("eq", (NRES, E5)))
+
+
+def _region(*members, witness=None, result=NRES):
+    return collision_region(tuple(members), ("n",), result, {"n": 0} if witness is None else witness)
+
+
+def test_region_for_a_pin_and_one_other_premise():
+    a2 = _prem("a2", Op("ge", (NRES, Lit(0))))
+    c = _region(A1, a2)
+    assert c is not None
+    assert c.pin.id == "a1"
+    assert c is not None
+    assert c.x == Op("or", (NOT_TRUE, Op("ge", (E5, Lit(0)))))
+    assert c.r == Op("not", (c.x,))
+    assert evaluate(c.r, {"n": 0}) is True
+    assert evaluate(c.r, {"n": 9}) is False
+
+
+def test_no_region_without_a_pinning_premise():
+    assert _region(_prem("a1", Op("ge", (NRES, Lit(0)))), _prem("a2", Op("le", (NRES, Lit(-1))))) is None
+
+
+def test_no_region_when_the_pin_value_reads_the_result():
+    pin = _prem("a1", Op("eq", (NRES, Op("add", (NRES, Lit(1))))))
+    assert _region(pin, _prem("a2", Op("ge", (NRES, Lit(0))))) is None
+
+
+def test_no_region_with_one_member():
+    assert _region(A1) is None
+
+
+def test_no_region_when_the_pin_is_forbidden():
+    pin = _prem("a1", Op("eq", (NRES, E5)), sign="forbidden")
+    assert _region(pin, _prem("a2", Op("ge", (NRES, Lit(0))))) is None
+
+
+def test_pin_may_be_the_value_on_either_side():
+    a2 = _prem("a2", Op("ge", (NRES, Lit(0))))
+    flipped = _region(_prem("a1", Op("eq", (E5, NRES))), a2)
+    assert flipped is not None
+    straight = _region(A1, a2)
+    assert straight is not None
+    assert flipped.x == straight.x
+
+
+def test_no_region_when_the_witness_is_not_in_r():
+    assert _region(A1, _prem("a2", Op("ge", (NRES, Lit(0)))), witness={"n": 9}) is None
+
+
+def test_three_members_give_a_conjunction_and_no_nearest_value():
+    sub = Op("or", (NOT_TRUE, Op("le", (E5, Lit(3)))))
+    c = _region(A1, _prem("a2", Op("le", (NRES, Lit(3)))), _prem("a3", Op("le", (NRES, Lit(3)))),
+                witness={"n": 20})
+    assert c is not None
+    assert c.x == Op("and", (sub, sub))
+    assert c is not None
+    assert c.nearest is None
+
+
+def test_nearest_value_for_a_lower_bound_is_max():
+    c = _region(A1, _prem("a2", Op("ge", (NRES, Lit(0)))))
+    assert c is not None
+    assert c.nearest == Op("max", (E5, Lit(0)))
+
+
+def test_nearest_value_for_an_upper_bound_is_min():
+    c = _region(A1, _prem("a2", Op("le", (NRES, Lit(3)))), witness={"n": 20})
+    assert c is not None
+    assert c.nearest == Op("min", (E5, Lit(3)))
+
+
+def test_nearest_value_for_a_strict_lower_bound_on_an_int_steps_by_one():
+    c = _region(A1, _prem("a2", Op("gt", (NRES, Lit(0)))))
+    assert c is not None
+    assert c.nearest == Op("max", (E5, Op("add", (Lit(0), Lit(1)))))
+
+
+def test_nearest_value_for_a_strict_upper_bound_on_an_int_steps_by_one():
+    c = _region(A1, _prem("a2", Op("lt", (NRES, Lit(4)))), witness={"n": 9})
+    assert c is not None
+    assert c.nearest == Op("min", (E5, Op("sub", (Lit(4), Lit(1)))))
+
+
+def test_nearest_value_reads_a_bound_written_the_other_way_round():
+    c = _region(A1, _prem("a2", Op("le", (Lit(0), NRES))))
+    assert c is not None
+    assert c.nearest == Op("max", (E5, Lit(0)))
+
+
+def test_no_nearest_value_for_a_strict_bound_on_a_float_result():
+    flo = Role("result", "float")
+    pin = _prem("a1", Op("eq", (flo, E5)))
+    c = _region(pin, _prem("a2", Op("gt", (flo, Lit(0)))), result=flo)
+    assert c is not None
+    assert c.nearest is None
+
+
+def test_no_nearest_value_when_the_other_premise_has_an_applicability():
+    c = _region(A1, _prem("a2", Op("ge", (NRES, Lit(0))), applicability=Op("gt", (NN, Lit(0)))), witness={"n": 1})
+    assert c is not None
+    assert c.nearest is None
+
+
+def test_no_nearest_value_for_a_membership_bound():
+    c = _region(A1, _prem("a2", Op("in", (NRES, Lit((1, 2))))))
+    assert c is not None
+    assert c.nearest is None
+
+
+def test_no_nearest_value_when_the_bound_reads_the_result():
+    c = _region(A1, _prem("a2", Op("gt", (NRES, Op("add", (NRES, Lit(0)))))))
+    assert c is not None
+    assert c.nearest is None

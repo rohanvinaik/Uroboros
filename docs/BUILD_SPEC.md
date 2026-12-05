@@ -624,7 +624,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 |---|---|---|---|
 | `obligations.py` (`sign_at`, `claim`) | a premise's sign at an input, computed | Haiku | built |
 | `partition.py` | the region table; with `separators.outcomes_at`; the partition in State, the episode and `run` | Sonnet | built |
-| `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | |
+| `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | built |
 | `op_repair.py` | the repair family: `yield_on_region`, `yield_nearest` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | |
 | `questions.py` | the repair question and the triage question | Haiku | |
 | `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | |
