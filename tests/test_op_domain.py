@@ -77,3 +77,25 @@ def test_change_sign_applies_to_a_history_obligation():
     ob = history_obligation(sign="forbidden")
     out = OPS["change_sign"].apply(ob, {"store": "DocStore"})
     assert sorted(g.rival.rival.sign for g in out) == ["permitted", "required"]
+
+
+def test_shift_boundary_acts_on_a_comparison_of_an_abs_expression():
+    ob = expression_obligation(body=Op("le", (Op("abs", (Role("n", "int"),)), Lit(3))))
+    out = OPS["shift_boundary"].apply(ob, ROLES)
+    assert [g.code for g in out] == ["generated"] * 3
+    assert Op("lt", (Op("abs", (Role("n", "int"),)), Lit(3))) in [g.rival.rival.body for g in out]
+
+
+def test_shift_boundary_acts_on_a_comparison_of_an_addition():
+    ob = expression_obligation(body=Op("lt", (Op("add", (Role("n", "int"), Lit(1))), Lit(5))))
+    out = OPS["shift_boundary"].apply(ob, ROLES)
+    assert [g.code for g in out] == ["generated"] * 3
+    sites = sorted(g.rival.site for g in out)
+    assert sites == ["body", "body/1", "body/1"]
+
+
+def test_shift_boundary_swaps_a_float_comparison_but_moves_no_float_endpoint():
+    ob = expression_obligation(body=Op("lt", (Op("add", (Role("x", "float"), Lit(1.0))), Lit(5.0))))
+    out = OPS["shift_boundary"].apply(ob, {"x": "float"})
+    assert [g.code for g in out] == ["generated"]
+    assert out[0].rival.site == "body"

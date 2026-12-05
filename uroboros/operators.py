@@ -21,7 +21,11 @@ Frozen interface (L3, unit 2):
         Op and Apply arguments by index, a Quant body as (0,), an ifelse as its args (condition, then, else).
     term_at(term, path) -> term. replace_at(term, path, new) -> term: the term with the subterm at path replaced.
     static_sort(term, roles) -> str | None: a Role takes roles[name] (else its own sort); a Lit its values.sort_of;
-        comparisons (eq ne lt le gt ge in not_in), and, or, not are "bool"; len is "int"; anything else None.
+        comparisons (eq ne lt le gt ge in not_in), and, or, not are "bool"; len is "int"; arithmetic (add sub mul
+        truediv floordiv mod neg abs min max sum round floor ceil trunc round_half_up fmod) over int and float operands:
+        truediv is "float"; floor, ceil, trunc, round_half_up and a one-argument round are "int" (as evaluate.py
+        computes them); otherwise "int" when every operand is int, else "float"; any operand not settled as int or
+        float gives None. getitem, ifelse and Apply are None.
     vary_terms(ob, fn, skipped=None) -> tuple[(site, description, varied obligation), ...]: for each term slot of the
         obligation (an Obligation's body and applicability; a HistoryObligation's assert and return terms), each
         subterm site, and each replacement fn(term, path, subterm) gives: a varied obligation. A replacement that makes
@@ -52,6 +56,13 @@ REGISTRY_VERSION = "1"
 
 Ob = obligations.Obligation | obligations.HistoryObligation
 
+_NUMERIC = frozenset(
+    {
+        "add", "sub", "mul", "truediv", "floordiv", "mod", "neg", "abs", "min", "max", "sum",
+        "round", "floor", "ceil", "trunc", "round_half_up", "fmod",
+    }
+)
+_INT_FROM_FLOAT = frozenset({"floor", "ceil", "trunc", "round_half_up"})
 _COMPARISONS = frozenset({"eq", "ne", "lt", "le", "gt", "ge", "in", "not_in"})
 _BOOLEAN = frozenset({"and", "or", "not"})
 
@@ -172,11 +183,32 @@ def static_sort(term: Term, roles: dict[str, str]) -> str | None:
         except ValueError:
             return None
     if isinstance(term, Op):
-        if term.name in _COMPARISONS or term.name in _BOOLEAN:
-            return "bool"
-        if term.name == "len":
-            return "int"
+        return _op_sort(term, roles)
     return None
+
+
+def _op_sort(term: Op, roles: dict[str, str]) -> str | None:
+    if term.name in _COMPARISONS or term.name in _BOOLEAN:
+        return "bool"
+    if term.name == "len":
+        return "int"
+    if term.name in _NUMERIC:
+        return _numeric_sort(term, roles)
+    return None
+
+
+def _numeric_sort(term: Op, roles: dict[str, str]) -> str | None:
+    """Arithmetic over int and float operands. truediv is float. floor, ceil, trunc, round_half_up and a one-argument
+    round return an int (as evaluate.py computes them). Otherwise int when every operand is int, else float. Any
+    operand that is not settled as int or float settles nothing."""
+    sorts = [static_sort(arg, roles) for arg in term.args]
+    if not all(sort in ("int", "float") for sort in sorts):
+        return None
+    if term.name == "truediv":
+        return "float"
+    if term.name in _INT_FROM_FLOAT or (term.name == "round" and len(term.args) == 1):
+        return "int"
+    return "int" if all(sort == "int" for sort in sorts) else "float"
 
 
 def vary_terms(

@@ -70,7 +70,13 @@ def test_static_sort_of_roles_literals_and_shapes():
     assert static_sort(Lit(None), {}) == "none"
     assert static_sort(Op("lt", (Lit(1), Lit(2))), {}) == "bool"
     assert static_sort(Op("len", (Role("xs", ""),)), roles) == "int"
-    assert static_sort(Op("add", (Lit(1), Lit(2))), {}) is None
+    assert static_sort(Op("add", (Lit(1), Lit(2))), {}) == "int"
+    assert static_sort(Op("add", (Lit(1), Lit(2.0))), {}) == "float"
+    assert static_sort(Op("truediv", (Lit(1), Lit(2))), {}) == "float"
+    assert static_sort(Op("floor", (Lit(2.5),)), {}) == "int"
+    assert static_sort(Op("add", (Role("n", "int"), Role("s", "str"))), {}) is None
+    assert static_sort(Op("add", (Role("n", "int"), Lit(None))), {}) is None
+    assert static_sort(Op("getitem", (Role("xs", "list"), Lit(0))), {"xs": "list"}) is None
     assert static_sort(Var("v"), {}) is None
 
 
