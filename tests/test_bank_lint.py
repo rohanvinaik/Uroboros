@@ -84,3 +84,16 @@ def test_the_real_pinned_ruff_flags_the_unused_local_in_the_dirty_region():
 def test_every_vote_code_is_in_the_taste_bank_table():
     for vote in bank_lint.votes(SOURCE, MODULE, run=_fake("[]", returncode=0)):
         assert codes.is_code("taste_bank", vote.code)
+
+
+def test_ruff_runs_isolated_so_no_stray_configuration_changes_the_rules():
+    seen = []
+
+    def record(command, **_kwargs):
+        seen.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="[]", stderr="")
+
+    bank_lint.votes(SOURCE, MODULE, run=record)
+    assert len(seen) == 1
+    assert "--isolated" in seen[0]
+    assert seen[0].index("--isolated") < seen[0].index("--select")

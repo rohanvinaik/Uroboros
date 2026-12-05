@@ -1,6 +1,7 @@
 """The lint surface bank (docs/FORM.md, The banks; docs/BUILD_SPEC.md, L6; DETERMINISTIC_SICP §4.1).
 
-The candidate is written to a temporary file and checked by a pinned ruff with fixed rules. A finding whose line lies in a
+The candidate is written to a temporary file and checked by a pinned ruff with fixed rules, run with --isolated so that no
+configuration file can change them. A finding whose line lies in a
 region's span (its decorators included) votes −1 with family "lint_fix"; a region with no finding votes +1. Ruff that is
 unavailable, times out or fails leaves every region unmeasured. Rohan's ruling (2026-12-05): a finding is a deterministic
 structural fact against a fixed standard; this bank votes, and its move is the linter's own fix, gated as the form
@@ -49,7 +50,9 @@ def _findings(source: str, module: str, run: Runner, timeout: float) -> tuple[li
         path = os.path.join(directory, f"{module}.py")
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(source)
-        command = [*RUFF_COMMAND, "check", "--select", RULES, "--output-format", "json", "--no-cache", path]
+        command = [
+            *RUFF_COMMAND, "check", "--isolated", "--select", RULES, "--output-format", "json", "--no-cache", path,
+        ]
         try:
             proc = run(command, capture_output=True, text=True, timeout=timeout, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
