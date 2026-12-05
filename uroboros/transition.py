@@ -19,7 +19,9 @@ Frozen interface (L5, unit 2):
     rung(attempt) -> int | None: not admitted, 0; any outcome unavailable, None (an instrument fault gives no
         behaviour verdict); no outcomes at all, None (absence is not a pass: Communicating Determinism §9.5, the lead's
         decision); any prerequisite_failed or unreached, 1; any contradicted, 2; else 3.
-    compare(incumbent, candidate) -> Transition. An obligation passes in an attempt iff it has at least one outcome and
+    compare(incumbent, candidate, step_base=None) -> Transition. With no incumbent, the step is taken against step_base, the previous
+        attempt (prompt 100: the ladder is the change between attempts); changes and protection stay against the incumbent only.
+        With an incumbent, step_base is not read. An obligation passes in an attempt iff it has at least one outcome and
         all its outcomes are passed. Per obligation in either attempt:
         lost if any protected pair does not pass on the candidate; preserved if it has protected pairs, all of them pass
         on the candidate, and it passes there; gained if it passes on the candidate and not on the incumbent; else
@@ -79,15 +81,16 @@ def rung(attempt: Attempt) -> int | None:
     return RUNGS["pass"]
 
 
-def compare(incumbent: Attempt | None, candidate: Attempt) -> Transition:
+def compare(incumbent: Attempt | None, candidate: Attempt, step_base: Attempt | None = None) -> Transition:
     candidate_rung = rung(candidate)
     if incumbent is None:
+        base_rung = None if step_base is None else rung(step_base)
         if candidate_rung is None:
-            return Transition((), None, frozenset(), (None, None))
+            return Transition((), None, frozenset(), (base_rung, None))
         ids = _obligation_ids(candidate)
         passing_now = _passing(candidate)
         changes = tuple((oid, "gained" if oid in passing_now else "still_open") for oid in sorted(ids))
-        return Transition(changes, None, frozenset(), (None, candidate_rung))
+        return Transition(changes, _step(base_rung, candidate_rung), frozenset(), (base_rung, candidate_rung))
     pairs = _protected_pairs(incumbent, candidate)
     protected = frozenset(oid for oid, _ in pairs)
     if candidate_rung is None:

@@ -659,6 +659,13 @@ def test_an_incomplete_reply_narrows_the_slot_and_the_slots_still_unwritten_are_
     assert (out / "calc.py").read_text(encoding="utf-8").count("def ") == 3
 
 
+def test_a_first_compiled_attempt_after_a_refusal_is_a_step_up_the_ladder_and_so_progress(tmp_path):
+    wrong = "def double(n: int) -> int:\n    return n * 3\n\ndef inc(n: int) -> int:\n    return n + 5\n"
+    script = Script("def broken(:\n", wrong, DOUBLE + "\n" + INC)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED))
+    assert moves(out)[:4] == ["read", "construct", "reconstruct", "repair"]
+
+
 def test_a_slot_the_compiler_admitted_is_kept_while_the_refused_one_is_asked_for_again(tmp_path):
     script = Script(DOUBLE, INC)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))

@@ -614,7 +614,8 @@ def _settle(run: Run, candidate: Candidate) -> None:
         run.candidate, run.transition = candidate, None
         return
     prior = run.incumbent.attempt if run.incumbent is not None else None
-    changed = transition.compare(prior, candidate.attempt)
+    previous = run.candidate.attempt if run.candidate is not None else None
+    changed = transition.compare(prior, candidate.attempt, step_base=previous)
     accepted = next_move.accepts(changed, move.kind)
     if accepted:
         _adopt(run, candidate, changed)

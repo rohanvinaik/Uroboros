@@ -203,3 +203,19 @@ def test_only_preserved_obligations_have_reasons():
     candidate = admitted(out("o1", "passed"), out("o2", "passed"))
     result = compare(incumbent, candidate)
     assert [oid for oid, _ in result.reasons] == ["o1"]
+
+
+def test_with_no_incumbent_the_step_is_taken_against_the_previous_attempt_and_the_changes_are_not():
+    refused = Attempt("scope", ())
+    moved = compare(None, admitted(out("o1", "contradicted")), step_base=refused)
+    assert moved.step == "rung_up" and moved.rungs == (0, 2) and moved.protected == frozenset()
+    assert moved.changes == (("o1", "still_open"),)
+    assert compare(None, admitted(out("o1", "passed")), step_base=refused).changes == (("o1", "gained"),)
+    assert compare(None, Attempt("syntax", ()), step_base=refused).step == "same_rung"
+    assert compare(None, Attempt("syntax", ())).step is None
+
+
+def test_an_incumbent_takes_the_step_from_itself_whatever_the_step_base():
+    moved = compare(admitted(out("o1", "contradicted")), admitted(out("o1", "passed")), step_base=Attempt("scope", ()))
+    assert moved.step == "rung_up" and moved.rungs == (2, 3)
+    assert compare(admitted(out("o1", "passed")), admitted(out("o1", "contradicted")), step_base=Attempt("scope", ())).step == "rung_down"
