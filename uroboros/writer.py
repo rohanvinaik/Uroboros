@@ -7,7 +7,8 @@ Frozen interface (L7, unit 1):
         missing holds the slot paths with no def in the reply. reply is the model_client.Reply that carried the call.
     write(request, slots, *, num_predict, timeout, chat=model_client.chat) -> WriterReply. One request, one reply: the
         request is the whole rendering of the move (the renderer owns every word), sent as one user message with no
-        system message and think=False. A reply whose code is not replied has defs () and every slot missing.
+        system message and think=False, after the one worked example (EXAMPLE: a user turn and an
+        assistant turn). A reply whose code is not replied has defs () and every slot missing.
 
 Lead's decisions (not rulings of Rohan's):
     - The Python is the contents of the ``` fenced blocks, joined by newlines, when the reply has any fence; else the
@@ -32,6 +33,18 @@ _FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
+# One generic worked example, a prior user and assistant turn (the lead's decision, 2026-12-05): the user turn is in the real
+# request format; the assistant turn is exactly one fenced def and nothing else. It is a function of no brief that is tested.
+EXAMPLE: tuple[dict[str, str], dict[str, str]] = (
+    {"role": "user", "content": (
+        'Write the body of each function below so that every check under "Checks" holds.\n\n'
+        "Functions to write:\n\n```python\ndef fee(weight: int) -> int: ...\n```\n\n"
+        "Checks:\n\n```python\nresult = shipmod.fee(3)\nassert result == 5\n```\n\n"
+        "```python\nresult = shipmod.fee(20)\nassert result == 8\n```")},
+    {"role": "assistant", "content": "```python\ndef fee(weight: int) -> int:\n    if weight <= 10:\n        return 5\n    return 8\n```"},
+)
+
+
 @dataclass(frozen=True)
 class WriterReply:
     code: str
@@ -54,7 +67,7 @@ def write(
     chat: Callable[..., model_client.Reply] = model_client.chat,
 ) -> WriterReply:
     reply = chat(
-        [{"role": "user", "content": request}],
+        [*EXAMPLE, {"role": "user", "content": request}],
         num_predict=num_predict,
         timeout=timeout,
         think=False,

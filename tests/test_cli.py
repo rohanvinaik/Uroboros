@@ -42,7 +42,7 @@ class Script:
         self.requests: list[str] = []
 
     def chat(self, messages, **kwargs):
-        self.requests.append(messages[0]["content"])
+        self.requests.append(messages[-1]["content"])
         text = self.texts.pop(0) if len(self.texts) > 1 else self.texts[0]
         return dataclasses.replace(REPLY, text=text)
 
@@ -820,7 +820,7 @@ def test_an_incomplete_reply_narrows_the_slot_and_the_slots_still_unwritten_are_
     calls = []
 
     def chat(messages, **kwargs):
-        calls.append(messages[0]["content"])
+        calls.append(messages[-1]["content"])
         if len(calls) == 1:
             return dataclasses.replace(REPLY, code="reply_incomplete", done_reason="length", text="def dou")
         return script.chat(messages, **kwargs)

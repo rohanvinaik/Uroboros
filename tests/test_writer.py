@@ -35,7 +35,8 @@ def _slot(*path: str) -> python_compiler.Slot:
 def test_the_request_is_one_user_message_with_think_false_and_the_limits_passed_through():
     _, calls = _write("def f(): return 1", (_slot("m", "f"),))
     assert calls == [
-        {"messages": [{"role": "user", "content": "the request"}], "num_predict": 40, "timeout": 9.0, "think": False}
+        {"messages": [*writer.EXAMPLE, {"role": "user", "content": "the request"}], "num_predict": 40, "timeout": 9.0,
+         "think": False}
     ]
 
 
@@ -122,3 +123,26 @@ def test_an_unknown_writer_code_is_refused():
 
 def test_every_writer_code_is_a_code_of_the_table():
     assert codes.codes_of(writer.SOURCE) == ("replied", "reply_incomplete", "unavailable")
+
+
+def test_one_worked_example_precedes_the_request_as_a_user_and_an_assistant_turn():
+    _, calls = _write("def f(): return 1", (_slot("m", "f"),))
+    messages = calls[0]["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant", "user"]
+    assert messages[:2] == list(writer.EXAMPLE) and messages[2]["content"] == "the request"
+
+
+def test_the_example_user_turn_is_in_the_real_request_format_and_the_assistant_turn_is_one_fenced_def():
+    from uroboros import render_request
+
+    user, assistant = writer.EXAMPLE
+    assert user["content"].startswith(render_request._INSTRUCTIONS["construct"] + "\n\nFunctions to write:\n\n```python\n")
+    assert "def fee(weight: int) -> int: ..." in user["content"] and "\n\nChecks:\n\n```python\n" in user["content"]
+    assert "shipmod.fee(3)" in user["content"] and "shipmod.fee(20)" in user["content"]
+    assert assistant["content"] == "```python\ndef fee(weight: int) -> int:\n    if weight <= 10:\n        return 5\n    return 8\n```"
+
+
+def test_the_example_matches_no_brief_the_tests_use():
+    text = " ".join(m["content"] for m in writer.EXAMPLE)
+    for word in ("double", "inc", "Stack", "price", "docs", "calc"):
+        assert word not in text
