@@ -64,11 +64,12 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       prediction contains the outcome when its grounded expectations all hold on the observed events.
     - accepts: False when the transition has any lost (a protected obligation lost rejects the candidate, prompt 132) or its
       step is rung_down; True otherwise, including with no incumbent.
+    - same_rung after a repair (lead's decision, 2026-12-06): the transition step is same_rung and state.last_move is repair; it
+      is then treated as rung_down, lost without gained and repeated are: the previous realization is excluded.
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
-Not built as written (stopped on, and reported to the lead; see the unit's report): "same_rung after a repair" (State holds
-no previous move); the repair and repair_prerequisite slot of a HistoryObligation (its scope is a class or a module, no
+Not built as written (stopped on, and reported to the lead; see the unit's report): the repair and repair_prerequisite slot of a HistoryObligation (its scope is a class or a module, no
 procedure owns it); op_point's fallback for a history test; the UNLISTED clause of matched_step (the planner's domain is
 private); the authored-bound pairing (state.measurements is undocumented; only a pair whose first element is within_bound,
 one per authored bound, counts as met).
@@ -114,7 +115,7 @@ Pair = tuple[str, str]
 _REFUSALS = ("syntax", "undeclared_call", "unsupported_form", "unlifted", "type_mismatch")
 _SETTLED_STATES = ("refuted_by_authority", "observed", "unreached")
 _TESTED_SIGNS = ("required", "forbidden")
-_REJECTING: tuple[Pair, ...] = (("comparator", "rung_down"), ("comparator", "lost"), ("run_record", "repeated_request"))
+_REJECTING: tuple[Pair, ...] = (("comparator", "same_rung"), ("comparator", "rung_down"), ("comparator", "lost"), ("run_record", "repeated_request"))
 _WITHIN_BOUND = "within_bound"
 
 
@@ -544,17 +545,19 @@ def _repair_triggers(state: State) -> tuple[Pair, ...]:
     triggers: list[Pair] = []
     if any(o.code == observer.CONTRADICTED for o in _observations(state)):
         triggers.append(("observer", "contradicted"))
-    triggers.extend(_ladder_triggers(state.transition))
+    triggers.extend(_ladder_triggers(state.transition, state.last_move))
     if state.repeated:
         triggers.append(("run_record", "repeated_request"))
     return tuple(triggers)
 
 
-def _ladder_triggers(transition: Transition | None) -> tuple[Pair, ...]:
+def _ladder_triggers(transition: Transition | None, last_move: str | None) -> tuple[Pair, ...]:
     if transition is None:
         return ()
     codes_seen = {code for _oid, code in transition.changes}
     found: list[Pair] = []
+    if transition.step == "same_rung" and last_move == REPAIR:
+        found.append(("comparator", "same_rung"))
     if transition.step == "rung_down":
         found.append(("comparator", "rung_down"))
     if "lost" in codes_seen and "gained" not in codes_seen:

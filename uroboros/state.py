@@ -12,6 +12,9 @@ are pure and read the state only.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
+last_move: the kind of the move issued before this state (a controller code), None at the first request. It is what makes
+    "same_rung after a repair" decidable (lead's decision, 2026-12-06).
+
 Derivations and the lead's decisions (not rulings of Rohan's):
     - A confirmed obligation confirms the span whose (start, end) equals its provenance span (checker.py sets
       Provenance("brief", (span.start, span.end))). An obligation with no span confirms none.
@@ -102,6 +105,7 @@ class State:
     ceiling: Ceiling
     repeated: bool
     admission: Admission | None
+    last_move: str | None
 
 
 def confirmed(state: State) -> tuple:

@@ -111,7 +111,7 @@ def base(**overrides) -> State:
         rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
         answers=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
         excluded=frozenset(), residuals=(), authored=(), measurements=(), counters=Counters(),
-        ceiling=Ceiling(100, "flag"), repeated=False, admission=None,
+        ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
     )
     fields.update(overrides)
     return State(**fields)
@@ -350,6 +350,15 @@ def test_nothing_new_to_exclude_is_hand_back():
     move = next_move(rejected(excluded=frozenset({key})))
     assert move.kind == "hand_back" and ("comparator", "rung_down") in move.warrant
     assert move.residuals[0].startswith("nothing new can be excluded")
+
+
+def test_same_rung_after_a_repair_excludes_the_previous_realization_and_without_one_it_does_not():
+    same = transition("same_rung", (("o1", "still_open"),), (2, 2))
+    move = next_move(rejected(transition=same, last_move="repair"))
+    assert move.kind == "repair" and ("comparator", "same_rung") in move.warrant
+    assert any("return n + 1" in text for text in move.exclusions)
+    plain = next_move(rejected(transition=same, last_move="construct"))
+    assert plain.kind == "repair" and ("comparator", "same_rung") not in plain.warrant and not plain.exclusions
 
 
 def test_same_rung_alone_is_not_a_trigger_because_the_state_holds_no_previous_move():
