@@ -8,6 +8,8 @@ Frozen interface (L5, unit 3):
     changed(incumbent, candidate, module) -> paths: paths in both whose whole def differs (decorators, header and body,
         a leading docstring removed), in the incumbent's order, then paths only in the candidate, in the candidate's
         order. The whole def is the lead's decision: a header-only or decorator-only edit is a change.
+    Lines are split on "\n" only, as ast counts them, so a form feed is not a line break, and a CRLF incumbent keeps its
+    "\r" on every untouched line. Grafted lines carry the candidate's own endings; no line ending is rewritten.
     graft(incumbent, candidate, module, paths) -> source: for each path, the incumbent's def text (its line span,
         decorators included) is replaced by the candidate's def text, re-indented to the incumbent's indentation. A path
         only in the candidate is appended at the end of the module, or of its class body. ValueError for a path the
@@ -79,17 +81,30 @@ def _graft_one(text: str, candidate: str, module: str, path: Path) -> str:
         raise ValueError(f"the candidate holds no procedure at {'.'.join(path)}")
     new_lines = _def_lines(candidate, donor)
     donor_indent = _indent_of(new_lines[0])
-    lines = text.splitlines()
+    lines = _split_lines(text)
     existing = procedures(text, module).get(path)
     if existing is not None:
         start, end = _span(existing)
         indent = _indent_of(lines[start - 1])
         lines[start - 1:end] = _reindent(new_lines, donor_indent, indent)
     elif len(path) == 2:
-        lines = lines + (["", *new_lines] if lines else new_lines)
+        lines = _append_to_module(lines, new_lines)
     else:
         lines = _append_to_class(lines, text, path, new_lines)
-    return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+    return "\n".join(lines)
+
+
+def _split_lines(text: str) -> list[str]:
+    # Split on "\n" only, as ast counts lines: a form feed is not a line break, and each line keeps its "\r" if it has one.
+    return text.split("\n")
+
+
+def _append_to_module(lines: list[str], new_lines: list[str]) -> list[str]:
+    tail = [""] if lines[-1:] == [""] else []
+    body = lines[:-1] if tail else lines
+    if not body:
+        return new_lines + tail
+    return body + ["", *new_lines] + tail
 
 
 def _append_to_class(lines: list[str], text: str, path: Path, new_lines: list[str]) -> list[str]:
@@ -109,11 +124,11 @@ def _span(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[int, int]:
 
 def _def_lines(source: str, node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     start, end = _span(node)
-    return source.splitlines()[start - 1:end]
+    return _split_lines(source)[start - 1:end]
 
 
 def _reindent(lines: list[str], old: str, new: str) -> list[str]:
-    return [new + line[len(old):] if line.startswith(old) else line for line in lines]
+    return [new + line[len(old):] if line.strip() and line.startswith(old) else line for line in lines]
 
 
 def _indent_of(line: str) -> str:

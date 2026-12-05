@@ -160,3 +160,24 @@ def test_a_decorator_only_change_is_a_changed_procedure():
 def test_a_docstring_added_to_a_def_is_still_not_a_changed_procedure():
     candidate = INCUMBENT.replace("def size(xs):\n", 'def size(xs):\n    """Count."""\n')
     assert graft.changed(INCUMBENT, candidate, MODULE) == ()
+
+
+def test_a_form_feed_between_defs_does_not_shift_the_lines():
+    incumbent = "def a():\n    return 1\n\x0c\ndef b():\n    return 2\n"
+    candidate = "def a():\n    return 1\n\x0c\ndef b():\n    return 3\n"
+    result = graft.graft(incumbent, candidate, MODULE, ((MODULE, "b"),))
+    assert result == candidate
+
+
+def test_crlf_line_endings_are_kept_on_every_untouched_line():
+    incumbent = "def a():\r\n    return 1\r\n\r\ndef b():\r\n    return 2\r\n"
+    candidate = "def a():\n    return 1\n\ndef b():\n    return 3\n"
+    result = graft.graft(incumbent, candidate, MODULE, ((MODULE, "b"),))
+    assert result == "def a():\r\n    return 1\r\n\r\ndef b():\n    return 3\n"
+
+
+def test_a_crlf_method_is_grafted_and_its_line_endings_kept():
+    incumbent = "class Store:\r\n    def get(self):\r\n        return 1\r\n\r\n    def put(self):\r\n        return 2\r\n"
+    candidate = "class Store:\n    def get(self):\n        return 9\n"
+    result = graft.graft(incumbent, candidate, MODULE, ((MODULE, "Store", "get"),))
+    assert result == "class Store:\r\n    def get(self):\n        return 9\n\r\n    def put(self):\r\n        return 2\r\n"
