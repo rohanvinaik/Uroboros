@@ -1,7 +1,7 @@
 """A question to the person: the separating history as concrete public calls, each reading's predicted outcome, asking
 which the person wants (docs/SEMANTIC_COMPUTER.md, Rival resolution; docs/BUILD_SPEC.md, L4, unit 4).
 
-Frozen interface (L4, unit 4), the parts built so far:
+Frozen interface (L4, unit 4):
     Reading(label, outcome): frozen dataclass. label "A" (the brief's reading as checked) or "B" (the rival reading).
     Question(probe, kappa, calls, observed, readings, rival_ids): frozen dataclass.
     calls_text(probe, obligation, brief) -> str: the separating history as concrete public calls, Python, one statement
