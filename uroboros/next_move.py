@@ -75,6 +75,8 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       with a Step whose operator is "authored_bound" naming the bound's region and growth, opening the slot at the region.
       unmeasured (or no measurement yet, once there is an incumbent) is remeasure; still unmeasured when last_move was
       remeasure, it is hand_back with the named residual, never deliver.
+    - Admission (lead's decision, 2026-12-06): the run loop (cli) computes state.admission for the incumbent's exact bytes on
+      every step; next_move only reads it. An absent admission is a named blocker of deliver, never an admitted one.
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
