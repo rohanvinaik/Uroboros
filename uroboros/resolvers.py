@@ -14,9 +14,10 @@ Frozen interface (L4, unit 3):
         A state no_separator, bounded or out_of_scope is settled by no resolver and has NO Resolution: it is a named
         residual for report.py (out_of_scope is kept for the unit whose scope it is, L8). An Answer for a rival that is
         not an open_question is a ValueError, as is a second Answer for one rival.
-    kappa(plan, states, resolutions) -> dict[separators.Probe, int]: for each probe of the plan's separations, the number
-        of rivals whose Resolution is pending_teacher that the probe separates. Probes with κ 0 are omitted. Probes are in
-        plan order. A Resolution for a rival with no state is a ValueError.
+    kappa(plan, states, resolutions) -> tuple[tuple[separators.Probe, int], ...]: for each probe of the plan's separations,
+        the number of rivals whose Resolution is pending_teacher that the probe separates, as (probe, κ) pairs in plan
+        enumeration order. Probes with κ 0 are omitted. A Resolution for a rival with no state is a ValueError. Pairs, not a
+        dict: a probe whose input is a list is unhashable.
 
 Standard library only.
 """
@@ -92,7 +93,7 @@ def _teacher(rival_id: str, answer: Answer | None) -> Resolution:
 
 
 def kappa(plan: separators.Plan, states: tuple[RivalState, ...],
-          resolutions: tuple[Resolution, ...]) -> dict[separators.Probe, int]:
+          resolutions: tuple[Resolution, ...]) -> tuple[tuple[separators.Probe, int], ...]:
     known = {state.rival_id for state in states}
     pending: set[str] = set()
     for resolution in resolutions:
@@ -100,10 +101,14 @@ def kappa(plan: separators.Plan, states: tuple[RivalState, ...],
             raise ValueError(f"a resolution for {resolution.rival_id}, which has no state")
         if resolution.code == "pending_teacher":
             pending.add(resolution.rival_id)
-    counts: dict[separators.Probe, int] = {}
+    order: list[separators.Probe] = []
+    counts: list[int] = []
     for separation in plan.separations:
         if separation.rival_id not in pending:
             continue
         for probe in separation.probes:
-            counts[probe] = counts.get(probe, 0) + 1
-    return counts
+            if probe not in order:
+                order.append(probe)
+                counts.append(0)
+            counts[order.index(probe)] += 1
+    return tuple(zip(order, counts))

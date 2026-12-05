@@ -83,7 +83,7 @@ def test_kappa_counts_the_pending_rivals_each_probe_separates_and_omits_zeros():
     plan_ = plan(separation("a", (p1, p2)), separation("b", (p2,)), separation("c", ()))
     resolutions = resolvers.resolve(states, (resolvers.Answer("c", "target", "person"),))
     result = resolvers.kappa(plan_, states, resolutions)
-    assert result == {p1: 1, p2: 2}
+    assert result == ((p1, 1), (p2, 2))
 
 
 def test_an_answered_rival_does_not_count_towards_kappa():
@@ -91,11 +91,11 @@ def test_an_answered_rival_does_not_count_towards_kappa():
     states = (state("a", "open_question", True),)
     plan_ = plan(separation("a", (p1,)))
     answered = resolvers.resolve(states, (resolvers.Answer("a", "rival", "person"),))
-    assert resolvers.kappa(plan_, states, answered) == {}
+    assert resolvers.kappa(plan_, states, answered) == ()
 
 
 def test_kappa_is_empty_when_nothing_is_pending():
-    assert resolvers.kappa(plan(), (), ()) == {}
+    assert resolvers.kappa(plan(), (), ()) == ()
 
 
 def test_a_resolution_with_no_state_is_a_value_error():
@@ -113,5 +113,11 @@ def test_kappa_keeps_plan_order_of_probes():
     states = (state("a", "open_question", True), state("b", "open_question", True))
     plan_ = plan(separation("a", (p2,)), separation("b", (p1, p2)))
     result = resolvers.kappa(plan_, states, resolvers.resolve(states))
-    assert list(result) == [p2, p1]
-    assert result[p2] == 2 and result[p1] == 1
+    assert result == ((p2, 2), (p1, 1))
+
+
+def test_kappa_takes_a_probe_whose_input_is_a_list_and_does_not_hash_it():
+    listed = Probe(("docs", "total"), (("xs", [1, 2]),))
+    states = (state("a", "open_question", True),)
+    plan_ = plan(separation("a", (listed,)))
+    assert resolvers.kappa(plan_, states, resolvers.resolve(states)) == ((listed, 1),)
