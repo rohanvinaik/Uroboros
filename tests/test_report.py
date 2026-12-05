@@ -15,12 +15,12 @@ from uroboros.questions import Question, Reading
 from uroboros.resolvers import Answer, Resolution
 from uroboros.rival_state import RivalState
 from uroboros.separators import Probe
-from uroboros.state import Candidate, State
+from uroboros.state import Candidate, SpanReading, State
 
 
 def state(**overrides) -> State:
     fields = dict(
-        brief=None, readings=(), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
+        brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
         kappas=(), questions=(), answers=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
@@ -190,3 +190,17 @@ def test_an_unfinished_form_move_is_named_on_a_handed_back_report_too():
     incumbent = Candidate("incumbent", "d", (), None, (), (), (verdict,), ())
     got = report.report(state(incumbent=incumbent), report.HANDED_BACK, "stopped")
     assert "unfinished form move: docs.size relocate" in got.residuals
+
+
+def test_before_any_reading_h0_l_and_h_star_are_not_read_never_zero():
+    got = delivered(readings=())
+    assert (got.h0, got.l, got.h_star) == ("not read", "not read", "not read")
+    text = report.render(got)
+    assert "H0: not read" in text and "L: not read" in text and "H*: not read" in text
+    assert json.loads(report.as_json(got))["h0"] == "not read"
+
+
+def test_after_a_reading_an_empty_universe_is_zero_and_an_empty_h_star_is_empty():
+    got = delivered()
+    assert (got.h0, got.l, got.h_star) == (0, 0, ())
+    assert "H0: 0" in report.render(got) and "H*: 0" in report.render(got)

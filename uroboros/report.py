@@ -11,7 +11,8 @@ degredation allowing us to see what more needs to be built ...". `admissible` is
 
 Frozen interface (L7, report.py, the lead's brief):
     Report(h0, l, l_ind, h_star, i_ext, settled_by_teacher, admissible, equivalent, coverage, residuals, outcome, reason).
-    report(state, outcome, reason) -> Report. outcome is "delivered" or "handed_back"; reason is the hand-back reason, and
+    report(state, outcome, reason) -> Report. Before any reading (state.readings empty) h0, l and h_star are "not read", never 0 or
+        empty: absence and emptiness do not render alike (Communicating Determinism §9.5; the lead's decision). outcome is "delivered" or "handed_back"; reason is the hand-back reason, and
         "" when delivered. A handed_back outcome with no reason, or a delivered one with a reason, is a ValueError.
     render(report) -> str: the five quantities first, one per line with its name; then the outcome; then the lists.
     as_json(report) -> str.
@@ -44,6 +45,7 @@ from uroboros.state import State, pending_questions
 DELIVERED = "delivered"
 HANDED_BACK = "handed_back"
 UNMEASURED = "unmeasured"
+NOT_READ = "not read"
 _GENERATED = "generated"
 _COVERAGE_CODES = ("inapplicable", "unsupported", "bounded")
 _RESIDUAL_GENERATED = ("unsupported", "bounded")
@@ -58,10 +60,10 @@ _BOUND_NOT_MET = ("unmeasured", "exceeds_bound")
 
 @dataclass(frozen=True)
 class Report:
-    h0: int
-    l: int
+    h0: int | str
+    l: int | str
     l_ind: str
-    h_star: tuple[str, ...]
+    h_star: tuple[str, ...] | str
     out_of_scope: tuple[str, ...]
     i_ext: tuple[tuple[str, int], ...]
     settled_by_teacher: tuple[tuple[str, str], ...]
@@ -76,10 +78,10 @@ class Report:
 def report(state: State, outcome: str, reason: str) -> Report:
     _check_outcome(outcome, reason)
     return Report(
-        h0=_h0(state),
-        l=_l(state),
+        h0=_h0(state) if state.readings else NOT_READ,
+        l=_l(state) if state.readings else NOT_READ,
         l_ind=UNMEASURED,
-        h_star=_h_star(state),
+        h_star=_h_star(state) if state.readings else NOT_READ,
         out_of_scope=_rival_ids(state, _OUT_OF_SCOPE),
         i_ext=_i_ext(state),
         settled_by_teacher=_settled_by_teacher(state),
@@ -200,12 +202,12 @@ def render(report: Report) -> str:
         f"H0: {report.h0}",
         f"L: {report.l}",
         f"L_ind: {report.l_ind}",
-        f"H*: {len(report.h_star)}",
+        f"H*: {report.h_star if isinstance(report.h_star, str) else len(report.h_star)}",
         f"I_ext: {len(report.i_ext)}",
         f"outcome: {report.outcome}",
         f"reason: {report.reason or 'none'}",
     ]
-    lines += _section("H* (still open)", report.h_star)
+    lines += [f"H* (still open): {NOT_READ}"] if isinstance(report.h_star, str) else _section("H* (still open)", report.h_star)
     lines += _section("out_of_scope (kept for L8)", report.out_of_scope)
     lines += _section("teacher's queue (I_ext), by kappa", [f"kappa {k}:\n{text}" for text, k in report.i_ext])
     lines += _section("settled by teacher", [f"{rid}: {authority}" for rid, authority in report.settled_by_teacher])
