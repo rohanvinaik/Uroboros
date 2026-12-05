@@ -209,7 +209,7 @@ produces one rival per variant.
 | op_binding | `swap_operands` | terms: `sub`, `truediv`, `floordiv`, `mod`, `lt`, `le`, `gt`, `ge` whose two arguments have the same static sort (not none) | swap the two arguments | return |
 | op_binding | `substitute_role` | terms: each role occurrence `r`, for each other role `r'` in the role table with the same sort | replace that occurrence by `r'` | return |
 | op_binding | `rebind_event` | histories: an assert or return term's role bound as the result of call `ei` (method `m`, receiver `s`) where another call `ej` (ej ≠ ei) of `m` on `s` has a result role | replace with `ej`'s result role | later_read |
-| op_domain | `shift_boundary` | terms: `lt` ↔ `le`, `gt` ↔ `ge`; and an int (not bool) literal operand of a comparison | the swap; the literal ± 1 (two variants) | return |
+| op_domain | `shift_boundary` | terms: an ordering comparison (`lt`, `le`, `gt`, `ge`) whose operands have an ordered sort; an int (not bool) literal operand of one (lead's reading: an equality's literal is not an endpoint) | `lt` ↔ `le`, `gt` ↔ `ge`; the literal ± 1 (two variants) | return |
 | op_domain | `negate_guard` | an Obligation's applicability other than `Lit(True)`; terms: an `ifelse` condition | wrap in `not` | return |
 | op_domain | `drop_guard` | an Obligation's applicability other than `Lit(True)` | applicability := `Lit(True)` | return |
 | op_domain | `change_sign` | any obligation whose sign is required, forbidden or permitted | each of the other two of those three | return, raise |
