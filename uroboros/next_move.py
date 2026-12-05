@@ -36,7 +36,8 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       whose reader result is a writer-source reply_incomplete (lead's
       decision, 2026-12-05: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
       budget.reading_exhausted, when those spans go to ask.
-    - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories);
+    - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories; one line per set of
+      obligations that allow no outcome, with one example input and the count of the others);
       plan.ruled_out (an obligation whose applicability only holds where a precondition says the function is never called:
       the solver inconsistent, handed back with its text); a Detective
       Residual (open intent at a survivor's input); the spans left after the reading budget; a span whose latest review
@@ -447,14 +448,23 @@ def _ask(state: State) -> Move | None:
 
 
 def _ask_conflict(state: State) -> Move | None:
+    """One line per set of obligations that allow no outcome, not one per input (the lead's decision): the sentences of
+    the set, one example input, and how many other inputs conflict. The full list stays in the run record."""
     if state.plan is None or not state.plan.empty_target:
         return None
-    texts = tuple(
-        f"the brief conflicts at {_probe_text(probe)}: the obligations {', '.join(ids)} allow no outcome"
-        for probe, ids in state.plan.empty_target
-    )
-    spans = _distinct(span for _probe, ids in state.plan.empty_target for span in _spans_of(state, ids))
+    groups: dict[tuple[str, ...], list[separators.Probe]] = {}
+    for probe, ids in state.plan.empty_target:
+        groups.setdefault(tuple(ids), []).append(probe)
+    texts = tuple(_conflict_text(state, ids, probes) for ids, probes in groups.items())
+    spans = _distinct(span for ids in groups for span in _spans_of(state, ids))
     return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
+
+
+def _conflict_text(state: State, ids: tuple[str, ...], probes: list[separators.Probe]) -> str:
+    others = len(probes) - 1
+    more = "" if not others else f" and {others} other input{'s' if others > 1 else ''}"
+    sentences = ", ".join(_sentence(state, obligation_id) for obligation_id in ids)
+    return f"the brief conflicts: the obligations {sentences} allow no outcome at {_probe_text(probes[0])}{more}"
 
 
 def _ask_ruled_out(state: State) -> Move | None:

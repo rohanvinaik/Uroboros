@@ -685,6 +685,28 @@ def test_an_inexpressible_witness_is_a_named_residual_carried_by_deliver_and_han
     assert handed.kind == "hand_back" and text in handed.residuals
 
 
+def conflict_probes(count, ids=("o1", "o2")):
+    return tuple((Probe(("docs", "f"), (("n", n),), "expression", ()), ids) for n in range(count))
+
+
+def test_the_conflict_hand_back_is_one_line_per_set_of_obligations_with_one_example_and_a_count():
+    other = dataclasses.replace(target("o2"), provenance=Provenance("brief", (10, 20)))
+    plan = dataclasses.replace(settled_plan(), empty_target=conflict_probes(20))
+    move = next_move(base(brief=two_sentence_brief(), obligations=(target(), other), plan=plan))
+    assert move.kind == "ask" and ("solver", "inconsistent") in move.warrant
+    assert move.residuals == ('the brief conflicts: the obligations "f returns n." [o1], "n is never negative." [o2] '
+                              "allow no outcome at docs.f(n=0) and 19 other inputs",)
+    assert move.spans == ("s1", "s2")
+
+
+def test_a_conflict_at_one_input_has_no_count_and_each_set_of_obligations_is_its_own_line():
+    plan = dataclasses.replace(settled_plan(), empty_target=conflict_probes(1) + conflict_probes(2, ("o1",))[1:])
+    move = next_move(base(plan=plan))
+    assert len(move.residuals) == 2
+    assert move.residuals[0].endswith("allow no outcome at docs.f(n=0)")
+    assert move.residuals[1].endswith("allow no outcome at docs.f(n=1)")
+
+
 # matched_step.
 
 def kv_history():

@@ -277,7 +277,9 @@ def test_a_rival_s_letter_settles_the_reading_as_required_and_a_reading_that_con
     # (each entails the other), which compared against its own obligation, not the callable's first, is no question
     assert len(answers) == 4 and {a["letter"] for a in answers} == {"B"} and {a["authority"] for a in answers} == {"operator"}
     reason = json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
-    assert "the brief conflicts at calc.inc" in reason and "s3.1" in reason
+    assert "allow no outcome at calc.inc(" in reason and "s3.1" in reason
+    conflicts = [e["payload"] for e in entries_of(out) if e["kind"] == "conflict"]
+    assert conflicts and "s3.1" in conflicts[0]["obligations"] and all(isinstance(i, dict) for i in conflicts[0]["inputs"])
 
 
 def test_the_end_of_input_is_a_hand_back_with_no_answer(tmp_path):

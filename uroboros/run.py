@@ -315,12 +315,25 @@ def _attempt(compile_code: str, observations: tuple) -> Attempt:
 
 # The loop.
 
+def _log_conflicts(run: Run, current: State, move: next_move.Move) -> None:
+    """The hand-back groups the inputs where the obligations allow no outcome into one line each; the full list of inputs
+    stays here, one "conflict" entry per set of obligations (the lead's decision)."""
+    if move.kind != next_move.ASK or ("solver", "inconsistent") not in move.warrant or current.plan is None:
+        return
+    groups: dict[tuple[str, ...], list] = {}
+    for probe, ids in current.plan.empty_target:
+        groups.setdefault(tuple(ids), []).append({name: repr(value) for name, value in probe.assignment})
+    for ids, inputs in groups.items():
+        _log(run, "conflict", obligations=list(ids), inputs=inputs)
+
+
 def drive(run: Run) -> Finish:
     while True:
         current = _ready(run)
         move = next_move.next_move(current)
         _log(run, "move", kind=move.kind, warrant=move.warrant, slots=[_dotted(s.path) for s in move.slots],
              spans=move.spans, residuals=move.residuals, exclusions=len(move.exclusions))
+        _log_conflicts(run, current, move)
         run.repeated = False
         if move.kind != next_move.REMEASURE:
             run.remeasured = []
