@@ -235,7 +235,7 @@ def test_a_history_question_with_two_distinct_rivals_gives_two_letters():
     generated = (history_generated("h1", rival_b), history_generated("h2", rival_c))
     [q] = _ask(seps, history_probe(), generated, docstore_brief(), (target,))
     assert [r.label for r in q.readings] == ["A", "B", "C"]
-    assert [r.outcome for r in q.readings][1:] == ["r == 0", "True"]
+    assert [r.outcome for r in q.readings][1:] == ["r == 0", "states nothing about r"]
     assert q.letters == (("B", ("h1",)), ("C", ("h2",)))
 
 
@@ -316,3 +316,43 @@ def test_a_kappa_that_disagrees_with_the_pending_rivals_is_a_value_error():
     plan = separators.Plan((sep,), (), 0, True)
     with pytest.raises(ValueError):
         questions.questions(plan, ((probe, 2),), (), (), kv_brief(), ())
+
+
+# Grouping by what the person sees, and closed readings.
+
+def history_question_with(rival_terms, rival_ids=None):
+    target = docstore_target()
+    ids = rival_ids or [f"h{n}" for n in range(len(rival_terms))]
+    seps, generated = [], []
+    for rid, term in zip(ids, rival_terms):
+        rival = with_rival(target, term, rid)
+        generated.append(history_generated(rid, rival))
+        seps.append(separators.Separation(rid, "separating", "narrowing", (history_probe(),),
+                                          (prediction(expects=(relation_rival(relation_term()),)),),
+                                          (prediction(expects=(relation_rival(term),)),), (WITNESS,), ""))
+    [q] = _ask(seps, history_probe(), tuple(generated), docstore_brief(), (target,))
+    return q
+
+
+def test_rivals_whose_readings_render_the_same_share_a_letter_even_when_their_terms_differ():
+    q = history_question_with([Lit(True), Op("eq", (Lit(1), Lit(1)))])
+    assert [r.outcome for r in q.readings] == ["r == 6", "states nothing about r"]
+    assert q.letters == (("B", ("h0", "h1")),)
+
+
+def test_a_rival_that_renders_as_the_brief_reading_joins_no_letter_but_stays_a_rival():
+    q = history_question_with([relation_term(), RIVAL_TERM])
+    assert q.rival_ids == ("h0", "h1")
+    assert q.letters == (("B", ("h1",)),)
+    assert [r.label for r in q.readings] == ["A", "B"]
+
+
+def test_a_closed_false_expectation_allows_no_outcome_for_these_calls():
+    q = history_question_with([Op("eq", (Lit(0), Lit(1)))])
+    assert q.readings[1].outcome == "allows no outcome for these calls"
+
+
+def test_a_closed_undefined_expectation_is_rendered_as_its_term():
+    term = Op("eq", (Op("getitem", (Lit((1,)), Lit(5))), Lit(1)))
+    q = history_question_with([term])
+    assert q.readings[1].outcome == "((1,)[5] == 1)"

@@ -36,7 +36,6 @@ Standard library only.
 
 import dataclasses
 from dataclasses import dataclass
-from typing import Any, Callable
 
 from uroboros import evaluate, histories, resolvers, review, separators, terms
 from uroboros.brief import Brief, roles_for
@@ -193,19 +192,28 @@ def _side_text(expects: tuple[histories.Expect, ...], position: int, calls: tupl
     if expect.kind == "raise":
         return _expect_text(expect)
     term = _term(expect)
+    result = _result_of(calls, expect.event)
     if expect.kind == "return":
-        result = _result_of(calls, expect.event)
         if result is None:
             return _expect_text(expect)
         term = terms.Op("eq", (terms.Role(result, ""), term))
-    return _evaluated_or_rendered(term, env)
+    return _evaluated_or_rendered(term, env, result)
 
 
-def _evaluated_or_rendered(term: terms.Term, env: dict[str, object]) -> str:
+def _evaluated_or_rendered(term: terms.Term, env: dict[str, object], result: str | None) -> str:
+    """The expectation with the observed values substituted. Closed (no role left): True states nothing about the
+    event's result role, False allows no outcome for these calls, and an undefined value is rendered as its term. An
+    equation role == t with t closed is evaluated to "role == value"."""
     try:
         substituted = terms.substitute(term, {name: terms.Lit(value) for name, value in env.items()})
     except ValueError:
         substituted = term
+    if _closed(substituted):
+        value = evaluate.evaluate(substituted, {})
+        if value is True and result is not None:
+            return f"states nothing about {result}"
+        if value is False:
+            return _ALLOWS_NOTHING
     if isinstance(substituted, terms.Op) and substituted.name == "eq" and len(substituted.args) == 2:
         for role, other in (substituted.args, substituted.args[::-1]):
             if isinstance(role, terms.Role) and _closed(other):
@@ -286,31 +294,44 @@ def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pendin
 def _expression_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],
                          brief: Brief) -> Question:
     first, index = separated[0]
-    target = _prediction_text(first.target[index])
-    groups = _groups(separated, lambda sep, i: sep.rival[i])
-    readings = (Reading("A", target),) + tuple(
-        Reading(letter, _prediction_text(prediction)) for letter, prediction, _members in groups)
+    readings, letters = _assemble(_prediction_text(first.target[index]),
+                                  [(sep.rival_id, _prediction_text(sep.rival[i])) for sep, i in separated])
     return Question(probe, kappa, calls_text(probe, None, brief),
-                    observed_text(first, index, _outcome_roles(probe, brief)),
-                    readings, rival_ids, _letters(groups))
+                    observed_text(first, index, _outcome_roles(probe, brief)), readings, rival_ids, letters)
+
+
+def _assemble(target_text: str, rival_texts: list[tuple[str, str]]) -> tuple[tuple[Reading, ...], tuple]:
+    """The readings and letters: A is the brief's reading; each distinct rendered outcome among the rivals gets the next
+    letter (B, C, ...), in plan order. A rival whose outcome renders as A's joins no letter (it stays in rival_ids)."""
+    order: list[str] = []
+    members: dict[str, list[str]] = {}
+    for rival_id, text in rival_texts:
+        if text == target_text:
+            continue
+        if text not in members:
+            order.append(text)
+            members[text] = []
+        members[text].append(rival_id)
+    letters = [chr(ord("B") + n) for n in range(len(order))]
+    readings = (Reading("A", target_text),) + tuple(Reading(letter, text) for letter, text in zip(letters, order))
+    return readings, tuple((letter, tuple(members[text])) for letter, text in zip(letters, order))
 
 
 def _history_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],
                       generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> Question:
     target = _history_of(probe, obligations)
     sequence = _sequence(probe, target, generated, rival_ids)
-    calls_by_rival = {rid: _rival_obligation(generated, rid).history.calls for rid in rival_ids}
     first, index = separated[0]
-    groups = _groups(separated, lambda sep, i: (calls_by_rival[sep.rival_id], sep.rival[i]))
     entries = [("A", target.history.calls, first.target[index].expects)] + [
-        (letter, key[0], key[1].expects) for letter, key, _members in groups]
+        (sep.rival_id, _rival_obligation(generated, sep.rival_id).history.calls, sep.rival[i].expects)
+        for sep, i in separated]
     describing = [(label, expects) for label, calls, expects in entries if calls == sequence]
     position, event = _first_disagreement(describing)
     env = _env(first, index, sequence, event)
-    readings = tuple(Reading(label, _history_reading(calls, expects, sequence, position, env))
-                     for label, calls, expects in entries)
+    texts = [(label, _history_reading(calls, expects, sequence, position, env)) for label, calls, expects in entries]
+    readings, letters = _assemble(texts[0][1], texts[1:])
     observed = _observed_text(first, index, sequence, event)
-    return Question(probe, kappa, calls_text(probe, sequence, brief), observed, readings, rival_ids, _letters(groups))
+    return Question(probe, kappa, calls_text(probe, sequence, brief), observed, readings, rival_ids, letters)
 
 
 def _history_reading(calls: tuple[histories.Call, ...], expects: tuple[histories.Expect, ...],
@@ -348,25 +369,6 @@ def _observed_text(separation: separators.Separation, index: int, calls: tuple[h
         return ""
     return "\n".join(f"{name} = {_value_text(value)}"
                      for name, value in _observed_before(separation, index, calls, event))
-
-
-def _groups(separated: list, key_of: Callable[[separators.Separation, int], Any]) -> list[tuple[str, Any, tuple[str, ...]]]:
-    """The distinct keys among the rivals, in plan order, each with a letter (B, C, ...) and the rival ids that share it."""
-    keys: list[Any] = []
-    members: list[list[str]] = []
-    for sep, index in separated:
-        key = key_of(sep, index)
-        if key in keys:
-            members[keys.index(key)].append(sep.rival_id)
-        else:
-            keys.append(key)
-            members.append([sep.rival_id])
-    letters = [chr(ord("B") + n) for n in range(len(keys))]
-    return [(letter, key, tuple(rivals)) for letter, key, rivals in zip(letters, keys, members)]
-
-
-def _letters(groups: list[tuple[str, Any, tuple[str, ...]]]) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    return tuple((letter, members) for letter, _prediction, members in groups)
 
 
 def _outcome_roles(probe: separators.Probe, brief: Brief) -> frozenset[str]:
