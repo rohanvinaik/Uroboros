@@ -50,6 +50,7 @@ _SYSTEM = (
     "Equal values in a history mean the same thing, so use distinct values for distinct things. "
     "A history puts one statement per line: a with block is its own line, and the call under it is indented on the "
     "next line. "
+    "In code, write declared names without the module prefix; the dotted paths are only for the scope field. "
     "Two approved examples. The expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
     "The history form, for the sentence about a store that loses a key after it is put:\n"
     's.put("k", 7)\n'

@@ -134,6 +134,7 @@ def test_history_example_is_one_statement_per_line_with_the_with_block_split():
     assert "with raises(KeyError):\n    s.get(\"k\")\n" in system
     assert 's.remove("k"); ' not in system
     assert "one statement per line" in system
+    assert "write declared names without the module prefix; the dotted paths are only for the scope field" in system
 
 
 def test_no_entries_is_abstained_even_without_the_flag():
