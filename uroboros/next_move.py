@@ -651,12 +651,23 @@ def _reconstruct(state: State) -> Move | None:
         return None
     warrant = [("compiler", code) for _path, code, _detail in refusals]
     if incomplete:
-        slots = slots[:1]
+        slots = _narrowed(state, slots)
         warrant.append(("writer", "reply_incomplete"))
     elif missing:
         warrant.append(("writer", "replied"))
     return _move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
                  context=_context(state, slots), refusals=refusals, current=_current(state, slots))
+
+
+def _narrowed(state: State, slots: tuple[Slot, ...]) -> tuple[Slot, ...]:
+    """The first slot; an __init__ is never narrowed to alone but together with the first method of its class, so the writer has a
+    method to write state for (the lead's decision, 2026-12-05)."""
+    first = slots[0]
+    if len(first.path) != 3 or first.path[2] != "__init__":
+        return (first,)
+    methods = [s for s in _form_slots(state) if s.path[:2] == first.path[:2] and len(s.path) == 3 and s.path[2] != "__init__"]
+    wanted = [s for s in methods if s in slots]
+    return (first,) + tuple((wanted or methods)[:1])
 
 
 def _refusals(state: State) -> tuple[tuple[tuple[str, ...], str, str], ...]:

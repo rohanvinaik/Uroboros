@@ -799,3 +799,24 @@ def test_an_answer_enrols_nothing_for_an_obligation_that_constrains_nothing_or_i
     permitted = dataclasses.replace(target(), sign="permitted")
     assert enrolled(base(obligations=(permitted,), plan=None, rival_states=(), generated=(), answered=(("o1", asked),))) == ()
     assert enrolled(base(obligations=(target(),), plan=None, rival_states=(), generated=(), answered=(("zz", asked),))) == ()
+
+
+def class_plan():
+    slots = (Slot(("docs", "Stack", "__init__"), "def __init__(self) -> None: ..."),
+             Slot(("docs", "Stack", "push"), "def push(self, item: int) -> None: ..."),
+             Slot(("docs", "Stack", "pop"), "def pop(self) -> int: ..."))
+    return slots, FormPlan(tuple(Procedure(slot, "callable", "no_structure", (), ()) for slot in slots), ())
+
+
+def test_narrowing_a_class_s_slots_never_opens_its_init_alone_but_with_the_first_method_of_its_class():
+    slots, plan = class_plan()
+    reply = WriterReply("reply_incomplete", "", (), tuple(slot.path for slot in slots), REPLY)
+    move = next_move(base(form_plan=plan, writer_reply=reply))
+    assert move.kind == "reconstruct" and [slot.path[-1] for slot in move.slots] == ["__init__", "push"]
+
+
+def test_narrowing_to_a_method_or_a_function_opens_just_that_one():
+    slots, plan = class_plan()
+    reply = WriterReply("reply_incomplete", "", (), tuple(slot.path for slot in slots[1:]), REPLY)
+    move = next_move(base(form_plan=plan, writer_reply=reply))
+    assert [slot.path[-1] for slot in move.slots] == ["push"]
