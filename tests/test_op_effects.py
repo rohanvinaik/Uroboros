@@ -1,0 +1,129 @@
+"""Tests for uroboros/op_effects.py: drop_effect, effect_on_refusal, reorder_effect, effect_target, return_phase,
+repeat_policy (L3, unit 7). Effects act on histories only."""
+
+import dataclasses
+
+from operator_fixtures import expression_obligation, history_obligation
+from uroboros.histories import Call, Expect, History
+from uroboros.obligations import HistoryObligation
+from uroboros.op_effects import OPERATORS
+from uroboros.terms import Lit, Op, Role
+
+OPS = {op.name: op for op in OPERATORS}
+SCOPE_PROV = history_obligation().scope, history_obligation().provenance
+
+
+def _history(calls, expects, oid="hx"):
+    scope, provenance = SCOPE_PROV
+    return HistoryObligation(oid, "required", History(tuple(calls), tuple(expects)), (), (), scope, "known", provenance)
+
+
+def _ctor():
+    return Call("e0", None, "DocStore", (), (), "store")
+
+
+def _effects_history():
+    """e1 put(k, 1) and e2 put(k, 2) are effect calls in a row; e3 get(k) reads v; e3 asserts v == 2."""
+    calls = [
+        _ctor(),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "put", (Lit("k"), Lit(2)), (), None),
+        Call("e3", "store", "get", (Lit("k"),), (), "v"),
+    ]
+    expects = [Expect("e3", "assert", term=Op("eq", (Role("v", "int"), Lit(2))))]
+    return _history(calls, expects)
+
+
+def _codes(out):
+    return [g.code for g in out]
+
+
+def test_registry_names_and_families():
+    assert [op.name for op in OPERATORS] == [
+        "drop_effect",
+        "effect_on_refusal",
+        "reorder_effect",
+        "effect_target",
+        "return_phase",
+        "repeat_policy",
+    ]
+    assert all(op.family == "Effects, order and preservation" for op in OPERATORS)
+
+
+def test_all_effect_operators_are_inapplicable_to_an_obligation():
+    ob = expression_obligation()
+    for op in OPERATORS:
+        assert _codes(op.apply(ob, {})) == ["inapplicable"], op.name
+
+
+def test_drop_effect_negates_the_later_assert_once_for_the_two_effect_calls():
+    out = OPS["drop_effect"].apply(_effects_history(), {})
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.site == "expect/0"
+    assert out[0].rival.rival.history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(2))),))
+
+
+def test_drop_effect_is_inapplicable_without_an_effect_call_before_an_expectation():
+    # the DocStore history has no effect call: every call has a result role
+    assert _codes(OPS["drop_effect"].apply(history_obligation(), {})) == ["inapplicable"]
+
+
+def test_effect_on_refusal_negates_expectations_after_a_call_under_a_raise():
+    calls = [
+        _ctor(),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "get", (Lit("k"),), (), "v"),
+    ]
+    expects = [
+        Expect("e1", "raise", exception="ValueError"),
+        Expect("e2", "assert", term=Op("eq", (Role("v", "int"), Lit(1)))),
+    ]
+    out = OPS["effect_on_refusal"].apply(_history(calls, expects), {})
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.site == "expect/1"
+
+
+def test_effect_on_refusal_is_inapplicable_without_a_raise():
+    assert _codes(OPS["effect_on_refusal"].apply(_effects_history(), {})) == ["inapplicable"]
+
+
+def test_reorder_effect_swaps_two_consecutive_effect_calls_and_keeps_their_events():
+    out = OPS["reorder_effect"].apply(_effects_history(), {})
+    assert _codes(out) == ["generated"]
+    swapped = out[0].rival.rival.history.calls
+    assert [call.event for call in swapped] == ["e0", "e2", "e1", "e3"]
+    assert out[0].rival.site == "calls/1"
+
+
+def test_reorder_effect_is_blocked_by_an_expectation_between_the_calls():
+    history = _effects_history()
+    expects = history.history.expects + (Expect("e1", "assert", term=Op("eq", (Lit(1), Lit(1)))),)
+    assert _codes(OPS["reorder_effect"].apply(dataclasses.replace(history, history=History(history.history.calls, expects)), {})) == ["inapplicable"]
+
+
+def test_repeat_policy_negates_expectations_after_a_repeated_call():
+    calls = [
+        _ctor(),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e3", "store", "get", (Lit("k"),), (), "v"),
+    ]
+    expects = [Expect("e3", "assert", term=Op("eq", (Role("v", "int"), Lit(1))))]
+    out = OPS["repeat_policy"].apply(_history(calls, expects), {})
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.rival.history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(1))),))
+
+
+def test_return_expectation_has_no_negation_and_is_reported_unsupported():
+    calls = [_ctor(), Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None), Call("e2", "store", "size", (), (), "n")]
+    expects = [Expect("e2", "return", term=Lit(1))]
+    out = OPS["drop_effect"].apply(_history(calls, expects), {})
+    assert _codes(out) == ["unsupported"]
+    assert "return expectation" in out[0].detail
+
+
+def test_effect_target_and_return_phase_are_unsupported_on_histories_with_their_reason():
+    for name in ("effect_target", "return_phase"):
+        out = OPS[name].apply(_effects_history(), {})
+        assert _codes(out) == ["unsupported"]
+        assert out[0].detail.startswith("needs a stated relation over regions / call boundaries")
