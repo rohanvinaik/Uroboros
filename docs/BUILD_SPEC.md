@@ -218,6 +218,123 @@ Banks still to be designed:
 The writer's reply allowance is in proportion to the size of the open slots. The remedy for `reply_incomplete`
 is narrowing the slot (see Budgets).
 
+### Decisions made during the build (2026-12-05)
+
+Each bullet is the lead's decision as the module's docstring records it. None is a ruling of Rohan's. They are
+grouped by layer, as the module tables below place each module.
+
+L1 intent language:
+
+- `obligations.py`: an `interpolated` status takes the authority "person" or "operator", the person, or an operator answering in their place, with that authority recorded.
+
+L2 reading:
+
+- `brief.py`: a parameter's kind is taken from the declaration, so the observer calls each parameter the way its kind takes it.
+- `brief.py`: a callable's `__init__` header is shown as the person's own declared interface, and is None when the class has none.
+- `checker.py`: a proposal in form "expr" may carry `when`, one expression over the roles of its scope that says when the obligation applies, on Rohan's ruling of the same date.
+
+L3 operators:
+
+- `operators.py`: a quantifier is typed "bool", because a quantifier is a predicate.
+- `op_outcome.py`: a literal in a Boolean position (an operand of `and`, `or` or `not`, or an `ifelse` condition) is a guard, not a meaning, so it is not retyped.
+
+L4 separation:
+
+- `separators.py`: for a history probe, `events` holds the event names in call order, with no default; a probe's `kind` is "expression" or "history", and every consumer branches on `kind`, never on `unit[0] == "history"`.
+- `separators.py`: a separation's `kind` is "allows", "allows_nothing" or "no_return", so the questions render each differently.
+- `separators.py`: a separating probe is "fence" or "narrowing"; the overall direction is "fence" if any probe fences, and "narrowing" only if every probe of the declared domain was decided and none fences.
+- `separators.py`: `Plan.unsupported` is additive: the obligation ids all of whose rivals are unsupported.
+- `separators.py`: `Plan.empty_target` lists each probe at which the target's own set allows no outcome, with the solver's deciding obligation ids, and the controller consumes it as a solver `inconsistent`, which routes to `ask`.
+- `separators.py`: `sigma` is exactly the minimum cover of the separated rivals, or, when the search is cut, the greedy cover as an upper bound on that minimum.
+- `separators.py`: a direction is "holds" when the set allows no outcome at a probe, since every claim then follows from it: the claim is vacuous.
+- `separators.py`: a claim "fails" when it refutes the other reading or is undetermined with a negative witness, an assignment where the claim is False.
+- `separators.py`: an Undefined where a claim could not be evaluated is not a difference, so undetermined with no negative witness is "void".
+- `separators.py`: a raise counts as the return, so a differing raise set is a fence both ways.
+- `separators.py`: the fresh values for a `list` are `[]`, `[f0]`, `[f0, f1]`, and so on; `tuple`, `set` and `frozenset` are the same, and `dict` takes `{}`, `{f0: f0}`, and so on.
+- `separators.py`: computed values are a value the obligation names at that grounding, under the 2026-12-05 domain ruling.
+- `separators.py`: the rival's predicted outcome is read with each reading taken as holding, and every other open obligation of the set constrains nothing.
+- `separators.py`: a rival agrees only when every probe was decided "holds" both ways, with no probe void, none bounded and none cut.
+- `separators.py`: an obligation whose claim mentions roles and no return role and no history result role constrains the inputs, so it is a precondition.
+- `separators.py`: a fence rival is covered only by a probe where it fences, and a narrowing rival by any probe that separates it; the search covers at most `ceiling` subsets.
+- `rival_state.py`: a sign is "open" when the sentence leaves the site undecided.
+- `questions.py`: a Detective intent residual becomes a question at the witness input, with A the candidate's outcome and B the mutant's, and carries no rivals.
+
+L5 construction and observation:
+
+- `python_compiler.py`: the reply's `path` is the path of the slot it was compiled for, set by `compile_reply` on every result, so a refusal names its slot.
+- `python_compiler.py`: an import in the writer's def whose top-level module is not a standard library module is a scope refusal.
+- `observer.py`: `violated` for a history test is the indices of its expectations that were contradicted or undetermined, in order; it is `()` for an expression test.
+- `observer.py`: a test whose obligation's sign is open or permitted raises a ValueError, because no test checks those.
+- `observer.py`: the sandbox's time limit is the number of calls plus 2 seconds: one per call, one for import and startup, and one as margin.
+- `observer.py`: a forbidden history's body is the conjunction of its expectations, and the obligation forbids it.
+- `observer.py`: a test's id is the obligation id, then "@" and the first 12 hex characters of the sha256 of the obligation's claim and the probe's identity, so a reading replaced under the same id is a new test.
+- `observer.py`: a raise is evaluated without the call's result; where the applicability is False at the input, the claim holds, and otherwise a required claim is contradicted while a forbidden one passes.
+- `observer.py`: a required history is contradicted by any violated expectation, then by any undetermined one, then unreached if one is unreached, and otherwise passed.
+- `observer.py`: a forbidden history is passed when any expectation is violated, since the body is then not realized; otherwise an undetermined one contradicts, then an unreached one is unreached, and otherwise it is passed.
+- `detective_adapter.py`: the default fresh project root is under `~/.cache/uroboros/detective`.
+- `detective_adapter.py`: Detective's converge is called with `write_dir=None`, so the standing is that of the suite the project holds, with nothing added, since converge's own synthesized tests would pin the candidate's current behaviour.
+- `detective_adapter.py`: after the standing, a survivor is returned as a probe when some confirmed obligation (status known or interpolated) of the callable has an applicability that evaluates True at the probe's inputs.
+- `detective_adapter.py`: a witness argument comes back as an exact literal, so a container argument has the same standing as a scalar.
+- `detective_adapter.py`: a witness argument is grounded when its exact sort is the parameter's declared sort, or when the parameter declares no sort; any other argument is refused.
+- `graft.py`: a whole def is the unit of change, so a header-only or decorator-only edit is a change.
+- `graft.py`: each changed procedure is grafted alone, one at a time, and is separated from the others.
+
+L6 form:
+
+- `form_plan.py`: `ScopeStructure` is a frozen dataclass; a history obligation's scope is a class or a module, not one callable, so its rivals reach no callable's groups.
+- `form_plan.py`: independent groups with no named relation stay in their callable's slot, and the plan records the groups.
+- `form_plan.py`: a callable's header is `brief.Callable.header` unchanged, and a relation's header is built from its params, each annotated with its sort, and its static sort as the return sort.
+
+L7 controller:
+
+- `state.py`: `answered` holds (obligation id, probe) for each answered question, the history that `tests_for` enrols as a test of the chosen obligation; a residual answer's probe is its witness.
+- `state.py`: `unsupported` names each obligation whose rivals were all void for `unsupported_query` at every probe, as the residual "unsupported_query: <id>".
+- `state.py`: `measurements` holds one (code, detail) pair per authored bound, with code `within_bound`, `exceeds_bound` or `unmeasured`.
+- `state.py`: `excluded` holds each excluded realization as a (key, def source) pair, so a move always carries the text.
+- `state.py`: `last_move` is what makes "same_rung after a repair" decidable.
+- `state.py`: the κ order is descending κ, with ties in the order `resolvers.kappa` returns.
+- `state.py`: a narrowing rival is never refuted.
+- `next_move.py`: `current` is the kept def text of each opened slot that the kept source (the incumbent's, else the candidate's) defines; context stays the procedures not opened.
+- `next_move.py`: the eligibility order is the one shown to Rohan, and the first eligible move wins.
+- `next_move.py`: with the construction budget exhausted, a construction-phase move becomes `hand_back`.
+- `next_move.py`: a Move's refusals carry (path, code, detail) of each refusal, and after `reply_incomplete` only the first is reopened.
+- `next_move.py`: after `same_rung` on a repair, the step is treated as `rung_down`, so the previous realization is excluded.
+- `next_move.py`: a HistoryObligation's owners are the declared callables its history calls, in call order, since its scope is a class or a module.
+- `next_move.py`: `exceeds_bound` counts as contradicted and leads to `repair`, with a Step whose operator is "authored_bound" opening the slot at the bound's region.
+- `next_move.py`: an absent admission is a named blocker of `deliver`, never an admitted one; the run loop computes `state.admission` on every step.
+- `next_move.py`: a prediction's UNLISTED member is skipped, never read as a value the brief does not name.
+- `next_move.py`: `state.measurements` is one (code, detail) pair per authored bound, and `deliver` needs every code to be `within_bound`.
+- `next_move.py`: after `same_rung` the incumbent is kept.
+- `next_move.py`: the spans of obligations whose rivals were void for `unsupported_query` at every probe are read again.
+- `next_move.py`: the kept def text of each opened slot the kept source defines is carried in the move.
+- `next_move.py`: each excluded realization's def text is carried in the move, the new ones after the held ones, each once.
+- `next_move.py`: the slots that own the obligations are an expression obligation's scope unit path, or, for a history obligation, its declared callables in call order.
+- `next_move.py`: each reply the compiler refused is listed with its slot path, code and detail, so the writer sees why.
+- `next_move.py`: a rejected candidate outranks a prerequisite repair: the ladder path runs, with the previous realization excluded, or `hand_back` when nothing new can be excluded.
+- `next_move.py`: `exceeds_bound` counts as contradicted, with the slot at its region.
+- `next_move.py`: for a history test, the point rival is at the first violated expectation, at site `point/<event>/<index>`.
+- `next_move.py`: the run reaches its boundary when a budget is exhausted; with the construction budget exhausted, a construction-phase move is `hand_back`, while reading, asking, `form_move` and `deliver` are not preempted.
+- `budget.py`: σ remaining is the minimum cover of the separating rivals not yet refuted on the incumbent; the definition is the lead's, approved by Rohan as "(σ remaining)".
+- `budget.py`: `max(…, 1)`: with nothing remaining, one non-progress attempt ends that phase.
+- `budget.py`: the counters reset to 0 on progress and rise by 1 otherwise.
+- `budget.py`: the reply allowance is 2 × ceil(len(slots_text) / 3) tokens, in characters of the opened slots and their checks only.
+- `budget.py`: the instrument ceiling has no default; a flag or the `UROBOROS_CEILING` variable must declare it.
+- `budget.py`: `sigma_remaining`'s `exact` is also False when the plan's own σ is not exact.
+- `run.py`: an answer replaces an obligation by the rival's obligation, with the same id, status known, the answer's authority, and the span kept.
+- `run.py`: a reviewer's dissent is shown only as a fact, never with its reason, in the re-read.
+- `run.py`: a `reply_incomplete` is a writer-channel event, not a construction attempt, and counts as non-progress only when the request already held one slot.
+- `run.py`: a Detective residual is a question, and the answer adds a known required obligation with the run's authority.
+- `render_request.py`: a `form_move`'s text is the kept def text of the slot, else its header.
+- `render_enforcement.py`: a move's step and its compiler refusals are rendered with the same content in both renderings, and the run record logs the enforcement with each request.
+- `render_enforcement.py`: a float that is infinite is rendered as `float('-inf')`, also inside a container, and every value this module renders goes through that rule.
+- `report.py`: the report's `empty` field keeps absence and emptiness apart, after Communicating Determinism §9.5.
+- `report.py`: the derivations of H0, L, L_ind, H* and I_ext are the lead's, taken from the code table and the resolvers, not Rohan's words.
+- `report.py`: `admissible` is reported apart from H*, never folded into L.
+- `report.py`: `out_of_scope` is the rivals whose state is out_of_scope, reported apart from H*.
+- `cli.py`: every report names "authored bounds: no input form yet" as a residual, and the three limits are recorded with the ceiling at the start of the run.
+- `cli.py`: an ask with no question is printed, and the run hands back with its text as the reason, so the person revises the brief.
+- `cli.py`: the defaults of the three limits are properties of the instruments, not task budgets, which are σ's.
+
 ## Modules
 
 Nine layers, L0 to L8. A module's tier is in the Tier column (see Tiers). Where the interface of a module is not given
