@@ -1,0 +1,694 @@
+"""The separator planner (docs/SEMANTIC_COMPUTER.md, Rival resolution and the source table; docs/INTENT_LANGUAGE.md,
+The solver; docs/BUILD_SPEC.md, L4).
+
+For each generated rival it finds the histories on which the target and the rival differ, or says that they agree
+everywhere on the declared domain, and it computes σ: the minimum number of histories (probes) that separate every
+separable rival (rulings, 2026-12-05, "Differ is decided by the solver on a grounded history" and "The declared
+domain, per sort").
+
+Frozen interface (L4):
+    Probe(unit, assignment): frozen dataclass. unit is the callable path of an expression unit, or ("history",
+        obligation_id) of a history unit. assignment is (role, value) pairs in role order.
+    Prediction(allowed, expects): what one reading predicts at a probe. allowed: the return values an expression
+        unit's reading allows (evaluate.UNLISTED stands for a value nothing names); expects: the grounded
+        expectations of a history unit's reading, its raise expectations included.
+    Separation(rival_id, code, direction, probes, target, rival, witnesses, detail): code is one of
+        codes.codes_of("separator_planner"). direction is "fence" when the rival allows what the target forbids
+        (the target's test kills its realizations there) or "narrowing" when it only forbids what the target allows
+        (no test kills it); None unless separating. probes are the separating probes found, target and rival the
+        predictions at each, in the same order. witnesses: per probe, the solver's assignment (the negative witness of the
+        failing direction, result roles included) where the readings disagree; () when the solver gave none, as when the
+        raise sets differ. detail names why, for no_probe and bounded.
+    Plan(separations, cover, sigma, exact): one Separation per generated rival, a minimum cover of the separable
+        rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
+        bounded: sigma is then an upper bound).
+    plan(obligations, generated, brief, ceiling) -> Plan. Only generated entries with code "generated" are planned.
+
+Units. An expression unit is a callable path. Its target set is every Obligation with status known or interpolated
+whose scope unit path is that path, and a rival's set is the target set with the target obligation replaced by the
+rival. A history unit is one HistoryObligation, and a rival's reading is the rival. Probes of one unit never cover
+another unit's rivals, so σ is the sum of the units' minimum covers.
+
+A claim is what an obligation constrains, as a term: required, or(not(applicability), body); forbidden,
+or(not(applicability), not(body)); permitted and open, Lit(True). A direction is "holds" when the solver entails
+the other reading's claim from this reading's set, at the probe, or the set is inconsistent there (it allows no
+outcome, and every claim follows from it: vacuous; the lead's decision); "fails" when it refutes it or leaves it
+undetermined; "void" when the query is out of scope or unsupported; and
+"bounded" when the solver's ceiling stopped it. A probe where either direction is void is not used for the rival;
+otherwise one where either direction fails separates it, one where either is bounded is bounded, and otherwise both
+hold.
+
+A history is decided as one Obligation: its body is the and of its assert terms and, for each return expectation, an
+eq of the call's result role with the expected value. Raise expectations are compared outside the solver: when the
+two raise sets (event, class) differ, both directions fail. When the rival has other calls than the target
+(reorder_effect), each is compared on each call sequence, and on a sequence an obligation does not describe it
+constrains nothing; a direction fails if it fails on either.
+
+The declared domain, per sort: the values the target set and every rival of its unit name (literals, with the
+elements of any container, and a history's witness grounding), deduplicated by values.same, in first-occurrence
+order, then as many fresh values nothing names as there are roles of that sort (int: 0, 1, ... ; float: those as
+floats; str: "s0", "s1", ...). bool is exactly (False, True), closed, with no fresh values; any other sort has its
+named values only. A probe is one assignment of every input role (an expression unit's parameters, a history's
+params; the witness grounding is a history's first probe) from the product of the domains. Beyond ceiling probes
+only the first ceiling are enumerated, and a rival they do not separate is bounded.
+The input roles are closed singleton domains at a probe. The return role of an expression unit and the result roles
+of a history are open domains of the named values of their sort, the values the target set and the rival set compute
+at the probe (each subterm that reads only input roles, evaluated at the probe's assignment, when defined), the
+probe's own values, and fresh values (as many as there are roles of that sort, inputs and results together). A probe
+is what a test can choose, so only the inputs are probe coordinates; the solver enumerates the result values. The
+computed values are the lead's decision under the 2026-12-05 domain ruling: a computed value is a value the
+obligation names at that grounding.
+
+Predictions. An expression unit's allowed values are those of the return role's domain that decide does not refute
+(or find inconsistent), and UNLISTED when a value no domain member names is not excluded. A history's are its
+expectations with the params replaced by the probe's values (terms.substitute).
+
+σ. The minimum number of probes covering every separable rival of a unit: probe subsets by increasing size, at most
+ceiling subsets examined in all; if the search is cut, greedy (the probe covering the most uncovered rivals, ties by
+enumeration order) and exact is False.
+
+Standard library only.
+"""
+
+from dataclasses import dataclass
+from typing import Any
+from itertools import combinations, count, islice, product
+from math import prod
+
+from uroboros import codes, histories, obligations, operators, solver, terms, values
+from uroboros.brief import Brief, Callable, roles_for
+from uroboros.evaluate import UNLISTED, Undefined, evaluate, ordered
+from uroboros.obligations import HistoryObligation, Obligation
+from uroboros.operators import Generated
+from uroboros.scope import Unit
+from uroboros.solver import Domain
+from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Term
+
+SOURCE = "separator_planner"
+_ADMITTED = ("known", "interpolated")
+_VERDICT = {
+    "entailed": "holds",
+    "refuted": "fails",
+    "undetermined": "fails",
+    "inconsistent": "holds",
+    "out_of_scope": "void",
+    "unsupported_query": "void",
+    "bounded": "bounded",
+}
+
+
+@dataclass(frozen=True)
+class Probe:
+    unit: tuple[str, ...]
+    assignment: tuple[tuple[str, object], ...]
+
+
+@dataclass(frozen=True)
+class Prediction:
+    allowed: tuple[object, ...]
+    expects: tuple[histories.Expect, ...]
+
+
+@dataclass(frozen=True)
+class Separation:
+    rival_id: str
+    code: str
+    direction: str | None
+    probes: tuple[Probe, ...]
+    target: tuple[Prediction, ...]
+    rival: tuple[Prediction, ...]
+    witnesses: tuple[tuple[tuple[str, object], ...], ...]
+    detail: str
+
+
+@dataclass(frozen=True)
+class Plan:
+    separations: tuple[Separation, ...]
+    cover: tuple[Probe, ...]
+    sigma: int
+    exact: bool
+
+
+# Terms and values.
+
+def _keys(term: Term) -> frozenset[str]:
+    """The solver's domain keys a term reads: a role's name, an AtEvent's "role@event", and a quantifier's domain."""
+    if isinstance(term, Role):
+        return frozenset({term.name})
+    if isinstance(term, AtEvent):
+        return frozenset({f"{term.role}@{term.event}"})
+    if isinstance(term, (Op, Apply)):
+        return frozenset().union(*(_keys(arg) for arg in term.args)) if term.args else frozenset()
+    if isinstance(term, Quant):
+        return _keys(term.body) | {term.domain}
+    return frozenset()
+
+
+def _keys_of(term_list: list[Term]) -> frozenset[str]:
+    return frozenset().union(*(_keys(term) for term in term_list)) if term_list else frozenset()
+
+
+def _obligation_terms(ob: Obligation | HistoryObligation) -> list[Term]:
+    """Every term the obligation holds: an Obligation's body and applicability; a history's argument and expectation terms."""
+    if isinstance(ob, HistoryObligation):
+        found: list[Term] = []
+        for call in ob.history.calls:
+            found.extend(call.args)
+            found.extend(value for _name, value in call.kwargs)
+        found.extend(expect.term for expect in ob.history.expects if expect.term is not None)
+        return found
+    return [ob.body, ob.applicability]
+
+
+def _flatten(value: object, out: list) -> None:
+    """The value and, recursively, the elements of a container and the keys and values of a dict. A value outside
+    values.SORTS is not a value here."""
+    try:
+        values.sort_of(value)
+    except ValueError:
+        return
+    out.append(value)
+    if isinstance(value, (list, tuple, set, frozenset)):
+        for element in ordered(value):
+            _flatten(element, out)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _flatten(key, out)
+            _flatten(item, out)
+
+
+def _has(value: object, pool: list) -> bool:
+    return any(values.same(value, other) for other in pool)
+
+
+def _deduplicated(pool: list) -> list:
+    out: list = []
+    for value in pool:
+        if not _has(value, out):
+            out.append(value)
+    return out
+
+
+def _literals(term_list: list[Term]) -> list:
+    """The literal values of the terms, containers taken apart, in first-occurrence order."""
+    found: list = []
+    for term in term_list:
+        for _path, sub in operators.term_sites(term):
+            if isinstance(sub, Lit):
+                _flatten(sub.value, found)
+    return found
+
+
+def _computed(term_list: list[Term], env: dict[str, object]) -> list:
+    """The values the terms compute at the probe: each non-literal subterm that reads only the roles of env, and no
+    free variable, evaluated there when defined."""
+    found: list = []
+    for term in term_list:
+        for _path, sub in operators.term_sites(term):
+            if isinstance(sub, Lit) or not _keys(sub) <= env.keys() or terms.free_vars(sub):
+                continue
+            try:
+                value = evaluate(sub, env)
+            except ValueError:
+                continue
+            if not isinstance(value, Undefined):
+                _flatten(value, found)
+    return found
+
+
+def _of_sort(sort: str, pool: list) -> list:
+    return [value for value in _deduplicated(pool) if values.sort_of(value) == sort]
+
+
+def _fresh(sort: str, named: list, wanted: int) -> list:
+    """As many fresh values of the sort as wanted, none of them named: ints from 0, floats the same, strs s0, s1."""
+    makers = {"int": lambda n: n, "float": float, "str": lambda n: f"s{n}"}
+    if sort not in makers:
+        return []
+    out: list = []
+    for number in count():
+        if len(out) == wanted:
+            return out
+        candidate = makers[sort](number)
+        if not _has(candidate, named):
+            out.append(candidate)
+    return out
+
+
+def _domain_values(sort: str, pool: list, fresh_wanted: int) -> tuple:
+    """The named values of the sort, then the fresh ones. bool is exactly (False, True)."""
+    if sort == "bool":
+        return (False, True)
+    named = _of_sort(sort, pool)
+    return tuple(named + _fresh(sort, named, fresh_wanted))
+
+
+def _domain_of(sort: str, pool: list, fresh_wanted: int, closed_only: bool = False) -> Domain:
+    return Domain(_domain_values(sort, pool, fresh_wanted), closed=(sort == "bool") or closed_only)
+
+
+# Claims, and the solver's answer.
+
+def _claim(ob: Obligation) -> Term:
+    """What the obligation constrains, as a term."""
+    if ob.sign == "required":
+        return Op("or", (Op("not", (ob.applicability,)), ob.body))
+    if ob.sign == "forbidden":
+        return Op("or", (Op("not", (ob.applicability,)), Op("not", (ob.body,))))
+    return Lit(True)
+
+
+Witness = tuple[tuple[str, object], ...]
+Answer = tuple[str, Witness]
+
+
+def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains: dict[str, Domain],
+           ceiling: int) -> Answer:
+    """The direction's verdict and, where the solver found an assignment on which the claim is false, that one."""
+    decision = solver.decide(claim, premises, context, domains, ceiling)
+    assert codes.is_code("solver", decision.code), decision.code
+    found = (decision.witness or {}).get("negative")
+    witness: Witness = () if found is None else tuple(sorted(found.items()))
+    return _VERDICT[decision.code], witness
+
+
+def _combined(answers: list[Answer]) -> Answer:
+    """One direction over several comparisons: fails if any fails (with its witness), else void, else bounded, else holds."""
+    for verdict in ("fails", "void", "bounded"):
+        for answer in answers:
+            if answer[0] == verdict:
+                return answer
+    return "holds", ()
+
+
+def _swapped(target_set: tuple[Obligation, ...], target_id: str, rival: Obligation) -> tuple[Obligation, ...]:
+    return tuple(rival if ob.id == target_id else ob for ob in target_set)
+
+
+def _closed_singletons(assignment: dict[str, object]) -> dict[str, Domain]:
+    return {name: Domain((value,), closed=True) for name, value in assignment.items()}
+
+
+def _pool_at(named: list, env: dict[str, object], term_list: list[Term]) -> list:
+    """What names a value at a probe: the unit's named values, what the terms compute from the probe, the probe."""
+    pool = list(named) + _computed(term_list, env)
+    for value in env.values():
+        _flatten(value, pool)
+    return pool
+
+
+# The units.
+
+class _Expression:
+    """An expression unit: a callable, its target set, and the rivals generated for its obligations."""
+
+    def __init__(self, brief: Brief, declared: Callable, target_set: tuple[Obligation, ...], target_id: str,
+                 rivals: list[Obligation], ceiling: int):
+        self.key = declared.path
+        self.target_set = target_set
+        self.target = next(ob for ob in target_set if ob.id == target_id)
+        self.context = Unit("method" if declared.kind == "method" else "function", declared.path)
+        self.inputs = [(param.name, param.sort) for param in declared.params]
+        names = {name for name, _sort in self.inputs}
+        returned = [(name, sort) for name, sort in roles_for(brief.declarations, declared.path).items()
+                    if name not in names]
+        self.output = returned[0] if returned else None
+        self.ceiling = ceiling
+        self.named = _deduplicated(_literals([t for ob in self.target_set + tuple(rivals) for t in _obligation_terms(ob)]))
+        self.first = None
+
+    def input_domains(self) -> list[tuple[str, tuple]]:
+        wanted = {sort: sum(1 for _n, s in self.inputs if s == sort) for _name, sort in self.inputs}
+        return [(name, _domain_values(sort, self.named, wanted[sort])) for name, sort in self.inputs]
+
+    def _domains(self, assignment: dict[str, object], pair: tuple[tuple[Obligation, ...], ...]) -> dict[str, Domain]:
+        term_list = [t for premises in pair for ob in premises for t in _obligation_terms(ob)]
+        domains = _closed_singletons(assignment)
+        pool = _pool_at(self.named, assignment, term_list)
+        for key in sorted(_keys_of(term_list) - domains.keys()):
+            if self.output is not None and key.split("@")[0] == self.output[0]:
+                sorts = [sort for _name, sort in self.inputs] + [self.output[1]]
+                domains[key] = _domain_of(self.output[1], pool, sorts.count(self.output[1]))
+            else:
+                domains[key] = Domain(())
+        return domains
+
+    def directions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
+        rival_set = _swapped(self.target_set, self.target.id, rival)
+        domains = self._domains(assignment, (self.target_set, (rival,), rival_set))
+        forward = _holds(self.target_set, _claim(rival), self.context, domains, self.ceiling)
+        backward = _holds(rival_set, _claim(self.target), self.context, domains, self.ceiling)
+        return forward, backward
+
+    def predictions(self, rival: Obligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
+        rival_set = _swapped(self.target_set, self.target.id, rival)
+        domains = self._domains(assignment, (self.target_set, (rival,), rival_set))
+        return (Prediction(self._allowed(self.target_set, domains), ()),
+                Prediction(self._allowed(rival_set, domains), ()))
+
+    def _allowed(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]) -> tuple[object, ...]:
+        if self.output is None:
+            return ()
+        name, sort = self.output
+        domain = domains.get(name, Domain(()))
+        role = Role(name, sort)
+        allowed: list[object] = []
+        for value in domain.values:
+            decision = solver.decide(Op("eq", (role, Lit(value))), premises, self.context, domains, self.ceiling)
+            if decision.code not in ("refuted", "inconsistent"):
+                allowed.append(value)
+        if not domain.closed and self._allows_unlisted(premises, domains, role, domain):
+            allowed.append(UNLISTED)
+        return tuple(allowed)
+
+    def _allows_unlisted(self, premises: tuple[Obligation, ...], domains: dict[str, Domain], role: Role,
+                         domain: Domain) -> bool:
+        query = Op("not_in", (role, Lit(tuple(domain.values))))
+        decision = solver.decide(query, premises, self.context, domains, self.ceiling)
+        witness = (decision.witness or {}).get("positive")
+        return witness is not None and witness.get(role.name) is UNLISTED
+
+
+class _History:
+    """A history unit: one HistoryObligation and the rivals generated for it."""
+
+    def __init__(self, brief: Brief, target: HistoryObligation, rivals: list[HistoryObligation], ceiling: int):
+        self.key = ("history", target.id)
+        self.target = target
+        self.ceiling = ceiling
+        self.sorts = operators.role_table(target, brief)
+        self.params = target.params
+        self.context = target.scope.unit
+        grounding = [value for _name, value in target.grounding]
+        literals = _literals([t for ob in [target] + rivals for t in _obligation_terms(ob)])
+        grounded: list = []
+        for value in grounding:
+            _flatten(value, grounded)
+        self.named = _deduplicated(literals + grounded)
+        self.first = tuple(target.grounding)
+
+    def input_domains(self) -> list[tuple[str, tuple]]:
+        wanted = {sort: sum(1 for _n, s in self.params if s == sort) for _name, sort in self.params}
+        return [(name, _domain_values(sort, self.named, wanted[sort])) for name, sort in self.params]
+
+    def _domains(self, assignment: dict[str, object], pair: tuple[HistoryObligation, ...]) -> dict[str, Domain]:
+        term_list = [t for ob in pair for t in _obligation_terms(ob)]
+        read = term_list + [self._as_obligation(ob).body for ob in pair]
+        domains = _closed_singletons(assignment)
+        pool = _pool_at(self.named, assignment, term_list)
+        for key in sorted(_keys_of(read) - domains.keys()):
+            sort = self.sorts.get(key.split("@")[0])
+            if sort is None:
+                domains[key] = Domain(())
+                continue
+            same_sort = sum(1 for other in self.sorts.values() if other == sort)
+            domains[key] = _domain_of(sort, pool, same_sort)
+        return domains
+
+    def _as_obligation(self, ob: HistoryObligation) -> Obligation:
+        """The history as one Obligation: the and of its asserts and, per return expectation, result == value."""
+        result_of = {call.event: call.result for call in ob.history.calls}
+        parts: list[Term] = []
+        for expect in ob.history.expects:
+            if expect.kind == "assert" and expect.term is not None:
+                parts.append(expect.term)
+            elif expect.kind == "return" and expect.term is not None:
+                role = result_of.get(expect.event)
+                if role is not None:
+                    parts.append(Op("eq", (Role(role, self.sorts.get(role, "")), expect.term)))
+        body = Lit(True) if not parts else parts[0] if len(parts) == 1 else Op("and", tuple(parts))
+        return Obligation(ob.id, ob.sign, body, ob.scope, ob.status, ob.provenance)
+
+    @staticmethod
+    def _raises(ob: HistoryObligation) -> frozenset[tuple[str, str | None]]:
+        return frozenset((e.event, e.exception) for e in ob.history.expects if e.kind == "raise")
+
+    def directions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Answer, Answer]:
+        if self._raises(self.target) != self._raises(rival):
+            return ("fails", ()), ("fails", ())
+        domains = self._domains(assignment, (self.target, rival))
+        sequences = [self.target.history.calls]
+        if rival.history.calls != self.target.history.calls:
+            sequences.append(rival.history.calls)
+        target, other = self._as_obligation(self.target), self._as_obligation(rival)
+        forward: list[Answer] = []
+        backward: list[Answer] = []
+        for calls in sequences:
+            says_target = self.target.history.calls == calls
+            says_rival = rival.history.calls == calls
+            forward.append(self._on(target if says_target else None, other if says_rival else None, domains))
+            backward.append(self._on(other if says_rival else None, target if says_target else None, domains))
+        return _combined(forward), _combined(backward)
+
+    def _on(self, premise: Obligation | None, described: Obligation | None, domains: dict[str, Domain]) -> Answer:
+        claim = Lit(True) if described is None else _claim(described)
+        premises = () if premise is None else (premise,)
+        return _holds(premises, claim, self.context, domains, self.ceiling)
+
+    def predictions(self, rival: HistoryObligation, assignment: dict[str, object]) -> tuple[Prediction, Prediction]:
+        return Prediction((), self._grounded(self.target, assignment)), Prediction((), self._grounded(rival, assignment))
+
+    @staticmethod
+    def _grounded(ob: HistoryObligation, assignment: dict[str, object]) -> tuple[histories.Expect, ...]:
+        mapping: dict[str, Term] = {name: Lit(value) for name, value in assignment.items()}
+        out = []
+        for expect in ob.history.expects:
+            if expect.term is None:
+                out.append(expect)
+                continue
+            try:
+                out.append(histories.Expect(expect.event, expect.kind, term=terms.substitute(expect.term, mapping)))
+            except ValueError:
+                out.append(expect)
+        return tuple(out)
+
+
+_Unit = _Expression | _History
+
+
+# Probes.
+
+def _enumerate(unit: _Unit, ceiling: int) -> tuple[tuple[Probe, ...], bool, str]:
+    """The unit's probes in order (a history's witness grounding first), whether more existed than the ceiling, and
+    why there are none when there are none."""
+    roles = unit.input_domains()
+    empty = [name for name, domain in roles if not domain]
+    if empty:
+        return (), False, "no probe values exist for the input role " + ", ".join(empty)
+    names = [name for name, _domain in roles]
+    grid = prod(len(domain) for _name, domain in roles)
+    first = None if unit.first is None else tuple(value for _name, value in unit.first)
+    rest = (combo for combo in product(*(domain for _name, domain in roles)) if first is None or not _same(combo, first))
+    total = grid + (0 if first is None or _within(first, roles) else 1)
+    chosen = ([first] if first is not None else []) + list(islice(rest, ceiling - (1 if first is not None else 0)))
+    probes = tuple(Probe(unit.key, tuple(zip(names, combo))) for combo in chosen)
+    return probes, total > ceiling, ""
+
+
+def _same(left: tuple, right: tuple) -> bool:
+    return len(left) == len(right) and all(values.same(a, b) for a, b in zip(left, right))
+
+
+def _within(combo: tuple, roles: list[tuple[str, tuple]]) -> bool:
+    return all(_has(value, list(domain)) for value, (_name, domain) in zip(combo, roles))
+
+
+# One rival.
+
+def _verdict(forward: Answer, backward: Answer) -> str:
+    """void, separating, bounded or agreeing, for one probe. A direction that is void (the query is out of scope or
+    unsupported) means the probe is not used for this rival."""
+    pair = (forward[0], backward[0])
+    if "void" in pair:
+        return "void"
+    if "fails" in pair:
+        return "separating"
+    if "bounded" in pair:
+        return "bounded"
+    return "agreeing"
+
+
+def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
+                cut: bool) -> tuple[Separation, tuple[int, ...]]:
+    """The Separation of one rival over the unit's probes, and the indexes of its separating probes."""
+    found: list[int] = []
+    fenced = False
+    witnesses: list[Witness] = []
+    states: list[str] = []
+    for index, probe in enumerate(probes):
+        forward, backward = unit.directions(rival, dict(probe.assignment))  # type: ignore[arg-type]
+        state = _verdict(forward, backward)
+        states.append(state)
+        if state == "separating":
+            found.append(index)
+            fenced = fenced or backward[0] == "fails"
+            witnesses.append(forward[1] if forward[0] == "fails" and forward[1] else backward[1])
+    if found:
+        return _separating(unit, rival_id, rival, probes, found, fenced, tuple(witnesses)), tuple(found)
+    return _unseparated(rival_id, states, cut), ()
+
+
+def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
+                found: list[int], fenced: bool, witnesses: tuple[Witness, ...]) -> Separation:
+    chosen = tuple(probes[i] for i in found)
+    pairs = [unit.predictions(rival, dict(probe.assignment)) for probe in chosen]  # type: ignore[arg-type]
+    detail = "the rival allows what the target forbids" if fenced else "the rival only forbids what the target allows"
+    return Separation(rival_id, "separating", "fence" if fenced else "narrowing", chosen,
+                      tuple(p[0] for p in pairs), tuple(p[1] for p in pairs), witnesses, detail)
+
+
+def _unseparated(rival_id: str, states: list[str], cut: bool) -> Separation:
+    if cut or "bounded" in states:
+        why = "the probe enumeration was cut at the ceiling" if cut else "the solver's ceiling stopped a probe"
+        if cut and "bounded" in states:
+            why += "; the solver's ceiling stopped a probe"
+        return Separation(rival_id, "bounded", None, (), (), (), (), why)
+    if "agreeing" in states:
+        return Separation(rival_id, "agreeing", None, (), (), (), (), "each entails the other on every probe")
+    return Separation(rival_id, "no_probe", None, (), (), (), (), "the query is out of scope or unsupported at every probe")
+
+
+def _rival_obligation(rival: Any) -> Any:
+    return rival.rival
+
+
+def _unplanned(rival_id: str, reason: str) -> Separation:
+    return Separation(rival_id, "no_probe", None, (), (), (), (), reason)
+
+
+# Units from the generated rivals.
+
+def _target_of(all_obligations: tuple, entry: Generated):
+    return next((ob for ob in all_obligations if ob.id == entry.obligation_id), None)
+
+
+def _rival_obligations(entries: list[Generated]) -> list[Any]:
+    return [entry.rival.rival for entry in entries if entry.rival is not None]
+
+
+def _build(brief: Brief, all_obligations: tuple, entries: list[Generated], ceiling: int) -> _Unit | str:
+    """The unit of these entries (they share a unit), or why there is none."""
+    target = _target_of(all_obligations, entries[0])
+    if isinstance(target, HistoryObligation):
+        return _History(brief, target, _rival_obligations(entries), ceiling)
+    path = target.scope.unit.path  # type: ignore[union-attr]
+    declared = next((c for c in brief.declarations.callables if c.path == path), None)
+    if declared is None:
+        return f"the scope unit {'.'.join(path)} is not a declared callable"
+    target_set = tuple(ob for ob in all_obligations
+                       if isinstance(ob, Obligation) and ob.status in _ADMITTED and ob.scope.unit.path == path)
+    if target not in target_set:
+        return f"the target {target.id} is not known or interpolated"  # type: ignore[union-attr]
+    return _Expression(brief, declared, target_set, target.id, _rival_obligations(entries), ceiling)  # type: ignore[union-attr]
+
+
+def _unit_key(all_obligations: tuple, entry: Generated):
+    target = _target_of(all_obligations, entry)
+    if target is None:
+        return None
+    if isinstance(target, HistoryObligation):
+        return ("history", target.id)
+    return ("expression",) + tuple(target.scope.unit.path)
+
+
+def _groups(all_obligations: tuple, generated: tuple[Generated, ...]) -> dict:
+    """The generated rivals by unit, in order of first appearance; None keys the entries with no target."""
+    groups: dict = {}
+    for entry in generated:
+        if entry.code == "generated" and entry.rival is not None:
+            groups.setdefault(_unit_key(all_obligations, entry), []).append(entry)
+    return groups
+
+
+# σ.
+
+@dataclass
+class _Budget:
+    left: int
+
+
+def _exact_cover(covers: dict[int, frozenset[int]], universe: frozenset[int], budget: _Budget) -> list[int] | None:
+    """The fewest probes covering the universe, subsets by increasing size; None when the budget ran out."""
+    distinct: dict[frozenset[int], int] = {}
+    for index in sorted(covers):
+        distinct.setdefault(covers[index], index)
+    candidates = sorted(distinct.values())
+    for size in range(1, len(candidates) + 1):
+        for subset in combinations(candidates, size):
+            if budget.left <= 0:
+                return None
+            budget.left -= 1
+            if frozenset().union(*(covers[i] for i in subset)) >= universe:
+                return list(subset)
+    return candidates
+
+
+def _greedy_cover(covers: dict[int, frozenset[int]], universe: frozenset[int]) -> list[int]:
+    """The probe covering the most uncovered rivals, ties by enumeration order, until all are covered."""
+    uncovered = set(universe)
+    chosen: list[int] = []
+    while uncovered:
+        best = max(sorted(covers), key=lambda i: len(covers[i] & uncovered))
+        chosen.append(best)
+        uncovered -= covers[best]
+    return chosen
+
+
+def _unit_cover(separated: list[tuple[int, ...]], budget: _Budget) -> tuple[list[int], bool]:
+    """The probe indexes covering every separable rival of a unit (separated: each one's separating probe indexes),
+    and whether the cover is the minimum."""
+    covers: dict[int, frozenset[int]] = {}
+    for rival, indexes in enumerate(separated):
+        for index in indexes:
+            covers[index] = covers.get(index, frozenset()) | {rival}
+    universe = frozenset(range(len(separated)))
+    if not universe:
+        return [], True
+    exact = _exact_cover(covers, universe, budget)
+    if exact is not None:
+        return sorted(exact), True
+    return sorted(_greedy_cover(covers, universe)), False
+
+
+# The plan.
+
+def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, ceiling: int) -> Plan:
+    if ceiling < 1:
+        raise ValueError("the ceiling is at least 1")
+    results: dict[str, Separation] = {}
+    budget = _Budget(ceiling)
+    cover: list[Probe] = []
+    exact = True
+    for key, entries in _groups(obligations, generated).items():
+        unit = None if key is None else _build(brief, obligations, entries, ceiling)
+        if unit is None or isinstance(unit, str):
+            reason = unit or "the target obligation is not among the obligations"
+            results.update({e.rival.id: _unplanned(e.rival.id, reason) for e in entries})  # type: ignore[union-attr]
+            continue
+        chosen, unit_exact, unit_bounded, unit_results = _plan_unit(unit, entries, budget)
+        results.update(unit_results)
+        cover.extend(chosen)
+        exact = exact and unit_exact and not unit_bounded
+    separations = tuple(results[e.rival.id] for e in generated if e.code == "generated" and e.rival is not None)
+    return Plan(separations, tuple(cover), len(cover), exact)
+
+
+def _plan_unit(unit: _Unit, entries: list[Generated], budget: _Budget):
+    """The unit's cover, whether it is exact, whether any rival of the unit is bounded, and its Separations by id."""
+    probes, cut, why = _enumerate(unit, unit.ceiling)
+    results: dict[str, Separation] = {}
+    separated: list[tuple[int, ...]] = []
+    for entry in entries:
+        rival = entry.rival
+        assert rival is not None
+        if not probes:
+            results[rival.id] = _unplanned(rival.id, why)
+            continue
+        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, cut)
+        results[rival.id] = separation
+        if separation.code == "separating":
+            separated.append(indexes)
+    indexes, exact = _unit_cover(separated, budget)
+    bounded = cut or any(s.code == "bounded" for s in results.values())
+    return [probes[i] for i in indexes], exact, bounded, results
+

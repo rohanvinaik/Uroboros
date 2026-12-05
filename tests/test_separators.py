@@ -1,0 +1,402 @@
+"""Tests for uroboros/separators.py: the separator planner (L4). Each case is a target, a rival and what the solver on
+a grounded history says of them: separating (fence or narrowing), agreeing, no_probe, bounded; and σ."""
+
+import dataclasses
+
+from operator_fixtures import brief as docstore_brief
+from operator_fixtures import history_obligation
+from uroboros import codes, separators, solver
+from uroboros.brief import read_brief
+from uroboros.evaluate import UNLISTED
+from uroboros.histories import Call, Expect, History
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.operators import Generated, Rival
+from uroboros.rivals import generate
+from uroboros.scope import Scope, Unit
+from uroboros.separators import Plan, Probe, plan
+from uroboros.terms import Lit, Op, Role
+
+DECLARATIONS = '''
+class KV:
+    def __init__(self) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def get(self, key: str) -> int: ...
+
+def pick(a: int, b: int) -> int: ...
+def size(n: int) -> int: ...
+def small(x: int) -> bool: ...
+def opaque(thing: Widget) -> int: ...
+'''
+CEILING = 5000
+INT = "int"
+
+
+def kv_brief():
+    return read_brief("A key-value store.", "docs", DECLARATIONS)
+
+
+def ob(path, body, oid="o1", sign="required", status="known"):
+    return Obligation(oid, sign, body, Scope(Unit("function", ("docs", path))), status, Provenance("brief", (0, 5)))
+
+
+def hand(target, varied, number=1):
+    """A generated rival built by hand: the target's obligation with the varied body (or the varied obligation)."""
+    rival_ob = varied if not isinstance(varied, (Op, Lit)) else dataclasses.replace(target, body=varied)
+    rival_ob = dataclasses.replace(rival_ob, id=f"{target.id}~{number}")
+    rival = Rival(f"hand:{target.id}:body:{number}", "hand", "test", target.id, "body", rival_ob, (), "by hand")
+    return Generated("generated", "hand", target.id, rival, "by hand")
+
+
+def eq(left, right):
+    return Op("eq", (left, right))
+
+
+def result(sort=INT):
+    return Role("result", sort)
+
+
+def var(name, sort=INT):
+    return Role(name, sort)
+
+
+def only(planned: Plan):
+    assert len(planned.separations) == 1
+    return planned.separations[0]
+
+
+def kv_history(expects, calls=None, params=(), grounding=(), oid="h1", sign="required"):
+    calls = calls or (
+        Call("e0", None, "KV", (), (), "store"),
+        Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+        Call("e2", "store", "get", (Lit("k"),), (), "v"),
+    )
+    scope = Scope(Unit("function", ("docs", "size")))
+    return HistoryObligation(oid, sign, History(tuple(calls), tuple(expects)), params, grounding, scope, "known",
+                             Provenance("brief", (0, 5)))
+
+
+def generated_by(operator, obligation, brief):
+    return tuple(g for g in generate((obligation,), brief) if g.operator == operator and g.code == "generated")
+
+
+# The planner's own tables.
+
+def test_every_solver_code_has_a_direction_and_the_planner_codes_are_the_table_s():
+    assert set(separators._VERDICT) == set(codes.codes_of("solver"))
+    assert codes.codes_of(separators.SOURCE) == ("separating", "agreeing", "no_probe", "bounded")
+
+
+def test_a_rival_that_is_not_generated_is_not_planned():
+    target = ob("size", eq(result(), var("n")))
+    skipped = Generated("inapplicable", "hand", target.id, None, "no site")
+    planned = plan((target,), (skipped,), kv_brief(), CEILING)
+    assert planned == Plan((), (), 0, True)
+
+
+def test_the_ceiling_is_at_least_one():
+    try:
+        plan((), (), kv_brief(), 0)
+    except ValueError:
+        return
+    raise AssertionError("a ceiling of 0 was accepted")
+
+
+# The document store: the approved relation.
+
+def test_the_docstore_relation_is_separated_from_its_substitute_role_rival_by_a_fence():
+    target = history_obligation()
+    brief = docstore_brief()
+    wanted = Op("eq", (Role("r", INT), Op("add", (Role("now_e3", INT), Op("sub", (Role("expiry_e1", INT), Role("now_e3", INT)))))))
+    matches = [g for g in generated_by("substitute_role", target, brief)
+               if g.rival.rival.history.expects[0].term == wanted]  # type: ignore[union-attr]
+    assert len(matches) == 1
+    planned = plan((target,), matches, brief, CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert separation.probes == (Probe(("history", "h1"), ()),)
+    assert separation.target[0].expects[0].term != separation.rival[0].expects[0].term
+    witness = dict(separation.witnesses[0])
+    assert witness["now_e2"] != witness["now_e3"] and "r" in witness
+    assert separation.target[0].allowed == separation.rival[0].allowed == ()
+    assert (planned.sigma, planned.exact) == (1, True)
+
+
+def test_the_docstore_relation_is_decided_on_a_grounding_with_two_different_nows():
+    """The solver finds the grounding itself: now_e2 and now_e3 take different fresh values."""
+    target = history_obligation()
+    brief = docstore_brief()
+    unit = separators._History(brief, target, [], CEILING)
+    rival = generated_by("substitute_role", target, brief)[0].rival.rival  # type: ignore[union-attr]
+    domains = unit._domains({}, (target, rival))
+    assert len(domains["now_e2"].values) >= 2 and 0 in domains["now_e2"].values and 1 in domains["now_e2"].values
+    decision = solver.decide(separators._claim(unit._as_obligation(rival)), (unit._as_obligation(target),),
+                             target.scope.unit, domains, CEILING)
+    assert decision.code == "undetermined"
+    counter = decision.witness["negative"]  # type: ignore[index]
+    assert counter["now_e2"] != counter["now_e3"]
+
+
+# Expression units.
+
+def test_a_narrowing_rival_is_separating_with_the_direction_narrowing():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    planned = plan((target,), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "narrowing")
+    assert separation.target[0].allowed == (1, 2)
+    assert separation.rival[0].allowed == (1,)
+    assert dict(separation.witnesses[0])["result"] == 2  # where the target allows what the rival forbids
+
+
+def test_a_rival_that_allows_what_the_target_forbids_is_a_fence():
+    target = ob("size", eq(result(), Lit(1)))
+    planned = plan((target,), (hand(target, Op("in", (result(), Lit((1, 2))))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert separation.target[0].allowed == (1,) and separation.rival[0].allowed == (1, 2)
+
+
+def test_a_prediction_names_a_value_nothing_names_when_the_set_allows_one():
+    target = ob("size", Op("ne", (result(), Lit(5))))
+    planned = plan((target,), (hand(target, Op("ne", (result(), Lit(7)))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert separation.target[0].allowed == (7, 0, 1, UNLISTED)
+    assert separation.rival[0].allowed == (5, 0, 1, UNLISTED)
+
+
+def test_an_equivalent_rival_is_agreeing():
+    target = ob("pick", eq(result(), Op("add", (var("a"), var("b")))))
+    swapped = eq(result(), Op("add", (var("b"), var("a"))))
+    planned = plan((target,), (hand(target, swapped),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction, separation.probes) == ("agreeing", None, ())
+    assert (planned.sigma, planned.cover, planned.exact) == (0, (), True)
+
+
+def test_a_minus_b_against_b_minus_a_is_separated_thanks_to_fresh_values():
+    target = ob("pick", eq(result(), Op("sub", (var("a"), var("b")))))
+    reversed_ = eq(result(), Op("sub", (var("b"), var("a"))))
+    assert separators._literals([target.body]) == []  # nothing names a value: only fresh ones can separate them
+    planned = plan((target,), (hand(target, reversed_),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert all(dict(probe.assignment)["a"] != dict(probe.assignment)["b"] for probe in separation.probes)
+    first = dict(separation.probes[0].assignment)
+    assert separation.target[0].allowed == (first["a"] - first["b"],)
+    assert separation.rival[0].allowed == (first["b"] - first["a"],)
+
+
+def test_a_boundary_rival_is_separated_at_the_boundary_value_only():
+    target = ob("small", eq(result("bool"), Op("lt", (var("x"), Lit(10)))))
+    rival = eq(result("bool"), Op("lt", (var("x"), Lit(9))))
+    planned = plan((target,), (hand(target, rival),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert [dict(p.assignment)["x"] for p in separation.probes] == [9]
+    assert separation.target[0].allowed == (True,) and separation.rival[0].allowed == (False,)
+
+
+def test_another_obligation_of_the_callable_is_a_premise_on_both_sides():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    other = ob("size", eq(result(), Lit(1)), oid="o2")
+    planned = plan((target, other), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    assert only(planned).code == "agreeing"
+
+
+def test_a_proposed_obligation_is_not_a_premise():
+    target = ob("size", Op("in", (result(), Lit((1, 2)))))
+    proposed = ob("size", eq(result(), Lit(1)), oid="o2", status="proposed")
+    planned = plan((target, proposed), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    assert only(planned).code == "separating"
+
+
+def test_a_rival_the_inputs_alone_forbid_is_separating_narrowing():
+    """Where a reading allows no outcome every claim follows from it (vacuous), so only the other direction fails:
+    at n = 200 the rival's set is inconsistent and the target's set refutes the rival's claim."""
+    target = ob("size", Op("gt", (var("n"), Lit(100))))
+    planned = plan((target,), (hand(target, Op("gt", (var("n"), Lit(200)))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "narrowing")
+    assert [dict(p.assignment)["n"] for p in separation.probes] == [200]
+
+
+def test_both_readings_inconsistent_at_every_probe_agree_vacuously():
+    target = ob("size", Op("gt", (var("n"), var("n"))))
+    planned = plan((target,), (hand(target, Op("lt", (var("n"), var("n")))),), kv_brief(), CEILING)
+    assert only(planned).code == "agreeing"
+
+
+def test_a_query_the_solver_cannot_support_at_any_probe_is_no_probe():
+    """A claim that is not a Boolean at any feasible assignment is unsupported, hence void."""
+    target = ob("size", Op("add", (var("n"), Lit(1))))
+    planned = plan((target,), (hand(target, Op("add", (var("n"), Lit(2)))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.probes) == ("no_probe", ())
+    assert "unsupported" in separation.detail
+
+
+def test_a_role_with_no_probe_values_is_no_probe():
+    target = ob("opaque", eq(result(), Lit(1)))
+    planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert separation.code == "no_probe" and "thing" in separation.detail
+
+
+def test_a_scope_that_is_no_declared_callable_is_no_probe():
+    target = ob("missing", eq(result(), Lit(1)))
+    planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
+    separation = only(planned)
+    assert separation.code == "no_probe" and "not a declared callable" in separation.detail
+
+
+# The ceiling.
+
+def many_values():
+    """pick over a and b with eight named ints between them (a permitted obligation names them): 36 probes."""
+    named = ob("pick", Op("in", (var("a"), Lit((5, 6, 7, 8)))), oid="names", sign="permitted")
+    target = ob("pick", eq(result(), Op("add", (var("a"), var("b")))))
+    return named, target, hand(target, eq(result(), Op("add", (var("b"), var("a")))))
+
+
+def test_a_rival_the_probe_cut_does_not_separate_is_bounded():
+    named, target, rival = many_values()
+    planned = plan((named, target), (rival,), kv_brief(), 20)
+    separation = only(planned)
+    assert (separation.code, separation.probes) == ("bounded", ())
+    assert "cut" in separation.detail
+    assert planned.exact is False
+
+
+def test_with_the_ceiling_above_the_probes_the_same_rival_agrees():
+    named, target, rival = many_values()
+    planned = plan((named, target), (rival,), kv_brief(), CEILING)
+    assert only(planned).code == "agreeing" and planned.exact is True
+
+
+def test_a_solver_ceiling_that_stops_a_probe_is_bounded():
+    target = ob("pick", eq(result(), Op("add", (var("a"), var("b")))))
+    planned = plan((target,), (hand(target, eq(result(), Op("add", (var("b"), var("a"))))),), kv_brief(), 1)
+    separation = only(planned)
+    assert separation.code == "bounded" and planned.exact is False
+
+
+# Histories.
+
+def test_drop_effect_on_a_history_is_a_fence():
+    target = kv_history([Expect("e2", "assert", term=eq(Role("v", INT), Lit(1)))])
+    out = generated_by("drop_effect", target, kv_brief())
+    assert len(out) == 1
+    planned = plan((target,), out, kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert separation.target[0].expects[0].kind == "assert"
+
+
+def test_return_or_raise_on_a_history_is_a_fence_wherever_the_asserts_say():
+    target = kv_history([Expect("e2", "raise", exception="KeyError")])
+    out = generated_by("return_or_raise", target, kv_brief())
+    assert len(out) == 1
+    planned = plan((target,), out, kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert separation.target[0].expects == (Expect("e2", "raise", exception="KeyError"),)
+    assert separation.rival[0].expects == ()
+    assert separation.witnesses == ((),)  # the raise sets differ: no solver witness
+
+
+def test_a_return_expectation_is_an_equality_of_the_result_role():
+    target = kv_history([Expect("e2", "return", term=Lit(1))])
+    other = dataclasses.replace(target, id="h1~1", history=History(target.history.calls, (Expect("e2", "return", term=Lit(2)),)))
+    rival = Generated("generated", "hand", "h1", Rival("hand:h1:expect/0:1", "hand", "t", "h1", "expect/0", other, (), "d"), "d")
+    separation = only(plan((target,), (rival,), kv_brief(), CEILING))
+    assert (separation.code, separation.direction) == ("separating", "fence")
+
+
+def test_the_witness_grounding_is_the_first_probe_and_a_probe_that_separates_covers():
+    calls = (
+        Call("e0", None, "KV", (), (), "store"),
+        Call("e1", "store", "put", (Role("k", "str"), Lit(1)), (), None),
+        Call("e2", "store", "get", (Role("k", "str"),), (), "v"),
+    )
+    target = kv_history([Expect("e2", "assert", term=eq(Role("v", INT), Lit(1)))], calls=calls,
+                        params=(("k", "str"),), grounding=(("k", "a"),))
+    out = generated_by("drop_effect", target, kv_brief())
+    planned = plan((target,), out, kv_brief(), CEILING)
+    separation = only(planned)
+    assert [dict(p.assignment)["k"] for p in separation.probes] == ["a", "s0"]
+    assert planned.cover == (separation.probes[0],) and planned.sigma == 1
+
+
+def test_a_reordered_effect_is_compared_on_each_call_sequence():
+    calls = (
+        Call("e0", None, "KV", (), (), "store"),
+        Call("e1", "store", "put", (Lit("a"), Lit(1)), (), None),
+        Call("e2", "store", "put", (Lit("a"), Lit(2)), (), None),
+        Call("e3", "store", "get", (Lit("a"),), (), "v"),
+    )
+    target = kv_history([Expect("e3", "assert", term=eq(Role("v", INT), Lit(2)))], calls=calls)
+    out = generated_by("reorder_effect", target, kv_brief())
+    assert len(out) == 1
+    separation = only(plan((target,), out, kv_brief(), CEILING))
+    assert (separation.code, separation.direction) == ("separating", "fence")
+
+
+def test_an_identical_history_rival_agrees():
+    target = kv_history([Expect("e2", "assert", term=eq(Role("v", INT), Lit(1)))])
+    same = Generated("generated", "hand", "h1", Rival("hand:h1:x:1", "hand", "t", "h1", "x",
+                                                      dataclasses.replace(target, id="h1~1"), (), "d"), "d")
+    separation = only(plan((target,), (same,), kv_brief(), CEILING))
+    assert separation.code == "agreeing"
+
+
+# σ.
+
+def exclusive_rivals(count):
+    """Target result == False; rival k says result == (x == k): each differs from it at x == k only."""
+    target = ob("small", eq(result("bool"), Lit(False)))
+    rivals = tuple(hand(target, eq(result("bool"), eq(var("x"), Lit(k))), number=k) for k in range(1, count + 1))
+    return target, rivals
+
+
+def test_sigma_is_one_when_one_probe_separates_every_rival():
+    target = ob("small", eq(result("bool"), Op("lt", (var("x"), Lit(10)))))
+    rivals = tuple(hand(target, eq(result("bool"), Op("lt", (var("x"), Lit(k)))), number=k) for k in (9, 8))
+    planned = plan((target,), rivals, kv_brief(), CEILING)
+    assert [s.code for s in planned.separations] == ["separating", "separating"]
+    assert planned.sigma == 1 and planned.exact is True
+    assert [dict(p.assignment)["x"] for p in planned.cover] == [9]
+
+
+def test_sigma_is_exact_when_the_search_fits_the_ceiling():
+    target, rivals = exclusive_rivals(5)
+    planned = plan((target,), rivals, kv_brief(), 100)
+    assert [s.code for s in planned.separations] == ["separating"] * 5
+    assert (planned.sigma, planned.exact) == (5, True)
+    assert sorted(dict(p.assignment)["x"] for p in planned.cover) == [1, 2, 3, 4, 5]
+
+
+def test_sigma_falls_back_to_greedy_and_is_not_exact_when_the_search_is_cut():
+    target, rivals = exclusive_rivals(5)
+    planned = plan((target,), rivals, kv_brief(), 20)
+    assert (planned.sigma, planned.exact) == (5, False)
+    assert sorted(dict(p.assignment)["x"] for p in planned.cover) == [1, 2, 3, 4, 5]
+
+
+def test_probes_of_different_units_never_cover_each_other():
+    small = ob("small", eq(result("bool"), Op("lt", (var("x"), Lit(10)))))
+    size = ob("size", eq(result(), Lit(1)), oid="o2")
+    rivals = (hand(small, eq(result("bool"), Op("lt", (var("x"), Lit(9))))),
+              hand(size, eq(result(), Lit(2))))
+    planned = plan((small, size), rivals, kv_brief(), CEILING)
+    assert [s.code for s in planned.separations] == ["separating", "separating"]
+    assert planned.sigma == 2
+    assert {probe.unit for probe in planned.cover} == {("docs", "small"), ("docs", "size")}
+
+
+def test_a_bounded_rival_makes_sigma_an_upper_bound():
+    named, target, rival = many_values()
+    other = hand(target, eq(result(), Op("sub", (var("a"), var("b")))), number=2)
+    planned = plan((named, target), (rival, other), kv_brief(), 20)
+    assert [s.code for s in planned.separations][0] == "bounded"
+    assert planned.exact is False
