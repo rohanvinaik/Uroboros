@@ -27,6 +27,7 @@ def size(n: int) -> int: ...
 def small(x: int) -> bool: ...
 def tag(s: str) -> int: ...
 def opaque(thing: Widget) -> int: ...
+def lens(xs: list, ys: list) -> int: ...
 '''
 CEILING = 5000
 INT = "int"
@@ -259,6 +260,28 @@ def test_a_scope_that_is_no_declared_callable_is_no_probe():
     planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
     separation = only(planned)
     assert separation.code == "no_probe" and "not a declared callable" in separation.detail
+
+
+# Fresh values of every non-exhaustive sort.
+
+def test_fresh_containers_are_the_empty_one_and_then_larger_ones():
+    domain = separators._domain_values
+    assert domain("list", [], 3) == ([], [0], [0, 1])
+    assert domain("tuple", [], 2) == ((), (0,))
+    assert domain("set", [], 2) == (set(), {0})
+    assert domain("frozenset", [], 2) == (frozenset(), frozenset({0}))
+    assert domain("dict", [], 3) == ({}, {0: 0}, {0: 0, 1: 1})
+    assert domain("list", [[]], 2) == ([], [0], [0, 1])  # the named [] is not fresh, and is not repeated
+    assert domain("none", [], 3) == (None,) and domain("bool", [], 3) == (False, True)
+    assert domain("Widget", [], 3) == () and domain("", [], 3) == ()
+
+
+def test_two_lists_named_nowhere_are_separated_by_fresh_lists():
+    target = ob("lens", eq(result(), Op("len", (var("xs", "list"),))))
+    rival = eq(result(), Op("len", (var("ys", "list"),)))
+    separation = only(plan((target,), (hand(target, rival),), kv_brief(), CEILING))
+    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert [dict(p.assignment) for p in separation.probes] == [{"xs": [], "ys": [0]}, {"xs": [0], "ys": []}]
 
 
 # A target that allows nothing.

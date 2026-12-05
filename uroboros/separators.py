@@ -54,8 +54,10 @@ constrains nothing; a direction fails if it fails on either.
 The declared domain, per sort: the values the target set and every rival of its unit name (literals, with the
 elements of any container, and a history's witness grounding), deduplicated by values.same, in first-occurrence
 order, then as many fresh values nothing names as there are roles of that sort (int: 0, 1, ... ; float: those as
-floats; str: "s0", "s1", ...). bool is exactly (False, True), closed, with no fresh values; any other sort has its
-named values only. A probe is one assignment of every input role (an expression unit's parameters, a history's
+floats; str: "s0", "s1", ...; and, the lead's decision, list: [], [f0], [f0, f1], ...; tuple, set and frozenset the
+same; dict: {}, {f0: f0}, ... with f the fresh ints). bool is exactly (False, True) and none exactly (None,), closed,
+with no fresh values. A nominal class sort, or no declared sort, has named values only, because nothing can
+construct one. A probe is one assignment of every input role (an expression unit's parameters, a history's
 params; the witness grounding is a history's first probe) from the product of the domains. Beyond ceiling probes
 only the first ceiling are enumerated, and a rival they do not separate is bounded.
 The input roles are closed singleton domains at a probe. The return role of an expression unit and the result roles
@@ -257,16 +259,43 @@ def _fresh(sort: str, named: list, wanted: int) -> list:
     return out
 
 
+_CONTAINERS = {
+    "list": list,
+    "tuple": tuple,
+    "set": set,
+    "frozenset": frozenset,
+    "dict": lambda items: {item: item for item in items},
+}
+_EXHAUSTIVE = {"bool": (False, True), "none": (None,)}
+
+
+def _fresh_containers(sort: str, named: list, ints: list, wanted: int) -> list:
+    """Fresh containers of the sort, none of them named: [], [f0], [f0, f1], ... (a tuple, set or frozenset the same,
+    a dict {}, {f0: f0}, ...), f being fresh ints."""
+    make = _CONTAINERS[sort]
+    out: list = []
+    for size in count():
+        if len(out) == wanted:
+            return out
+        candidate = make(_fresh("int", ints, size))
+        if not _has(candidate, named):
+            out.append(candidate)
+    return out
+
+
 def _domain_values(sort: str, pool: list, fresh_wanted: int) -> tuple:
-    """The named values of the sort, then the fresh ones. bool is exactly (False, True)."""
-    if sort == "bool":
-        return (False, True)
+    """The named values of the sort, then the fresh ones. bool is exactly (False, True) and none (None,). A sort
+    nothing can construct (a nominal class, or none declared) has its named values only."""
+    if sort in _EXHAUSTIVE:
+        return _EXHAUSTIVE[sort]
     named = _of_sort(sort, pool)
+    if sort in _CONTAINERS:
+        return tuple(named + _fresh_containers(sort, named, _of_sort("int", pool), fresh_wanted))
     return tuple(named + _fresh(sort, named, fresh_wanted))
 
 
 def _domain_of(sort: str, pool: list, fresh_wanted: int, closed_only: bool = False) -> Domain:
-    return Domain(_domain_values(sort, pool, fresh_wanted), closed=(sort == "bool") or closed_only)
+    return Domain(_domain_values(sort, pool, fresh_wanted), closed=(sort in _EXHAUSTIVE) or closed_only)
 
 
 # Claims, and the solver's answer.
