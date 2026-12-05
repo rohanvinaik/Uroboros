@@ -1,5 +1,7 @@
 """Tests for uroboros/histories.py: calls, expectations, events and state at an event (docs/INTENT_LANGUAGE.md)."""
 
+from typing import Any
+
 import pytest
 
 from uroboros.histories import Call, Expect, History, bound_at, events
@@ -16,7 +18,7 @@ def _store_history(**over):
         Call("e3", "s", "remove", (Lit("k"),)),
         Call("e4", "s", "get", (Lit("k"),)),
     )
-    fields = dict(calls=calls, expects=(
+    fields: dict[str, Any] = dict(calls=calls, expects=(
         Expect("e4", "raise", exception="KeyError"),
         Expect("e3", "assert", term=Op("eq", (Role("size_after", "int"), Op("sub", (Role("n", "int"), Lit(1)))))),
     ))

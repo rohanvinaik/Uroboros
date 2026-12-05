@@ -2,6 +2,7 @@
 and checks the result by parsing it and comparing procedure bodies."""
 
 import ast
+from typing import cast
 
 import pytest
 
@@ -113,7 +114,7 @@ def test_a_method_only_in_the_candidate_is_appended_to_its_class_body():
     result = graft.graft(incumbent, candidate, MODULE, ((MODULE, "Store", "put"),))
     tree = ast.parse(result)
     assert [type(stmt).__name__ for stmt in tree.body] == ["ClassDef", "Assign"]
-    assert [member.name for member in tree.body[0].body] == ["get", "put"]
+    assert [cast(ast.FunctionDef, member).name for member in cast(ast.ClassDef, tree.body[0]).body] == ["get", "put"]
     assert procedure_text(result, (MODULE, "Store", "put")) == procedure_text(candidate, (MODULE, "Store", "put"))
 
 

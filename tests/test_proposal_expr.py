@@ -235,6 +235,7 @@ def test_render_term_round_trips_through_parse_expr(text):
     roles = dict(ROLES)
     roles.update({"restored_expiry": "int", "restore_time": "int", "original_expiry": "int", "capture_time": "int"})
     term = _admitted(text, roles)
+    assert term is not None
     rendered = render_term(term)
     assert parse_expr(rendered, roles).term == term, rendered
 

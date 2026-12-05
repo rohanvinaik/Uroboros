@@ -4,6 +4,7 @@ import ast
 import dataclasses
 import sys
 import types
+from typing import cast
 
 import pytest
 
@@ -193,7 +194,7 @@ def test_enforce_carries_slots_tests_and_realization_keys_of_the_excluded_text()
     assert isinstance(enforcement, Enforcement)
     assert enforcement.slots == (slot,)
     assert enforcement.tests == (test,)
-    assert enforcement.excluded == frozenset({realization_key(ast.parse(text).body[0])})
+    assert enforcement.excluded == frozenset({realization_key(cast(ast.FunctionDef, ast.parse(text).body[0]))})
 
 
 def test_an_excluded_text_that_is_not_a_def_is_refused():
