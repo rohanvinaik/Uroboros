@@ -177,4 +177,4 @@ def test_a_callable_header_is_the_exact_def_text_with_an_ellipsis():
     headers = {c.path: c.header for c in decl.callables}
     assert headers[("m", "keep")] == "def keep(xs: List[int], n: int = 3, s: Optional[str] = None) -> Optional[int]: ..."
     assert headers[("m", "K", "get")] == "def get(self, key: str = 'a'): ..."
-    assert headers[("m", "K")] == ""
+    assert headers[("m", "K")] is None

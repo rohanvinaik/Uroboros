@@ -212,3 +212,13 @@ def test_a_quantifier_relation_returns_bool():
     every = Relation("every", (("xs", "list"),), Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0)))))
     form = run([ob("size", "o1", Apply("every", ()))], [], {"every": every})
     assert by_path(form, "docs", "every").slot.header == "def every(xs: list) -> bool: ..."
+
+
+def test_a_callable_with_no_header_is_refused_never_given_an_empty_slot():
+    from dataclasses import replace
+    from uroboros.brief import Brief
+    from uroboros.brief import Declarations
+    base = BRIEF.declarations.callables[2]
+    broken = Brief(BRIEF.text, BRIEF.spans, Declarations("docs", (replace(base, header=None),)))
+    with pytest.raises(ValueError, match="pick"):
+        plan_form((), (), Plan((), (), 0, True), broken, {})

@@ -196,6 +196,8 @@ def _code(rivals: tuple[Separation, ...]) -> str:
 
 
 def _callable_procedure(declared: Callable, rivals: tuple[Separation, ...]) -> Procedure:
+    if declared.header is None:
+        raise ValueError(f"{'.'.join(declared.path)} has no declared header")
     slot = python_compiler.Slot(declared.path, declared.header)
     return Procedure(slot, "callable", _code(rivals), _groups(rivals), ())
 

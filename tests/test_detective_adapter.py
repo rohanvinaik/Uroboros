@@ -164,7 +164,7 @@ def test_a_list_argument_for_an_int_parameter_is_not_grounded():
 
 def test_a_parameter_with_no_declared_sort_takes_any_sort_in_values():
     from uroboros.brief import Callable, Declarations, Brief, Param
-    undeclared = Callable(DOUBLE, "function", (Param("n", "", False),), "")
+    undeclared = Callable(DOUBLE, "function", (Param("n", "", False),), "", "def double(n): ...")
     brief_value = Brief("", (), Declarations(MODULE, (undeclared,)))
     standing_value = _standing_with(DOUBLE, [((1, 2),)])
     probes, residuals = detective_adapter.grounded((standing_value,), brief_value, ())

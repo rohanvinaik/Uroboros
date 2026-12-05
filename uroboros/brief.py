@@ -9,7 +9,7 @@ Frozen interface (L2, part 1):
         any other bare class name to that name (a nominal sort); a missing annotation is "".
     Callable(path, kind, params, returns, header): header is the exact source text of the def line(s), from def (or async
         def) through the colon that ends the signature (decorators excluded), with " ..." appended; for a class, its
-        __init__ header, "" when it has none (the lead's decision: a slot shows the person's own declared interface).
+        __init__ header, None when it has none (the lead's decision: a slot shows the person's own declared interface).
         path is (module, name) for a function, (module, class, method) for a
         method, (module, class) for a class (its constructor). kind is "function", "method" or "class". params
         exclude self. returns is the sort of the return annotation, "" if none; for a class, the class name.
@@ -61,7 +61,7 @@ class Callable:
     kind: str
     params: tuple[Param, ...]
     returns: str
-    header: str = ""
+    header: str | None
 
 
 @dataclass(frozen=True)
@@ -162,7 +162,7 @@ def _class(module: str, node: ast.ClassDef, source: str) -> list[Callable]:
 def _constructor(module: str, node: ast.ClassDef, source: str) -> Callable:
     init = next((item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__"), None)
     params = _params(init.args, drop_first=True) if init is not None else ()
-    header = _header(source, init) if init is not None else ""
+    header = _header(source, init) if init is not None else None
     return Callable((module, node.name), "class", params, node.name, header)
 
 
