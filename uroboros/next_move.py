@@ -72,7 +72,7 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
-Not built as written (stopped on, and reported to the lead; see the unit's report): op_point's fallback for a history test; the UNLISTED clause of matched_step (the planner's domain is
+Not built as written (stopped on, and reported to the lead; see the unit's report): the UNLISTED clause of matched_step (the planner's domain is
 private); the authored-bound pairing (state.measurements is undocumented; only a pair whose first element is within_bound,
 one per authored bound, counts as met).
 
@@ -732,14 +732,25 @@ def _step(state: State, entry: Generated) -> Step:
 
 def _point_step(state: State, observation: observer.Observation) -> Step | None:
     """op_point's rival at the observation's input: every changed outcome on a grounded history matches some rival. For an
-    expression test only; a history test is not built (the lead is asked)."""
+    expression test, the point rival at the probe's input. For a history test (lead's decision, 2026-12-06), the point rival
+    at the first violated expectation, site point/<event>/<index>."""
     test = _test_for(state, observation.test_id)
-    if test is None or test.probe.kind != "expression":
+    if test is None:
+        return None
+    site = _violated_site(test, observation)
+    if test.probe.kind != "expression" and site is None:
         return None
     for entry in op_point.point_rivals((test.obligation,), (test.probe,), state.brief):
-        if entry.code == "generated" and entry.rival is not None:
+        if entry.code == "generated" and entry.rival is not None and (site is None or entry.rival.site == site):
             return _step(state, entry)
     return None
+
+
+def _violated_site(test: observer.Test, observation: observer.Observation) -> str | None:
+    if not isinstance(test.obligation, HistoryObligation) or not observation.violated:
+        return None
+    index = observation.violated[0]
+    return f"point/{test.obligation.history.expects[index].event}/{index}"
 
 
 # 9. form_move.

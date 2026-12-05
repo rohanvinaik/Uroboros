@@ -541,5 +541,18 @@ def test_a_contradicted_history_is_repaired_in_the_callables_it_calls_never_hand
     assert [slot.path[-1] for slot in move.slots] == ["put", "get"]
 
 
+def test_a_history_no_rival_matches_falls_back_to_the_point_rival_at_the_first_violated_expectation():
+    state, probe = kv_state()
+    seen = dataclasses.replace(history_observation(probe, 3), violated=(0,))
+    slots = tuple(Slot(("docs", "KV", name), f"def {name}(self) -> int: ...") for name in ("get", "put"))
+    plan = FormPlan(tuple(Procedure(slot, "callable", "independent", (), ()) for slot in slots), ())
+    state = dataclasses.replace(state, form_plan=plan, incumbent=candidate(observations=(seen,)))
+    assert matched_step(state, seen) is None
+    move = next_move(state)
+    assert move.step is not None and (move.step.operator, move.step.site) == ("point_outcome", "point/e2/0")
+    unsaid = dataclasses.replace(seen, violated=())
+    assert next_move(dataclasses.replace(state, incumbent=candidate(observations=(unsaid,)))).kind == "hand_back"
+
+
 def test_an_observation_of_no_enrolled_test_matches_nothing():
     assert matched_step(base(), observation("contradicted", 1, tid="other@000")) is None
