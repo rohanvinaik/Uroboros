@@ -50,10 +50,12 @@ Standard library and this package's own types.
 import dataclasses
 import hashlib
 import importlib
+import importlib.metadata
 import importlib.util
 import json
 import math
 import subprocess
+import sys
 import urllib.request
 from collections import Counter
 from dataclasses import dataclass, field
@@ -427,47 +429,68 @@ def _spend(available: Counter, key: str) -> bool:
 REVISION_TIMEOUT = 10.0
 OLLAMA_TIMEOUT = 5.0
 RUFF_TIMEOUT = 30.0
+ENGINES = (("detective", "Detective"), ("wesker", "Wesker"))
+PACKAGES = ("pytest", "hypothesis")
 
 
 def unavailable() -> dict:
     """What the header holds when the environment was not read: every value null, never guessed."""
-    return {"model_digest": None, "uroboros_rev": None, "detective_rev": None, "ruff": None}
+    return {"model_digest": None, "repos": None, "ruff": None, "python": None, "pytest": None, "hypothesis": None}
 
 
-def environment() -> dict:
-    """The environment of this machine, read now; a value that cannot be read is null."""
-    uroboros_root = Path(__file__).resolve().parent.parent
-    spec = importlib.util.find_spec("Detective")
-    detective_root = Path(spec.origin).resolve().parent.parent if spec is not None and spec.origin else None
-    return {"model_digest": _ollama_digest(), "uroboros_rev": _revision(uroboros_root), "detective_rev": _revision(detective_root),
-            "ruff": _ruff_version()}
+def environment(*, run=subprocess.run, urlopen=urllib.request.urlopen, find=importlib.util.find_spec,
+                version=importlib.metadata.version) -> dict:
+    """The environment of this machine, read now from the sources given (the real ones by default); a value whose source cannot be
+    read is null. repos holds, for Uroboros, Detective and Wesker, the revision and whether the working tree has changes
+    (`git status --porcelain`), or null for a repository that cannot be read."""
+    roots: dict[str, Path | None] = {"uroboros": Path(__file__).resolve().parent.parent}
+    for key, package in ENGINES:
+        spec = find(package)
+        roots[key] = Path(spec.origin).resolve().parent.parent if spec is not None and spec.origin else None
+    return {"model_digest": _ollama_digest(urlopen), "repos": {key: _repository(root, run) for key, root in roots.items()},
+            "ruff": _ruff_version(run), "python": ".".join(str(part) for part in sys.version_info[:3]),
+            **{name: _package_version(name, version) for name in PACKAGES}}
 
 
-def _revision(root: Path | None) -> str | None:
+def _git(root: Path, arguments: list[str], run) -> str | None:
+    """The stdout of a git command in root, or None when it did not run or failed."""
+    try:
+        done = run(["git", "-C", str(root), *arguments], capture_output=True, text=True, timeout=REVISION_TIMEOUT, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _repository(root: Path | None, run) -> dict | None:
     if root is None:
         return None
+    rev = _git(root, ["rev-parse", "HEAD"], run)
+    if not rev or not rev.strip():
+        return None
+    status = _git(root, ["status", "--porcelain"], run)
+    return {"rev": rev.strip(), "dirty": None if status is None else status.strip() != ""}
+
+
+def _ruff_version(run) -> str | None:
     try:
-        done = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True,
-                              timeout=REVISION_TIMEOUT, check=False)
+        done = run([*bank_lint.RUFF_COMMAND, "--version"], capture_output=True, text=True, timeout=RUFF_TIMEOUT, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return done.stdout.strip() or None if done.returncode == 0 else None
+    return (done.stdout.strip() or None) if done.returncode == 0 else None
 
 
-def _ruff_version() -> str | None:
+def _package_version(name: str, version) -> str | None:
     try:
-        done = subprocess.run([*bank_lint.RUFF_COMMAND, "--version"], capture_output=True, text=True, timeout=RUFF_TIMEOUT,
-                              check=False)
-    except (OSError, subprocess.TimeoutExpired):
+        return version(name)
+    except importlib.metadata.PackageNotFoundError:
         return None
-    return done.stdout.strip() or None if done.returncode == 0 else None
 
 
-def _ollama_digest() -> str | None:
+def _ollama_digest(urlopen) -> str | None:
     """The digest Ollama lists for the model (/api/tags), or None when Ollama does not answer or does not list it."""
     host = model_client._resolve_host(None)
     try:
-        with urllib.request.urlopen(f"{host}/api/tags", timeout=OLLAMA_TIMEOUT) as response:
+        with urlopen(f"{host}/api/tags", timeout=OLLAMA_TIMEOUT) as response:
             listed = json.loads(response.read().decode("utf-8"))
         models = listed["models"]
         return next((item["digest"] for item in models if model_client.MODEL in (item.get("name"), item.get("model"))), None)

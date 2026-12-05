@@ -257,13 +257,14 @@ def test_the_header_names_what_the_run_was_given_and_leaves_what_it_could_not_re
     assert head["ceiling"] == {"value": 1000, "source": "flag"}
     assert head["timeouts"] == {"model": 5.0, "test": 5.0, "detective": 120.0} and head["detective"] is False
     assert head["model"] == "qwen3.5:4b" and head["temperature"] == 0.0
-    assert head["model_digest"] is None and head["uroboros_rev"] is None and head["detective_rev"] is None and head["ruff"] is None
+    assert all(head[name] is None for name in episode.unavailable())
     assert head["started"].endswith("+00:00")
 
 
 def test_the_environment_a_run_is_given_is_what_the_header_records(tmp_path):
     scripted = scenario.Script(scenario.DOUBLE + "\n" + scenario.INC)
-    found = {"model_digest": "abc", "uroboros_rev": "u1", "detective_rev": "d1", "ruff": "ruff 0.17.5"}
+    found = {"model_digest": "abc", "repos": {"uroboros": {"rev": "u1", "dirty": False}, "detective": None, "wesker": None},
+             "ruff": "ruff 0.17.5", "python": "3.14.7", "pytest": "9.1.1", "hypothesis": None}
     (tmp_path / "brief.txt").write_text(scenario.BRIEF, encoding="utf-8")
     (tmp_path / "decls.py").write_text(scenario.DECLARATIONS, encoding="utf-8")
     code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
@@ -487,3 +488,23 @@ def test_no_top_level_field_of_any_entry_is_an_empty_string_or_list_standing_for
         for entry in entries_of(out):
             for name, item in entry.items():
                 assert item != "" and item != [], (entry["kind"], name)
+
+
+def test_a_model_call_records_the_temperature_and_messages_of_its_actual_request_payload(tmp_path):
+    import dataclasses as dc
+
+    payload = {"model": "m", "messages": [{"role": "user", "content": "hello"}], "options": {"temperature": 0.0, "num_predict": 5}}
+    real_shaped = dc.replace(scenario.REPLY, request=payload)
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        found = tuple(scenario.Entry(span.id, sign, scope, None, "expr", body, None)
+                      for sign, scope, body in scenario.REQUIRED.get(span.text, ()))
+        return scenario.ReaderResult("reader", "proposed", found, real_shaped)
+
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED, propose=propose)
+    code, out, _ = scenario.build(tmp_path, tools)
+    assert code == 0
+    reader = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "reader")
+    assert reader["inputs"]["temperature"] == 0.0
+    assert episode.decode(resolved(out, reader["inputs"]["messages"])) == [{"role": "user", "content": "hello"}]
+    assert run._temperature(scenario.REPLY) is None

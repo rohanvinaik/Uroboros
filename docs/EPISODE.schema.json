@@ -13,6 +13,12 @@
   "$defs": {
     "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "nullable_text": {"type": ["string", "null"]},
+    "repository": {
+      "anyOf": [
+        {"type": "object", "properties": {"rev": {"type": "string"}, "dirty": {"type": ["boolean", "null"]}}, "required": ["rev", "dirty"], "additionalProperties": false},
+        {"type": "null"}
+      ]
+    },
     "ref": {"description": "A short text, an encoded value, null, or {\"object\": digest}."},
     "encoded": {"description": "A value as episode.encode gives it: JSON with a \"type\" tag on each object."},
     "delta": {
@@ -50,12 +56,19 @@
         "model": {"type": "string"},
         "model_digest": {"$ref": "#/$defs/nullable_text"},
         "temperature": {"type": "number"},
-        "uroboros_rev": {"$ref": "#/$defs/nullable_text"},
-        "detective_rev": {"$ref": "#/$defs/nullable_text"},
+        "repos": {
+          "description": "Each repository's revision and whether its working tree has changes (null: unreadable).",
+          "type": ["object", "null"],
+          "properties": {"uroboros": {"$ref": "#/$defs/repository"}, "detective": {"$ref": "#/$defs/repository"}, "wesker": {"$ref": "#/$defs/repository"}},
+          "required": ["uroboros", "detective", "wesker"], "additionalProperties": false
+        },
         "ruff": {"$ref": "#/$defs/nullable_text"},
+        "python": {"$ref": "#/$defs/nullable_text"},
+        "pytest": {"$ref": "#/$defs/nullable_text"},
+        "hypothesis": {"$ref": "#/$defs/nullable_text"},
         "started": {"type": "string"}
       },
-      "required": ["seq", "kind", "format", "brief", "declarations", "module", "authority", "ceiling", "timeouts", "detective", "model", "model_digest", "temperature", "uroboros_rev", "detective_rev", "ruff", "started"],
+      "required": ["seq", "kind", "format", "brief", "declarations", "module", "authority", "ceiling", "timeouts", "detective", "model", "model_digest", "temperature", "repos", "ruff", "python", "pytest", "hypothesis", "started"],
       "additionalProperties": false
     },
     "step": {

@@ -492,7 +492,7 @@ Every `uroboros build` writes `<out>/episode/` beside `record/run.jsonl`, which 
   real end-to-end run reads and checks each decodes to an equal value, field by field.
 - **The entries**, each `{"seq", "kind", ...}`: `header` (the format `uroboros-episode/1`, the brief and the declarations
   as objects, the module, the authority, the ceiling, the timeouts, whether Detective runs, the model name and its Ollama
-  digest, the temperature, the revisions of Uroboros and Detective, the ruff version, the start time; whatever cannot be
+  digest, the temperature the model is called with by default (each model call also records the temperature of its own request payload), for Uroboros, Detective and Wesker the revision and whether the working tree has changes, the ruff, Python, pytest and hypothesis versions, the start time; whatever cannot be
   read is `null`, never guessed); `step`, one per move, written when the move is chosen (the step number, the digest of
   the State the controller read, the Move as encoded, and `eligibility`: every rule of `next_move`'s order with whether it
   is eligible and why, from `next_move.eligibility`, which derives from the same order `next_move` reads); `call`, one per

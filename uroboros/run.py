@@ -236,6 +236,13 @@ def _messages(reply: Any) -> Any:
     return request.get("messages") if isinstance(request, dict) else None
 
 
+def _temperature(reply: Any) -> Any:
+    """The temperature the model was sent, from the exact request payload; None when the reply carries none."""
+    request = getattr(reply, "request", None)
+    options = request.get("options") if isinstance(request, dict) else None
+    return options.get("temperature") if isinstance(options, dict) else None
+
+
 def _set_counters(run: Run, name: str, counters: Counters, progressed: bool) -> None:
     if run.episode is not None:
         episodes.note_counter(run.episode, name, getattr(run.counters, name), getattr(counters, name), progressed)
@@ -479,7 +486,8 @@ def _read_span(run: Run, span: Span) -> None:
     checked = tuple(checker.check(entry, run.brief, number) for number, entry in enumerate(proposed.entries, start=1))
     run.readings[span.id] = SpanReading(span.id, proposed, checked, (), None)
     _took(run, "reader", {"span": span.id, "num_predict": _allowance(messages), "timeout": opts.model_timeout,
-                          "previous": previous, "messages": _messages(proposed.reply)},
+                          "previous": previous, "messages": _messages(proposed.reply),
+                          "temperature": _temperature(proposed.reply)},
           {"result": proposed, "checked": checked})
     gse = run.instruments.read_gse(span.text, timeout=opts.model_timeout)
     run.readings[span.id] = SpanReading(span.id, proposed, checked, (), gse)
@@ -502,7 +510,8 @@ def _review_one(run: Run, span: Span, c: Any, gse: Any, proposed: Any, checked: 
                                      num_predict=_allowance(asked))
     run.readings[span.id] = SpanReading(span.id, proposed, checked, held + (verdict,), gse)
     _took(run, "reviewer", {"span": span.id, "obligation": c.obligation, "num_predict": _allowance(asked),
-                            "timeout": opts.model_timeout, "messages": _messages(verdict.reply)}, {"result": verdict})
+                            "timeout": opts.model_timeout, "messages": _messages(verdict.reply),
+                            "temperature": _temperature(verdict.reply)}, {"result": verdict})
     return verdict
 
 
@@ -738,7 +747,8 @@ def _send(run: Run, move: next_move.Move, enforcement: Enforcement, request: str
 def _took_writer(run: Run, move: next_move.Move, enforcement: Enforcement, reply: Any) -> None:
     _took(run, "writer", {"request": run.request, "slots": [_dotted(slot.path) for slot in enforcement.slots],
                           "num_predict": _slots_allowance(move, run.options.module, run.brief),
-                          "timeout": run.options.model_timeout, "messages": _messages(reply.reply)}, {"result": reply})
+                          "timeout": run.options.model_timeout, "messages": _messages(reply.reply),
+                          "temperature": _temperature(reply.reply)}, {"result": reply})
 
 
 def _took_compile(run: Run, enforcement: Enforcement, reply: Any, compiled: tuple[Compiled, ...]) -> None:
