@@ -7,7 +7,7 @@ from uroboros import model_client
 from uroboros.brief import read_brief
 from uroboros.checker import Entry, check
 from uroboros.obligations import HistoryObligation, Obligation
-from uroboros.review import VERDICTS, render_proposal, review, review_messages, review_schema
+from uroboros.review import VERDICTS, input_names, render_proposal, review, review_messages, review_schema
 from uroboros.terms import Lit, Op, Role
 
 SOURCE = '''
@@ -72,6 +72,31 @@ def test_expression_proposal_renders_sign_scope_and_body():
     assert render_proposal(_obligation()) == "sign: required\nscope: store.DocStore.get\nbody: (len(key) > 0)"
 
 
+def test_precondition_renders_as_an_assumption_about_the_inputs():
+    brief = _brief()
+    obligation = _obligation()
+    assert render_proposal(obligation, input_names(brief, obligation)) == (
+        "scope: store.DocStore.get\n"
+        "assumes: ((not True) or (len(key) > 0))\n"
+        "(an assumption about the inputs: the function is never called where it is false)"
+    )
+
+
+def test_forbidden_precondition_renders_its_claim_with_the_not():
+    obligation = _obligation(sign="forbidden", body=Op("eq", (Role("key", "str"), Lit(""))))
+    text = render_proposal(obligation, ("key",))
+    assert text.splitlines()[1] == "assumes: ((not True) or (not (key == '')))"
+    assert "sign:" not in text
+    assert text.splitlines()[-1] == "(an assumption about the inputs: the function is never called where it is false)"
+
+
+def test_ordinary_obligation_with_a_result_role_renders_as_before():
+    obligation = _obligation(body=Op("eq", (Role("result", "int"), Lit(1))))
+    assert render_proposal(obligation, ("key",)) == (
+        "sign: required\nscope: store.DocStore.get\nbody: (result == 1)"
+    )
+
+
 def test_anchored_obligation_names_its_event_and_a_nontrivial_applicability_as_when():
     made = _obligation(
         scope=dataclasses.replace(_obligation().scope, event="e2"),
@@ -104,7 +129,7 @@ def test_review_messages_hold_the_span_declarations_and_the_proposal_only():
     user = messages[1]["content"]
     assert brief.spans[0].text in user
     assert "    def get(self, key: str) -> int: ..." in user
-    assert render_proposal(obligation) in user
+    assert render_proposal(obligation, input_names(brief, obligation)) in user
     assert brief.spans[1].text not in user
     system = messages[0]["content"]
     assert "The sentence is the authority." in system

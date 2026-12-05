@@ -860,8 +860,10 @@ def _step(state: State, entry: Generated) -> Step:
         raise ValueError("a step needs a generated rival")
     if not isinstance(rival.rival, (Obligation, HistoryObligation)):
         raise ValueError(f"the rival {rival.id} is not an obligation")
-    return Step(rival.operator, rival.site, rival.id, review.render_proposal(_obligation(state, entry.obligation_id)),
-                review.render_proposal(rival.rival), rival.description)
+    target = _obligation(state, entry.obligation_id)
+    return Step(rival.operator, rival.site, rival.id,
+                review.render_proposal(target, review.input_names(state.brief, target)),
+                review.render_proposal(rival.rival, review.input_names(state.brief, rival.rival)), rival.description)
 
 
 def _point_step(state: State, observation: observer.Observation) -> Step | None:

@@ -5,13 +5,16 @@ Frozen interface (L2, part 2):
     ReviewResult(source, code, reason, reply): frozen dataclass. source is "reviewer" for a verdict (code "confirmed",
         "dissent" or "abstained", with a one-sentence reason) or "writer" on an instrument fault (code is the model
         client's writer code). reason is "" on a fault.
-    render_proposal(obligation) -> str: the proposal as Python-shaped text. An Obligation gives lines "sign:",
+    input_names(brief, obligation) -> tuple: the declared parameter names of the obligation's scope callable.
+    render_proposal(obligation, inputs=()) -> str: the proposal as Python-shaped text. An Obligation gives lines "sign:",
         "scope:" (dotted path, " at <event>" when anchored), "when:" (omitted when the applicability is Lit(True)) and
-        "body:". A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
+        "body:". An Obligation that is a precondition over inputs (separators.is_precondition, with inputs) instead
+        gives "scope:", "assumes:" (its claim) and the line that says it is an assumption about the inputs, with no
+        sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
         sort, so the history is read for all such values.
     review_messages(brief, span, obligation) -> list[dict]: a fresh conversation. The user message holds only the span
-        text, the declarations as Python headers and render_proposal(obligation). It never holds the reader's messages
+        text, the declarations as Python headers and render_proposal(obligation, input_names(...)). It never holds the reader's messages
         or reply.
     review_schema() -> dict: the JSON schema for the Ollama format field, required "verdict" and "reason".
     review(brief, span, obligation, *, num_predict, timeout, chat=model_client.chat) -> ReviewResult. A reply that is
@@ -24,7 +27,7 @@ Standard library only.
 import json
 from dataclasses import dataclass
 
-from uroboros import histories, model_client, obligations
+from uroboros import histories, model_client, obligations, separators
 from uroboros.brief import Brief, Span
 from uroboros.reader import declaration_headers
 from uroboros.terms import Lit
@@ -52,9 +55,21 @@ class ReviewResult:
     reply: model_client.Reply
 
 
-def render_proposal(obligation: obligations.Obligation | obligations.HistoryObligation) -> str:
+def input_names(brief: Brief, obligation) -> tuple[str, ...]:
+    """The declared parameter names of the callable the obligation's scope is, in declaration order: the inputs that a
+    precondition may constrain. () when the scope is not a declared callable."""
+    path = tuple(obligation.scope.unit.path)
+    for declared in brief.declarations.callables:
+        if declared.path == path:
+            return tuple(param.name for param in declared.params)
+    return ()
+
+
+def render_proposal(obligation: obligations.Obligation | obligations.HistoryObligation, inputs=()) -> str:
     if isinstance(obligation, obligations.HistoryObligation):
         return _render_history(obligation)
+    if separators.is_precondition(obligation, inputs):
+        return _render_precondition(obligation)
     lines = [f"sign: {obligation.sign}", f"scope: {_scope_text(obligation)}"]
     if obligation.applicability != Lit(True):
         lines.append(f"when: {render_term(obligation.applicability)}")
@@ -66,7 +81,7 @@ def review_messages(brief: Brief, span: Span, obligation) -> list[dict]:
     user = "\n\n".join([
         f"Sentence:\n{span.text}",
         f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
-        f"Proposed obligation:\n{render_proposal(obligation)}",
+        f"Proposed obligation:\n{render_proposal(obligation, input_names(brief, obligation))}",
     ])
     return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
 
@@ -113,6 +128,16 @@ def _scope_text(obligation) -> str:
     if obligation.scope.event is None:
         return path
     return f"{path} at {obligation.scope.event}"
+
+
+def _render_precondition(obligation: obligations.Obligation) -> str:
+    """A precondition is an assumption about the inputs, not a demand on the function: no sign, and the claim as it
+    holds (a forbidden precondition's claim already carries the not)."""
+    return "\n".join([
+        f"scope: {_scope_text(obligation)}",
+        f"assumes: {render_term(separators.claim(obligation))}",
+        "(an assumption about the inputs: the function is never called where it is false)",
+    ])
 
 
 def _render_history(obligation: obligations.HistoryObligation) -> str:
