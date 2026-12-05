@@ -1,0 +1,117 @@
+"""The writer call (docs/BUILD_SPEC.md, L7, the writer.py row; docs/SEMANTIC_COMPUTER.md, What the writer sees, and the
+source table, Writer; rulings, 2026-12-01 prompts 270 and 258: the writer writes native Python).
+
+Frozen interface (L7, unit 1):
+    WriterReply(code, text, defs, missing, reply): code is one of codes.codes_of("writer"): replied, reply_incomplete or
+        unavailable. text is the raw reply text. defs holds (slot path, the def's source text) for each slot found, dedented.
+        missing holds the slot paths with no def in the reply. reply is the model_client.Reply that carried the call.
+    write(request, slots, *, num_predict, timeout, chat=model_client.chat) -> WriterReply. One request, one reply: the
+        request is the whole rendering of the move (the renderer owns every word), sent as one user message with no
+        system message and think=False. A reply whose code is not replied has defs () and every slot missing.
+
+Lead's decisions (not rulings of Rohan's):
+    - The Python is the contents of the ``` fenced blocks, joined by newlines, when the reply has any fence; else the
+      whole reply. The info string after the opening fence (e.g. python) is dropped.
+    - A reply that does not parse is replied with defs () and every slot missing, and keeps its raw text: the compiler
+      judges syntax, not the writer.
+    - A slot is found by a top-level def whose name is the slot's last path element. For a method slot (module, Class,
+      method) a def of that name inside the top-level class Class is preferred over a top-level def of that name.
+    - A def's source includes its body and its signature and excludes its decorators (ast.get_source_segment).
+"""
+
+import ast
+import re
+import textwrap
+from dataclasses import dataclass
+from typing import Callable
+
+from uroboros import codes, model_client, python_compiler
+
+SOURCE = "writer"
+_FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
+_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+@dataclass(frozen=True)
+class WriterReply:
+    code: str
+    text: str
+    defs: tuple[tuple[tuple[str, ...], str], ...]
+    missing: tuple[tuple[str, ...], ...]
+    reply: model_client.Reply
+
+    def __post_init__(self):
+        if not codes.is_code(SOURCE, self.code):
+            raise ValueError(f"unknown writer code: {self.code}")
+
+
+def write(
+    request: str,
+    slots: tuple[python_compiler.Slot, ...],
+    *,
+    num_predict: int,
+    timeout: float,
+    chat: Callable[..., model_client.Reply] = model_client.chat,
+) -> WriterReply:
+    reply = chat(
+        [{"role": "user", "content": request}],
+        num_predict=num_predict,
+        timeout=timeout,
+        think=False,
+    )
+    paths = tuple(slot.path for slot in slots)
+    if reply.code != "replied":
+        return WriterReply(reply.code, reply.text, (), paths, reply)
+    return _extract(reply, slots)
+
+
+def _extract(reply: model_client.Reply, slots: tuple[python_compiler.Slot, ...]) -> WriterReply:
+    source = _python(reply.text)
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return WriterReply("replied", reply.text, (), tuple(slot.path for slot in slots), reply)
+    found: list[tuple[tuple[str, ...], str]] = []
+    missing: list[tuple[str, ...]] = []
+    for slot in slots:
+        text = _find(source, tree, slot.path)
+        if text is None:
+            missing.append(slot.path)
+        else:
+            found.append((slot.path, text))
+    return WriterReply("replied", reply.text, tuple(found), tuple(missing), reply)
+
+
+def _python(text: str) -> str:
+    """The contents of the fenced blocks joined by newlines, or the whole text when there is no fence."""
+    blocks = _FENCE.findall(text)
+    return "\n".join(blocks) if blocks else text
+
+
+def _find(source: str, tree: ast.Module, path: tuple[str, ...]) -> str | None:
+    name = path[-1]
+    if len(path) == 3:
+        method = _method(source, tree, path[1], name)
+        if method is not None:
+            return method
+    for node in tree.body:
+        if isinstance(node, _DEFS) and node.name == name:
+            return _segment(source, node)
+    return None
+
+
+def _method(source: str, tree: ast.Module, class_name: str, name: str) -> str | None:
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name == class_name:
+            for item in node.body:
+                if isinstance(item, _DEFS) and item.name == name:
+                    return _segment(source, item)
+    return None
+
+
+def _segment(source: str, node: ast.AST) -> str:
+    """The def's source, padded so that a nested def dedents evenly (padded=True keeps the first line's indent)."""
+    text = ast.get_source_segment(source, node, padded=True)
+    if text is None:
+        raise ValueError("a parsed def has no source segment")
+    return textwrap.dedent(text)
