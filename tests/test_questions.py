@@ -356,3 +356,12 @@ def test_a_closed_undefined_expectation_is_rendered_as_its_term():
     term = Op("eq", (Op("getitem", (Lit((1,)), Lit(5))), Lit(1)))
     q = history_question_with([term])
     assert q.readings[1].outcome == "((1,)[5] == 1)"
+
+
+def test_a_residual_is_a_question_with_the_candidate_s_outcome_as_a_and_the_mutant_s_as_b():
+    from uroboros import detective_adapter
+    from operator_fixtures import brief
+
+    probe = separators.Probe(("docs", "size"), (("n", 7),), "expression", ())
+    text = questions.render(questions.residual_question(detective_adapter.Residual(("docs", "size"), probe, "8", "9"), brief()))
+    assert text == "docs.size(n=7)\nA: 8\nB: 9\nWhich do you want: A or B?"

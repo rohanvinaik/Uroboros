@@ -119,7 +119,8 @@ def test_the_record_holds_the_ceiling_the_moves_the_request_the_reply_the_compil
     code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
     assert code == 0
     found = entries_of(out)
-    assert found[0]["kind"] == "ceiling" and found[0]["payload"] == {"source": "flag", "value": 1000}
+    assert found[0]["kind"] == "ceiling" and found[0]["payload"] == {
+        "source": "flag", "value": 1000, "model_timeout": 5.0, "test_timeout": 5.0, "detective_deadline": 120.0}
     held = set(kinds(out))
     assert {"ceiling", "move", "request", "reply", "compile", "observation", "admission"} <= held
     request = next(e for e in found if e["kind"] == "request")["payload"]
@@ -236,16 +237,17 @@ def test_an_invalid_letter_asks_again(tmp_path):
     assert code == 0 and "'Z' is not one of" in stdout
 
 
-def test_a_rival_s_letter_is_recorded_for_every_rival_it_covers_and_the_run_still_delivers(tmp_path):
-    """The replacement leaves the site open (the rival's sign is open): no test follows from the answer, so the run delivers as
-    it would have. This is the evidence for the open point on the sign a chosen reading takes."""
+def test_a_rival_s_letter_settles_the_reading_as_required_and_a_reading_that_conflicts_with_the_brief_is_handed_back(tmp_path):
+    """Letter B makes the first rival's reading required; here it contradicts the brief's own sentence about inc, which the
+    solver reports as a conflict, and an ask with no question hands back with its text."""
     entries = {**REQUIRED, **OPEN}
     brief = BRIEF + " The sign of inc's result is left open."
     code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="B\n", brief=brief)
     answers = [e["payload"] for e in entries_of(out) if e["kind"] == "answer"]
-    assert code == 0 and moves(out) == ["read", "ask", "construct", "deliver"]
+    assert code == 1 and moves(out) == ["read", "ask", "ask"]
     assert len(answers) == 5 and {a["letter"] for a in answers} == {"B"} and {a["authority"] for a in answers} == {"operator"}
-    assert {a["choice"] for a in answers} == {"chosen"}
+    reason = json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
+    assert "the brief conflicts at calc.inc" in reason and "s3.1" in reason
 
 
 def test_the_end_of_input_is_a_hand_back_with_no_answer(tmp_path):
@@ -269,7 +271,7 @@ def test_the_ceiling_may_come_from_the_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("UROBOROS_CEILING", "500")
     code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED), ceiling=())
     assert code == 0
-    assert entries_of(out)[0]["payload"] == {"source": "env", "value": 500}
+    assert entries_of(out)[0]["payload"]["source"] == "env" and entries_of(out)[0]["payload"]["value"] == 500
 
 
 def test_a_missing_brief_file_is_exit_2(tmp_path):
@@ -569,6 +571,22 @@ def test_a_rival_s_letter_replaces_the_target_obligation_with_the_rival_known_an
     assert after["s1.1"] == before["s1.1"] and after["s2.1"] == before["s2.1"]
 
 
+def test_letter_a_settles_an_open_target_as_required_known_with_the_run_s_authority(tmp_path):
+    from uroboros import next_move
+
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    r = started(tmp_path, instruments(Script(DOUBLE), entries), brief=brief, stdin="A\n")
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1", "s2", "s3")))
+    before = {ob.id: ob for ob in run.assemble(r).obligations}
+    current = run.assemble(r)
+    assert run._ask(r, current, next_move.next_move(current)) is None
+    after = {ob.id: ob for ob in run.assemble(r).obligations}
+    assert before["s3.1"].sign == "open" and after["s3.1"].sign == "required" and after["s3.1"].body == before["s3.1"].body
+    assert after["s3.1"].status == "known" and after["s3.1"].provenance.authority == "operator"
+    assert after["s2.1"] == before["s2.1"]
+
+
 def test_a_question_answered_and_asked_again_with_the_same_words_hands_back_naming_it(tmp_path):
     from uroboros import next_move
 
@@ -664,20 +682,56 @@ def test_a_grounded_probe_enrols_a_test_the_accepted_incumbent_is_then_observed_
     assert len(on_inc) == 3 and any(o["events"][0]["value"] == 8 and o["code"] == "passed" for o in on_inc)
 
 
-def test_a_survivor_where_no_obligation_speaks_is_asked_and_the_run_hands_back_with_it(tmp_path):
+def residual_run(tmp_path, original: str, mutant: str, stdin: str):
     from uroboros import separators
 
     probe = separators.Probe(("calc", "inc"), (("n", 7),), "expression", ())
-    residual = detective_adapter.Residual(("calc", "inc"), probe, "8", "9")
-    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=lambda *args, **kwargs: ((), (residual,)))
+    residual = detective_adapter.Residual(("calc", "inc"), probe, original, mutant)
+    given = []
+
+    def grounded(*args, **kwargs):
+        if given:
+            return (), ()
+        given.append(1)
+        return (), (residual,)
+
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=grounded)
     (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
     (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
+    out = tmp_path / "out"
+    stdout = io.StringIO()
     code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
-                     MODULE, "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator"],
-                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=tools)
+                     MODULE, "--out", str(out), "--ceiling", "1000", "--authority", "operator", "--test-timeout", "5"],
+                    stdin=io.StringIO(stdin), stdout=stdout, instruments=tools)
+    return code, out, stdout.getvalue()
+
+
+def test_a_survivor_where_no_obligation_speaks_is_a_question_and_the_answer_adds_a_known_obligation(tmp_path):
+    code, out, stdout = residual_run(tmp_path, "8", "9", "A\n")
+    assert code == 0 and "calc.inc(n=7)" in stdout and "A: 8" in stdout and "B: 9" in stdout
+    answer = [e["payload"] for e in entries_of(out) if e["kind"] == "answer"][0]
+    assert answer["authority"] == "operator" and answer["letter"] == "A" and answer["choice"] == "8"
+    seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "q1.1"]
+    assert seen and all(o["code"] == "passed" for o in seen)
+
+
+def test_the_mutant_s_outcome_chosen_is_required_and_the_incumbent_that_differs_is_repaired(tmp_path):
+    code, out, _ = residual_run(tmp_path, "8", "9", "B\n")
+    assert "repair" in moves(out) or code == 1
+    contradicted = [e["payload"] for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["code"] == "contradicted"]
+    assert contradicted and contradicted[0]["obligation_id"] == "q1.1"
+
+
+def test_a_chosen_outcome_that_is_not_a_literal_is_a_hand_back_naming_it(tmp_path):
+    code, out, _ = residual_run(tmp_path, "<object object at 0x1>", "9", "A\n")
     assert code == 1
-    reason = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))["reason"]
-    assert "no obligation speaks at calc.inc(n=7)" in reason
+    assert "<object object at 0x1> does not round-trip as a literal" in json.loads(
+        (out / "report.json").read_text(encoding="utf-8"))["reason"]
+
+
+def test_every_report_names_the_missing_input_form_for_authored_bounds(tmp_path):
+    _, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    assert "authored bounds: no input form yet" in json.loads((out / "report.json").read_text(encoding="utf-8"))["residuals"]
 
 
 # jsonable.

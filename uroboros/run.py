@@ -29,7 +29,13 @@ What the loop derives (the lead's decisions, not Rohan's rulings):
     - Detective's standing, the banks and the verdicts are read for a candidate that is accepted.
     - A request identical to an earlier one with the state unchanged is not sent; it is a non-progress attempt of its phase.
     - The incumbent is observed on every enrolled test it has no observation of before the next move is chosen.
-    - An ask with no question has no letters: it is printed and the run hands back with its text as the reason.
+    - A Detective Residual is a question (questions.residual_question): A the candidate's outcome, B the mutant's. The answer adds
+      a known required obligation with the run's authority: applicability the witness arguments, body result == the chosen
+      outcome, which must round-trip as a literal, else the run hands back naming it.
+    - A question's answer settles the reading: the chosen reading's obligation is required, known, with the run's authority,
+      the same id and the span kept; letter A does this for an open target too.
+    - A brief conflict, the spans left after the reading budget and a reviewer that abstained have no letters: the text is
+      printed and the run hands back with it as the reason, so the person revises the brief.
     - A question already answered in this run, asked again with the same words, hands back instead of asking again.
 
 Standard library and the package's own sources.
@@ -45,6 +51,7 @@ from typing import Any, TextIO
 
 from uroboros import (
     admission,
+    codes,
     budget,
     checker,
     form_controller,
@@ -71,7 +78,10 @@ from uroboros import (
 from uroboros.brief import Brief, Span
 from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Residual
-from uroboros.obligations import Provenance
+from uroboros import terms, values
+from uroboros.brief import roles_for
+from uroboros.obligations import Obligation, Provenance
+from uroboros.scope import Scope, Unit
 from uroboros.python_compiler import Compiled
 from uroboros.record import Record
 from uroboros.render_enforcement import Enforcement
@@ -129,6 +139,7 @@ class Run:
     stdout: TextIO
     readings: dict[str, SpanReading] = field(default_factory=dict)
     replaced: dict[str, Any] = field(default_factory=dict)
+    added: list[Any] = field(default_factory=list)
     answers: list[Answer] = field(default_factory=list)
     asked: set[str] = field(default_factory=set)
     probes: list[separators.Probe] = field(default_factory=list)
@@ -220,7 +231,7 @@ def _obligations(run: Run) -> tuple:
         reading = run.readings.get(span.id)
         if reading is not None:
             found.extend(_span_obligations(reading))
-    return tuple(run.replaced.get(ob.id, ob) for ob in found)
+    return tuple(run.replaced.get(ob.id, ob) for ob in found) + tuple(run.added)
 
 
 def _span_obligations(reading: SpanReading) -> list:
@@ -374,6 +385,8 @@ def _read_span(run: Run, span: Span) -> None:
 # ask.
 
 def _ask(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    if move.question is None and current.residuals and any(src == codes.DETECTIVE_PASSTHROUGH for src, _ in move.warrant):
+        return _ask_residual(run, current)
     if move.question is None:
         text = "\n".join(move.residuals)
         print(text, file=run.stdout)
@@ -390,6 +403,42 @@ def _ask(run: Run, current: State, move: next_move.Move) -> Finish | None:
     run.asked.add(digest)
     _take_answers(run, current, move.question, letter)
     return None
+
+
+def _ask_residual(run: Run, current: State) -> Finish | None:
+    residual = current.residuals[0]
+    question = questions.residual_question(residual, run.brief)
+    text = questions.render(question)
+    digest = record.digest(text)
+    if digest in run.asked:
+        return Finish(HANDED_BACK, f"a question already answered in this run is open again, with the same words: {text}", current)
+    _log(run, "question", text=text, kappa=1, rival_ids=[], letters=question.letters)
+    letter = _letter(run, text, question)
+    if letter is None:
+        return Finish(HANDED_BACK, "no answer", current)
+    run.asked.add(digest)
+    chosen = residual.original if letter == FIRST_LETTER else residual.mutant
+    _log(run, "answer", authority=run.options.authority, rival_ids=[f"residual:{'.'.join(residual.function)}"], choice=chosen,
+         letter=letter)
+    try:
+        value = ast.literal_eval(chosen)
+        values.sort_of(value)
+    except (ValueError, SyntaxError, TypeError):
+        return Finish(HANDED_BACK, f"the chosen outcome {chosen} does not round-trip as a literal", current)
+    run.added.append(_chosen_obligation(run, residual, value, len(run.added) + 1))
+    run.residuals.remove(residual)
+    return None
+
+
+def _chosen_obligation(run: Run, residual, value: Any, number: int) -> Obligation:
+    roles = roles_for(run.brief.declarations, residual.function)
+    returned = next(name for name in roles if name not in dict(residual.probe.assignment))
+    applies = [terms.Op("eq", (terms.Role(name, roles[name]), terms.Lit(given))) for name, given in residual.probe.assignment]
+    when = applies[0] if len(applies) == 1 else terms.Op("and", tuple(applies))
+    declared = next(c for c in run.brief.declarations.callables if c.path == residual.function)
+    body = terms.Op("eq", (terms.Role(returned, roles[returned]), terms.Lit(value)))
+    return Obligation(f"q{number}.1", "required", body, Scope(Unit(declared.kind, residual.function)), "known",
+                      Provenance(run.options.authority, None), when)
 
 
 def _letter(run: Run, text: str, question: questions.Question) -> str | None:
@@ -410,21 +459,24 @@ def _take_answers(run: Run, current: State, question: questions.Question, letter
     for answer in given:
         _log(run, "answer", authority=answer.authority, rival_ids=[answer.rival_id], choice=answer.choice, letter=letter)
     run.answers.extend(given)
-    if letter != FIRST_LETTER:
-        _replace_by_letter(run, current, question, letter)
+    _settle_reading(run, current, question, letter)
 
 
-def _replace_by_letter(run: Run, current: State, question: questions.Question, letter: str) -> None:
+def _settle_reading(run: Run, current: State, question: questions.Question, letter: str) -> None:
+    """The answer settles the reading: the chosen reading's obligation is required, known, with the run's authority."""
     by_rival = {e.rival.id: e for e in current.generated if e.code == "generated" and e.rival is not None}
     by_id = {ob.id: ob for ob in current.obligations}
-    for rival_id in dict(question.letters)[letter]:
-        entry = by_rival[rival_id]
-        target = by_id[entry.obligation_id]
-        if target.id in run.replaced:
+    chosen: dict[str, Any] = {}
+    for rival_id in () if letter == FIRST_LETTER else dict(question.letters)[letter]:
+        if rival_id in by_rival:
+            chosen.setdefault(by_rival[rival_id].obligation_id, by_rival[rival_id].rival.rival)  # type: ignore[union-attr]
+    for target_id in dict.fromkeys(by_rival[r].obligation_id for r in question.rival_ids if r in by_rival):
+        target = by_id[target_id]
+        reading = chosen.get(target_id, target)
+        if letter == FIRST_LETTER and target.sign != "open":
             continue
-        run.replaced[target.id] = dataclasses.replace(
-            entry.rival.rival, id=target.id, status="known",  # type: ignore[union-attr]
-            provenance=Provenance(run.options.authority, target.provenance.span))
+        run.replaced[target_id] = dataclasses.replace(reading, id=target_id, sign="required", status="known",
+                                                      provenance=Provenance(run.options.authority, target.provenance.span))
 
 
 # The writer: construct, reconstruct, repair, repair_prerequisite and a form move whose mechanism is a request.

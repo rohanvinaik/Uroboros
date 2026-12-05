@@ -19,6 +19,7 @@ Frozen interface (L4, unit 4):
         each describing reading's expectation is rendered with the earlier observed values substituted: an equation
         role == t with t closed is evaluated to "role == value", otherwise the substituted term is rendered; a raise renders
         "raises X at <event>"; a missing expectation renders "no expectation".
+    residual_question(residual, brief) -> Question: a Detective Residual as a question: A the candidate's outcome, B the mutant's.
     render(question) -> str: the calls; then "If the calls return:" and the observed values (only when there are some); then
         one "<label>: ..." line per reading; then "Which do you want: A, B or C?" listing the letters present.
     answers_for(question, letter, authority) -> tuple[resolvers.Answer, ...]: one Answer per rival id of the question. For
@@ -240,6 +241,13 @@ def _term(expect: histories.Expect) -> terms.Term:
 
 
 # The question.
+
+def residual_question(residual, brief: Brief) -> Question:
+    """A Detective intent residual as a question (the lead's decision, 2026-12-07): the call at the witness input; A is the
+    candidate's outcome, B the mutant's. It carries no rivals (kappa 1, rival_ids empty)."""
+    readings = (Reading("A", residual.original), Reading("B", residual.mutant))
+    return Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", readings, (), (("B", ()),))
+
 
 def render(question: Question) -> str:
     lines = [question.calls]

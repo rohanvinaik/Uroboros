@@ -17,7 +17,10 @@ Frozen interface (L7, cli.py; the lead's brief for the build loop):
         <out>/report.txt and <out>/report.json hold the report. On hand_back: the incumbent, if any, is <out>/<module>.handed_back.py,
         with the report and its reason.
 
-The lead's decisions, not Rohan's rulings: the defaults of the three limits below (MODEL_TIMEOUT, TEST_TIMEOUT,
+The lead's decisions, not Rohan's rulings: every report names "authored bounds: no input form yet" as a residual; the values of
+the three limits are recorded with the ceiling at the start of the run; an ask with no question (a brief conflict, spans
+left unread after the reading budget, a reviewer that abstained) is printed and the run hands back with its text as the
+reason, so the person revises the brief; a Detective residual is a question (run.py). The defaults of the three limits below (MODEL_TIMEOUT, TEST_TIMEOUT,
 DETECTIVE_DEADLINE) are properties of the instruments, not task budgets, which are σ's; lint_fixable reads ruff's own fix report
 (a region whose findings all carry a safe fix).
 
@@ -25,6 +28,7 @@ Standard library and the package's own sources.
 """
 
 import argparse
+import dataclasses
 import json
 import subprocess
 import sys
@@ -60,6 +64,7 @@ TEST_TIMEOUT = 10.0
 DETECTIVE_DEADLINE = 120.0
 REFUSED = 2
 RECORD_DIRECTORY = "record"
+NO_AUTHORED_BOUNDS = "authored bounds: no input form yet"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -106,7 +111,8 @@ def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: ru
     options = run.Options(args.module, args.authority, ceiling, args.model_timeout, args.test_timeout,
                           args.detective_deadline, not args.no_detective)
     opened = record.open_record(directory / RECORD_DIRECTORY)
-    record.append(opened, "ceiling", {"value": ceiling.value, "source": ceiling.source})
+    record.append(opened, "ceiling", {"value": ceiling.value, "source": ceiling.source, "model_timeout": options.model_timeout,
+                                       "test_timeout": options.test_timeout, "detective_deadline": options.detective_deadline})
     return run.Run(intake[0], intake[1], options, instruments, opened, stdin, out)
 
 
@@ -157,6 +163,7 @@ def _hand_back(args: argparse.Namespace, finished: run.Finish) -> None:
 
 def _write_report(directory: Path, finished: run.Finish) -> None:
     made = report.report(finished.state, finished.outcome, finished.reason)
+    made = dataclasses.replace(made, residuals=made.residuals + (NO_AUTHORED_BOUNDS,))
     (directory / "report.txt").write_text(report.render(made), encoding="utf-8")
     (directory / "report.json").write_text(report.as_json(made), encoding="utf-8")
 
