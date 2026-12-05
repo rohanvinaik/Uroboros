@@ -117,14 +117,14 @@ def _scope_text(obligation) -> str:
 
 def _render_history(obligation: obligations.HistoryObligation) -> str:
     lines = [f"sign: {obligation.sign}", f"scope: {_scope_text(obligation)}", "history:"]
-    lines.extend(_history_lines(obligation.history))
+    lines.extend(history_lines(obligation.history))
     lines.append("grounding:")
     lines.extend(f"{role} = {value!r}" for role, value in obligation.grounding)
     lines.append("each role stands for any value of its sort; the history is read for all such values.")
     return "\n".join(lines)
 
 
-def _history_lines(history: histories.History) -> list[str]:
+def history_lines(history: histories.History) -> list[str]:
     lines: list[str] = []
     for call in history.calls:
         expects = [expect for expect in history.expects if expect.event == call.event]

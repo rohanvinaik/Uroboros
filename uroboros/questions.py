@@ -7,7 +7,7 @@ Frozen interface (L4, unit 4), the parts built so far:
     calls_text(probe, obligation, brief) -> str: the separating history as concrete public calls, Python, one statement
         per line. An expression unit: the callable with its probe's inputs, as "<module>.<name>(<param>=<repr>, ...)"; a
         method: "obj = <module>.<Class>()" then "obj.<method>(...)". A history unit: its calls, rendered by
-        review._history_lines with the params replaced by the probe's values (terms.substitute), and no expectations.
+        review.history_lines with the params replaced by the probe's values (terms.substitute), and no expectations.
     observed_text(separation, index) -> str: the result roles' witness values at the separation's probe index, one
         "name = value" per line, "" if none. A value nothing names is "a value the brief never names".
     readings_of(separation, index, history) -> (Reading, Reading): the outcomes of the two readings at that probe index.
@@ -75,7 +75,7 @@ def _expression_calls(probe: separators.Probe, brief: Brief) -> str:
 def _history_calls(obligation: HistoryObligation, probe: separators.Probe) -> str:
     mapping: dict[str, terms.Term] = {name: terms.Lit(value) for name, value in probe.assignment}
     calls = tuple(_substituted(call, mapping) for call in obligation.history.calls)
-    return "\n".join(review._history_lines(histories.History(calls, ())))
+    return "\n".join(review.history_lines(histories.History(calls, ())))
 
 
 def _substituted(call: histories.Call, mapping: dict[str, terms.Term]) -> histories.Call:
