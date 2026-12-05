@@ -8,7 +8,8 @@ Frozen interface.
     Region(probe, code, allowed, domain, signs, deciding, rival_ids, detail): frozen. code is one of codes.codes_of("partition"),
         else ValueError. signs is the ProbeOutcome's, unchanged. deciding: the ProbeOutcome's for a collision, () for bounded,
         else the ids of the signs that are not silent, in order. rival_ids: the pending_teacher rivals the plan says differ at
-        this probe, in plan order. detail: the undecided code for bounded, else "<n> of <m> outcomes allowed".
+        this probe, in plan order. detail: the undecided code (or text) for bounded; "no premise speaks of the result here" for an empty domain
+        (dof_zero, the lead's decision, 2026-12-05); else "<n> of <m> outcomes allowed".
     Group(ids, regions): frozen; one collision and its regions. ids is the first region's deciding.
     Partition(regions, collisions): frozen.
     partition(outcomes, plan, resolutions) -> Partition. The collision regions are grouped by frozenset(region.deciding): the
@@ -69,6 +70,8 @@ def _differing(plan: separators.Plan, resolutions: tuple[Resolution, ...]) -> di
 def _code(outcome: separators.ProbeOutcome, rival_ids: tuple[str, ...]) -> str:
     if outcome.undecided != "":
         return "bounded"
+    if outcome.domain == ():
+        return "dof_zero"  # no premise speaks of the result here: nothing is said, so every outcome stands
     if outcome.allowed == ():
         return "collision"
     if len(outcome.allowed) == 1 and len(outcome.domain) >= 2:
@@ -83,15 +86,23 @@ def _code(outcome: separators.ProbeOutcome, rival_ids: tuple[str, ...]) -> str:
 def _deciding(outcome: separators.ProbeOutcome, code: str) -> tuple[str, ...]:
     if code == "collision":
         return outcome.deciding
-    if code == "bounded":
+    if code == "bounded" or outcome.domain == ():
         return ()
     return tuple(ob_id for ob_id, sign in outcome.signs if sign != "silent")
+
+
+def _detail(outcome: separators.ProbeOutcome, code: str) -> str:
+    if code == "bounded":
+        return outcome.undecided
+    if outcome.domain == ():
+        return "no premise speaks of the result here"
+    return f"{len(outcome.allowed)} of {len(outcome.domain)} outcomes allowed"
 
 
 def _region(outcome: separators.ProbeOutcome, differing: dict[tuple, tuple[str, ...]]) -> Region:
     rival_ids = differing.get(separators.probe_key(outcome.probe), ())
     code = _code(outcome, rival_ids)
-    detail = outcome.undecided if code == "bounded" else f"{len(outcome.allowed)} of {len(outcome.domain)} outcomes allowed"
+    detail = _detail(outcome, code)
     return Region(outcome.probe, code, outcome.allowed, outcome.domain, outcome.signs, _deciding(outcome, code),
                   rival_ids, detail)
 

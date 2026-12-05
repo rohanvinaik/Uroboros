@@ -584,6 +584,9 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
   boundary names the literal minus one), and a computed value the other premises name counts.
 - The classes are read in the order bounded, collision, DOF⁺, open, DOF⁻, DOF⁰; DOF⁺ needs a domain of at least two outcomes
   (unit 2). A probe's pending rivals are recorded whatever its class.
+- An expression probe where no premise names the return role has no outcome to class: it is kept as a region `dof_zero` with `deciding` () and the detail
+  "no premise speaks of the result here" (absence would read as nothing). A premise naming more than one outcome role at a probe makes the probe's region `bounded`,
+  its detail naming the premise and the roles, never a fault (the lead's decisions, 2026-12-05).
 - Units that have at least one generated rival have regions: an expression unit with a return role, and a history unit. A history
   probe's outcomes are the joint assignments of the result roles its body reads (and the `role@event` values), each role over the
   planner's domain for it; its one premise is the history obligation, so its collision is a self-contradictory history, which has no

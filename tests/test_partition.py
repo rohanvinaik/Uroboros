@@ -306,3 +306,29 @@ def test_assembling_twice_with_unchanged_inputs_computes_the_outcomes_once(tmp_p
     assert len(calls) == 1
     run.assemble(r)
     assert len(calls) == 1
+
+
+# Follow-ups (the lead's decisions, 2026-12-05): a probe no premise speaks to, and a premise with two outcome roles.
+
+def test_a_probe_where_no_premise_names_the_result_is_dof_zero_with_no_deciding_ids():
+    split, outs, _plan = planned((ob("o1", "forbidden", Op("lt", (n(), Lit(0))), applicability=Op("gt", (n(), Lit(5)))),
+                                  ob("o2", "required", Op("ge", (n(), Lit(0))))))
+    assert split.regions and len(split.regions) == len(outs)
+    empties = [r for r in split.regions if r.domain == ()]
+    assert empties
+    for region in empties:
+        assert region.code == "dof_zero" and region.deciding == () and region.detail == "no premise speaks of the result here"
+
+
+def test_an_empty_domain_is_dof_zero_by_hand_and_a_bounded_one_is_still_bounded():
+    assert classed(outcome((), ())).regions[0].code == "dof_zero"
+    assert classed(outcome((), (), undecided="bounded")).regions[0].code == "bounded"
+
+
+def test_a_premise_with_two_outcome_roles_makes_its_probes_bounded_naming_the_premise_and_roles():
+    two = ob("o1", "required", eq(result(), Role("other", INT)))
+    split, outs, _plan = planned((two,))
+    assert split.regions and all(r.code == "bounded" for r in split.regions)
+    for region in split.regions:
+        assert "o1" in region.detail and "other" in region.detail and "result" in region.detail
+    assert all(o.undecided == r.detail for o, r in zip(outs, split.regions))

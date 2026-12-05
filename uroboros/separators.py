@@ -136,10 +136,13 @@ The outcomes at each probe (Phase 2S, unit 2; docs/BUILD_SPEC.md, Unit 2). Probe
 undecided) is, at one probe, the outcomes there (an expression unit's return role over the planner's domain; a history
 unit's joint outcomes of its result roles, each a tuple of (role key, value) pairs in sorted key order), those the unit's
 confirmed obligations do not refute, each premise's computed sign (obligations.sign_at, sign_over), the deciding ids when
-none is allowed, and the first solver code among bounded, unsupported_query, out_of_scope. outcomes_at(obligations, generated,
+none is allowed, and the first solver code among bounded, unsupported_query, out_of_scope (or the text of a premise naming two outcome roles, below). outcomes_at(obligations, generated,
 brief, ceiling) -> tuple[ProbeOutcome, ...]. result_role(brief, path) is a callable's return role as (name, sort), or None.
-An expression probe where no premise names the return role (an empty domain) has no outcome to class and is skipped (the
-lead's decision; the spec does not say).
+An expression probe where no premise names the return role has an empty domain and no outcome to class: it is kept, with
+domain, allowed and signs (), and partition classes it dof_zero ("no premise speaks of the result here"; the lead's decision,
+2026-12-05: absence would read as nothing). A premise that names more than one outcome role at a probe makes the probe's
+undecided the text "premise <id> names more than one outcome role: <roles>" (the lead's decision): never a fault, and the
+partition classes it bounded with that text as its detail.
 
 Standard library only.
 """
@@ -1207,11 +1210,28 @@ def _expression_outcomes(unit: _Expression, probes: tuple[Probe, ...]) -> list[P
         domains = unit._domains(dict(probe.assignment), (unit.target_set,))
         domain = unit._decided((), domains)[0]
         if not domain:
+            found.append(ProbeOutcome(probe, (), (), (), (), ""))
             continue
         allowed, code, deciding = unit._decided(unit.target_set, domains)
-        signs = tuple((ob.id, obligations.sign_at(ob, probe, domain)) for ob in premises)
-        found.append(ProbeOutcome(probe, domain, allowed, signs, deciding if allowed == () else (), code))
+        signs, problem = _signs(premises, probe, domain)
+        if problem:
+            found.append(ProbeOutcome(probe, domain, allowed, (), (), problem))
+        else:
+            found.append(ProbeOutcome(probe, domain, allowed, signs, deciding if allowed == () else (), code))
     return found
+
+
+def _signs(premises: tuple[Obligation, ...], probe: Probe, domain: tuple[object, ...]
+           ) -> tuple[tuple[tuple[str, str], ...], str]:
+    """Each premise's sign at the probe, and "" or the first problem: a premise naming more than one outcome role there."""
+    env = dict(probe.assignment)
+    signs: list[tuple[str, str]] = []
+    for ob in premises:
+        unbound = sorted(terms.free_roles(obligations.claim(ob)) - env.keys())
+        if len(unbound) > 1:
+            return (), f"premise {ob.id} names more than one outcome role: {', '.join(unbound)}"
+        signs.append((ob.id, obligations.sign_at(ob, probe, domain)))
+    return tuple(signs), ""
 
 
 def _history_outcomes(unit: _History, probes: tuple[Probe, ...]) -> list[ProbeOutcome]:
