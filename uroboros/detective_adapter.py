@@ -17,7 +17,7 @@ Frozen interface (L5, part 2, unit 2):
     standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> tuple[tuple[separators.Probe, ...], tuple[Residual, ...]]
 
-standing. In a fresh project root (under parent, when given), it writes <module>.py and tests/test_uroboros.py (the
+standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective), it writes <module>.py and tests/test_uroboros.py (the
 test source; the renderer that supplies it is L7). For each function it runs, from the project root:
     python -m Detective converge <module>.py::<Class.method or function> --project-root <root> --json --deadline <deadline>
 Detective's JSON (the converge result plus its decision, exit_code, exit_meaning and exit_causes) is read. Its survivors
@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 
 from uroboros import separators
 from uroboros.brief import Brief, Callable
@@ -90,9 +91,18 @@ def standing(source: str, module: str, test_source: str, functions: tuple[tuple[
     for path in functions:
         if not path or path[0] != module:
             raise ValueError(f"the callable {path} is not in module {module}")
-    with tempfile.TemporaryDirectory(dir=parent) as root:
+    home = default_parent() if parent is None else Path(parent)
+    home.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=home) as root:
         _write_project(root, module, source, test_source)
         return tuple(_converge(root, module, path, deadline, run) for path in functions)
+
+
+def default_parent() -> Path:
+    """Where a standing's project root is made when the caller names none: ~/.cache/uroboros/detective (the lead's
+    ruling). Observed fact, recorded here and not explained: under the system temporary directory Detective exits 3
+    (mutant_construction_failed, invalid_verification) on a two-line function; under this directory it does not."""
+    return Path.home() / ".cache" / "uroboros" / "detective"
 
 
 def _write_project(root: str, module: str, source: str, test_source: str) -> None:
