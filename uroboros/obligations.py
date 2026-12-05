@@ -10,6 +10,12 @@ Frozen interface (L1, unit 5):
         than "person" or "operator" (the person, or an operator answering in their place, with that authority
         recorded: the lead's decision); and for status "known" with authority "brief" unless the span is a
         half-open character span with 0 <= start < end.
+    HistoryObligation(id, sign, history, params, grounding, scope, status, provenance): frozen dataclass (the lead's
+        decision). A history obligation is a sequence of calls, which no term expresses. history is the lifted
+        history (literal arguments replaced by roles); params are the lifted roles (name, sort), universally
+        quantified over; grounding is each lifted role's witness literal, in params order. Same ValueErrors as
+        Obligation for sign, status, authority and span; and ValueError when the grounding names differ from the
+        params names. The solver works on Obligations; HistoryObligations go to the planner and the observer as tests.
     weakest(statuses) -> str: the weakest status of the input; ValueError on empty input.
 
 Standard library only.
@@ -17,6 +23,7 @@ Standard library only.
 
 from dataclasses import dataclass
 
+from uroboros import histories
 from uroboros.scope import Scope
 from uroboros.terms import Lit, Term
 
@@ -42,16 +49,37 @@ class Obligation:
     applicability: Term = Lit(True)
 
     def __post_init__(self):
-        if self.sign not in SIGNS:
-            raise ValueError(f"unknown sign: {self.sign}")
-        if self.status not in STATUSES:
-            raise ValueError(f"unknown status: {self.status}")
-        if self.provenance.authority not in AUTHORITIES:
-            raise ValueError(f"unknown authority: {self.provenance.authority}")
-        if self.status == "interpolated" and self.provenance.authority not in ("person", "operator"):
-            raise ValueError("an interpolated obligation needs the person's or the operator's adoption")
-        if self.status == "known" and self.provenance.authority == "brief" and not _valid_span(self.provenance.span):
-            raise ValueError("a known obligation from the brief needs a span with 0 <= start < end")
+        _validate(self.sign, self.status, self.provenance)
+
+
+@dataclass(frozen=True)
+class HistoryObligation:
+    id: str
+    sign: str
+    history: histories.History
+    params: tuple[tuple[str, str], ...]
+    grounding: tuple[tuple[str, object], ...]
+    scope: Scope
+    status: str
+    provenance: Provenance
+
+    def __post_init__(self):
+        _validate(self.sign, self.status, self.provenance)
+        if tuple(name for name, _sort in self.params) != tuple(name for name, _value in self.grounding):
+            raise ValueError("the grounding names differ from the params names")
+
+
+def _validate(sign: str, status: str, provenance: Provenance) -> None:
+    if sign not in SIGNS:
+        raise ValueError(f"unknown sign: {sign}")
+    if status not in STATUSES:
+        raise ValueError(f"unknown status: {status}")
+    if provenance.authority not in AUTHORITIES:
+        raise ValueError(f"unknown authority: {provenance.authority}")
+    if status == "interpolated" and provenance.authority not in ("person", "operator"):
+        raise ValueError("an interpolated obligation needs the person's or the operator's adoption")
+    if status == "known" and provenance.authority == "brief" and not _valid_span(provenance.span):
+        raise ValueError("a known obligation from the brief needs a span with 0 <= start < end")
 
 
 def _valid_span(span: tuple[int, int] | None) -> bool:

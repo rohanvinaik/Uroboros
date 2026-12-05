@@ -64,6 +64,14 @@ Three rules.
 3. An obligation whose scope is false in the asked context reports `out_of_scope`. That is a code distinct from
    `undetermined`.
 
+### History obligations
+
+An obligation's body is a term; a history is a sequence of calls, which no term expresses. A history obligation
+(`HistoryObligation`, beside `Obligation`) carries the lifted history, its lifted roles with their sorts
+(universally quantified over), and each role's witness literal as grounding. It has the same sign, scope, status
+and provenance rules. The solver works on obligations; history obligations go to the planner and the observer as
+tests. This is the lead's decision.
+
 ## Entry contexts
 
 The scopes are function, method, class, module and export.

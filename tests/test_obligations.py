@@ -2,7 +2,8 @@
 
 import pytest
 
-from uroboros.obligations import Obligation, Provenance, weakest
+from uroboros.histories import Call, History
+from uroboros.obligations import HistoryObligation, Obligation, Provenance, weakest
 from uroboros.scope import Scope, Unit
 from uroboros.terms import Lit, Role
 
@@ -72,3 +73,42 @@ def test_known_from_the_person_or_operator_needs_no_span():
 def test_proposed_and_interpolated_need_no_span():
     _ob(status="proposed", provenance=Provenance("brief", None))
     _ob(status="interpolated", provenance=Provenance("person", None))
+
+
+# History obligations.
+
+def _history():
+    return History((Call("e1", None, "total", (Role("xs_e1", "list"),), (), "r"),), ())
+
+
+def _hob(**over):
+    fields = dict(id="h1", sign="required", history=_history(), params=(("xs_e1", "list"),),
+                  grounding=(("xs_e1", [1, 2]),), scope=SCOPE, status="known",
+                  provenance=Provenance("brief", (0, 10)))
+    fields.update(over)
+    return HistoryObligation(**fields)
+
+
+def test_history_obligation_holds_its_fields():
+    assert _hob().grounding == (("xs_e1", [1, 2]),)
+
+
+def test_history_obligation_same_validation_as_obligation():
+    with pytest.raises(ValueError):
+        _hob(sign="maybe")
+    with pytest.raises(ValueError):
+        _hob(status="guessed")
+    with pytest.raises(ValueError):
+        _hob(provenance=Provenance("model", None))
+    with pytest.raises(ValueError):
+        _hob(status="interpolated")
+    with pytest.raises(ValueError):
+        _hob(provenance=Provenance("brief", None))
+    assert _hob(status="interpolated", provenance=Provenance("person", None)).status == "interpolated"
+
+
+def test_history_obligation_grounding_names_must_match_params():
+    with pytest.raises(ValueError):
+        _hob(grounding=(("other", [1]),))
+    with pytest.raises(ValueError):
+        _hob(grounding=())
