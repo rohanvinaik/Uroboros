@@ -1,0 +1,163 @@
+"""Tests for uroboros/report.py: the five quantities, the lists, and the rendering (L7, report.py). Each case is a small
+hand-built State; the fields the report does not read are left empty."""
+
+import json
+
+import pytest
+
+from uroboros import report
+from uroboros.bank_budget import AuthoredBound
+from uroboros.budget import Ceiling, Counters
+from uroboros.detective_adapter import Residual
+from uroboros.form_controller import Verdict
+from uroboros.operators import Generated
+from uroboros.questions import Question, Reading
+from uroboros.resolvers import Answer, Resolution
+from uroboros.rival_state import RivalState
+from uroboros.separators import Probe
+from uroboros.state import Candidate, State
+
+
+def state(**overrides) -> State:
+    fields = dict(
+        brief=None, readings=(), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
+        kappas=(), questions=(), answers=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
+        transition=None, excluded=(), residuals=(), authored=(), measurements=(), counters=Counters(),
+        ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
+    )
+    fields.update(overrides)
+    return State(**fields)
+
+
+def generated(code, operator="op", obligation="o1", detail=""):
+    return Generated(code, operator, obligation, None, detail)
+
+
+def delivered(**overrides) -> report.Report:
+    return report.report(state(**overrides), report.DELIVERED, "")
+
+
+def resolution(rival_id, code, answer=None):
+    corpus = "corpus_unmeasured" if code in ("settled_by_teacher", "pending_teacher") else ""
+    return Resolution(rival_id, code, corpus, answer)
+
+
+def test_h0_counts_only_generated_rivals():
+    got = delivered(generated=(generated("generated"), generated("generated", obligation="o2"),
+                               generated("inapplicable", obligation="o3")))
+    assert got.h0 == 2
+
+
+def test_l_counts_only_structural_resolutions_and_not_teacher_answers():
+    got = delivered(resolutions=(resolution("r1", "settled_by_structure"), resolution("r2", "settled_by_structure"),
+                                 resolution("r3", "settled_by_teacher", Answer("r3", "chosen", "person"))))
+    assert got.l == 2
+
+
+def test_l_ind_is_unmeasured_and_never_a_number():
+    got = delivered()
+    assert got.l_ind == "unmeasured"
+    assert "L_ind: unmeasured" in report.render(got)
+
+
+def test_h_star_holds_the_open_rivals_and_not_the_settled_or_admissible_ones():
+    got = delivered(
+        rival_states=(RivalState("r1", "admissible", False, ""), RivalState("r2", "open_question", True, ""),
+                      RivalState("r3", "bounded", False, ""), RivalState("r4", "no_separator", False, ""),
+                      RivalState("r5", "out_of_scope", False, ""), RivalState("r6", "refuted_by_authority", False, "")),
+        resolutions=(resolution("r2", "pending_teacher"), resolution("r6", "settled_by_structure")),
+    )
+    assert got.h_star == ("r2", "r3", "r4", "r5")
+
+
+def test_admissible_is_reported_apart_and_never_folded_into_l_or_h_star():
+    got = delivered(rival_states=(RivalState("r1", "admissible", False, ""),))
+    assert got.admissible == ("r1",)
+    assert got.l == 0
+    assert got.h_star == ()
+
+
+def test_equivalent_rivals_are_listed_out():
+    got = delivered(rival_states=(RivalState("r1", "equivalent", False, ""),))
+    assert got.equivalent == ("r1",)
+
+
+def test_i_ext_is_the_pending_questions_rendered_in_kappa_order():
+    low, high = Probe(("docs", "f"), (("x", 1),), "expression", ()), Probe(("docs", "f"), (("x", 2),), "expression", ())
+    questions = (
+        Question(low, 1, "f(x=1)", "", (Reading("A", "returns 1"), Reading("B", "returns 2")), ("r1",), (("A", ("r1",)),)),
+        Question(high, 3, "f(x=2)", "", (Reading("A", "returns 2"),), ("r2",), (("A", ("r2",)),)),
+    )
+    got = delivered(kappas=((low, 1), (high, 3)), questions=questions)
+    assert [kappa for _text, kappa in got.i_ext] == [3, 1]
+    assert got.i_ext[0][0].startswith("f(x=2)")
+
+
+def test_settled_by_teacher_keeps_the_answers_authority():
+    got = delivered(resolutions=(resolution("r1", "settled_by_teacher", Answer("r1", "target", "operator")),))
+    assert got.settled_by_teacher == (("r1", "operator"),)
+
+
+def test_coverage_keeps_operator_obligation_code_and_detail_whole():
+    got = delivered(generated=(generated("unsupported", "tail", "o9", "a reason"),
+                               generated("inapplicable", "head", "o8", "")))
+    assert got.coverage == (("tail", "o9", "unsupported", "a reason"), ("head", "o8", "inapplicable", ""))
+
+
+def test_unsupported_and_bounded_operators_are_named_residuals_but_inapplicable_is_not():
+    got = delivered(generated=(generated("unsupported", "tail", "o9", "a reason"),
+                               generated("inapplicable", "head", "o8", "")))
+    assert got.residuals == ("tail at o9: unsupported: a reason",)
+
+
+def test_an_unmeasured_or_exceeded_bound_is_a_residual_and_a_missing_measurement_is_unmeasured():
+    bounds = (AuthoredBound(("docs", "size"), "linear"), AuthoredBound(("docs", "pick"), "constant"))
+    got = delivered(authored=bounds, measurements=(("exceeds_bound", "grew"),))
+    assert any("exceeds_bound" in text and "docs.size" in text for text in got.residuals)
+    assert any("unmeasured" in text and "docs.pick" in text for text in got.residuals)
+
+
+def test_an_ambiguous_form_verdict_is_a_residual():
+    verdict = Verdict(("docs", "size"), "extract_function", "ambiguous", (), (), "two banks disagree")
+    incumbent = Candidate("incumbent", "d", (), None, (), (), (verdict,), ())
+    got = delivered(incumbent=incumbent)
+    assert got.residuals == ("form: extract_function at docs.size is ambiguous: two banks disagree",)
+
+
+def test_a_detective_intent_residual_is_named():
+    residual = Residual(("docs", "size"), Probe(("docs", "size"), (), "expression", ()), "1", "2")
+    got = delivered(residuals=(residual,))
+    assert got.residuals == ("intent: no obligation speaks at docs.size: the original gives 1, a mutant gives 2",)
+
+
+def test_an_empty_list_renders_none():
+    text = report.render(delivered())
+    for title in ("H* (still open)", "teacher's queue (I_ext), by kappa", "settled by teacher", "admissible (apart from H*)",
+                  "equivalent (out)", "coverage", "residuals"):
+        assert f"{title}: none" in text
+
+
+def test_the_quantities_come_first_and_each_names_itself():
+    lines = report.render(delivered(generated=(generated("generated"),))).splitlines()
+    assert lines[:5] == ["H0: 1", "L: 0", "L_ind: unmeasured", "H*: 0", "I_ext: 0"]
+
+
+def test_a_handed_back_report_carries_its_reason():
+    got = report.report(state(), report.HANDED_BACK, "construction is exhausted")
+    assert got.outcome == "handed_back"
+    assert got.reason == "construction is exhausted"
+    assert "reason: construction is exhausted" in report.render(got)
+
+
+@pytest.mark.parametrize("outcome, reason", [("handed_back", ""), ("delivered", "why"), ("stopped", "")])
+def test_an_outcome_and_reason_that_disagree_are_refused(outcome, reason):
+    with pytest.raises(ValueError):
+        report.report(state(), outcome, reason)
+
+
+def test_as_json_holds_every_field_and_the_unmeasured_string():
+    got = json.loads(report.as_json(delivered(generated=(generated("generated"),))))
+    assert got["h0"] == 1
+    assert got["l_ind"] == "unmeasured"
+    assert got["outcome"] == "delivered"
+    assert set(got) == set(report.Report.__dataclass_fields__)

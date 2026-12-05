@@ -341,7 +341,7 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 | `writer.py` | the writer call: one request, one reply, through `model_client.py` | Haiku | built |
 | `budget.py` | the σ-derived limits, the non-progress counters and the form budget | Haiku | built |
 | `record.py` | the run record, the return path; detects a repeated request with nothing changed (prompt 235), and keeps the attribution of every teacher answer | Haiku | built |
-| `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku |  |
+| `report.py` | the report: H₀, L, L_ind, H*, I_ext; L_ind is `unmeasured` until the corpus resolver exists | Haiku | built |
 | `cli.py` | `build` | Haiku |  |
 
 `render_enforcement.py` and `render_request.py` are the two renderings of one move: one derivation, N renderers

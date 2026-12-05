@@ -1,0 +1,212 @@
+"""The report: the five quantities in place of one delivery rate (docs/SEMANTIC_COMPUTER.md, part 10, Report; docs/BUILD_SPEC.md,
+L7, the report.py row and the Lead's decisions that route to it).
+
+Rohan's words, the basis of the five quantities (SEMANTIC_COMPUTER, part 10): "Five quantities in place of one delivery rate
+(Knowability II, Definition 6.3, transposed): H₀, the rival meanings in the universe; L, those resolved by structure; L_ind,
+those the corpus resolver could resolve; H*, those still open; and I_ext, the teacher's queue, ordered by κ. Until the corpus
+resolver exists, L_ind is reported `unmeasured`, never 0." Rohan, 2026-12-05, on unsupported operators: "The benefit of keeping
+the information-theoretic basis for each operator and the claims they are able to make is both correctness/graceful
+degredation allowing us to see what more needs to be built ...". `admissible` is reported apart from H*, never folded into L
+(SEMANTIC_COMPUTER, the admissible paragraph; lead's decision, 2026-12-05).
+
+Frozen interface (L7, report.py, the lead's brief):
+    Report(h0, l, l_ind, h_star, i_ext, settled_by_teacher, admissible, equivalent, coverage, residuals, outcome, reason).
+    report(state, outcome, reason) -> Report. outcome is "delivered" or "handed_back"; reason is the hand-back reason, and
+        "" when delivered. A handed_back outcome with no reason, or a delivered one with a reason, is a ValueError.
+    render(report) -> str: the five quantities first, one per line with its name; then the outcome; then the lists.
+    as_json(report) -> str.
+
+Derivations (the lead's decisions, from the code table and the resolvers, not Rohan's words):
+    - h0: the generated rivals (operators.Generated with code "generated", point_outcome's included).
+    - l: the resolutions settled_by_structure. resolvers.STRUCTURAL_STATES includes "equivalent", so an equivalent rival is
+        counted here as well as listed in `equivalent`.
+    - l_ind: "unmeasured" in this build; the corpus resolver is unbuilt. Never a number.
+    - h_star: the rivals still open: a pending_teacher resolution, or a rival state no_separator, bounded or out_of_scope.
+        out_of_scope is in h_star by the lead's brief, though SEMANTIC_COMPUTER keeps it for the unit whose scope it is.
+    - i_ext: questions.render of each pending question, with its kappa, in kappa order (state.pending_questions).
+    - settled_by_teacher: (rival id, the answer's authority).
+    - admissible: the rival states admissible; equivalent: the rival states equivalent.
+    - coverage: every generated entry whose code is inapplicable, unsupported or bounded, kept whole.
+    - residuals: the named residuals: Detective's intent residuals (state.residuals), ambiguous form verdicts in the incumbent,
+        authored performance bounds unmeasured or exceeded, bounded rival states, and generated entries unsupported or bounded.
+        An authored bound with no measurement pair is unmeasured (as next_move reads it).
+"""
+
+import json
+from dataclasses import asdict, dataclass
+
+from uroboros import questions
+from uroboros.state import State, pending_questions
+
+DELIVERED = "delivered"
+HANDED_BACK = "handed_back"
+UNMEASURED = "unmeasured"
+_GENERATED = "generated"
+_COVERAGE_CODES = ("inapplicable", "unsupported", "bounded")
+_RESIDUAL_GENERATED = ("unsupported", "bounded")
+_OPEN_RIVAL_STATES = ("no_separator", "bounded", "out_of_scope")
+_PENDING = "pending_teacher"
+_SETTLED_STRUCTURE = "settled_by_structure"
+_SETTLED_TEACHER = "settled_by_teacher"
+_BOUND_NOT_MET = ("unmeasured", "exceeds_bound")
+
+
+@dataclass(frozen=True)
+class Report:
+    h0: int
+    l: int
+    l_ind: str
+    h_star: tuple[str, ...]
+    i_ext: tuple[tuple[str, int], ...]
+    settled_by_teacher: tuple[tuple[str, str], ...]
+    admissible: tuple[str, ...]
+    equivalent: tuple[str, ...]
+    coverage: tuple[tuple[str, str, str, str], ...]
+    residuals: tuple[str, ...]
+    outcome: str
+    reason: str
+
+
+def report(state: State, outcome: str, reason: str) -> Report:
+    _check_outcome(outcome, reason)
+    return Report(
+        h0=_h0(state),
+        l=_l(state),
+        l_ind=UNMEASURED,
+        h_star=_h_star(state),
+        i_ext=_i_ext(state),
+        settled_by_teacher=_settled_by_teacher(state),
+        admissible=_rival_ids(state, "admissible"),
+        equivalent=_rival_ids(state, "equivalent"),
+        coverage=_coverage(state),
+        residuals=_residuals(state),
+        outcome=outcome,
+        reason=reason,
+    )
+
+
+def _check_outcome(outcome: str, reason: str) -> None:
+    if outcome not in (DELIVERED, HANDED_BACK):
+        raise ValueError(f"unknown outcome: {outcome}")
+    if outcome == HANDED_BACK and not reason:
+        raise ValueError("a handed_back report needs its reason")
+    if outcome == DELIVERED and reason:
+        raise ValueError("a delivered report has no reason")
+
+
+def _h0(state: State) -> int:
+    return sum(1 for entry in state.generated if entry.code == _GENERATED)
+
+
+def _l(state: State) -> int:
+    return sum(1 for resolution in state.resolutions if resolution.code == _SETTLED_STRUCTURE)
+
+
+def _h_star(state: State) -> tuple[str, ...]:
+    pending = {resolution.rival_id for resolution in state.resolutions if resolution.code == _PENDING}
+    return tuple(
+        rival.rival_id
+        for rival in state.rival_states
+        if rival.rival_id in pending or rival.code in _OPEN_RIVAL_STATES
+    )
+
+
+def _i_ext(state: State) -> tuple[tuple[str, int], ...]:
+    return tuple((questions.render(question), question.kappa) for question in pending_questions(state))
+
+
+def _settled_by_teacher(state: State) -> tuple[tuple[str, str], ...]:
+    return tuple(
+        (resolution.rival_id, resolution.answer.authority)
+        for resolution in state.resolutions
+        if resolution.code == _SETTLED_TEACHER and resolution.answer is not None
+    )
+
+
+def _rival_ids(state: State, code: str) -> tuple[str, ...]:
+    return tuple(rival.rival_id for rival in state.rival_states if rival.code == code)
+
+
+def _coverage(state: State) -> tuple[tuple[str, str, str, str], ...]:
+    return tuple(
+        (entry.operator, entry.obligation_id, entry.code, entry.detail)
+        for entry in state.generated
+        if entry.code in _COVERAGE_CODES
+    )
+
+
+def _residuals(state: State) -> tuple[str, ...]:
+    return (
+        tuple(_intent_text(residual) for residual in state.residuals)
+        + _ambiguous_texts(state)
+        + _bound_texts(state)
+        + tuple(f"rival {r.rival_id}: bounded: {r.detail}" for r in state.rival_states if r.code == "bounded")
+        + tuple(_operator_text(entry) for entry in state.generated if entry.code in _RESIDUAL_GENERATED)
+    )
+
+
+def _intent_text(residual) -> str:
+    return (f"intent: no obligation speaks at {'.'.join(residual.function)}: the original gives {residual.original}, "
+            f"a mutant gives {residual.mutant}")
+
+
+def _ambiguous_texts(state: State) -> tuple[str, ...]:
+    if state.incumbent is None:
+        return ()
+    return tuple(
+        f"form: {verdict.family} at {'.'.join(verdict.region)} is ambiguous: {verdict.detail}"
+        for verdict in state.incumbent.verdicts
+        if verdict.code == "ambiguous"
+    )
+
+
+def _bound_texts(state: State) -> tuple[str, ...]:
+    texts = []
+    for index, bound in enumerate(state.authored):
+        code, detail = state.measurements[index] if index < len(state.measurements) else (UNMEASURED, "")
+        if code in _BOUND_NOT_MET:
+            texts.append(f"authored bound at {'.'.join(bound.region)} (growth no larger than {bound.max_growth}): "
+                         f"{code}: {detail}")
+    return tuple(texts)
+
+
+def _operator_text(entry) -> str:
+    return f"{entry.operator} at {entry.obligation_id}: {entry.code}: {entry.detail}"
+
+
+def render(report: Report) -> str:
+    lines = [
+        f"H0: {report.h0}",
+        f"L: {report.l}",
+        f"L_ind: {report.l_ind}",
+        f"H*: {len(report.h_star)}",
+        f"I_ext: {len(report.i_ext)}",
+        f"outcome: {report.outcome}",
+        f"reason: {report.reason or 'none'}",
+    ]
+    lines += _section("H* (still open)", report.h_star)
+    lines += _section("teacher's queue (I_ext), by kappa", [f"kappa {k}:\n{text}" for text, k in report.i_ext])
+    lines += _section("settled by teacher", [f"{rid}: {authority}" for rid, authority in report.settled_by_teacher])
+    lines += _section("admissible (apart from H*)", report.admissible)
+    lines += _section("equivalent (out)", report.equivalent)
+    lines += _section("coverage", [_coverage_text(row) for row in report.coverage])
+    lines += _section("residuals", report.residuals)
+    return "\n".join(lines)
+
+
+def _coverage_text(row: tuple[str, str, str, str]) -> str:
+    operator, obligation, code, detail = row
+    return f"{operator} at {obligation}: {code}" + (f" ({detail})" if detail else "")
+
+
+def _section(title: str, items) -> list[str]:
+    if not items:
+        return [f"{title}: none"]
+    lines = [f"{title}:"]
+    for item in items:
+        lines += [f"  {line}" for line in str(item).split("\n")]
+    return lines
+
+
+def as_json(report: Report) -> str:
+    return json.dumps(asdict(report), ensure_ascii=False, indent=2)
