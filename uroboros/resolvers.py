@@ -1,7 +1,9 @@
 """The resolvers, tried in order, and κ (docs/SEMANTIC_COMPUTER.md, Rival resolution; docs/BUILD_SPEC.md, L4, unit 3).
 
 Frozen interface (L4, unit 3):
-    Answer(rival_id, choice, authority): frozen dataclass. choice is "target" or "rival": which reading the person wants.
+    Answer(rival_id, choice, authority): frozen dataclass. choice is "chosen" (this rival's reading was the one picked),
+        "target" (the brief's reading was picked) or "other" (another rival's reading was picked). All three settle the
+        rival as settled_by_teacher, with the answer kept.
         authority is "person" or "operator" only: a teacher's answer is never the brief's authority. ValueError for an unknown
         choice or authority.
     Resolution(rival_id, code, corpus, answer): frozen dataclass. code is one of codes.codes_of("resolvers"). corpus is
@@ -34,7 +36,7 @@ from uroboros.rival_state import RivalState
 
 SOURCE = "resolvers"
 STRUCTURAL_STATES = ("refuted_by_authority", "observed", "unreached", "equivalent")
-CHOICES = ("target", "rival")
+CHOICES = ("chosen", "target", "other")
 CORPUS_UNMEASURED = "corpus_unmeasured"
 ANSWER_AUTHORITIES = tuple(a for a in obligations.AUTHORITIES if a != "brief")
 

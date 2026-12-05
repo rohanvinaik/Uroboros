@@ -45,7 +45,7 @@ def test_an_open_question_reaches_the_corpus_unbuilt_and_is_pending_without_an_a
 
 
 def test_an_open_question_with_an_answer_is_settled_by_the_teacher_with_that_answer():
-    answer = resolvers.Answer("q", "rival", "person")
+    answer = resolvers.Answer("q", "chosen", "person")
     [out] = resolvers.resolve((state("q", "open_question", True),), (answer,))
     assert out.code == "settled_by_teacher"
     assert out.corpus == "corpus_unmeasured"
@@ -68,12 +68,16 @@ def test_an_answer_for_a_rival_that_is_not_an_open_question_is_a_value_error():
 
 
 def test_a_second_answer_for_one_rival_is_a_value_error():
-    answers = (resolvers.Answer("q", "target", "person"), resolvers.Answer("q", "rival", "operator"))
+    answers = (resolvers.Answer("q", "target", "person"), resolvers.Answer("q", "other", "operator"))
     with pytest.raises(ValueError):
         resolvers.resolve((state("q", "open_question", True),), answers)
 
 
 def test_an_answer_names_its_choice_and_authority_from_the_fixed_sets():
+    for choice in ("chosen", "target", "other"):
+        assert resolvers.Answer("q", choice, "person").choice == choice
+    with pytest.raises(ValueError):
+        resolvers.Answer("q", "rival", "person")
     with pytest.raises(ValueError):
         resolvers.Answer("q", "both", "person")
     with pytest.raises(ValueError):
@@ -104,7 +108,7 @@ def test_an_answered_rival_does_not_count_towards_kappa():
     p1 = probe(1)
     states = (state("a", "open_question", True),)
     plan_ = plan(separation("a", (p1,)))
-    answered = resolvers.resolve(states, (resolvers.Answer("a", "rival", "person"),))
+    answered = resolvers.resolve(states, (resolvers.Answer("a", "chosen", "person"),))
     assert resolvers.kappa(plan_, states, answered) == ()
 
 
