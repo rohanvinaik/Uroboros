@@ -59,6 +59,7 @@ def _state(**overrides) -> State:
         transition=None,
         excluded=(),
         residuals=(),
+        unsupported=(),
         authored=(),
         measurements=(),
         counters=Counters(),
@@ -74,7 +75,7 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 24
+    assert len(dataclasses.fields(State)) == 25
 
 
 def test_state_is_frozen():

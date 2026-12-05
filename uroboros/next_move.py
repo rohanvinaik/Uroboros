@@ -31,7 +31,8 @@ Each is one small function returning a Move or None; _ORDER lists them.
 Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - remeasure: any observation unavailable, the writer reply unavailable, or a span's latest reader or reviewer result
       with source "writer" and code unavailable.
-    - read: a span not confirmed that has no reader result, whose reader abstained, whose latest review is dissent, or
+    - read: a span whose obligation's rivals were void for unsupported_query at every probe (state.unsupported), and, after the
+      reading budget, the named residual "unsupported_query: <obligation id>"; a span not confirmed that has no reader result, whose reader abstained, whose latest review is dissent, or
       whose reader result is a writer-source reply_incomplete (lead's
       decision, 2026-12-05: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
       budget.reading_exhausted, when those spans go to ask.
@@ -401,8 +402,13 @@ def _reading_exhausted(state: State) -> bool:
     return budget.reading_exhausted(state.counters, len(unconfirmed_spans(state)))
 
 
+def _unsupported_spans(state: State) -> dict[str, tuple[Pair, ...]]:
+    """The spans of the obligations whose rivals were void for unsupported_query at every probe: read again (lead's decision)."""
+    return {span_id: (("solver", "unsupported_query"),) for span_id in _spans_of(state, state.unsupported)}
+
+
 def _read(state: State) -> Move | None:
-    needing = _spans_needing_reading(state)
+    needing = {**_unsupported_spans(state), **_spans_needing_reading(state)}
     if not needing or _reading_exhausted(state):
         return None
     return _move(READ, tuple(pair for pairs in needing.values() for pair in pairs), spans=tuple(needing))
@@ -938,6 +944,7 @@ def _named_residuals(state: State) -> tuple[str, ...]:
     if state.plan is not None:
         found.extend(f"bounded: rival {rival_id} may need more histories than sigma counts" for rival_id in state.plan.uncovered)
     found.extend(f"rival {r.rival_id}: {r.code}: {r.detail}" for r in state.rival_states if r.code in ("bounded", "no_separator"))
+    found.extend(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
     found.extend(f"{g.operator} at {g.obligation_id}: {g.code}: {g.detail}" for g in state.generated
                  if g.code in ("unsupported", "bounded"))
     return tuple(found)

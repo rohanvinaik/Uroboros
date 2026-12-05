@@ -110,7 +110,7 @@ def base(**overrides) -> State:
         brief=brief(), readings=(), obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
         rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
         answers=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
-        excluded=(), residuals=(), authored=(), measurements=(), counters=Counters(),
+        excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
     )
     fields.update(overrides)
@@ -700,3 +700,14 @@ def test_tests_for_enrols_only_required_and_forbidden_targets():
     permitted = dataclasses.replace(target(), sign="permitted")
     assert enrolled(base(obligations=(permitted,))) == ()
     assert len(enrolled(base(obligations=(target(),)))) == 1
+
+
+def test_an_obligation_void_for_unsupported_query_has_its_span_read_again():
+    move = next_move(passing(unsupported=("o1",)))
+    assert move.kind == "read" and move.spans == ("s1",) and ("solver", "unsupported_query") in move.warrant
+
+
+def test_after_the_reading_budget_an_unsupported_obligation_is_a_named_residual_not_a_read():
+    exhausted = passing(unsupported=("o1",), counters=Counters(0, 1, 0))
+    move = next_move(exhausted)
+    assert move.kind == "deliver" and "unsupported_query: o1" in move.residuals

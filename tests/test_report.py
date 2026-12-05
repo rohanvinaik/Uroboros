@@ -22,7 +22,7 @@ def state(**overrides) -> State:
     fields = dict(
         brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
         kappas=(), questions=(), answers=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
-        transition=None, excluded=(), residuals=(), authored=(), measurements=(), counters=Counters(),
+        transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None,
     )
     fields.update(overrides)
@@ -204,3 +204,7 @@ def test_after_a_reading_an_empty_universe_is_zero_and_an_empty_h_star_is_empty(
     got = delivered()
     assert (got.h0, got.l, got.h_star) == (0, 0, ())
     assert "H0: 0" in report.render(got) and "H*: 0" in report.render(got)
+
+
+def test_an_unsupported_query_obligation_is_a_named_residual():
+    assert "unsupported_query: o1" in delivered(unsupported=("o1",)).residuals

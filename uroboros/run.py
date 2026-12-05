@@ -219,6 +219,7 @@ def assemble(run: Run) -> State:
         transition=run.transition,
         excluded=tuple(run.excluded),
         residuals=tuple(run.residuals),
+        unsupported=plan.unsupported,
         authored=(),
         measurements=(),
         counters=run.counters,

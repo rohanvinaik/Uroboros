@@ -249,6 +249,18 @@ def test_a_query_the_solver_cannot_support_at_any_probe_is_no_probe():
     assert "void" in separation.detail
 
 
+def test_a_query_unsupported_at_every_probe_names_its_void_cause_and_its_obligation_is_in_the_plan_s_unsupported():
+    target = ob("size", Op("add", (var("n"), Lit(1))))
+    planned = plan((target,), (hand(target, Op("add", (var("n"), Lit(2)))),), kv_brief(), CEILING)
+    assert only(planned).void == "unsupported_query" and planned.unsupported == (target.id,)
+
+
+def test_a_void_that_is_not_unsupported_query_is_not_named_and_a_separating_rival_has_no_void_cause():
+    target = ob("size", eq(result(), Lit(1)))
+    planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)
+    assert only(planned).void == "" and planned.unsupported == ()
+
+
 def test_a_role_with_no_probe_values_is_no_probe():
     target = ob("opaque", eq(result(), Lit(1)))
     planned = plan((target,), (hand(target, eq(result(), Lit(2))),), kv_brief(), CEILING)

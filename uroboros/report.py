@@ -153,6 +153,7 @@ def _residuals(state: State) -> tuple[str, ...]:
         + tuple(f"rival {r.rival_id}: bounded: {r.detail}" for r in state.rival_states if r.code == "bounded")
         + tuple(f"no separating history: {r.rival_id}" for r in state.rival_states if r.code == "no_separator")
         + tuple(_operator_text(entry) for entry in state.generated if entry.code in _RESIDUAL_GENERATED)
+        + tuple(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
     )
 
 

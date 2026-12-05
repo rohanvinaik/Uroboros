@@ -12,6 +12,8 @@ are pure and read the state only.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
+unsupported: the ids of the obligations whose rivals were all void for unsupported_query at every probe (the planner's
+    Plan.unsupported); next_move reads their spans again, and names each a residual "unsupported_query: <id>" (lead's decision, 2026-12-05).
 measurements: one (code, detail) pair per authored bound, in the order of state.authored, as bank_budget.measure returns it;
     code is within_bound, exceeds_bound or unmeasured (lead's decision, 2026-12-05).
 excluded: the excluded realizations as (realization key, def source) pairs; the key is python_compiler.realization_key of the
@@ -103,6 +105,7 @@ class State:
     transition: Transition | None
     excluded: tuple[tuple[str, str], ...]
     residuals: tuple[Residual, ...]
+    unsupported: tuple[str, ...]
     authored: tuple[AuthoredBound, ...]
     measurements: tuple[tuple[str, str], ...]
     counters: Counters

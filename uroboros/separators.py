@@ -31,7 +31,9 @@ Frozen interface (L4):
         the ceiling, none bounded by the solver, none void) and none fences; where a narrowing was found but some
         probe was undecided the code is bounded (detail: "narrowing on the probes decided; a fence may lie beyond"),
         with the probes, predictions, witnesses and directions found kept, because a bounded item is never settled.
-    Plan(separations, cover, sigma, exact, empty_target, uncovered): one Separation per generated rival, a minimum cover of the separable
+    Separation.void: "unsupported_query" when every probe was void and every void was the solver's unsupported_query, else ""
+        (additive; the lead's decision, 2026-12-05). Plan.unsupported: the obligation ids all of whose rivals are so.
+    Plan(separations, cover, sigma, exact, empty_target, uncovered, unsupported): one Separation per generated rival, a minimum cover of the separable
         rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
         bounded: sigma is then an upper bound). empty_target (the lead's decision): each probe at which the target's own
         set allows no outcome, with the solver's deciding obligation ids; the controller consumes it as a solver
@@ -158,6 +160,7 @@ class Separation:
     witnesses: tuple[tuple[tuple[str, object], ...], ...]
     detail: str
     directions: tuple[str, ...] = ()
+    void: str = ""  # "unsupported_query" when every probe was void and every void was the solver's unsupported_query
 
 
 @dataclass(frozen=True)
@@ -168,6 +171,7 @@ class Plan:
     exact: bool
     empty_target: tuple[tuple[Probe, tuple[str, ...]], ...] = ()
     uncovered: tuple[str, ...] = ()
+    unsupported: tuple[str, ...] = ()  # obligation ids whose rivals were all void for unsupported_query at every probe
 
 
 # Terms and values.
@@ -337,6 +341,7 @@ class Answer(NamedTuple):
     witness: Witness
     empty: tuple[str, ...] | None = None
     events: tuple[str, ...] | None = None
+    cause: str = ""  # why a "void" verdict is void: the solver's code (out_of_scope, unsupported_query) or "undefined"
 
 
 def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains: dict[str, Domain],
@@ -350,7 +355,8 @@ def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains
     verdict = _VERDICT[decision.code]
     if verdict == "fails" and found is None:
         verdict = "void"  # undetermined by Undefined alone: could not evaluate, which is not a difference
-    return Answer(verdict, witness, empty)
+    cause = (decision.code if decision.code in ("out_of_scope", "unsupported_query") else "undefined") if verdict == "void" else ""
+    return Answer(verdict, witness, empty, None, cause)
 
 
 def _combined(answers: list[Answer]) -> Answer:
@@ -666,10 +672,13 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
     each: list[str] = []
     witnesses: list[Witness] = []
     states: list[str] = []
+    causes: list[str] = []
     for index, probe in enumerate(probes):
         forward, backward = unit.directions(rival, dict(probe.assignment))  # type: ignore[arg-type]
         state = _state(forward, backward)
         states.append(state)
+        if state == "void":
+            causes.extend(a.cause for a in (forward, backward) if a.verdict == "void")
         if forward.empty is not None:
             empties.setdefault(index, forward.empty)
         if state == "separating":
@@ -683,7 +692,7 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
         if "fence" not in each and undecided:
             return dataclasses.replace(separation, code="bounded", direction=None, detail=_BOUNDED_NARROWING), ()
         return separation, _covering(found, tuple(each))
-    return _unseparated(rival_id, states, cut), ()
+    return _unseparated(rival_id, states, cut, causes), ()
 
 
 def _covering(found: list[int], each: tuple[str, ...]) -> tuple[int, ...]:
@@ -704,7 +713,7 @@ def _separating(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
                       tuple(p[0] for p in pairs), tuple(p[1] for p in pairs), witnesses, detail, each)
 
 
-def _unseparated(rival_id: str, states: list[str], cut: bool) -> Separation:
+def _unseparated(rival_id: str, states: list[str], cut: bool, causes: list[str] | None = None) -> Separation:
     if cut or "bounded" in states:
         why = "the probe enumeration was cut at the ceiling" if cut else "the solver's ceiling stopped a probe"
         if cut and "bounded" in states:
@@ -713,7 +722,8 @@ def _unseparated(rival_id: str, states: list[str], cut: bool) -> Separation:
     voids = states.count("void")
     if voids:
         why = f"{voids} of {len(states)} probes were void (the query is out of scope or unsupported) and none separates"
-        return Separation(rival_id, "no_probe", None, (), (), (), (), why)
+        every = voids == len(states) and bool(causes) and all(cause == "unsupported_query" for cause in causes)
+        return Separation(rival_id, "no_probe", None, (), (), (), (), why, (), "unsupported_query" if every else "")
     if "agreeing" in states:
         return Separation(rival_id, "agreeing", None, (), (), (), (), "each entails the other on every probe")
     if "empty" in states:
@@ -846,7 +856,17 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
         exact = exact and unit_exact and not unit_bounded
     separations = tuple(results[e.rival.id] for e in generated if e.code == "generated" and e.rival is not None)
     uncovered = tuple(s.rival_id for s in separations if s.code == "bounded")
-    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered)
+    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered, _unsupported(generated, separations))
+
+
+def _unsupported(generated: tuple[Generated, ...], separations: tuple[Separation, ...]) -> tuple[str, ...]:
+    """The obligations all of whose rivals were void for unsupported_query at every probe."""
+    void = {s.rival_id: s.void for s in separations}
+    by_obligation: dict[str, list[str]] = {}
+    for entry in generated:
+        if entry.code == "generated" and entry.rival is not None:
+            by_obligation.setdefault(entry.obligation_id, []).append(void.get(entry.rival.id, ""))
+    return tuple(oid for oid, causes in by_obligation.items() if causes and all(cause == "unsupported_query" for cause in causes))
 
 
 def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
