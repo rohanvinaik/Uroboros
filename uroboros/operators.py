@@ -29,6 +29,10 @@ Frozen interface (L3, unit 2):
     results(operator, family, footprint, ob, variants, skipped=()) -> tuple[Generated, ...]: no variant gives one
         inapplicable (its detail names any skipped variants); else one generated per variant, with a Rival.
     unsupported(operator, ob, reason) -> tuple[Generated, ...]: one unsupported with the reason as its detail.
+    with_history(ob, calls, expects) -> HistoryObligation: the history with its calls and expectations replaced
+        (added at L3 unit 4 for op_outcome and op_effects; ValueError when History refuses them).
+    history_variant(ob, expects, site, description) -> (site, description, varied) | str: the variant with the
+        expectations replaced, or the refusal message (a str) when History refuses it.
 
 Standard library only.
 """
@@ -257,6 +261,19 @@ def results(
         )
         out.append(Generated("generated", operator, obligation_id, rival, description))
     return tuple(out)
+
+
+def with_history(ob: Ob, calls: tuple[histories.Call, ...], expects: tuple[histories.Expect, ...]) -> Ob:
+    """The HistoryObligation with its calls and expectations replaced; ValueError when History refuses them."""
+    return dataclasses.replace(ob, history=histories.History(tuple(calls), tuple(expects)))
+
+
+def history_variant(ob: Ob, expects: tuple[histories.Expect, ...], site: str, description: str):
+    """(site, description, varied) with the expectations replaced, or the ValueError message as a str when refused."""
+    try:
+        return (site, description, with_history(ob, ob.history.calls, expects))  # type: ignore[union-attr]
+    except ValueError as exc:
+        return f"{site}: {exc}"
 
 
 def unsupported(operator: str, ob: Ob, reason: str) -> tuple[Generated, ...]:

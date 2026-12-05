@@ -1,0 +1,185 @@
+"""Outcome and type operators (docs/SEMANTIC_OPERATORS.md, Realization; docs/BUILD_SPEC.md, L3, unit 5).
+
+Frozen interface (L3, unit 5): OPERATORS: return_or_raise, exception_class, exact_type, result_relation (family
+"Outcome and type"). return_or_raise and exception_class act on the histories' expectations; exact_type and
+result_relation act on literal and equality terms. The exception classes an operator may name are KeyError,
+ValueError, IndexError and TypeError, plus those the history names. Standard library only.
+"""
+
+from uroboros import histories, obligations, terms, values
+from uroboros.operators import (
+    Generated,
+    Operator,
+    history_variant,
+    results,
+    term_sites,
+    vary_terms,
+)
+from uroboros.terms import Lit, Op, Term
+
+FAMILY = "Outcome and type"
+STANDARD_EXCEPTIONS = ("KeyError", "ValueError", "IndexError", "TypeError")
+
+
+def _history_expects(ob) -> tuple[histories.Expect, ...]:
+    return ob.history.expects if isinstance(ob, obligations.HistoryObligation) else ()
+
+
+def _exception_names(ob) -> tuple[str, ...]:
+    """The exception classes the history names, in order of first mention."""
+    names: list[str] = []
+    for expect in _history_expects(ob):
+        if expect.kind == "raise" and expect.exception is not None and expect.exception not in names:
+            names.append(expect.exception)
+    return tuple(names)
+
+
+def _without(items: tuple, index: int) -> tuple:
+    return items[:index] + items[index + 1 :]
+
+
+def _replaced(items: tuple, index: int, new) -> tuple:
+    return items[:index] + (new,) + items[index + 1 :]
+
+
+def _read_calls(ob, term: Term) -> tuple[histories.Call, ...]:
+    """The calls whose result role the term reads."""
+    roles = terms.free_roles(term)
+    return tuple(call for call in ob.history.calls if call.result is not None and call.result in roles)
+
+
+def _add(variants: list, skipped: list, outcome) -> None:
+    """Adds an (site, description, obligation) variant, or records the skip when its history is refused."""
+    if isinstance(outcome, str):
+        skipped.append(outcome)
+    elif outcome is not None:
+        variants.append(outcome)
+
+
+def return_or_raise(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    footprint = ("raise", "return")
+    if not isinstance(ob, obligations.HistoryObligation):
+        return results("return_or_raise", FAMILY, footprint, ob, ())
+    variants: list = []
+    skipped: list[str] = []
+    expects = ob.history.expects
+    names = _exception_names(ob)
+    for index, expect in enumerate(expects):
+        site = f"expect/{index}"
+        if expect.kind == "raise":
+            outcome = history_variant(ob, _without(expects, index), site, f"{site}: raise {expect.exception} removed")
+            _add(variants, skipped, outcome)
+        elif expect.kind == "assert" and expect.term is not None:
+            for call in _read_calls(ob, expect.term):
+                for name in names:
+                    new = histories.Expect(call.event, "raise", exception=name)
+                    description = f"{site}: assert replaced by {call.event} raising {name}"
+                    _add(variants, skipped, history_variant(ob, _replaced(expects, index, new), site, description))
+    return results("return_or_raise", FAMILY, footprint, ob, tuple(variants), skipped)
+
+
+def exception_class(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    variants: list = []
+    skipped: list[str] = []
+    expects = _history_expects(ob)
+    for index, expect in enumerate(expects):
+        if expect.kind != "raise" or expect.exception is None:
+            continue
+        site = f"expect/{index}"
+        for name in STANDARD_EXCEPTIONS:
+            if name == expect.exception:
+                continue
+            new = histories.Expect(expect.event, "raise", exception=name)
+            description = f"{site}: raise {expect.exception} -> {name}"
+            _add(variants, skipped, history_variant(ob, _replaced(expects, index, new), site, description))
+    return results("exception_class", FAMILY, ("raise",), ob, tuple(variants), skipped)
+
+
+def _exact_values(value: object) -> tuple[object, ...]:
+    """The typed neighbours of a literal value (exact_type)."""
+    if type(value) is int:
+        return (float(value), bool(value)) if value in (0, 1) else (float(value),)
+    if type(value) is bool:
+        return (int(value),)
+    if type(value) is float and value.is_integer():
+        return (int(value),)
+    if type(value) is list:
+        return (tuple(value), None) if not value else (tuple(value),)
+    if type(value) is tuple:
+        return (list(value),)
+    if value is None:
+        return ([],)
+    return ()
+
+
+def _exact_fn(root: Term, path: tuple[int, ...], sub: Term) -> tuple[Term, ...]:
+    if not isinstance(sub, Lit):
+        return ()
+    return tuple(Lit(value) for value in _exact_values(sub.value))
+
+
+def exact_type(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    skipped: list[str] = []
+    variants = vary_terms(ob, _exact_fn, skipped)
+    return results("exact_type", FAMILY, ("return",), ob, variants, skipped)
+
+
+def _obligation_terms(ob) -> tuple[Term, ...]:
+    if isinstance(ob, obligations.HistoryObligation):
+        return tuple(expect.term for expect in ob.history.expects if expect.term is not None)
+    return (ob.body, ob.applicability)
+
+
+def _literal_values(ob) -> tuple[object, ...]:
+    return tuple(sub.value for term in _obligation_terms(ob) for _path, sub in term_sites(term) if isinstance(sub, Lit))
+
+
+def _sort_or_none(value: object) -> str | None:
+    try:
+        return values.sort_of(value)
+    except ValueError:
+        return None
+
+
+def _allowed_set(value: object, literals: tuple[object, ...]) -> tuple[object, ...]:
+    """The literal and the other literals of its sort, the literal first, each distinct by values.same."""
+    sort = _sort_or_none(value)
+    if sort is None:
+        return ()
+    others: list[object] = []
+    for other in literals:
+        if _sort_or_none(other) == sort and not values.same(other, value) and not any(
+            values.same(other, kept) for kept in others
+        ):
+            others.append(other)
+    return (value,) + tuple(others) if others else ()
+
+
+def _relation_fn(literals: tuple[object, ...]):
+    def fn(root: Term, path: tuple[int, ...], sub: Term) -> tuple[Term, ...]:
+        if not (isinstance(sub, Op) and sub.name == "eq" and len(sub.args) == 2):
+            return ()
+        out: list[Term] = []
+        for side in (0, 1):
+            literal, other = sub.args[side], sub.args[1 - side]
+            if isinstance(literal, Lit):
+                allowed = _allowed_set(literal.value, literals)
+                if allowed:
+                    out.append(Op("in", (other, Lit(allowed))))
+        return tuple(out)
+
+    return fn
+
+
+def result_relation(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    skipped: list[str] = []
+    variants = vary_terms(ob, _relation_fn(_literal_values(ob)), skipped)
+    return results("result_relation", FAMILY, ("return",), ob, variants, skipped)
+
+
+OPERATORS: tuple[Operator, ...] = (
+    Operator("return_or_raise", FAMILY, ("raise", "return"), return_or_raise),
+    Operator("exception_class", FAMILY, ("raise",), exception_class),
+    Operator("exact_type", FAMILY, ("return",), exact_type),
+    Operator("result_relation", FAMILY, ("return",), result_relation),
+)

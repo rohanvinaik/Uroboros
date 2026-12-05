@@ -1,0 +1,90 @@
+"""Tests for uroboros/op_outcome.py: return_or_raise, exception_class, exact_type, result_relation (L3, unit 5)."""
+
+from operator_fixtures import expression_obligation, history_obligation
+from uroboros.histories import Call, Expect, History
+from uroboros.obligations import HistoryObligation
+from uroboros.op_outcome import OPERATORS
+from uroboros.terms import Lit, Op, Role
+
+OPS = {op.name: op for op in OPERATORS}
+
+
+def _codes(out):
+    return [g.code for g in out]
+
+
+def _raising_history(oid="hr"):
+    """e0 store; e1 restore(k) raising KeyError; e2 get(k) asserting its result is 3."""
+    calls = (
+        Call("e0", None, "DocStore", (), (), "store"),
+        Call("e1", "store", "restore", (Lit("k"),), (), None),
+        Call("e2", "store", "get", (Lit("k"),), (), "v"),
+    )
+    expects = (
+        Expect("e1", "raise", exception="KeyError"),
+        Expect("e2", "assert", term=Op("eq", (Role("v", "int"), Lit(3)))),
+    )
+    return HistoryObligation(oid, "required", History(calls, expects), (), (), history_obligation().scope, "known", history_obligation().provenance)
+
+
+def test_registry_names_and_families():
+    assert [op.name for op in OPERATORS] == ["return_or_raise", "exception_class", "exact_type", "result_relation"]
+    assert all(op.family == "Outcome and type" for op in OPERATORS)
+
+
+def test_return_or_raise_removes_a_raise_and_turns_an_assert_into_a_raise():
+    ob = _raising_history()
+    out = OPS["return_or_raise"].apply(ob, {})
+    assert set(_codes(out)) == {"generated"}
+    shapes = [
+        (g.rival.site, len(g.rival.rival.history.expects), g.rival.rival.history.expects) for g in out
+    ]
+    assert any(site == "expect/0" and count == 1 for site, count, _ in shapes)
+    replaced = [expects for site, _c, expects in shapes if site == "expect/1"]
+    assert replaced and replaced[0][1] == Expect("e2", "raise", exception="KeyError")
+
+
+def test_return_or_raise_is_inapplicable_to_an_expression_obligation():
+    assert _codes(OPS["return_or_raise"].apply(expression_obligation(), {})) == ["inapplicable"]
+
+
+def test_exception_class_changes_a_raise_to_each_other_standard_class():
+    ob = _raising_history()
+    out = OPS["exception_class"].apply(ob, {})
+    names = sorted(g.rival.rival.history.expects[0].exception for g in out if g.code == "generated")
+    assert names == ["IndexError", "TypeError", "ValueError"]
+    assert all(g.rival.footprint == ("raise",) for g in out if g.code == "generated")
+
+
+def test_exception_class_is_inapplicable_without_a_raise():
+    assert _codes(OPS["exception_class"].apply(history_obligation(), {})) == ["inapplicable"]
+
+
+def test_exact_type_gives_typed_neighbours_of_a_literal():
+    ob = expression_obligation(body=Op("eq", (Role("n", "int"), Lit(1))))
+    out = OPS["exact_type"].apply(ob, {"n": "int"})
+    values = [type(g.rival.rival.body.args[1].value).__name__ for g in out if g.rival.site == "body/1"]
+    assert sorted(values) == ["bool", "float"]
+
+
+def test_exact_type_turns_an_empty_list_into_none_and_back_to_tuple():
+    ob = expression_obligation(body=Lit([]))
+    out = OPS["exact_type"].apply(ob, {})
+    values = sorted((g.rival.rival.body.value for g in out if g.rival.site == "body"), key=repr)
+    assert values == [(), None]
+
+
+def test_result_relation_widens_an_equality_to_an_allowed_set():
+    ob = expression_obligation(
+        body=Op("eq", (Role("n", "int"), Lit(3))),
+        applicability=Op("eq", (Role("n", "int"), Lit(5))),
+    )
+    out = OPS["result_relation"].apply(ob, {"n": "int"})
+    bodies = [g.rival.rival.body for g in out if g.code == "generated" and g.rival.site == "body"]
+    assert bodies == [Op("in", (Role("n", "int"), Lit((3, 5))))]
+
+
+def test_result_relation_is_inapplicable_without_another_literal_of_the_sort():
+    ob = expression_obligation(body=Op("eq", (Role("n", "int"), Lit(3))))
+    out = OPS["result_relation"].apply(ob, {"n": "int"})
+    assert all(g.rival.site != "body" for g in out if g.code == "generated")
