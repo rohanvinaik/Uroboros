@@ -39,17 +39,22 @@ Frozen interface (L4, unit 4):
         by rival id. A history probe's sequence is the probe's events: the target's calls, or a rival's where its calls differ.
         A kappas value that differs from the count of those rivals is a ValueError.
 
+Unit 5 (Phase 2S), frozen interface additions:
+    repair_question(repair, brief, obligations) -> Question: a collision at its witness; A the brief as written; one letter per
+        repair rival in order (B yields fully, C gives way to the nearest value, D, E ...), its reading by its operator.
+    triage_question(residual, brief) -> Question: "A: only <original>", "B: <mutant> is also acceptable"; B is acknowledged free.
+
 Standard library only.
 """
 
 import dataclasses
 from dataclasses import dataclass
 
-from uroboros import evaluate, histories, resolvers, review, separators, terms
+from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, review, separators, terms
 from uroboros.brief import Brief, roles_for
 from uroboros.evaluate import UNLISTED
 from uroboros.obligations import HistoryObligation
-from uroboros.operators import Generated
+from uroboros.operators import Generated, Rival
 from uroboros.proposal_expr import render_term
 
 UNLISTED_TEXT = "a value the brief never names"
@@ -253,6 +258,69 @@ def residual_question(residual, brief: Brief) -> Question:
     """A Detective intent residual as a question (the lead's decision, 2026-12-05): the call at the witness input; A is the
     candidate's outcome, B the mutant's. It carries no rivals (kappa 1, rival_ids empty)."""
     readings = (Reading("A", residual.original), Reading("B", residual.mutant))
+    return Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", readings, (), (("B", ()),))
+
+
+# The collision's repair question and the triage question (Phase 2S, unit 5).
+
+_ANY_VALUE = "any value the other sentences allow (the writer chooses)"
+
+
+def repair_question(repair: op_repair.Repair, brief: Brief, obligations: tuple) -> Question:
+    """A collision asked at its witness in R. A is the brief as written, which allows no outcome for these calls; then one
+    letter per repair rival, in the order of repair.rivals, each with its operator's reading (the lead's decision)."""
+    spans = {ob.id: ob.provenance.span for ob in obligations}
+    group = ", ".join(_premise_text(oid, spans, brief) for oid in repair.group)
+    readings = [Reading("A", f"the brief as written, {group}, {_ALLOWS_NOTHING}")]
+    letters: list[tuple[str, tuple[str, ...]]] = []
+    for index, generated in enumerate(repair.rivals):
+        letter = chr(ord("B") + index)
+        readings.append(Reading(letter, _repair_outcome(repair, index, spans, brief)))
+        letters.append((letter, (_repair_rival(generated).id,)))
+    rival_ids = tuple(_repair_rival(generated).id for generated in repair.rivals)
+    return Question(repair.witness, repair.kappa, calls_text(repair.witness, None, brief), "", tuple(readings),
+                    rival_ids, tuple(letters))
+
+
+def _repair_rival(generated: Generated) -> Rival:
+    """A repair rival is a generated rival: its Rival is never None."""
+    if generated.rival is None:
+        raise ValueError("a repair rival carries its Rival")
+    return generated.rival
+
+
+def _premise_text(oid: str, spans: dict, brief: Brief) -> str:
+    """The premise's span text in double quotes, then its id in brackets; the id alone when it has no span."""
+    span = spans.get(oid)
+    if span is None:
+        return oid
+    entry = next((s for s in brief.spans if (s.start, s.end) == span), None)
+    if entry is None:
+        raise ValueError(f"the premise {oid} has the span {span}, which is no span of the brief")
+    return f'"{entry.text}" [{oid}]'
+
+
+def _repair_outcome(repair: op_repair.Repair, index: int, spans: dict, brief: Brief) -> str:
+    """The reading of one repair rival, by its operator. The prediction is predictions[1 + index]."""
+    rival = _repair_rival(repair.rivals[index])
+    prediction = repair.predictions[1 + index]
+    region = render_term(repair.region)
+    if rival.operator == op_repair.YIELD:
+        many = prediction.kind == "allows" and len(prediction.allowed) > 1
+        outcome = _ANY_VALUE if many else _prediction_text(prediction)
+        return f"{_premise_text(rival.obligation_id, spans, brief)} does not apply where {region}; {outcome}"
+    if rival.operator == op_repair.NEAREST:
+        return (f"{_premise_text(rival.obligation_id, spans, brief)} gives way to the nearest value the other sentences "
+                f"allow where {region}; {_prediction_text(prediction)}")
+    if rival.operator == op_repair.EXCLUDE:
+        return f"{render_term(repair.requirement)} always holds, so these calls are never made"
+    raise ValueError(f"unknown repair operator: {rival.operator}")
+
+
+def triage_question(residual: detective_adapter.Residual, brief: Brief) -> Question:
+    """A negative survivor asked "A: only y; B: y' is also acceptable". B is acknowledged free: it has no rival and no
+    obligation, and it never pins the mutant's value. The caller routes the residual; this does not read its sign."""
+    readings = (Reading("A", f"only {residual.original}"), Reading("B", f"{residual.mutant} is also acceptable"))
     return Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", readings, (), (("B", ()),))
 
 

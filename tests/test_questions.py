@@ -7,8 +7,10 @@ import pytest
 
 from operator_fixtures import brief as docstore_brief
 from operator_fixtures import history_obligation, relation_term
-from uroboros import histories, questions, resolvers, separators
+from uroboros import detective_adapter, histories, op_repair, partition, questions, rival_state, rivals, resolvers, separators
 from uroboros.brief import read_brief
+from uroboros.obligations import Obligation, Provenance
+from uroboros.scope import Scope, Unit
 from uroboros.evaluate import UNLISTED
 from uroboros.histories import Expect
 from uroboros.operators import Generated, Rival
@@ -444,3 +446,84 @@ def test_a_call_question_reading_shows_its_sign_when_it_is_not_required():
     assert "(a <= b may or may not hold)" in text
     first = next(q for q in asked if any(r.outcome.endswith("(not (a <= b))") for r in q.readings))
     assert len({r.outcome for r in first.readings}) == len(first.readings)  # no two letters render alike
+
+
+# The collision's repair question and the triage question (Phase 2S, unit 5). The collision is unit 4's contract: a1
+# requires result == n - 5 and a2 requires result >= 0, over the brief's two sentences.
+
+REPAIR_TEXT = "A is n minus five.\nA is never negative."
+REPAIR_DECLARATIONS = "def f(n: int) -> int: ...\n"
+
+
+def _repair_obligation(oid, body, span, status="known", authority="brief"):
+    return Obligation(oid, "required", body, Scope(Unit("function", ("m", "f"))), status, Provenance(authority, span))
+
+
+def _repair_fixture(a2_in_brief: bool = True):
+    brief = read_brief(REPAIR_TEXT, "m", REPAIR_DECLARATIONS)
+    first, second = brief.spans[0], brief.spans[1]
+    a2 = (
+        _repair_obligation("a2", Op("ge", (Role("result", "int"), Lit(0))), (second.start, second.end))
+        if a2_in_brief
+        else _repair_obligation("a2", Op("ge", (Role("result", "int"), Lit(0))), None, "interpolated", "person")
+    )
+    obligations = (
+        _repair_obligation("a1", Op("eq", (Role("result", "int"), Op("sub", (Role("n", "int"), Lit(5))))), (first.start, first.end)),
+        a2,
+    )
+    generated = rivals.generate(obligations, brief)
+    plan = separators.plan(obligations, generated, brief, 5000)
+    states = rival_state.states(plan, generated, obligations, Unit("function", ("m", "f")))
+    resolutions = resolvers.resolve(states)
+    outcomes = separators.outcomes_at(obligations, generated, brief, 5000)
+    split = partition.partition(outcomes, plan, resolutions)
+    repairs = op_repair.repair_rivals(obligations, split.collisions, brief, 5000)
+    assert len(repairs) == 1
+    return brief, obligations, repairs[0]
+
+
+def test_the_repair_question_renders_the_collision_as_the_table_of_readings():
+    brief, obligations, repair = _repair_fixture()
+    lines = questions.render(questions.repair_question(repair, brief, obligations)).split("\n")
+    assert lines[0] == "m.f(n=0)"
+    assert lines[1] == (
+        'A: the brief as written, "A is n minus five." [a1], "A is never negative." [a2], allows no outcome for these calls'
+    )
+    assert lines[2].startswith('B: "A is n minus five." [a1] does not apply where ')
+    assert lines[2].endswith("; any value the other sentences allow (the writer chooses)")
+    assert lines[3].startswith('C: "A is n minus five." [a1] gives way to the nearest value the other sentences allow where ')
+    assert lines[3].endswith("; returns 0")
+    assert lines[4].startswith('D: "A is never negative." [a2] does not apply where ')
+    assert lines[4].endswith("; returns -5")
+    assert lines[5].startswith("E: ")
+    assert lines[5].endswith(" always holds, so these calls are never made")
+    assert lines[6] == "Which do you want: A, B, C, D or E?"
+    assert len(lines) == 7
+
+
+def test_the_repair_question_letters_rival_ids_and_kappa_follow_the_rivals_in_their_order():
+    brief, obligations, repair = _repair_fixture()
+    question = questions.repair_question(repair, brief, obligations)
+    ids = [generated.rival.id for generated in repair.rivals if generated.rival is not None]
+    assert question.letters == (("B", (ids[0],)), ("C", (ids[1],)), ("D", (ids[2],)), ("E", (ids[3],)))
+    assert question.rival_ids == tuple(ids)
+    assert question.kappa == repair.kappa
+    assert question.observed == ""
+
+
+def test_a_premise_with_no_span_is_named_by_its_id_alone():
+    brief, obligations, repair = _repair_fixture(a2_in_brief=False)
+    text = questions.render(questions.repair_question(repair, brief, obligations))
+    assert text.split("\n")[1] == (
+        'A: the brief as written, "A is n minus five." [a1], a2, allows no outcome for these calls'
+    )
+
+
+def test_the_triage_question_asks_only_the_original_or_the_mutant_is_also_acceptable():
+    brief, _obligations, repair = _repair_fixture()
+    residual = detective_adapter.Residual(("m", "f"), repair.witness, "15", "None")
+    question = questions.triage_question(residual, brief)
+    assert questions.render(question) == "m.f(n=0)\nA: only 15\nB: None is also acceptable\nWhich do you want: A or B?"
+    assert question.letters == (("B", ()),)
+    assert question.rival_ids == ()
+    assert question.kappa == 1
