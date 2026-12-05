@@ -52,14 +52,19 @@ _SYSTEM = (
     "next line. "
     "In code, write declared names without the module prefix; the dotted paths are only for the scope field. "
     "Leave event null unless you mean one call of your own history, named e1, e2, ... in order. "
-    "Two approved examples. The expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
-    "The history form, for the sentence about a store that loses a key after it is put:\n"
+    "Two approved examples, each shown with the sentence it reads. Every line of an example is justified by its "
+    "sentence. "
+    "Sentence: \"The restored document keeps the lifetime it had left when it was captured.\" "
+    "Expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
+    "Sentence: \"Removing a stored key makes a later get of it raise KeyError and reduces the size by one.\" "
+    "History form:\n"
     's.put("k", 7)\n'
     "n = s.size()\n"
     's.remove("k")\n'
     "with raises(KeyError):\n"
     '    s.get("k")\n'
     "assert s.size() == n - 1\n"
+    "Write only what the sentence states. Do not add calls or asserts the sentence does not mention. "
     "If the sentence states no obligation, return no entries and set abstain to true. "
     "Otherwise set abstain to false and return the entries. Return only the JSON the schema asks for."
 )

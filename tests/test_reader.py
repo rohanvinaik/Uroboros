@@ -136,6 +136,11 @@ def test_history_example_is_one_statement_per_line_with_the_with_block_split():
     assert "one statement per line" in system
     assert "write declared names without the module prefix; the dotted paths are only for the scope field" in system
     assert "Leave event null unless you mean one call of your own history, named e1, e2, ... in order." in system
+    assert ('Sentence: "The restored document keeps the lifetime it had left when it was captured." '
+            "Expression form: restored_expiry == restore_time + (original_expiry - capture_time).") in system
+    assert ('Sentence: "Removing a stored key makes a later get of it raise KeyError and reduces the size by one." '
+            "History form:") in system
+    assert "Write only what the sentence states. Do not add calls or asserts the sentence does not mention." in system
 
 
 def test_no_entries_is_abstained_even_without_the_flag():
