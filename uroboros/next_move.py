@@ -1012,6 +1012,7 @@ def _named_residuals(state: State) -> tuple[str, ...]:
         found.extend(f"bounded: rival {rival_id} may need more histories than sigma counts" for rival_id in state.plan.uncovered)
     found.extend(f"rival {r.rival_id}: {r.code}: {r.detail}" for r in state.rival_states if r.code in ("bounded", "no_separator"))
     found.extend(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
+    found.extend(_resolved_text(s) for s in state.survivors if s.fate == "resolved_by_person")
     found.extend(f"survivor {'.'.join(s.function)} {s.mutant_id}: Detective gave a witness the declarations cannot express"
                  for s in state.survivors if s.fate == "witness_inexpressible")
     if state.plan is not None:
@@ -1020,6 +1021,11 @@ def _named_residuals(state: State) -> tuple[str, ...]:
     found.extend(f"{g.operator} at {g.obligation_id}: {g.code}: {g.detail}" for g in state.generated
                  if g.code in ("unsupported", "bounded"))
     return tuple(found)
+
+
+def _resolved_text(fate) -> str:
+    witness = ", ".join(f"{name}={value!r}" for name, value in fate.witness or ())
+    return f"{'.'.join(fate.function)} at {witness}: the chosen behaviour (the candidate's) is not expressible as an obligation"
 
 
 # 11. hand_back.

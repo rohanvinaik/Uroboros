@@ -281,13 +281,14 @@ def _detail(payload: dict) -> str:
 
 # grounded: witnesses as probes, or residuals.
 
-FATES = ("grounded_probe", "question", "outside_inputs", "no_witness", "witness_inexpressible")
+FATES = ("grounded_probe", "question", "outside_inputs", "no_witness", "witness_inexpressible", "resolved_by_person")
 
 
 @dataclass(frozen=True)
 class Fate:
     """What became of one survivor: its callable, mutant id and category, its witness as (role, value) pairs (None
-    when there is none), and its fate, one of FATES."""
+    when there is none), and its fate, one of FATES. resolved_by_person (the run's, not Detective's): the person chose the candidate's
+    behaviour at the witness and it cannot be written as an obligation, so it is a named residual (lead's decision, 2026-12-05)."""
 
     function: tuple[str, ...]
     mutant_id: str

@@ -956,11 +956,20 @@ def test_the_candidate_s_outcome_chosen_is_tested_at_the_witness_input_and_passe
     assert code == 0 and any(o["code"] == "passed" and o["events"][0]["value"] == 8 for o in seen)
 
 
-def test_a_chosen_outcome_that_is_not_a_literal_is_a_hand_back_naming_it(tmp_path):
-    code, out, _ = residual_run(tmp_path, "<object object at 0x1>", "9", "A\n")
+def test_a_mutant_outcome_chosen_that_is_not_a_literal_is_a_hand_back_naming_it(tmp_path):
+    code, out, _ = residual_run(tmp_path, "8", "<object object at 0x1>", "B\n")
     assert code == 1
     assert "<object object at 0x1> does not round-trip as a literal" in json.loads(
         (out / "report.json").read_text(encoding="utf-8"))["reason"]
+
+
+def test_a_candidate_outcome_chosen_that_is_not_a_literal_is_recorded_resolved_by_the_person_a_named_residual_and_the_run_goes_on(tmp_path):
+    code, out, _ = residual_run(tmp_path, "<object object at 0x1>", "9", "A\n")
+    saved = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert code == 0
+    assert [e["payload"]["letter"] for e in entries_of(out) if e["kind"] == "answer"] == ["A"]
+    assert "calc.inc at n=7: the chosen behaviour (the candidate's) is not expressible as an obligation" in saved["residuals"]
+    assert any(row[-1] == "resolved_by_person" and row[0] == "calc.inc" for row in saved["survivors"])
 
 
 # jsonable.

@@ -158,6 +158,7 @@ def _residuals(state: State) -> tuple[str, ...]:
         + tuple(f"no separating history: {r.rival_id}" for r in state.rival_states if r.code == "no_separator")
         + tuple(_operator_text(entry) for entry in state.generated if entry.code in _RESIDUAL_GENERATED)
         + tuple(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
+        + tuple(_resolved_text(s) for s in state.survivors if s.fate == "resolved_by_person")
     )
 
 
@@ -231,6 +232,10 @@ def _survivors(state: State) -> tuple[tuple[str, str, str, str, str], ...]:
          _witness_text(s), s.fate)
         for s in state.survivors
     )
+
+
+def _resolved_text(fate) -> str:
+    return f"{'.'.join(fate.function)} at {_witness_text(fate)}: the chosen behaviour (the candidate's) is not expressible as an obligation"
 
 
 def _witness_text(fate) -> str:

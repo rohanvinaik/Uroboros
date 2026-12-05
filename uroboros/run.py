@@ -56,6 +56,7 @@ from typing import Any, TextIO
 from uroboros import (
     admission,
     codes,
+    detective_adapter,
     budget,
     checker,
     form_controller,
@@ -146,6 +147,8 @@ class Run:
     replaced: dict[str, Any] = field(default_factory=dict)
     added: list[Any] = field(default_factory=list)
     answered: list[tuple[str, separators.Probe]] = field(default_factory=list)
+    resolved: list[Residual] = field(default_factory=list)
+    resolved_fates: list[detective_adapter.Fate] = field(default_factory=list)
     answers: list[Answer] = field(default_factory=list)
     asked: set[str] = field(default_factory=set)
     probes: list[separators.Probe] = field(default_factory=list)
@@ -482,11 +485,32 @@ def _ask_residual(run: Run, current: State) -> Finish | None:
         value = ast.literal_eval(chosen)
         values.sort_of(value)
     except (ValueError, SyntaxError, TypeError):
+        if letter == FIRST_LETTER:
+            _resolve_by_person(run, residual)  # the candidate's behaviour stays as it is, named a residual
+            return None
         return Finish(HANDED_BACK, f"the chosen outcome {chosen} does not round-trip as a literal", current)
     run.added.append(_chosen_obligation(run, residual, value, len(run.added) + 1))
     run.answered.append((run.added[-1].id, residual.probe))
     run.residuals.remove(residual)
     return None
+
+
+def _resolve_by_person(run: Run, residual: Residual) -> None:
+    """The person chose the candidate's outcome and it is not expressible as an obligation: the survivor is resolved by the
+    person, the residual leaves the questions, and the report names it (the lead's decision, 2026-12-05)."""
+    fate = detective_adapter.Fate(residual.function, "", "", residual.probe.assignment, "resolved_by_person", None)
+    run.resolved.append(residual)
+    run.resolved_fates.append(fate)
+    run.residuals.remove(residual)
+    _mark_resolved(run)
+
+
+def _mark_resolved(run: Run) -> None:
+    """Each resolved survivor replaces any survivor of the same callable and witness, so a later standing keeps it."""
+    for fate in run.resolved_fates:
+        same = [s for s in run.survivors if s.function == fate.function and s.witness == fate.witness]
+        mutant = same[0] if same else fate
+        run.survivors[:] = [s for s in run.survivors if s not in same] + [dataclasses.replace(mutant, fate="resolved_by_person")]
 
 
 def _chosen_obligation(run: Run, residual, value: Any, number: int) -> Obligation:
@@ -763,12 +787,13 @@ def _stand(run: Run, candidate: Candidate) -> tuple:
     held = tuple(ob for ob in _obligations(run) if ob.status in state.CONFIRMED_STATUSES)
     probes, residuals, fates = run.instruments.grounded(standings, run.brief, held)
     run.survivors[:] = fates
+    _mark_resolved(run)
     for fate in fates:
         _log(run, "survivor", function=_dotted(fate.function), mutant_id=fate.mutant_id, category=fate.category,
              witness=None if fate.witness is None else {name: repr(value) for name, value in fate.witness},
              witness_text=fate.witness_text, fate=fate.fate)
     run.probes.extend(p for p in probes if p not in run.probes)
-    run.residuals.extend(r for r in residuals if r not in run.residuals)
+    run.residuals.extend(r for r in residuals if r not in run.residuals and r not in run.resolved)
     return standings
 
 
