@@ -74,6 +74,9 @@ comparison only (dataclasses.replace), so reading A is compared with reading B: 
 reading's predicted outcome, which needs each reading taken as holding. This is the lead's decision. Every other open
 obligation of the set still constrains nothing.
 
+agreeing (the lead's decision) only when every probe was decided "holds" both ways: no probe void, none bounded,
+none cut. If none separates and some probe was void, it is no_probe, the count in the detail.
+
 σ. The minimum number of probes covering every separable rival of a unit (the lead's decision: a fence rival is
 covered only by a probe where it fences, which is a killing test; a narrowing rival by any probe that separates it): probe subsets by increasing size, at most
 ceiling subsets examined in all; if the search is cut, greedy (the probe covering the most uncovered rivals, ties by
@@ -590,9 +593,13 @@ def _unseparated(rival_id: str, states: list[str], cut: bool) -> Separation:
         if cut and "bounded" in states:
             why += "; the solver's ceiling stopped a probe"
         return Separation(rival_id, "bounded", None, (), (), (), (), why)
+    voids = states.count("void")
+    if voids:
+        why = f"{voids} of {len(states)} probes were void (the query is out of scope or unsupported) and none separates"
+        return Separation(rival_id, "no_probe", None, (), (), (), (), why)
     if "agreeing" in states:
         return Separation(rival_id, "agreeing", None, (), (), (), (), "each entails the other on every probe")
-    return Separation(rival_id, "no_probe", None, (), (), (), (), "the query is out of scope or unsupported at every probe")
+    return Separation(rival_id, "no_probe", None, (), (), (), (), "no probe was decided")
 
 
 def _rival_obligation(rival: Any) -> Any:

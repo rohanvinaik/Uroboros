@@ -228,13 +228,22 @@ def test_both_readings_inconsistent_at_every_probe_agree_vacuously():
     assert only(planned).code == "agreeing"
 
 
+def test_agreeing_needs_every_probe_decided_a_void_probe_makes_it_no_probe():
+    """At n = 0 the claim 1 // n is undefined: that probe is void, the other holds both ways."""
+    body = eq(result(), Op("floordiv", (Lit(1), var("n"))))
+    target = ob("size", body)
+    separation = only(plan((target,), (hand(target, body),), kv_brief(), CEILING))
+    assert separation.code == "no_probe"
+    assert "1 of 2 probes were void" in separation.detail
+
+
 def test_a_query_the_solver_cannot_support_at_any_probe_is_no_probe():
     """A claim that is not a Boolean at any feasible assignment is unsupported, hence void."""
     target = ob("size", Op("add", (var("n"), Lit(1))))
     planned = plan((target,), (hand(target, Op("add", (var("n"), Lit(2)))),), kv_brief(), CEILING)
     separation = only(planned)
     assert (separation.code, separation.probes) == ("no_probe", ())
-    assert "unsupported" in separation.detail
+    assert "void" in separation.detail
 
 
 def test_a_role_with_no_probe_values_is_no_probe():
