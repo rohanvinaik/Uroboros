@@ -9,6 +9,7 @@ import functools
 import io
 import json
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -59,7 +60,7 @@ def confirming(brief, span, obligation, *, num_predict, timeout, gse=None):
 
 
 def instruments(script: Script, entries: dict, **overrides) -> run.Instruments:
-    base = dict(
+    base: dict[str, Any] = dict(
         propose=fake_propose(entries),
         review=confirming,
         read_gse=lambda text, *, timeout: gse_reader.GseResult("unread", (), "no GSE here"),
@@ -768,7 +769,7 @@ def test_an_ask_with_no_question_prints_its_text_and_hands_back_with_it(tmp_path
     move = next_move.Move("ask", (), None, (), (), (), (), ("the brief conflicts at f(n=1)",), ("s1",), None, None, ())
     done = run._ask(r, run.assemble(r), move)
     assert done is not None and done.reason == "the brief conflicts at f(n=1)"
-    assert "the brief conflicts at f(n=1)" in r.stdout.getvalue()
+    assert "the brief conflicts at f(n=1)" in cast(io.StringIO, r.stdout).getvalue()
 
 
 def test_the_reply_allowance_follows_the_opened_slots_and_their_checks_not_the_context_or_the_exclusions(tmp_path):
@@ -1013,9 +1014,9 @@ def test_a_first_read_passes_no_previous_and_a_second_read_passes_the_refusals(m
 
     tools = instruments(Script(DOUBLE), {}, propose=propose)
     state = run.Run(brief=brief, declarations_source=DECLARATIONS,
-                    options=run.Options(module=MODULE, authority="operator", ceiling=None, model_timeout=5.0,
+                    options=run.Options(module=MODULE, authority="operator", ceiling=cast(budget.Ceiling, None), model_timeout=5.0,
                                         test_timeout=5.0, detective_deadline=5.0, detective=False),
-                    instruments=tools, record=None, stdin=io.StringIO(), stdout=io.StringIO())
+                    instruments=tools, record=cast(record.Record, None), stdin=io.StringIO(), stdout=io.StringIO())
     run._read_span(state, span)
     run._read_span(state, span)
     assert passed[0] == ()
