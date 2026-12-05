@@ -616,7 +616,10 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
   accepted candidate replaces it, and its bounds are measured by the existing `remeasure` rule.
 - The acceptance of the phase is deterministic, in the manner of `tests/test_acceptance.py` (readings supplied, writer scripted, the
   rest real). A live run of the 4B is not a gate. The unit tests use synthetic contracts, not the corpus briefs.
-- A premise with no span of the brief (one an answer added, so with no span) is shown in the repair question as its claim rendered by `proposal_expr.render_term`, then its id in brackets, and does not raise (the lead's decision, 2026-12-05). It supersedes unit 5's row "a premise with no span | its id alone". Rendered, the claim of an obligation with applicability `True` carries the `(not True) or` wrapper of `obligations.claim`; the lead has not yet ruled on whether to simplify it.
+- A premise with no span of the brief (one an answer added, so with no span) is shown in the repair question as its claim rendered by `proposal_expr.render_term`, then its id in brackets, and does not raise (the lead's decision, 2026-12-05). It supersedes unit 5's row "a premise with no span | its id alone". The wrapper of an applicability-`True` claim is dropped in the rendering (see the bullet on `not True` below).
+- With a repair available, the run asks the repair question; at end of input it hands back "no answer" (the lead's decision, 2026-12-05). A collision with no repair stays the conflict ask, which run hands back with its text.
+- A negative residual's `ask` carries `questions.triage_question` as its question, the first negative residual's; a positive residual carries no question and run asks it as `residual_question` (the lead's decision, 2026-12-05). Unit 8 handles the answer.
+- Wherever a claim or a region is rendered for the person, an implication whose antecedent is `not True` is shown as its consequent (the body, or its negation for a forbidden premise), by one helper in `questions.py` (the lead's decision, 2026-12-05). A term is not simplified otherwise.
 - Censors (Def 9.1 to 9.5) are an L8 item.
 
 #### Modules
@@ -628,7 +631,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 | `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | built |
 | `op_repair.py` | the repair family: `yield_on_region`, `yield_nearest` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | built |
 | `questions.py` | the repair question and the triage question | Haiku | built |
-| `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | |
+| `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | built |
 | `detective_adapter.py` | the two-sign standing, the perturbation key on each survivor, Wesker's μ⁻ catalog | Sonnet | |
 | `run.py` | the answers to both questions; acceptance checks 1 and 2 | Haiku | |
 | `report.py` | the two-sign counts per unit; survivors by sign | Haiku | |

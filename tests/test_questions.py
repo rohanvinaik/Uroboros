@@ -10,6 +10,7 @@ from operator_fixtures import history_obligation, relation_term
 from uroboros import detective_adapter, histories, op_repair, partition, questions, rival_state, rivals, resolvers, separators
 from uroboros.brief import read_brief
 from uroboros.obligations import Obligation, Provenance
+from uroboros.proposal_expr import render_term
 from uroboros.scope import Scope, Unit
 from uroboros.evaluate import UNLISTED
 from uroboros.histories import Expect
@@ -511,12 +512,36 @@ def test_the_repair_question_letters_rival_ids_and_kappa_follow_the_rivals_in_th
     assert question.observed == ""
 
 
-def test_a_premise_with_no_span_is_shown_as_its_claim_and_its_id_and_the_question_renders():
+def test_a_premise_with_no_span_is_shown_as_its_body_and_its_id_and_the_question_renders():
     brief, obligations, repair = _repair_fixture(a2_in_brief=False)
     text = questions.render(questions.repair_question(repair, brief, obligations))
     assert text.split("\n")[1] == (
-        'A: the brief as written, "A is n minus five." [a1], ((not True) or (result >= 0)) [a2], allows no outcome for these calls'
+        'A: the brief as written, "A is n minus five." [a1], (result >= 0) [a2], allows no outcome for these calls'
     )
+
+
+def test_a_premise_with_an_applicability_is_shown_as_its_claim_and_one_without_as_its_body_or_its_negation():
+    brief = read_brief(REPAIR_TEXT, "m", REPAIR_DECLARATIONS)
+    scope = Scope(Unit("function", ("m", "f")))
+    applies = Op("gt", (Role("n", "int"), Lit(3)))
+    required = Obligation("a3", "required", Op("ge", (Role("result", "int"), Lit(0))), scope, "interpolated",
+                          Provenance("person", None), applies)
+    forbidden = Obligation("a4", "forbidden", Op("ge", (Role("result", "int"), Lit(0))), scope, "interpolated",
+                           Provenance("person", None), applies)
+    assert questions._premise_text(required, brief) == "((not (n > 3)) or (result >= 0)) [a3]"
+    assert questions._premise_text(forbidden, brief) == "((not (n > 3)) or (not (result >= 0))) [a4]"
+    plain_required = dataclasses.replace(required, applicability=Lit(True))
+    plain_forbidden = dataclasses.replace(forbidden, applicability=Lit(True))
+    assert questions._premise_text(plain_required, brief) == "(result >= 0) [a3]"
+    assert questions._premise_text(plain_forbidden, brief) == "(not (result >= 0)) [a4]"
+
+
+def test_a_repair_region_shows_no_true_implication_wrapper_and_an_implication_with_a_real_antecedent_is_kept():
+    n_gt = Op("gt", (Role("n", "int"), Lit(3)))
+    wrapped = Op("not", (Op("or", (Op("not", (Lit(True),)), n_gt)),))
+    assert render_term(questions._person_term(wrapped)) == "(not (n > 3))"
+    kept = Op("or", (Op("not", (n_gt,)), Op("ge", (Role("result", "int"), Lit(0)))))
+    assert render_term(questions._person_term(kept)) == "((not (n > 3)) or (result >= 0))"
 
 
 def test_the_triage_question_asks_only_the_original_or_the_mutant_is_also_acceptable():

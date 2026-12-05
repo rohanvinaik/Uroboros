@@ -114,7 +114,7 @@ from uroboros.evaluate import UNLISTED, Undefined, evaluate
 from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.operators import Generated
 from uroboros.python_compiler import Slot
-from uroboros.questions import Question
+from uroboros.questions import Question, repair_question, triage_question
 from uroboros.state import (
     Candidate,
     State,
@@ -477,12 +477,22 @@ def _read(state: State) -> Verdict:
 
 def _ask(state: State) -> Verdict:
     reasons: list[str] = []
-    for rule in (_ask_conflict, _ask_ruled_out, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
+    for rule in (_ask_repair, _ask_conflict, _ask_ruled_out, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
         move, reason = rule(state)
         if move is not None:
             return _yes(move)
         reasons.append(reason)
     return _no("; ".join(reasons))
+
+
+def _ask_repair(state: State) -> Verdict:
+    """A collision with a repair is asked its one repair question at the witness in R (Phase 2S, unit 6). A collision with no
+    repair is _ask_conflict, which run hands back. DOF-zero regions are never asked: no rule reads them."""
+    if not state.repairs:
+        return _no("no collision has a repair: no pinning premise names one")
+    repair = state.repairs[0]
+    question = repair_question(repair, state.brief, state.obligations)
+    return _yes(_move(ASK, (("partition", "collision"),), question=question, spans=_spans_of(state, repair.group)))
 
 
 def _ask_conflict(state: State) -> Verdict:
@@ -530,16 +540,22 @@ def _sentence(state: State, obligation_id: str) -> str:
 
 
 def _ask_residual(state: State) -> Verdict:
+    """A negative residual is asked its triage question, the first one's (Phase 2S, unit 6); a positive one carries no question
+    here, and run asks it as residual_question."""
     if not state.residuals:
         return _no("no Detective residual is open")
     texts = tuple(_residual_text(residual) for residual in state.residuals)
     warrant = tuple(_residual_warrant(state, residual) for residual in state.residuals)
-    return _yes(_move(ASK, warrant, residuals=texts))
+    negatives = [residual for residual in state.residuals if residual.sign == "negative"]
+    question = triage_question(negatives[0], state.brief) if negatives else None
+    return _yes(_move(ASK, warrant, residuals=texts, question=question))
 
 
 def _residual_text(residual: Residual) -> str:
+    """A negative residual's output is a perturbed output (Phase 2S, unit 6); a positive one's is a mutant."""
+    mutant = "a perturbed output" if residual.sign == "negative" else "a mutant"
     return (f"no obligation speaks at {_probe_text(residual.probe)}: the original gives {residual.original}, "
-            f"a mutant gives {residual.mutant}")
+            f"{mutant} gives {residual.mutant}")
 
 
 def _residual_warrant(state: State, residual: Residual) -> Pair:
@@ -1125,6 +1141,8 @@ def _named_residuals(state: State) -> tuple[str, ...]:
                      "by the ceiling" for obligation_id in state.plan.ruled_out_undecided)
     found.extend(f"{g.operator} at {g.obligation_id}: {g.code}: {g.detail}" for g in state.generated
                  if g.code in ("unsupported", "bounded"))
+    found.extend(f"partition: bounded at {_probe_text(region.probe)} ({region.detail})"
+                 for region in state.partition.regions if region.code == "bounded")
     return tuple(found)
 
 

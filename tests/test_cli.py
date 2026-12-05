@@ -292,9 +292,10 @@ def test_an_invalid_letter_asks_again(tmp_path):
     assert code == 0 and "'Z' is not one of" in stdout
 
 
-def test_a_rival_s_letter_settles_the_reading_as_required_and_a_reading_that_conflicts_with_the_brief_is_handed_back(tmp_path):
-    """Letter B makes the first rival's reading required; here it contradicts the brief's own sentence about inc, which the
-    solver reports as a conflict, and an ask with no question hands back with its text."""
+def test_a_rival_s_letter_settles_the_reading_and_a_collision_with_a_repair_asks_the_repair_question(tmp_path):
+    """Letter B makes the first rival's reading required; here it contradicts the brief's own sentence about inc, a collision
+    with a repair (Phase 2S, unit 6, the lead's decision, 2026-12-05). The run asks the repair question; at end of input it
+    hands back "no answer"."""
     entries = {**REQUIRED, **OPEN}
     brief = BRIEF + " The sign of inc's result is left open."
     code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="B\n", brief=brief)
@@ -303,10 +304,12 @@ def test_a_rival_s_letter_settles_the_reading_as_required_and_a_reading_that_con
     # four rivals ask: shift_boundary of the open `result > n` agrees with it given the required `result == n + 1`
     # (each entails the other), which compared against its own obligation, not the callable's first, is no question
     assert len(answers) == 4 and {a["letter"] for a in answers} == {"B"} and {a["authority"] for a in answers} == {"operator"}
-    reason = json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
-    assert "allow no outcome at calc.inc(" in reason and "s3.1" in reason
-    conflicts = [e["payload"] for e in entries_of(out) if e["kind"] == "conflict"]
-    assert conflicts and "s3.1" in conflicts[0]["obligations"] and all(isinstance(i, dict) for i in conflicts[0]["inputs"])
+    questions_asked = [e["payload"]["text"] for e in entries_of(out) if e["kind"] == "question"]
+    repair_text = questions_asked[-1]
+    assert repair_text.startswith('calc.inc(n=1)\nA: the brief as written, "inc returns n plus one." [s2.1], ')
+    assert '"The sign of inc\'s result is left open." [s3.1], allows no outcome for these calls' in repair_text
+    assert repair_text.endswith("Which do you want: A, B, C, D or E?")
+    assert json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"] == "no answer"
 
 
 def test_the_end_of_input_is_a_hand_back_with_no_answer(tmp_path):

@@ -272,3 +272,10 @@ def test_a_witness_the_declarations_cannot_express_is_its_own_fate_not_no_witnes
     assert [(f.mutant_id, f.fate) for f in fates] == [("m0", "witness_inexpressible"), ("m1", "witness_inexpressible"),
                                                       ("m2", "no_witness")]
     assert [f.witness_text for f in fates] == ["([1, 2],)", "(3, 4)", None]  # what could not be expressed stays visible
+
+
+def test_a_residual_is_positive_unless_its_sign_says_otherwise():
+    probe = separators.Probe(("m", "f"), (("n", 1),), "expression", ())
+    assert detective_adapter.Residual(("m", "f"), probe, "1", "2").sign == "positive"
+    assert detective_adapter.Residual(("m", "f"), probe, "1", "2", "negative").sign == "negative"
+

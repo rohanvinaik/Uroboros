@@ -13,7 +13,7 @@ Frozen interface (L5, part 2, unit 2):
         Detective did not run to completion. causes is Detective's exit_causes, carried unchanged.
     Residual(function, probe, original, mutant): frozen dataclass: a survivor where no obligation speaks, the intent
         residual of Knowability §10. probe is an expression probe, events (). Its outcomes are the reprs as Detective
-        gave them.
+        gave them. sign is the premise sign at the probe, "positive" by default (Phase 2S, unit 6; unit 7 fills it).
     standing(source, module, test_source, functions, *, deadline, parent=None, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> (probes, residuals, fates), fates being one Fate per survivor.
     Fate(function, mutant_id, category, witness, fate, witness_text): witness_text is Detective's witness arguments as
@@ -96,6 +96,7 @@ class Residual:
     probe: separators.Probe
     original: str
     mutant: str
+    sign: str = "positive"
 
 
 # standing: Detective's converge, with nothing added, one run per function.

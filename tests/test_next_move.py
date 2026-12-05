@@ -18,7 +18,8 @@ from uroboros.evaluate import UNLISTED
 from uroboros.detective_adapter import Residual, Standing
 from uroboros.form_controller import Verdict
 from uroboros.form_moves import Move as FormMove
-from uroboros.partition import Partition
+from uroboros.op_repair import Repair
+from uroboros.partition import Partition, Region
 from uroboros.form_plan import FormPlan, Procedure
 from uroboros.histories import Call, Expect, History
 from uroboros.model_client import Reply
@@ -930,3 +931,78 @@ def test_the_reasons_name_the_facts_each_rule_read():
 def test_an_exhausted_reading_budget_is_named_with_its_count():
     state = unconfirmed(counters=Counters(reading=3))
     assert "the reading budget is exhausted (3 non-progress re-reads" in reasons(state)["read"]
+
+
+# Phase 2S, unit 6: a collision is asked with its repair question; DOF⁰ is never asked; a negative residual is named as one.
+
+def _repair(witness=PROBE, group=("o1",)):
+    return Repair(group, group[0], eq(Role("n", "int"), Lit(0)), eq(Role("result", "int"), Lit(1)), witness, 1, (), ())
+
+
+def _collision_plan():
+    return Plan((), (), 0, True, ((PROBE, ("o1",)),))
+
+
+def test_a_collision_with_a_repair_is_ask_with_the_repair_question_and_no_hand_back():
+    move = next_move(base(plan=_collision_plan(), rival_states=(), repairs=(_repair(),)))
+    assert (move.kind, move.warrant, move.spans) == ("ask", (("partition", "collision"),), ("s1",))
+    assert move.question is not None and move.question.probe == PROBE and move.question.rival_ids == ()
+    assert move.question.calls == "docs.f(n=0)"
+    assert 'A: the brief as written, "f returns n." [o1], allows no outcome for these calls' in questions_render(move.question)
+
+
+def test_a_collision_with_no_repair_stays_the_conflict_ask_with_no_question():
+    move = next_move(base(plan=_collision_plan(), rival_states=(), repairs=()))
+    assert move.kind == "ask" and move.warrant == (("solver", "inconsistent"),)
+    assert move.question is None and "docs.f(n=0)" in move.residuals[0]
+
+
+def test_two_repairs_the_first_is_asked():
+    first = _repair(PROBE)
+    second = _repair(Probe(("docs", "f"), (("n", 1),), "expression", ()), ("o1",))
+    move = next_move(base(plan=_collision_plan(), rival_states=(), repairs=(first, second)))
+    assert move.question is not None and move.question.probe == first.witness
+
+
+def test_a_repair_is_eligible_and_its_reason_names_partition_collision():
+    rules = {entry.rule: entry for entry in eligibility(base(plan=_collision_plan(), rival_states=(), repairs=(_repair(),)))}
+    assert rules["ask"].eligible and rules["ask"].reason == "ask: partition collision"
+
+
+def test_a_partition_of_dof_zero_regions_and_no_pending_question_is_never_asked():
+    dof_zero = Region(PROBE, "dof_zero", (0, 1), (0, 1), (), (), (), "no premise speaks of the result here")
+    move = next_move(base(partition=Partition((dof_zero,), ())))
+    assert move.kind != "ask"
+    assert not {entry.rule: entry for entry in eligibility(base(partition=Partition((dof_zero,), ())))}["ask"].eligible
+
+
+def test_a_negative_residual_is_named_as_a_perturbed_output_and_a_positive_one_is_unchanged():
+    negative = Residual(("docs", "f"), PROBE, "0", "1", "negative")
+    positive = Residual(("docs", "f"), PROBE, "0", "1")
+    assert next_move(base(residuals=(negative,))).residuals == (
+        "no obligation speaks at docs.f(n=0): the original gives 0, a perturbed output gives 1",)
+    assert next_move(base(residuals=(positive,))).residuals == ("no obligation speaks at docs.f(n=0): the original gives 0, a mutant gives 1",)
+
+
+def test_a_bounded_region_is_a_named_residual_of_a_hand_back_and_does_not_block_deliver():
+    bounded = Region(PROBE, "bounded", (0,), (0, 1), (), ("o1",), (), "two premises name outcomes")
+    state = base(partition=Partition((bounded,), ()), admission=Admission("withheld", "d", ()))
+    hand_back = next_move_module._hand_back(state)
+    assert "partition: bounded at docs.f(n=0) (two premises name outcomes)" in hand_back.residuals
+    assert next_move(passing(partition=Partition((bounded,), ()))).kind == "deliver"
+
+
+def test_a_negative_residual_is_asked_its_triage_question_and_a_positive_one_is_not():
+    from uroboros import questions
+    negative = Residual(("docs", "f"), PROBE, "0", "1", "negative")
+    second = Residual(("docs", "f"), PROBE, "2", "3", "negative")
+    move = next_move(base(residuals=(negative, second)))
+    assert move.kind == "ask"
+    assert move.question is not None and questions.render(move.question) == "docs.f(n=0)\nA: only 0\nB: 1 is also acceptable\nWhich do you want: A or B?"
+    assert next_move(base(residuals=(Residual(("docs", "f"), PROBE, "0", "1"),))).question is None
+
+
+def questions_render(question) -> str:
+    from uroboros import questions
+    return questions.render(question)
+

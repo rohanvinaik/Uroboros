@@ -298,15 +298,33 @@ def _premise_text(ob: Obligation, brief: Brief) -> str:
     span = ob.provenance.span
     entry = next((s for s in brief.spans if span is not None and (s.start, s.end) == span), None)
     if entry is None:
-        return f"{render_term(claim(ob))} [{ob.id}]"
+        return f"{_claim_text(ob)} [{ob.id}]"
     return f'"{entry.text}" [{ob.id}]'
+
+
+def _claim_text(ob: Obligation) -> str:
+    """The claim as the person reads it (the lead's decision, 2026-12-05)."""
+    return render_term(_person_term(claim(ob)))
+
+
+def _person_term(term: terms.Term) -> terms.Term:
+    """The term with each implication whose antecedent is `not True` replaced by its consequent, so that an obligation with
+    applicability True reads as its body (or its negation): the wrapper obligations.claim adds is not shown to the person."""
+    if isinstance(term, terms.Apply):
+        return terms.Apply(term.relation, tuple(_person_term(arg) for arg in term.args))
+    if not isinstance(term, terms.Op):
+        return term
+    args = tuple(_person_term(arg) for arg in term.args)
+    if term.name == "or" and len(args) == 2 and args[0] == terms.Op("not", (terms.Lit(True),)):
+        return args[1]
+    return terms.Op(term.name, args)
 
 
 def _repair_outcome(repair: op_repair.Repair, index: int, by_id: dict, brief: Brief) -> str:
     """The reading of one repair rival, by its operator. The prediction is predictions[1 + index]."""
     rival = _repair_rival(repair.rivals[index])
     prediction = repair.predictions[1 + index]
-    region = render_term(repair.region)
+    region = render_term(_person_term(repair.region))
     if rival.operator == op_repair.YIELD:
         many = prediction.kind == "allows" and len(prediction.allowed) > 1
         outcome = _ANY_VALUE if many else _prediction_text(prediction)
@@ -315,7 +333,7 @@ def _repair_outcome(repair: op_repair.Repair, index: int, by_id: dict, brief: Br
         return (f"{_premise_text(by_id[rival.obligation_id], brief)} gives way to the nearest value the other sentences "
                 f"allow where {region}; {_prediction_text(prediction)}")
     if rival.operator == op_repair.EXCLUDE:
-        return f"{render_term(repair.requirement)} always holds, so these calls are never made"
+        return f"{render_term(_person_term(repair.requirement))} always holds, so these calls are never made"
     raise ValueError(f"unknown repair operator: {rival.operator}")
 
 
