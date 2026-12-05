@@ -61,8 +61,10 @@ BUILD_SPEC.md's module tables mark each built module. L8, the multi-module phase
 
 ## Running it
 
+Run it from the repository checkout, through the project's environment:
+
 ```
-uroboros build --brief BRIEF.txt --declarations DECLS.py --module NAME --out DIR --ceiling N --authority {person,operator}
+uv run uroboros build --brief BRIEF.txt --declarations DECLS.py --module NAME --out DIR --ceiling N --authority {person,operator}
 ```
 
 - `--brief BRIEF.txt`: the brief, as text.
