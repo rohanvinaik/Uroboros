@@ -27,6 +27,8 @@ What the loop derives (the lead's decisions, not Rohan's rulings):
     - Moves that issue a writer request add that move's own exclusions to the held ones when the request is issued; a rejected
       candidate stays in the state with its transition, so next_move itself names its realization as the one to exclude.
     - Detective's standing, the banks and the verdicts are read for a candidate that is accepted.
+    - A reply_incomplete is a writer-channel event, not a construction attempt (the lead's ruling): it counts as non-progress only
+      when the request already held one slot.
     - A request identical to an earlier one with the state unchanged is not sent; it is a non-progress attempt of its phase.
     - The incumbent is observed on every enrolled test it has no observation of before the next move is chosen.
     - A Detective Residual is a question (questions.residual_question): A the candidate's outcome, B the mutant's. The answer adds
@@ -537,8 +539,8 @@ def _take_reply(run: Run, move: next_move.Move, enforcement: Enforcement, reply)
          missing=reply.missing)
     if reply.code != "replied":
         run.candidate = None
-        if reply.code == "reply_incomplete":
-            _count(run, move, False)
+        if reply.code == "reply_incomplete" and len(enforcement.slots) == 1:
+            _count(run, move, False)  # narrowing is the remedy; with one slot left there is nothing to narrow
         return None
     compiled = _compile(run, reply, enforcement)
     run.kept.update({c.path: c.source for c in compiled if c.code == "admitted" and c.source is not None})

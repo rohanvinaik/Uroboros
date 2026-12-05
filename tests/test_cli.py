@@ -684,6 +684,31 @@ def test_a_first_compiled_attempt_after_a_refusal_is_a_step_up_the_ladder_and_so
     assert moves(out)[:4] == ["read", "construct", "reconstruct", "repair"]
 
 
+def incomplete_first(script: Script, times: int = 1):
+    calls = []
+
+    def chat(messages, **kwargs):
+        calls.append(1)
+        if len(calls) <= times:
+            return dataclasses.replace(REPLY, code="reply_incomplete", done_reason="length", text="def dou")
+        return script.chat(messages, **kwargs)
+
+    return functools.partial(writer.write, chat=chat)
+
+
+def test_an_incomplete_reply_is_narrowing_not_an_attempt_so_two_functions_still_reach_delivery(tmp_path):
+    script = Script(DOUBLE, INC)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED, write=incomplete_first(script)))
+    assert code == 0 and moves(out) == ["read", "construct", "reconstruct", "reconstruct", "deliver"]
+
+
+def test_an_incomplete_reply_for_a_single_slot_has_nothing_left_to_narrow_and_counts_as_non_progress(tmp_path):
+    script = Script(DOUBLE, INC)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED, write=incomplete_first(script, times=9)))
+    assert code == 1
+    assert "construction is exhausted" in json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
+
+
 def test_a_slot_the_compiler_admitted_is_kept_while_the_refused_one_is_asked_for_again(tmp_path):
     script = Script(DOUBLE, INC)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))
