@@ -214,13 +214,13 @@ def test_a_proposed_obligation_is_not_a_premise():
     assert only(planned).code == "separating"
 
 
-def test_a_rival_the_inputs_alone_forbid_is_separating_narrowing():
-    """Where a reading allows no outcome every claim follows from it (vacuous), so only the other direction fails:
-    at n = 200 the rival's set is inconsistent and the target's set refutes the rival's claim."""
+def test_a_rival_the_inputs_alone_forbid_is_a_question_about_the_call():
+    """n > 100 is a condition on the inputs, not on the code: n > 200 differs from it only where the function is
+    called (at n = 200), so the rival is separated by a question, never by a test."""
     target = ob("size", Op("gt", (var("n"), Lit(100))))
     planned = plan((target,), (hand(target, Op("gt", (var("n"), Lit(200)))),), kv_brief(), CEILING)
     separation = only(planned)
-    assert (separation.code, separation.direction) == ("separating", "narrowing")
+    assert (separation.code, separation.direction) == ("separating", "call_question")
     assert [dict(p.assignment)["n"] for p in separation.probes] == [200]
 
 
@@ -351,8 +351,8 @@ def test_a_prediction_says_whether_it_allows_a_value_nothing_or_has_no_return():
     separation = only(plan((target,), (hand(target, nothing),), kv_brief(), CEILING))
     assert separation.target[0].kind == "allows" and separation.rival[0].kind == "allows_nothing"
     assert separation.rival[0].allowed == ()
-    bare = ob("note", Op("ne", (var("s", "str"), Lit("a"))))
-    unreturned = only(plan((bare,), (hand(bare, Op("ne", (var("s", "str"), Lit("b")))),), kv_brief(), CEILING))
+    bare = ob("note", eq(result(), Lit(1)))  # `note` declares no return, so `result` is no role of it
+    unreturned = only(plan((bare,), (hand(bare, eq(result(), Lit(2))),), kv_brief(), CEILING))
     assert unreturned.code == "separating"
     assert {unreturned.target[0].kind, unreturned.rival[0].kind} == {"no_return"}
 
@@ -385,15 +385,39 @@ def test_every_probe_outside_the_declared_inputs_is_no_probe_and_listed():
     assert planned.empty_target == () and len(planned.excluded_inputs) == 3
 
 
+# An input condition's rival is a question about the call.
+
+def test_a_rival_of_an_input_condition_is_a_call_question_and_never_an_empty_target():
+    """low <= high against low < high differ only at low == high: whether clamp is ever called there."""
+    condition = ob("pick", Op("le", (var("a"), var("b"))))
+    rival = hand(condition, Op("lt", (var("a"), var("b"))))
+    planned = plan((condition,), (rival,), kv_brief(), CEILING)
+    separation = only(planned)
+    assert (separation.code, separation.direction) == ("separating", "call_question")
+    assert separation.directions == ("call_question",) * len(separation.probes)
+    assert all(dict(p.assignment)["a"] == dict(p.assignment)["b"] for p in separation.probes)
+    assert [x.kind for x in separation.target] == ["allows"] * len(separation.probes)
+    assert [x.kind for x in separation.rival] == ["allows_nothing"] * len(separation.probes)
+    assert planned.empty_target == () and planned.cover == () and planned.sigma == 0
+
+
+def test_an_input_condition_rival_that_agrees_on_every_input_is_agreeing_and_an_open_one_is_read_as_required():
+    condition = ob("pick", Op("le", (var("a"), var("b"))), sign="open")
+    same = hand(condition, Op("ge", (var("b"), var("a"))))
+    assert only(plan((condition,), (same,), kv_brief(), CEILING)).code == "agreeing"
+    differs = hand(condition, Op("lt", (var("a"), var("b"))))
+    assert only(plan((condition,), (differs,), kv_brief(), CEILING)).direction == "call_question"
+
+
 # Preconditions.
 
 def test_the_obligation_varied_is_not_a_precondition_for_its_own_rivals():
-    """n > 50 against n > 100 differs at n = 60, where the target's own claim is False."""
+    """n > 50 against n > 100 differs at n = 60, where the target's own claim is False: a question about the call."""
     named = ob("size", Op("in", (var("n"), Lit((60,)))), oid="names", sign="permitted")
     target = ob("size", Op("gt", (var("n"), Lit(100))))
     planned = plan((named, target), (hand(target, Op("gt", (var("n"), Lit(50)))),), kv_brief(), CEILING)
     separation = only(planned)
-    assert (separation.code, separation.direction) == ("separating", "fence")
+    assert (separation.code, separation.direction) == ("separating", "call_question")
     assert 60 in [dict(p.assignment)["n"] for p in separation.probes]
     assert planned.excluded_inputs == ()
 

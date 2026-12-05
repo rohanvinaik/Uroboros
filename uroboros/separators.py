@@ -20,7 +20,7 @@ Frozen interface (L4):
         the questions to render each differently): "allows" (some return value is allowed; also a history's),
         "allows_nothing" (the reading allows no outcome at this input), "no_return" (the unit declares no return role).
     Separation(rival_id, code, direction, probes, target, rival, witnesses, detail): code is one of
-        codes.codes_of("separator_planner"). direction is "fence" when the rival allows what the target forbids
+        codes.codes_of("separator_planner"). direction is "call_question" for an input condition's rival (below), else "fence" when the rival allows what the target forbids
         (the target's test kills its realizations there) or "narrowing" when it only forbids what the target allows
         (no test kills it); None unless separating. probes are the separating probes found, target and rival the
         predictions at each, in the same order. witnesses: per probe, the solver's assignment (the negative witness of the
@@ -98,6 +98,15 @@ agreeing (the lead's decision) only when every probe was decided "holds" both wa
 none cut. A probe where the target's set allows no outcome is recorded in Plan.empty_target; the rival's agreement
 there is vacuous, so a rival whose only agreement is at such probes is no_probe, "the target allows no outcome at any
 probe". (A rival's own set allowing no outcome stays "holds": the approved n > 100 vs n > 200 narrowing.) If none separates and some probe was void, it is no_probe, the count in the detail.
+
+An input condition's rivals (the lead's decision, Rohan 2026-12-05, "Agreed"). A target that is a precondition (it
+names only input roles; an open one is read as required) narrows the declared inputs and is not an obligation on the
+code, so it generates no test and its own falsity is never an empty_target. Its rivals differ only in whether the
+function is ever called at some input: at each probe the two claims are evaluated on the inputs, and one where exactly
+one is True separates them, with the direction "call_question" (neither fence nor narrowing; each probe's direction is
+"call_question"). The predictions have kind "allows" where the reading allows the call and "allows_nothing" where
+it is never called. A call_question rival is not covered by a probe of sigma, since it is never a test. Rivals that
+agree at every probe are agreeing; a claim that is not Boolean is void, cause unsupported_query.
 
 Preconditions (the lead's decision). An obligation whose claim mentions roles and no return role and no history result
 role (only inputs) constrains the inputs: it is a precondition. A probe where a confirmed precondition's claim is
@@ -450,6 +459,14 @@ class _Expression:
     def target_of(self, target_id: str) -> Obligation | None:
         return next((ob for ob in self.target_set if ob.id == target_id), None)
 
+    def input_condition(self, target_id: str) -> Obligation | None:
+        """The target, taken as required when open, when it is a precondition: a condition on the inputs."""
+        original = self.target_of(target_id)
+        if original is None:
+            return None
+        read = _as_required(original) if original.sign == "open" else original
+        return read if obligations.is_precondition(read, [name for name, _sort in self.inputs]) else None
+
     def _readings(self, rival: Obligation, target_id: str
                   ) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
         """The target (the obligation the rival varies, by id), the rival, the target's set and the rival's set, with
@@ -710,6 +727,50 @@ def _excluded(unit: _Unit, probes: tuple[Probe, ...], varied: str) -> frozenset[
     return frozenset(out)
 
 
+def _call_state(target: Any, rival: Any, env: dict[str, object]) -> tuple[str, str]:
+    """For two input conditions at one probe: separating when exactly one allows the call, agreeing when both do or
+    neither does, void when either could not be evaluated. The second is the cause."""
+    here = [evaluate(claim(ob), env) for ob in (target, rival)]
+    if any(not isinstance(value, bool) for value in here):
+        return "void", "unsupported_query"
+    return ("separating" if here[0] != here[1] else "agreeing"), ""
+
+
+def _call_prediction(target: Any, env: dict[str, object]) -> Prediction:
+    """Whether the reading allows the call at the input: "allows", or "allows_nothing" (it is never called there)."""
+    return Prediction((), (), "allows" if evaluate(claim(target), env) is True else "allows_nothing")
+
+
+def _call_separation(unit: _Expression, rival_id: str, rival: Obligation, probes: tuple[Probe, ...], cut: bool,
+                     skip: frozenset[int], target_id: str) -> Separation:
+    """An input condition and its rival differ only in whether the function is called at some input: separated by a
+    question to the person, never by a test, so not covered by a probe of σ."""
+    target = unit.input_condition(target_id)
+    assert target is not None
+    read = _as_required(rival) if unit.target_of(target_id).sign == "open" else rival  # type: ignore[union-attr]
+    found: list[Probe] = []
+    states: list[str] = []
+    causes: list[str] = []
+    pairs: list[tuple[Prediction, Prediction]] = []
+    for index, probe in enumerate(probes):
+        if index in skip:
+            continue
+        env = dict(probe.assignment)
+        state, cause = _call_state(target, read, env)
+        states.append(state)
+        if state == "void":
+            causes.append(cause)
+        if state == "separating":
+            found.append(probe)
+            pairs.append((_call_prediction(target, env), _call_prediction(read, env)))
+    if not found:
+        return _unseparated(rival_id, states, cut, causes)
+    each = tuple("call_question" for _ in found)
+    return Separation(rival_id, "separating", "call_question", tuple(found), tuple(p[0] for p in pairs),
+                      tuple(p[1] for p in pairs), tuple(() for _ in found),
+                      "the readings differ only in whether the function is called at these inputs", each)
+
+
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
                 registry: list[Probe], cut: bool, empties: dict[int, tuple[str, ...]],
                 skip: frozenset[int] = frozenset(), target_id: str = "") -> tuple[Separation, tuple[int, ...]]:
@@ -945,6 +1006,10 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
         if entry.obligation_id not in skips:
             skips[entry.obligation_id] = _excluded(unit, probes, entry.obligation_id)
         skip = skips[entry.obligation_id]
+        if isinstance(unit, _Expression) and unit.input_condition(entry.obligation_id) is not None:
+            results[rival.id] = _call_separation(unit, rival.id, _rival_obligation(rival), probes, cut,
+                                                 skip, entry.obligation_id)
+            continue
         separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties, skip,
                                           entry.obligation_id)
         results[rival.id] = separation
