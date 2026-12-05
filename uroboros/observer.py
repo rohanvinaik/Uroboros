@@ -59,6 +59,7 @@ Standard library only.
 """
 
 import ast
+import hashlib
 import json
 import math
 import os
@@ -91,6 +92,14 @@ class Test:
     id: str
     obligation: obligations.Obligation | obligations.HistoryObligation
     probe: separators.Probe
+
+
+def test_id(obligation_id: str, probe: separators.Probe) -> str:
+    """The one derivation of a test's id (lead's decision, 2026-12-05): the obligation id, then "@" and the first 12 hex
+    characters of the sha256 of the probe's identity. Every producer of a Test uses it, so a Test and its Observation
+    can be matched to a rival's probe."""
+    identity = repr((probe.kind, probe.unit, probe.assignment, probe.events))
+    return f"{obligation_id}@" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
 
 
 @dataclass(frozen=True)

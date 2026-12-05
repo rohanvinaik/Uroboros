@@ -479,3 +479,14 @@ def test_the_modules_name_the_lead_decisions_as_decisions_and_cite_no_brief_sect
         assert "lead's ruling" not in text, name
         assert "lead's brief" not in text, name
         assert "no builtins beyond" not in text, name
+
+
+def test_a_test_id_is_the_obligation_id_and_a_hash_of_the_probe_and_the_same_probe_gives_the_same_id():
+    probe = separators.Probe(("docs", "size"), (("n", 0),), "expression", ())
+    same = separators.Probe(("docs", "size"), (("n", 0),), "expression", ())
+    other = separators.Probe(("docs", "size"), (("n", 1),), "expression", ())
+    identifier = observer.test_id("o1", probe)
+    assert identifier.startswith("o1@") and len(identifier) == len("o1@") + 12
+    assert observer.test_id("o1", same) == identifier
+    assert observer.test_id("o1", other) != identifier
+    assert observer.test_id("o2", probe) != identifier
