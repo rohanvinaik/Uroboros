@@ -423,3 +423,32 @@ def test_a_keyword_only_parameter_is_passed_by_keyword():
     observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("a", 3), ("b", 4)])),
                       KIND_SOURCE, KIND_DECLARATIONS)
     assert observation.code == "passed", observation.detail
+
+
+RAISE_SOURCE = "def boom(n):\n    raise ValueError('boom')\n"
+RAISE_DECLARATIONS = "def boom(n: int) -> int: ...\n"
+
+
+def test_a_raise_does_not_realize_a_forbidden_body_so_it_passes():
+    path = (MODULE, "boom")
+    body = Op("eq", (result(), Lit(0)))
+    obligation = dataclasses.replace(expression_ob(path, body), sign="forbidden")
+    observation = one(observer.Test("t1", obligation, expression_probe(path, [("n", 3)])), RAISE_SOURCE, RAISE_DECLARATIONS)
+    assert observation.code == "passed", observation.detail
+
+
+def test_a_raise_where_the_applicability_is_false_passes_a_required_obligation():
+    path = (MODULE, "boom")
+    body = Op("eq", (result(), Lit(0)))
+    obligation = dataclasses.replace(expression_ob(path, body), applicability=Lit(False))
+    observation = one(observer.Test("t1", obligation, expression_probe(path, [("n", 3)])), RAISE_SOURCE, RAISE_DECLARATIONS)
+    assert observation.code == "passed", observation.detail
+
+
+def test_a_raise_where_the_required_claim_needs_the_result_is_contradicted():
+    path = (MODULE, "boom")
+    body = Op("eq", (result(), Lit(0)))
+    observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 3)])),
+                      RAISE_SOURCE, RAISE_DECLARATIONS)
+    assert observation.code == "contradicted"
+    assert observation.detail == "the call raised ValueError"

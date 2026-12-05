@@ -177,7 +177,7 @@ def _expression_test(directory: str, module: str, test: Test, brief: Brief, time
     }
     run = _execute(directory, plan, timeout)
     obligation = test.obligation
-    code, detail = _judge_expression(run, separators.claim(obligation), returns, test.probe.assignment)
+    code, detail = _judge_expression(run, separators.claim(obligation), obligation.sign, returns, test.probe.assignment)
     return Observation(test.id, obligation.id, code, run.events, detail, run.memory_capped)
 
 
@@ -194,7 +194,7 @@ def _return_role(brief: Brief, target: Callable) -> str | None:
     return returns[0] if returns else None
 
 
-def _judge_expression(run: _Run, claim: terms.Term, returns: str | None, assignment) -> tuple[str, str]:
+def _judge_expression(run: _Run, claim: terms.Term, sign: str, returns: str | None, assignment) -> tuple[str, str]:
     prerequisite = _prerequisite(run)
     if prerequisite is not None:
         return prerequisite
@@ -204,7 +204,7 @@ def _judge_expression(run: _Run, claim: terms.Term, returns: str | None, assignm
     if event.channel == "timeout":
         return CONTRADICTED, "the call timed out"
     if event.channel == "raise":
-        return CONTRADICTED, f"the call raised {event.value}"
+        return _judge_raise(claim, sign, event.value, assignment)
     env = dict(assignment)
     if event.literal and returns is not None:
         env[returns] = event.value
@@ -214,6 +214,17 @@ def _judge_expression(run: _Run, claim: terms.Term, returns: str | None, assignm
     if isinstance(verdict, Undefined):
         return CONTRADICTED, f"undetermined: {verdict.reason}"
     return CONTRADICTED, "the claim is false at this input"
+
+
+def _judge_raise(claim: terms.Term, sign: str, exception: object, assignment) -> tuple[str, str]:
+    """A raise (the lead's decision): the claim is evaluated without the result. True there means the claim holds
+    without the call's result (the applicability is False at this input): passed. Otherwise a required claim is
+    contradicted, and a forbidden one passes, since a raise does not realize the forbidden body."""
+    if evaluate(claim, dict(assignment)) is True:
+        return PASSED, f"the claim holds without the result (the call raised {exception})"
+    if sign == "forbidden":
+        return PASSED, f"the call raised {exception}; the forbidden body is not realized"
+    return CONTRADICTED, f"the call raised {exception}"
 
 
 def _prerequisite(run: _Run) -> tuple[str, str] | None:
