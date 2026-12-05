@@ -294,7 +294,7 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 | `detective_adapter.py` | Detective and Wesker as a source | Haiku |  |
 | `transition.py` | the transition comparator | Haiku | built |
 | `admission.py` | admission | Haiku |  |
-| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku |  |
+| `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku | built |
 
 ### L6 form
 
