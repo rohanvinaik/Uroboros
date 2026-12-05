@@ -123,9 +123,15 @@ def observe(source: str, module: str, tests: tuple[Test, ...], brief: Brief, *, 
     for test in tests:
         if test.obligation.sign not in ("required", "forbidden"):
             raise ValueError(f"no test checks an obligation with the sign {test.obligation.sign!r}; open and permitted are not tests")
+    return tuple(_observe_in_fresh_directory(source, module, test, brief, timeout) for test in tests)
+
+
+def _observe_in_fresh_directory(source: str, module: str, test: Test, brief: Brief, timeout: float) -> Observation:
+    """Each test runs in its own temporary directory, so one test's file writes are never seen by the next (the lead's
+    decision)."""
     with tempfile.TemporaryDirectory() as directory:
         _write_files(directory, module, source)
-        return tuple(_observe_one(directory, module, test, brief, timeout) for test in tests)
+        return _observe_one(directory, module, test, brief, timeout)
 
 
 def _write_files(directory: str, module: str, source: str) -> None:

@@ -374,3 +374,23 @@ def test_a_forbidden_history_whose_only_failure_is_undetermined_is_contradicted_
     observation = one(observer.Test("t1", obligation, history_probe("h2")), NON_LITERAL_SOURCE, NON_LITERAL_DECLARATIONS)
     assert observation.code == "contradicted"
     assert observation.detail.startswith("undetermined: ")
+
+
+MARKER_SOURCE = '''
+import os
+
+if os.path.exists("marker.txt"):
+    raise ImportError("a previous test left a file here")
+open("marker.txt", "w").close()
+
+def double(n):
+    return 2 * n
+'''
+
+
+def test_each_test_runs_in_its_own_fresh_directory():
+    path = (MODULE, "double")
+    body = Op("eq", (result(), Op("mul", (Lit(2), Role("n", "int")))))
+    tests = tuple(observer.Test(f"t{i}", expression_ob(path, body), expression_probe(path, [("n", 3)])) for i in (1, 2))
+    observations = observer.observe(MARKER_SOURCE, MODULE, tests, brief(), timeout=TIMEOUT)
+    assert [observation.code for observation in observations] == ["passed", "passed"], observations
