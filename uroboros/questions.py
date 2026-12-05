@@ -12,6 +12,10 @@ Frozen interface (L4, unit 4):
         with the params replaced by the probe's values, each line ending "  # e<n>".
     observed_text(separation, index, outcome_roles) -> str: an expression question's call results under the disagreement at
         the probe index, one "name = value" per line ("" if none). An expression unit's return role is excluded.
+    A call_question rival (an input condition's rival: it differs only in whether the function is ever called) is asked
+        as "Is <f> ever called with <args>?": A the brief's reading's answer, "yes" or "no", the reading in brackets
+        ("A: yes (low <= high)"), and one letter per distinct rival answer-and-reading; answers_for is unchanged (the
+        chosen reading becomes required and known, with the authority of the answer).
     expression_readings(...) and history readings are built inside questions(): a reading renders by its prediction's
         kind ("returns one of ..." / "returns ..." / "allows no outcome for these calls" / "returns nothing (...)") for an
         expression unit. For a history probe a reading describes the probe's sequence only when its calls are that sequence;
@@ -296,7 +300,44 @@ def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pendin
     rival_ids = tuple(sep.rival_id for sep, _i in separated)
     if probe.kind == "history":
         return _history_question(probe, kappa, separated, rival_ids, generated, brief, obligations)
+    if any(_is_call(sep, i) for sep, i in separated):
+        return _call_question(probe, kappa, separated, rival_ids, generated, brief, obligations)
     return _expression_question(probe, kappa, separated, rival_ids, brief)
+
+
+def _is_call(separation: separators.Separation, index: int) -> bool:
+    return index < len(separation.directions) and separation.directions[index] == "call_question"
+
+
+def _call_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],
+                   generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> Question:
+    """An input condition's rivals differ only in whether the function is ever called at these inputs: "Is <f> ever
+    called with <args>?". A is the brief's reading's answer, "yes" or "no", with the reading in brackets; each distinct
+    rival answer-and-reading gets the next letter. Only the call_question rivals state readings (a rival of another
+    kind at the same probe stays in rival_ids and is "other" when a letter is chosen)."""
+    asked = [(sep, i) for sep, i in separated if _is_call(sep, i)]
+    by_rival = {e.rival.id: e for e in generated if e.code == "generated" and e.rival is not None}
+    target = next(ob for ob in obligations if ob.id == by_rival[asked[0][0].rival_id].obligation_id)
+    readings, letters = _assemble(
+        _called_text(asked[0][0].target[asked[0][1]], target.body),
+        [(sep.rival_id, _called_text(sep.rival[i], by_rival[sep.rival_id].rival.rival.body)) for sep, i in asked])  # type: ignore[union-attr]
+    return Question(probe, kappa, _call_text(probe, brief), "", readings, rival_ids, letters)
+
+
+def _call_text(probe: separators.Probe, brief: Brief) -> str:
+    call = _expression_calls(probe, brief).split("\n")[-1]
+    return f"Is {call.split('(')[0]} ever called with {call.split('(', 1)[1][:-1]}?"
+
+
+def _bracketed(text: str) -> str:
+    """The reading in brackets: render_term already brackets a comparison."""
+    return text if text.startswith("(") and text.endswith(")") else f"({text})"
+
+
+def _called_text(prediction: separators.Prediction, body: terms.Term) -> str:
+    """"yes" where the reading allows the call, "no" where it never calls there, with the reading in brackets."""
+    answer = "yes" if prediction.kind == "allows" else "no"
+    return f"{answer} {_bracketed(render_term(body))}"
 
 
 def _expression_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],

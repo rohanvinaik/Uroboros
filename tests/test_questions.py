@@ -365,3 +365,40 @@ def test_a_residual_is_a_question_with_the_candidate_s_outcome_as_a_and_the_muta
     probe = separators.Probe(("docs", "size"), (("n", 7),), "expression", ())
     text = questions.render(questions.residual_question(detective_adapter.Residual(("docs", "size"), probe, "8", "9"), brief()))
     assert text == "docs.size(n=7)\nA: 8\nB: 9\nWhich do you want: A or B?"
+
+
+# A call question: an input condition and its rival differ only in whether the function is ever called.
+
+def call_question_run(rival_bodies):
+    from uroboros import rival_state
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.scope import Scope, Unit
+
+    brief = read_brief("pick takes a and b.", "docs", "def pick(a: int, b: int) -> int: ...\n")
+    target = Obligation("c1", "required", Op("le", (Role("a", INT), Role("b", INT))), Scope(Unit("function", ("docs", "pick"))),
+                        "known", __import__("uroboros.obligations", fromlist=["x"]).Provenance("brief", (0, 5)))
+    generated = []
+    for number, body in enumerate(rival_bodies, start=1):
+        rival_ob = dataclasses.replace(target, id=f"c1~{number}", body=body)
+        rival = Rival(f"hand:{number}", "hand", "t", "c1", "body", rival_ob, (), "by hand")
+        generated.append(Generated("generated", "hand", "c1", rival, "by hand"))
+    plan = separators.plan((target,), tuple(generated), brief, 5000)
+    states = rival_state.states(plan, tuple(generated), (target,), Unit("function", ("docs", "pick")))
+    resolutions = resolvers.resolve(states)
+    kappas = resolvers.kappa(plan, states, resolutions)
+    return questions.questions(plan, kappas, resolutions, tuple(generated), brief, (target,))
+
+
+def test_a_call_question_asks_whether_the_function_is_ever_called_with_the_readings_in_brackets():
+    asked = call_question_run([Op("lt", (Role("a", INT), Role("b", INT)))])
+    assert len(asked) == 2  # a == b at (0, 0) and at (1, 1): each a question
+    q = asked[0]
+    assert questions.render(q) == ("Is docs.pick ever called with a=0, b=0?\nA: yes (a <= b)\nB: no (a < b)\n"
+                                   "Which do you want: A or B?")
+    assert q.observed == "" and q.rival_ids == ("hand:1",)
+
+
+def test_the_call_question_answers_are_the_ordinary_answers():
+    q = call_question_run([Op("lt", (Role("a", INT), Role("b", INT)))])[0]
+    assert [(a.rival_id, a.choice) for a in questions.answers_for(q, "A", "person")] == [("hand:1", "target")]
+    assert [(a.rival_id, a.choice) for a in questions.answers_for(q, "B", "operator")] == [("hand:1", "chosen")]
