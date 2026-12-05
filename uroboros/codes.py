@@ -42,6 +42,7 @@ SOURCES: tuple[str, ...] = (
     'run_record',
     'controller',
     'admission',
+    'sign',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -607,6 +608,24 @@ TABLE: dict[tuple[str, str], Row] = {
         'withheld',
         'hand back with the reason',
         'hand_back',
+    ),
+    ('sign', 'positive'): Row(
+        'sign',
+        'positive',
+        'the premise pins one outcome at this input: a test',
+        'partition',
+    ),
+    ('sign', 'negative'): Row(
+        'sign',
+        'negative',
+        'the premise cuts outcomes at this input: a test of the fence',
+        'partition',
+    ),
+    ('sign', 'silent'): Row(
+        'sign',
+        'silent',
+        'the premise says nothing at this input',
+        'partition',
     ),
 }
 

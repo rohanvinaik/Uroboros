@@ -141,6 +141,9 @@ table and the source table there.
 | Controller | hand_back | return the result with its residuals | `report.py` |
 | Admission | admitted | delivered | `report.py` |
 | Admission | withheld | hand back with the reason | `hand_back` |
+| Sign | positive | the premise pins one outcome at this input: a test | partition |
+| Sign | negative | the premise cuts outcomes at this input: a test of the fence | partition |
+| Sign | silent | the premise says nothing at this input | partition |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -610,7 +613,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 
 | Module | Concern | Tier | Built |
 |---|---|---|---|
-| `obligations.py` (`sign_at`, `claim`) | a premise's sign at an input, computed | Haiku | |
+| `obligations.py` (`sign_at`, `claim`) | a premise's sign at an input, computed | Haiku | built |
 | `partition.py` | the region table; with `separators.outcomes_at`; the partition in State, the episode and `run` | Sonnet | |
 | `terms.py`, `obligations.py` | `substitute_role`; the collision region R | Haiku | |
 | `op_repair.py` | the repair family: `yield_on_region`, `yield_nearest` and `exclude_region`; `State.repairs`; `separators.predict`; not registered | Haiku | |

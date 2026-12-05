@@ -22,12 +22,15 @@ Standard library only.
 """
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Iterable
 
 from uroboros import histories
+from uroboros.evaluate import evaluate
 from uroboros.scope import Scope
-from typing import Iterable
+from uroboros.terms import Lit, Op, Term, at_events, free_roles
 
-from uroboros.terms import Lit, Term, at_events, free_roles
+if TYPE_CHECKING:  # annotation only: separators imports this module, so it is not imported at run time here
+    from uroboros import separators
 
 SIGNS: tuple[str, ...] = ("required", "forbidden", "permitted", "open")
 STATUSES: tuple[str, ...] = ("proposed", "interpolated", "known")
@@ -110,3 +113,47 @@ def is_precondition(obligation: Obligation, inputs: Iterable[str]) -> bool:
         return False
     names = free_roles(obligation.applicability) | free_roles(obligation.body)
     return bool(names) and names <= frozenset(inputs)
+
+
+def claim(ob: Obligation) -> Term:
+    """What the obligation constrains, as a term (moved from separators.py unchanged, Phase 2S unit 1)."""
+    if ob.sign == "required":
+        return Op("or", (Op("not", (ob.applicability,)), ob.body))
+    if ob.sign == "forbidden":
+        return Op("or", (Op("not", (ob.applicability,)), Op("not", (ob.body,))))
+    return Lit(True)
+
+
+def sign_at(obligation: Obligation, probe: "separators.Probe | None", domain: tuple[object, ...],
+            assignment: dict[str, object] | None = None) -> str:
+    """The premise's sign at the probe's input, computed from the outcomes its claim allows there (Phase 2S, unit 1).
+
+    The env is the probe's assignment, or `assignment` when there is no probe. A claim with no unbound role is
+    silent when it is True at the env and negative otherwise. One unbound role is the result role, and the domain
+    is read as its outcomes. More than one is a ValueError.
+    """
+    env = dict(probe.assignment) if probe is not None else dict(assignment or {})
+    claim_term = claim(obligation)
+    unbound = sorted(free_roles(claim_term) - env.keys())
+    if not unbound:
+        return "silent" if evaluate(claim_term, env) is True else "negative"
+    if len(unbound) > 1:
+        raise ValueError("a premise names more than one outcome role")
+    (result,) = unbound
+    return sign_over(claim_term, env, tuple({result: v} for v in domain))
+
+
+def sign_over(claim_term: Term, env: dict[str, object], outcomes: tuple[dict[str, object], ...]) -> str:
+    """The sign of the claim over joint outcomes: each outcome is a dict of the outcome roles' values.
+
+    An outcome is allowed unless the claim is False at it (an Undefined value leaves it allowed). All allowed is
+    silent, exactly one is positive, and a proper subset, or none, is negative. No outcomes is silent.
+    """
+    if not outcomes:
+        return "silent"
+    allowed = [o for o in outcomes if evaluate(claim_term, {**env, **o}) is not False]
+    if len(allowed) == len(outcomes):
+        return "silent"
+    if len(allowed) == 1:
+        return "positive"
+    return "negative"

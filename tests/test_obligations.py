@@ -4,10 +4,12 @@ from typing import Any
 
 import pytest
 
+from uroboros import codes, obligations, separators
+from uroboros.evaluate import UNLISTED
 from uroboros.histories import Call, History
 from uroboros.obligations import HistoryObligation, Obligation, Provenance, is_precondition, weakest
 from uroboros.scope import Scope, Unit
-from uroboros.terms import AtEvent, Lit, Op, Role
+from uroboros.terms import AtEvent, Lit, Op, Role, Term
 
 SCOPE = Scope(Unit("method", ("store", "DocStore", "restore")))
 
@@ -133,3 +135,73 @@ def test_an_expression_reading_a_role_at_an_event_is_never_a_precondition():
     assert is_precondition(_ob(body=Op("gt", (AtEvent("n", "e1"), Lit(1)))), ["n"]) is False  # state after a call
     assert is_precondition(_ob(body=Op("gt", (n, Lit(1)))), ["n"]) is True
     assert is_precondition(_ob(body=Lit(True), applicability=Op("gt", (AtEvent("n", "e1"), Lit(1)))), ["n"]) is False
+
+
+# Unit 1 of Phase 2S (docs/BUILD_SPEC.md, Phase 2S, unit 1): a premise's sign at an input, computed.
+
+N = Role("n", "int")
+RESULT = Role("result", "int")
+DOMAIN = (-1, 0, 1, 2, UNLISTED)
+
+
+def _probe(**env):
+    return separators.Probe(unit=("f",), assignment=tuple(env.items()), kind="expression", events=())
+
+
+def _signed(sign, body, applicability: Term = Lit(True)):
+    return _ob(sign=sign, body=body, applicability=applicability)
+
+
+def test_claim_moved_to_obligations_and_separators_delegates():
+    for ob in (
+        _signed("required", Op("eq", (RESULT, Lit(1)))),
+        _signed("forbidden", Op("eq", (RESULT, Lit(1)))),
+        _signed("permitted", Lit(False)),
+    ):
+        assert separators.claim(ob) == obligations.claim(ob)
+
+
+@pytest.mark.parametrize(
+    ("ob", "expected"),
+    [
+        (_signed("required", Op("eq", (RESULT, Op("add", (N, Lit(1)))))), "positive"),
+        (_signed("required", Op("ge", (RESULT, Lit(0)))), "negative"),
+        (_signed("required", Op("in", (RESULT, Lit((1, 2))))), "negative"),
+        (_signed("forbidden", Op("eq", (RESULT, Lit(1)))), "negative"),
+        (_signed("required", Op("eq", (RESULT, N)), applicability=Op("gt", (N, Lit(100)))), "silent"),
+        (_signed("permitted", Op("eq", (RESULT, Lit(5)))), "silent"),
+        (_signed("open", Op("gt", (RESULT, N))), "silent"),
+        (_signed("required", Op("ge", (N, Lit(5)))), "negative"),
+    ],
+)
+def test_sign_at_on_the_probe_n_equals_zero(ob, expected):
+    assert obligations.sign_at(ob, _probe(n=0), DOMAIN) == expected
+
+
+def test_sign_at_with_a_plain_assignment_and_no_probe():
+    ob = _signed("required", Op("eq", (RESULT, Op("add", (N, Lit(1))))))
+    assert obligations.sign_at(ob, None, DOMAIN, {"n": 0}) == "positive"
+
+
+def test_sign_at_one_outcome_domain_is_silent():
+    ob = _signed("required", Op("eq", (RESULT, Op("add", (N, Lit(1))))))
+    assert obligations.sign_at(ob, _probe(n=0), (1,)) == "silent"
+
+
+def test_sign_at_two_unbound_roles_is_a_value_error():
+    ob = _signed("required", Op("eq", (RESULT, Role("other", "int"))))
+    with pytest.raises(ValueError, match="more than one outcome role"):
+        obligations.sign_at(ob, _probe(n=0), DOMAIN)
+
+
+def test_sign_over_joint_outcomes():
+    a, b = Role("a", "int"), Role("b", "int")
+    outcomes: tuple[dict[str, object], ...] = ({"a": 0, "b": 0}, {"a": 0, "b": 1}, {"a": 1, "b": 0}, {"a": 1, "b": 1})
+    assert obligations.sign_over(Op("eq", (a, b)), {}, outcomes) == "negative"
+    assert obligations.sign_over(Op("and", (Op("eq", (a, Lit(0))), Op("eq", (b, Lit(1))))), {}, outcomes) == "positive"
+    assert obligations.sign_over(Op("ge", (a, Lit(0))), {}, outcomes) == "silent"
+    assert obligations.sign_over(Op("eq", (a, b)), {}, ()) == "silent"
+
+
+def test_sign_codes_are_the_three_of_the_table():
+    assert codes.codes_of("sign") == ("positive", "negative", "silent")

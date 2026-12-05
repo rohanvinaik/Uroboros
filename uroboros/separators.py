@@ -401,12 +401,8 @@ def _domain_of(sort: str, pool: list, fresh_wanted: int, closed_only: bool = Fal
 # Claims, and the solver's answer.
 
 def claim(ob: Obligation) -> Term:
-    """What the obligation constrains, as a term."""
-    if ob.sign == "required":
-        return Op("or", (Op("not", (ob.applicability,)), ob.body))
-    if ob.sign == "forbidden":
-        return Op("or", (Op("not", (ob.applicability,)), Op("not", (ob.body,))))
-    return Lit(True)
+    """What the obligation constrains, as a term: obligations.claim, which it now is (Phase 2S, unit 1)."""
+    return obligations.claim(ob)
 
 
 Witness = tuple[tuple[str, object], ...]
