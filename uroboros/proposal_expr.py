@@ -20,7 +20,8 @@ Node mapping (anything not listed is "unsupported_form", naming the node type):
     Compare: each pair is eq, ne, lt, le, gt, ge, in, not_in; a chain is an "and" of the pairs.
     BoolOp And, Or -> "and", "or" over all operands. IfExp -> ifelse(test, body, orelse).
     Subscript with a non-slice index -> getitem(value, index); a Slice is unsupported_form.
-    Call to len, min, max, abs, sorted, sum or round with positional arguments only -> Op of that name. Keywords are
+    Call to len, min, max, abs, sorted, sum or round with positional arguments only -> Op of that name. set(t), one positional
+    argument -> distinct(t); render_term shows distinct(t) as set(t) only as the argument of len, min, max or sorted. Keywords are
         unsupported_form. all or any with exactly one generator argument (one generator, a Name target, a Name iter,
         no ifs, not async) -> Quant(kind, binder, domain, body); a Name iter that is not a role is "undeclared_call"
         naming it, and any other shape of all or any is unsupported_form. Any other call is "undeclared_call" naming
@@ -59,6 +60,8 @@ _CMPOPS: dict[type, str] = {
 }
 _BOOLOPS: dict[type, str] = {ast.And: "and", ast.Or: "or"}
 _BUILTINS = frozenset({"len", "min", "max", "abs", "sorted", "sum", "round"})
+_SET_CALL = "set"  # set(t) is the intent language's distinct(t)
+_ORDER_FREE = ("len", "min", "max", "sorted")  # where set(t) in place of distinct(t) reads back as the same term
 _QUANTS = frozenset({"all", "any"})
 _ARITHMETIC = frozenset({"add", "sub", "mul", "truediv", "floordiv", "mod"})
 _ORDERING = frozenset({"lt", "le", "gt", "ge"})
@@ -230,12 +233,19 @@ class _Builder:
             return self._quant(node, func.id)
         if isinstance(func, ast.Name) and func.id in _BUILTINS:
             return self._builtin(node, func.id)
+        if isinstance(func, ast.Name) and func.id == _SET_CALL:
+            return self._set(node)
         raise _Refusal("undeclared_call", ast.unparse(func))
 
     def _builtin(self, node: ast.Call, name: str) -> terms.Term:
         if node.keywords:
             raise _Refusal("unsupported_form", f"keyword arguments to {name} are outside the expression subset")
         return _op(name, *(self.build(arg) for arg in node.args))
+
+    def _set(self, node: ast.Call) -> terms.Term:
+        if node.keywords or len(node.args) != 1:
+            raise _Refusal("unsupported_form", "set takes one positional argument")
+        return _op("distinct", self.build(node.args[0]))
 
     def _quant(self, node: ast.Call, kind: str) -> terms.Term:
         parts = _quant_parts(node)
@@ -312,4 +322,13 @@ def _render_op(op: terms.Op) -> str:
         return f"({body} if {test} else {orelse})"
     if op.name == "getitem":
         return f"{args[0]}[{args[1]}]"
+    if op.name in _ORDER_FREE:
+        args = [_as_set(arg_term, text) for arg_term, text in zip(op.args, args)]
     return f"{op.name}({', '.join(args)})"
+
+
+def _as_set(term: terms.Term, text: str) -> str:
+    """distinct(t) as set(t), only as the argument of an order-free call, where set(t) parses back to distinct(t)."""
+    if isinstance(term, terms.Op) and term.name == "distinct" and len(term.args) == 1:
+        return f"set({render_term(term.args[0])})"
+    return text

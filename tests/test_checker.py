@@ -225,3 +225,24 @@ def test_when_on_a_history_is_unsupported_form():
     result = check(_entry(scope="store.DocStore", form="history", body=_HISTORY, when="True"), _brief(), 1)
     assert result.code == "unsupported_form"
     assert result.detail == "when applies to expressions only"
+
+
+def test_set_of_a_role_admits_as_distinct_and_renders_back_as_set_only_where_it_round_trips():
+    from uroboros.proposal_expr import render_term
+
+    brief = read_brief("It counts the distinct tags.", "tagmod", "def count(tags: list) -> int: ...\n")
+    result = check(_entry(scope="tagmod.count", body="result == len(set(tags))"), brief, 1)
+    assert result.code == "admitted"
+    assert result.obligation is not None
+    body = result.obligation.body  # type: ignore[union-attr]
+    assert body == Op("eq", (Role("result", "int"), Op("len", (Op("distinct", (Role("tags", "list"),)),))))
+    assert render_term(body) == "(result == len(set(tags)))"
+    bare = Op("sorted", (Op("distinct", (Role("tags", "list"),)),))
+    assert render_term(bare) == "sorted(set(tags))"
+    assert render_term(Op("getitem", (Op("distinct", (Role("tags", "list"),)), Lit(0)))) == "distinct(tags)[0]"
+
+
+def test_set_takes_one_positional_argument_only():
+    brief = read_brief("It counts the distinct tags.", "tagmod", "def count(tags: list) -> int: ...\n")
+    assert check(_entry(scope="tagmod.count", body="result == len(set(tags, tags))"), brief, 1).code == "unsupported_form"
+    assert check(_entry(scope="tagmod.count", body="result == len(set())"), brief, 1).code == "unsupported_form"

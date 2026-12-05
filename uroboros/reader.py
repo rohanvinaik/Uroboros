@@ -36,7 +36,7 @@ ENTRY_KEYS: tuple[str, ...] = ("sign", "scope", "event", "form", "body")
 
 _OPERATIONS = (
     "+ - * / // % and unary -; == != < <= > >=, chained, in, not in; and, or, not, x if c else y; "
-    "xs[i], d[k]; calls to len, min, max, abs, sorted, sum, round only; all(... for x in role) and "
+    "xs[i], d[k]; calls to len, min, max, abs, sorted, sum, round and set only; all(... for x in role) and "
     "any(... for x in role)"
 )
 

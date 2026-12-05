@@ -293,3 +293,8 @@ def test_three_example_pairs_precede_the_real_user_message_each_in_the_user_mess
         assert user["role"] == "user" and answer["role"] == "assistant"
         assert user["content"].startswith(f"Sentence:\n{example.sentence}")
         assert json.loads(answer["content"]) == {"entries": [dict(item) for item in example.entries], "abstain": False}
+
+
+def test_the_reader_s_rules_list_set_with_the_other_calls():
+    system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
+    assert "sorted, sum, round and set only" in system
