@@ -2,9 +2,9 @@
 
 import json
 
-from uroboros import model_client
+from uroboros import model_client, reader
 from uroboros.brief import read_brief
-from uroboros.checker import Entry
+from uroboros.checker import Entry, check
 from uroboros.obligations import SIGNS
 from uroboros.reader import declaration_headers, propose, reader_messages, reader_schema, scope_paths
 
@@ -42,6 +42,33 @@ class _Chat:
         return self.reply
 
 
+def _example(sentence_start: str) -> dict:
+    """The approved example whose sentence starts with the given words, as its answer entries (reader._EXAMPLES)."""
+    found = [example for example in reader._EXAMPLES if example.sentence.startswith(sentence_start)]
+    assert len(found) == 1, sentence_start
+    return {"entries": [dict(item) for item in found[0].entries]}
+
+
+_TYPES = {"string": str, "null": type(None), "boolean": bool}
+
+
+def _assert_matches(value, spec: dict) -> None:
+    if "enum" in spec:
+        assert value in spec["enum"], value
+    kinds = spec["type"] if isinstance(spec["type"], list) else [spec["type"]]
+    assert any(isinstance(value, _TYPES[kind]) for kind in kinds), (value, spec)
+
+
+def _assert_answer_matches_schema(answer: dict, schema: dict) -> None:
+    entry = schema["properties"]["entries"]["items"]
+    assert set(answer) == {"entries", "abstain"}
+    _assert_matches(answer["abstain"], schema["properties"]["abstain"])
+    for item in answer["entries"]:
+        assert set(entry["required"]) <= set(item) <= set(entry["properties"]), item
+        for key, value in item.items():
+            _assert_matches(value, entry["properties"][key])
+
+
 def _json(entries: list, abstain: bool) -> str:
     return json.dumps({"entries": entries, "abstain": abstain})
 
@@ -69,8 +96,8 @@ def test_scope_paths_list_the_module_classes_and_callables():
 def test_reader_messages_hold_the_span_declarations_and_roles_only():
     brief = _brief()
     messages = reader_messages(brief, brief.spans[0])
-    assert [message["role"] for message in messages] == ["system", "user"]
-    user = messages[1]["content"]
+    assert [message["role"] for message in messages] == ["system"] + ["user", "assistant"] * 3 + ["user"]
+    user = messages[-1]["content"]
     assert brief.spans[0].text in user
     assert brief.spans[1].text not in user
     assert "    def get(self, key: str) -> int: ..." in user
@@ -79,15 +106,20 @@ def test_reader_messages_hold_the_span_declarations_and_roles_only():
     assert "store.DocStore: class, no names in an expression" in user
 
 
-def test_system_message_names_the_signs_the_operations_and_the_two_examples():
+def test_system_message_names_the_signs_and_the_operations():
     system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
     for sign in SIGNS:
         assert sign in system
     assert "+ - * / // % and unary -" in system
-    assert "restored_expiry == restore_time + (original_expiry - capture_time)" in system
-    assert 's.put("k", 7)' in system
-    assert "assert s.size() == n - 1" in system
+    assert "Write only what the sentence states. Do not add calls or asserts the sentence does not mention." in system
     assert "abstain to true" in system
+
+
+def test_system_message_holds_the_rules_and_no_example_text():
+    system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
+    assert 'Sentence: "' not in system
+    assert "clamp" not in system
+    assert "An expression entry may carry when: one Python expression over the same roles" in system
 
 
 def test_schema_enumerates_signs_scopes_and_forms_with_abstain_required():
@@ -150,26 +182,29 @@ def test_entries_with_abstain_true_are_kept_and_proposed():
     assert len(result.entries) == 1
 
 
-def test_history_example_is_one_statement_per_line_with_the_with_block_split():
+def test_system_message_states_the_history_and_event_rules():
     system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
-    assert 's.remove("k")\n' in system
-    assert "with raises(KeyError):\n    s.get(\"k\")\n" in system
-    assert 's.remove("k"); ' not in system
     assert "one statement per line" in system
     assert "write declared names without the module prefix; the dotted paths are only for the scope field" in system
     assert "Leave event null unless you mean one call of your own history, named e1, e2, ... in order." in system
-    assert ('Sentence: "The restored document keeps the lifetime it had left when it was captured." '
-            "Expression form: restored_expiry == restore_time + (original_expiry - capture_time).") in system
-    assert ('Sentence: "Removing a stored key makes a later get of it raise KeyError and reduces the size by one." '
-            "History form:") in system
-    assert "Write only what the sentence states. Do not add calls or asserts the sentence does not mention." in system
 
 
-def test_system_message_carries_the_when_sentence_and_its_example():
-    system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
-    assert "An expression entry may carry when: one Python expression over the same roles" in system
-    assert ('Sentence: "clamp returns low when value is less than low." '
-            "Expression form with when: value < low; body: result == low.") in system
+def test_the_history_example_is_one_statement_per_line_with_the_with_block_split():
+    history = _example("Removing")["entries"][0]["body"]
+    assert history.splitlines() == [
+        "s = Store()", 's.put("k", 7)', "n = s.size()", 's.remove("k")', "with raises(KeyError):", '    s.get("k")',
+        "assert s.size() == n - 1",
+    ]
+
+
+def test_the_when_example_is_limit_not_clamp_and_its_answer_carries_the_when():
+    example = _example("limit returns")
+    assert example["entries"] == [
+        {"sign": "required", "scope": "limits.limit", "event": None, "form": "expr", "body": "result == low",
+         "when": "value < low"},
+    ]
+    messages = reader_messages(_brief(), _brief().spans[0])
+    assert not any("clamp" in message["content"] for message in messages)
 
 
 def test_no_entries_is_abstained_even_without_the_flag():
@@ -223,13 +258,13 @@ def test_event_must_be_a_string_or_null():
 def test_a_re_read_user_message_ends_with_the_last_proposals_refusals():
     brief = _brief()
     lines = ("len(key) > 0 — refused: syntax: invalid syntax", "result == n — an independent check found it does not say so")
-    user = reader_messages(brief, brief.spans[0], previous=lines)[1]["content"]
+    user = reader_messages(brief, brief.spans[0], previous=lines)[-1]["content"]
     assert user.endswith("Your last proposal for this sentence was not accepted:\n" + "\n".join(lines))
 
 
 def test_a_first_read_user_message_has_no_last_proposal_section():
     brief = _brief()
-    user = reader_messages(brief, brief.spans[0])[1]["content"]
+    user = reader_messages(brief, brief.spans[0])[-1]["content"]
     assert "Your last proposal" not in user
 
 
@@ -237,4 +272,24 @@ def test_propose_passes_the_previous_lines_into_the_user_message():
     brief = _brief()
     chat = _Chat(_reply("replied", _json([], abstain=True)))
     propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat, previous=("a refused body",))
-    assert chat.calls[0]["messages"][1]["content"].endswith("was not accepted:\na refused body")
+    assert chat.calls[0]["messages"][-1]["content"].endswith("was not accepted:\na refused body")
+
+
+def test_each_example_answer_matches_its_own_schema_and_is_admitted_by_the_checker():
+    for example in reader._EXAMPLES:
+        brief = read_brief(example.sentence, example.module, example.source)
+        answer = {"entries": [dict(item) for item in example.entries], "abstain": False}
+        _assert_answer_matches_schema(answer, reader_schema(brief))
+        for number, item in enumerate(answer["entries"], start=1):
+            result = check(reader._entry(brief.spans[0].id, item), brief, number)
+            assert result.code == "admitted", (example.sentence, result.detail)
+
+
+def test_three_example_pairs_precede_the_real_user_message_each_in_the_user_message_format():
+    brief = _brief()
+    messages = reader_messages(brief, brief.spans[0])
+    for index, example in enumerate(reader._EXAMPLES):
+        user, answer = messages[1 + 2 * index], messages[2 + 2 * index]
+        assert user["role"] == "user" and answer["role"] == "assistant"
+        assert user["content"].startswith(f"Sentence:\n{example.sentence}")
+        assert json.loads(answer["content"]) == {"entries": [dict(item) for item in example.entries], "abstain": False}

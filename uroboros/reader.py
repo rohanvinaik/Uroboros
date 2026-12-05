@@ -5,8 +5,9 @@ Frozen interface (L2, part 2):
     ReaderResult(source, code, entries, reply): frozen dataclass. source is "reader" for a reading (code "proposed" or
         "abstained") or "writer" on an instrument fault (code is the model client's writer code: "reply_incomplete" or
         "unavailable"). entries are checker.Entry values, in the reply's order, each with span_id set to the span.
-    reader_messages(brief, span, *, previous=()) -> list[dict]: a system message and a user message. The user message
-        holds the span text, the declarations as Python headers, the roles and sorts of each callable path, and the scope
+    reader_messages(brief, span, *, previous=()) -> list[dict]: the system message (the rules only), then each approved
+        example (_EXAMPLES) as a user/assistant pair in the user-message format, then the real user message. The user
+        message holds the span text, the declarations as Python headers, the roles and sorts of each callable path, and the scope
         paths. When previous is non-empty (one line per refused or dissented entry of the span's last proposal, built by
         run.py), it ends with "Your last proposal for this sentence was not accepted:" and those lines. Nothing else: no
         other span, no earlier reply.
@@ -25,9 +26,10 @@ Standard library only.
 
 import json
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from uroboros import model_client, obligations
-from uroboros.brief import Callable, Declarations, Span, Brief, roles_for
+from uroboros.brief import Callable, Declarations, Span, Brief, read_brief, roles_for
 from uroboros.checker import FORMS, Entry
 
 ENTRY_KEYS: tuple[str, ...] = ("sign", "scope", "event", "form", "body")
@@ -47,6 +49,8 @@ _SYSTEM = (
     "Each entry has an event: a short name for the call the entry is about, or null. "
     "Each entry has a form. Form \"expr\" is one Python expression over the roles of its scope, using only these "
     f"operations: {_OPERATIONS}. "
+    "An expression entry may carry when: one Python expression over the same roles saying when the obligation "
+    "applies; the body then says what holds when it applies. "
     "Form \"history\" is straight-line Python: constructor and method calls on the declared classes, assignments of "
     "their results, assert, and with raises(Name): around one call. "
     "Equal values in a history mean the same thing, so use distinct values for distinct things. "
@@ -54,24 +58,60 @@ _SYSTEM = (
     "next line. "
     "In code, write declared names without the module prefix; the dotted paths are only for the scope field. "
     "Leave event null unless you mean one call of your own history, named e1, e2, ... in order. "
-    "Examples, each shown with the sentence it reads. Every line of an example is justified by its sentence. "
-    "Sentence: \"The restored document keeps the lifetime it had left when it was captured.\" "
-    "Expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
-    "Sentence: \"Removing a stored key makes a later get of it raise KeyError and reduces the size by one.\" "
-    "History form:\n"
+    "Write only what the sentence states. Do not add calls or asserts the sentence does not mention. "
+    "If the sentence states no obligation, return no entries and set abstain to true. "
+    "Otherwise set abstain to false and return the entries. Return only the JSON the schema asks for."
+)
+
+_STORE_SOURCE = """
+class Store:
+    def __init__(self) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+    def get(self, key: str) -> int: ...
+    def remove(self, key: str) -> None: ...
+    def size(self) -> int: ...
+"""
+
+_HISTORY_BODY = (
+    's = Store()\n'
     's.put("k", 7)\n'
     "n = s.size()\n"
     's.remove("k")\n'
     "with raises(KeyError):\n"
     '    s.get("k")\n'
-    "assert s.size() == n - 1\n"
-    "An expression entry may carry when: one Python expression over the same roles saying when the obligation "
-    "applies; the body then says what holds when it applies. "
-    "Sentence: \"clamp returns low when value is less than low.\" "
-    "Expression form with when: value < low; body: result == low. "
-    "Write only what the sentence states. Do not add calls or asserts the sentence does not mention. "
-    "If the sentence states no obligation, return no entries and set abstain to true. "
-    "Otherwise set abstain to false and return the entries. Return only the JSON the schema asks for."
+    "assert s.size() == n - 1"
+)
+
+
+class Example(NamedTuple):
+    """An approved example, given as a prior user/assistant pair: its declarations, its sentence and its answer entries."""
+    module: str
+    source: str
+    sentence: str
+    entries: tuple[dict, ...]
+
+
+_EXAMPLES: tuple[Example, ...] = (
+    Example(
+        "lifetime",
+        "def restored_expiry(original_expiry: int, capture_time: int, restore_time: int) -> int: ...\n",
+        "The restored document keeps the lifetime it had left when it was captured.",
+        ({"sign": "required", "scope": "lifetime.restored_expiry", "event": None, "form": "expr",
+          "body": "result == restore_time + (original_expiry - capture_time)"},),
+    ),
+    Example(
+        "store",
+        _STORE_SOURCE,
+        "Removing a stored key makes a later get of it raise KeyError and reduces the size by one.",
+        ({"sign": "required", "scope": "store.Store", "event": None, "form": "history", "body": _HISTORY_BODY},),
+    ),
+    Example(
+        "limits",
+        "def limit(value: int, low: int) -> int: ...\n",
+        "limit returns low when value is less than low.",
+        ({"sign": "required", "scope": "limits.limit", "event": None, "form": "expr", "body": "result == low",
+          "when": "value < low"},),
+    ),
 )
 
 
@@ -88,6 +128,18 @@ def scope_paths(decl: Declarations) -> list[str]:
 
 
 def reader_messages(brief: Brief, span: Span, *, previous: tuple[str, ...] = ()) -> list[dict]:
+    turns = [turn for example in _EXAMPLES for turn in _example_turns(example)]
+    return [{"role": "system", "content": _SYSTEM}, *turns, {"role": "user", "content": _user(brief, span, previous)}]
+
+
+def _example_turns(example: Example) -> list[dict]:
+    brief = read_brief(example.sentence, example.module, example.source)
+    answer = {"entries": list(example.entries), "abstain": False}
+    return [{"role": "user", "content": _user(brief, brief.spans[0], ())},
+            {"role": "assistant", "content": json.dumps(answer)}]
+
+
+def _user(brief: Brief, span: Span, previous: tuple[str, ...]) -> str:
     parts = [
         f"Sentence:\n{span.text}",
         f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
@@ -96,8 +148,7 @@ def reader_messages(brief: Brief, span: Span, *, previous: tuple[str, ...] = ())
     ]
     if previous:
         parts.append("Your last proposal for this sentence was not accepted:\n" + "\n".join(previous))
-    user = "\n\n".join(parts)
-    return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+    return "\n\n".join(parts)
 
 
 def reader_schema(brief: Brief) -> dict:
