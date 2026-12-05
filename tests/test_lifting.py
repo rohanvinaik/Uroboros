@@ -75,9 +75,9 @@ def test_an_equal_literal_is_the_same_role_at_a_later_call():
     assert [name for name, _sort in lifted.params].count("key_e1") == 1
 
 
-def test_an_expectation_literal_equal_to_a_lifted_literal_becomes_its_role():
-    # By rule 3 the 1 in `n - 1` is replaced by value_e1, because 1 is the lifted literal of value_e1. The 1 there
-    # is a count, not the stored value: reported to the lead as a question.
+def test_equal_values_in_a_witness_are_one_thing_so_the_approved_example_reads_n_minus_1_as_n_minus_value():
+    # The distinct-values convention (rulings, 2026-12-04): the example reuses 1 for the stored value and the count,
+    # so the 1 in `n - 1` is the lifted literal of value_e1.
     lifted = lift(_history(EXAMPLE), DECL)
     (assertion,) = [expect for expect in lifted.history.expects if expect.kind == "assert"]
     assert assertion.term == Op("eq", (Role("_r1", "int"), Op("sub", (Role("n", "int"), Role("value_e1", "int")))))
@@ -159,3 +159,20 @@ def test_an_expectation_literal_matching_two_roles_is_ambiguous():
 def test_an_undeclared_call_or_too_many_arguments_is_unlifted():
     assert lift(History((Call("e1", None, "nothing"),)), DECL).code == "unlifted"
     assert lift(History((Call("e1", None, "ident", (Lit(1), Lit(2)), (), "r"),)), DECL).code == "unlifted"
+
+
+def test_distinct_values_keep_the_count_a_constant():
+    text = EXAMPLE.replace('s.put("k", 1)', 's.put("k", 7)')
+    lifted = lift(_history(text), DECL)
+    assert lifted.code == "admitted"
+    assert lifted.grounding == (("key_e1", "k"), ("value_e1", 7))
+    (assertion,) = [expect for expect in lifted.history.expects if expect.kind == "assert"]
+    assert assertion.term == Op("eq", (Role("_r1", "int"), Op("sub", (Role("n", "int"), Lit(1)))))
+
+
+def test_a_lifted_role_name_that_collides_with_a_result_role_takes_a_suffix():
+    history = History((Call("e1", None, "ident", (Lit(1),), (), "x_e1"),))
+    lifted = lift(history, DECL)
+    assert lifted.code == "admitted"
+    assert lifted.params == (("x_e1_", "int"),)
+    assert lifted.history.calls[0].args == (Role("x_e1_", "int"),)

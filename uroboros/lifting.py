@@ -25,7 +25,16 @@ The lifting rules:
        of two different roles is "unlifted" (ambiguous co-reference), naming both roles.
     4. A container literal argument is one role of the parameter's sort; its elements are not lifted.
     5. Order is not changed: the events and their order stay as in the witness, and each Expect keeps its event.
-    6. The lifted history is built as a histories.History; its ValueError is "unlifted" with its message.
+    6. A role name that would collide with a result role of the history, or with a role already lifted, takes a
+       trailing "_" until it is free.
+    7. The lifted history is built as a histories.History; its ValueError is "unlifted" with its message.
+
+The distinct-values convention (rulings, 2026-12-04, witness lifting): equal values in a witness mean the same thing,
+and distinct things get distinct values. The reader is told so when it proposes a history. Where a witness reuses a
+value for two things, lifting reads them as one role, so the approved example as written reads `n - 1` as
+`n - value_e1`; a witness that means a count by 1 and a stored value by another number (`s.put("k", 7)`) keeps `1` a
+constant. An expectation literal that matches two different roles is "unlifted", never guessed. The reviewer sees the
+grounding and confirms the reading or dissents.
 
 Standard library only.
 """
@@ -51,7 +60,7 @@ class _Refusal(Exception):
 
 
 def lift(history: histories.History, decl: brief.Declarations) -> Lifted:
-    lifter = _Lifter(decl)
+    lifter = _Lifter(decl, {call.result for call in history.calls if call.result is not None})
     try:
         calls = tuple(lifter.call(call) for call in history.calls)
         expects = tuple(lifter.expect(expect) for expect in history.expects)
@@ -70,8 +79,9 @@ def _unlifted(detail: str) -> _Refusal:
 class _Lifter:
     """The roles lifted so far, in order, with their witness literals and the class of each constructed result."""
 
-    def __init__(self, decl: brief.Declarations):
+    def __init__(self, decl: brief.Declarations, results: set[str]):
         self.decl = decl
+        self.results = results
         self.paths = {callable_.path: callable_ for callable_ in decl.callables}
         self.params: list[tuple[str, str]] = []
         self.grounding: list[tuple[str, object]] = []
@@ -115,6 +125,8 @@ class _Lifter:
             if role_sort == sort and values.same(seen, value):
                 return name
         name = f"{param}_{call.event}"
+        while name in self.results or any(name == taken for taken, _sort in self.params):
+            name += "_"
         self.params.append((name, sort))
         self.grounding.append((name, value))
         return name
