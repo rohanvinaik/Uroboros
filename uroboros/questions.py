@@ -6,8 +6,9 @@ Frozen interface (L4, unit 4):
     Question(probe, kappa, calls, observed, readings, rival_ids): frozen dataclass.
     calls_text(probe, obligation, brief) -> str: the separating history as concrete public calls, Python, one statement
         per line. An expression unit: the callable with its probe's inputs, as "<module>.<name>(<param>=<repr>, ...)"; a
-        method: "obj = <module>.<Class>()" then "obj.<method>(...)". A history unit: its calls, rendered by
-        review.history_lines with the params replaced by the probe's values (terms.substitute), and no expectations.
+        method: a comment naming the receiver, then "obj.<method>(...)". A history unit: its calls, rendered by
+        review.history_lines with the params replaced by the probe's values (terms.substitute), and no expectations; each
+        call line ends with "  # e<n>", its event, so a raise or return can be matched to a call.
     observed_text(separation, index, outcome_roles) -> str: the call results' witness values at the separation's probe index,
         one "name = value" per line, "" if none. An expression unit's return role is excluded (it is the predicted outcome).
         A value nothing names is "a value the brief never names".
@@ -82,7 +83,10 @@ def _expression_calls(probe: separators.Probe, brief: Brief) -> str:
 def _history_calls(obligation: HistoryObligation, probe: separators.Probe) -> str:
     mapping: dict[str, terms.Term] = {name: terms.Lit(value) for name, value in probe.assignment}
     calls = tuple(_substituted(call, mapping) for call in obligation.history.calls)
-    return "\n".join(review.history_lines(histories.History(calls, ())))
+    lines = review.history_lines(histories.History(calls, ()))
+    if len(lines) != len(calls):
+        raise ValueError("the history's calls and their lines differ in number")
+    return "\n".join(f"{line}  # {call.event}" for line, call in zip(lines, calls))
 
 
 def _substituted(call: histories.Call, mapping: dict[str, terms.Term]) -> histories.Call:

@@ -50,8 +50,8 @@ def test_a_history_calls_are_its_calls_with_the_params_replaced_and_no_expectati
     probe = separators.Probe(("history", "h1"), (), "history")
     text = questions.calls_text(probe, ob, docstore_brief())
     assert "expect" not in text and "assert" not in text
-    assert text.splitlines()[0] == "store = DocStore()"
-    assert text.splitlines()[-1] == "r = store.restore('k')"
+    assert text.splitlines()[0] == "store = DocStore()  # e0"
+    assert text.splitlines()[-1] == "r = store.restore('k')  # e4"
 
 
 def test_observed_values_are_the_result_roles_of_the_witness_and_not_the_inputs_or_event_keys():
@@ -204,7 +204,7 @@ def test_a_history_question_uses_its_history_obligation_for_the_calls():
     resolutions = resolvers.resolve(states)
     kappas = resolvers.kappa(plan, states, resolutions)
     [question] = questions.questions(plan, kappas, resolutions, docstore_brief(), (ob,))
-    assert question.calls.splitlines()[0] == "store = DocStore()"
+    assert question.calls.splitlines()[0] == "store = DocStore()  # e0"
     assert question.observed == ""
     assert [r.outcome for r in question.readings] == ["True", "no expectation"]
 
@@ -257,3 +257,10 @@ def test_an_allows_prediction_that_names_no_value_is_a_value_error():
     sep = separation([probe], target=[prediction(allowed=())], rival=[prediction(allowed=(2,))])
     with pytest.raises(ValueError):
         questions.readings_of(sep, 0, history=False)
+
+
+def test_each_history_call_line_names_its_event():
+    ob = history_obligation(assertion=Lit(True))
+    probe = separators.Probe(("history", "h1"), (), "history")
+    lines = questions.calls_text(probe, ob, docstore_brief()).splitlines()
+    assert [line.rsplit("  # ", 1)[1] for line in lines] == ["e0", "e1", "e2", "e3", "e4"]
