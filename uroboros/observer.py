@@ -109,7 +109,7 @@ def test_id(obligation: obligations.Obligation | obligations.HistoryObligation, 
     characters of the sha256 of the obligation's claim and the probe's identity. A test's identity includes its meaning (lead's
     decision), so a reading replaced under the same id is a new test. Every producer of a Test uses it, so a Test and its
     Observation can be matched to a rival's probe."""
-    identity = repr((_meaning(obligation), probe.kind, probe.unit, probe.assignment, probe.events))
+    identity = repr((_meaning(obligation), separators.probe_key(probe)))
     return f"{obligation.id}@" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
 
 

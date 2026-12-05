@@ -52,7 +52,7 @@ from uroboros import operators, python_compiler
 from uroboros.brief import Brief, Callable
 from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.relations import Relation
-from uroboros.separators import Plan, Probe, Separation
+from uroboros.separators import Plan, Separation, probe_key
 from uroboros.terms import Apply, Op, Quant, Term
 
 NO_STRUCTURE = "no_structure"
@@ -194,15 +194,16 @@ def _relation_procedure(module: str, relation: Relation, appliers: list[_Callabl
 
 # Groups and codes.
 
-def _probes(rivals: tuple[Separation, ...]) -> set[Probe]:
-    return {probe for sep in rivals for probe in sep.probes}
+def _probes(rivals: tuple[Separation, ...]) -> set[tuple]:
+    """The probe keys of the rivals: a probe holding a list, dict or set is unhashable, its key is not."""
+    return {probe_key(probe) for sep in rivals for probe in sep.probes}
 
 
 def _groups(rivals: tuple[Separation, ...]) -> tuple[tuple[str, ...], ...]:
     parent = list(range(len(rivals)))
     for later in range(len(rivals)):
         for earlier in range(later):
-            if set(rivals[earlier].probes) & set(rivals[later].probes):
+            if _probes((rivals[earlier],)) & _probes((rivals[later],)):
                 parent[_root(parent, later)] = _root(parent, earlier)
     members: dict[int, list[str]] = {}
     for index, sep in enumerate(rivals):

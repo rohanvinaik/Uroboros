@@ -206,6 +206,28 @@ class Plan:
     ruled_out_undecided: tuple[str, ...] = ()
 
 
+# A probe's identity.
+
+def value_key(value: object) -> str:
+    """One canonical text for a value, exact-typed like values.same: a scalar is its repr (so 1, True and 1.0 differ);
+    a container is its type name and its elements' keys, a set or a dict in a sorted order, so that equal sets built in
+    another order have one key."""
+    if isinstance(value, (list, tuple)):
+        return f"{type(value).__name__}[{', '.join(value_key(item) for item in value)}]"
+    if isinstance(value, (set, frozenset)):
+        return f"{type(value).__name__}{{{', '.join(sorted(value_key(item) for item in value))}}}"
+    if isinstance(value, dict):
+        return "dict{" + ", ".join(sorted(f"{value_key(k)}: {value_key(v)}" for k, v in value.items())) + "}"
+    return repr(value)
+
+
+def probe_key(probe: "Probe") -> tuple:
+    """A probe's one canonical hashable identity (the lead's decision): its kind, unit, events and assignment with each
+    value as its value_key. A Probe whose assignment holds a list, dict or set is itself unhashable, so every set or dict
+    of probes is a set or dict of probe keys. observer.test_id derives its probe identity from this."""
+    return (probe.kind, probe.unit, tuple((name, value_key(value)) for name, value in probe.assignment), probe.events)
+
+
 # Terms and values.
 
 def _keys(term: Term) -> frozenset[str]:

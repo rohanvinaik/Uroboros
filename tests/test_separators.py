@@ -758,3 +758,22 @@ def test_a_probe_and_a_prediction_have_no_default_kind():
         separators.Prediction((1,), ())
     with pytest.raises(TypeError):
         Probe(("docs", "size"), (("n", 3),), "expression")  # the events are required too
+
+
+# A probe's identity.
+
+def test_probe_key_is_hashable_for_list_dict_and_set_values_and_exact_typed():
+    def key(**assignment):
+        return separators.probe_key(Probe(("docs", "f"), tuple(assignment.items()), "expression", ()))
+
+    assert len({key(x=[1, 2]), key(x=[1, 2]), key(x=(1, 2)), key(x={1, 2}), key(x=frozenset({1, 2}))}) == 4
+    assert key(x={"a": 1, "b": 2}) == key(x={"b": 2, "a": 1}) and key(x={3, 1, 2}) == key(x={2, 3, 1})
+    assert len({key(x=1), key(x=True), key(x=1.0)}) == 3  # exact-typed, like values.same
+    assert key(x=[[1], {2}]) != key(x=[[1], {3}])
+    assert hash(key(x=[1, {2: [3]}])) == hash(key(x=[1, {2: [3]}]))
+
+
+def test_the_plan_of_a_list_valued_input_has_probes_a_set_of_keys_can_hold():
+    target = ob("lens", eq(result(), Op("len", (var("xs", "list"),))))
+    separation = only(plan((target,), (hand(target, eq(result(), Op("len", (var("ys", "list"),)))),), kv_brief(), CEILING))
+    assert len({separators.probe_key(p) for p in separation.probes}) == len(separation.probes) == 2

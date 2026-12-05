@@ -550,6 +550,15 @@ def test_an_unmeasured_bound_is_remeasured_once_and_then_a_named_residual_hands_
     assert "the authored bound at calc.inc (growth no larger than constant) is unmeasured after a remeasure" in reason
 
 
+def test_a_brief_whose_function_takes_a_list_is_delivered(tmp_path):
+    """A probe holding a list is unhashable: the run once faulted on it (exit 3)."""
+    entries = {"total returns the sum of the numbers in items.": [("required", "calc.total", "result == sum(items)")]}
+    code, out, _ = build(tmp_path, instruments(Script("def total(items: list[int]) -> int:\n    return sum(items)\n"), entries),
+                         brief="total returns the sum of the numbers in items.",
+                         declarations="def total(items: list[int]) -> int: ...\n")
+    assert code == 0 and "fault" not in kinds(out)
+
+
 # Form moves: each mechanism, carried out and gated on the observer's tests.
 
 def smell(bank: str, family: str, region=("calc", "double")):

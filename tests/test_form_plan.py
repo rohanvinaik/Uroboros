@@ -261,3 +261,19 @@ def test_scopes_are_per_scope_and_leave_callable_groups_alone():
     form = run(obs, rivals)
     assert [(u.path, u.code) for u in form.scopes] == [(("docs", "Box"), "entangled"), (("docs",), "entangled")]
     assert by_path(form, "docs", "size").groups == (("op:o1:body:1",),)
+
+
+# A probe holding a list, a dict or a set is unhashable; its key is not.
+
+def _sep(rival_id, *probes):
+    return Separation(rival_id, "separating", "fence", tuple(probes), (), (), (), "", ("fence",) * len(probes))
+
+
+def test_rivals_sharing_a_probe_with_a_list_dict_or_set_value_are_grouped_by_the_probe_key():
+    from uroboros.form_plan import _groups
+
+    for value, same in (([1, 2], [1, 2]), ({"a": 1, "b": 2}, {"b": 2, "a": 1}), ({1, 2, 3}, {3, 2, 1})):
+        shared = Probe(("docs", "total"), (("items", value),), "expression", ())
+        again = Probe(("docs", "total"), (("items", same),), "expression", ())
+        other = Probe(("docs", "total"), (("items", "elsewhere"),), "expression", ())
+        assert _groups((_sep("a", shared), _sep("b", again), _sep("c", other))) == (("a", "b"), ("c",))
