@@ -308,7 +308,7 @@ See [FORM.md](FORM.md).
 | `bank_organization.py` | the organization bank | Haiku | built |
 | `bank_budget.py` | the budget bank: Detective's budget instrument (opcode counts on fixed inputs and a size ladder, growth class, paired disposition) read as a vote, and the authored performance bound's measurement | Haiku | built |
 | `bank_paradigm.py` | the language/paradigm-fit bank: Detective's computation-shape templates read as a vote; a matched template names its move by Detective's TEMPLATE_GRAMMAR | Haiku | built |
-| `bank_lint.py` | the lint surface bank | Haiku |  |
+| `bank_lint.py` | the lint surface bank | Haiku | built |
 | `bank_naming.py` | the naming bank | Haiku |  |
 | `form_controller.py` | the interference verdicts, by Detective's `controller.controller_verdict` rule exactly (see [FORM.md](FORM.md)) | Haiku |  |
 | `form_moves.py` | the candidate moves, listed only. Rendering is L7's. A move uses Detective's deterministic transform where one exists, else a writer request rendered from the move by `render_request.py` | Haiku |  |
