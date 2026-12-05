@@ -4,7 +4,7 @@ the observed values and the readings come from a separation's witness and predic
 import pytest
 
 from operator_fixtures import brief as docstore_brief
-from operator_fixtures import history_obligation
+from operator_fixtures import history_obligation, relation_term
 from uroboros import questions, resolvers, separators
 from uroboros.rival_state import RivalState
 from uroboros.brief import read_brief
@@ -74,7 +74,7 @@ def test_no_witness_gives_no_observed_values():
 def test_an_expression_reading_lists_the_allowed_returns_or_says_one_or_none():
     probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
     sep = separation([probe], target=[prediction(allowed=(1, 2))], rival=[prediction(allowed=(5,))])
-    a, b = questions.readings_of(sep, 0, history=False)
+    a, b = questions.expression_readings(sep, 0)
     assert (a.label, a.outcome) == ("A", "returns one of 1, 2")
     assert (b.label, b.outcome) == ("B", "returns 5")
 
@@ -82,19 +82,43 @@ def test_an_expression_reading_lists_the_allowed_returns_or_says_one_or_none():
 def test_an_expression_reading_that_allows_nothing_and_one_that_allows_an_unnamed_value():
     probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
     sep = separation([probe], target=[prediction(kind="allows_nothing")], rival=[prediction(allowed=(4, UNLISTED))])
-    a, b = questions.readings_of(sep, 0, history=False)
+    a, b = questions.expression_readings(sep, 0)
     assert a.outcome == "allows no outcome for these calls"
     assert b.outcome == "returns one of 4, a value the brief never names"
 
 
-def test_a_history_reading_is_its_grounded_expectations_raises_returns_and_asserts():
+def test_a_history_reading_at_the_first_disagreeing_event_is_a_raise_or_no_expectation():
+    ob = history_obligation(assertion=None)
     probe = separators.Probe(("history", "h1"), (), "history")
-    expects_a = (Expect("e2", "raise", exception="KeyError"), Expect("e3", "return", term=Lit(7)),
-                 Expect("e4", "assert", term=Op("eq", (Role("r", INT), Lit(4)))))
-    sep = separation([probe], target=[prediction(expects=expects_a)], rival=[prediction(expects=())])
-    a, b = questions.readings_of(sep, 0, history=True)
-    assert a.outcome == "raises KeyError at e2; e3 returns 7; (r == 4)"
-    assert b.outcome == "no expectation"
+    expects_a = (Expect("e2", "raise", exception="KeyError"), Expect("e4", "assert", term=Lit(True)))
+    sep = separation([probe], target=[prediction(expects=expects_a, kind="allows")],
+                     rival=[prediction(expects=(), kind="allows")])
+    a, b = questions.history_readings(sep, 0, ob)
+    assert (a.outcome, b.outcome) == ("raises KeyError at e2", "no expectation")
+
+
+def test_history_readings_evaluate_the_equation_at_the_observed_earlier_values():
+    """r == now_e3 + (expiry_e1 - now_e2) against r == now_e3 + (now_e2 - expiry_e1); r is bound at e4, the event in
+    question, so its value is not observed and not shown."""
+    ob = history_obligation(assertion=relation_term())
+    probe = separators.Probe(("history", "h1"), (), "history")
+    rival_term = Op("eq", (Role("r", INT), Op("add", (Role("now_e3", INT),
+                                                   Op("sub", (Role("now_e2", INT), Role("expiry_e1", INT)))))))
+    sep = separation([probe], witnesses=((("expiry_e1", 5), ("now_e2", 2), ("now_e3", 3), ("r", 99)),),
+                     target=[prediction(expects=(Expect("e4", "assert", term=relation_term()),), kind="allows")],
+                     rival=[prediction(expects=(Expect("e4", "assert", term=rival_term),), kind="allows")])
+    a, b = questions.history_readings(sep, 0, ob)
+    assert (a.outcome, b.outcome) == ("r == 6", "r == 0")
+    assert questions.history_observed(sep, 0, ob) == "expiry_e1 = 5\nnow_e2 = 2\nnow_e3 = 3"
+
+
+def test_a_history_equation_with_no_observed_values_is_rendered_as_its_term():
+    ob = history_obligation(assertion=relation_term())
+    probe = separators.Probe(("history", "h1"), (), "history")
+    sep = separation([probe], target=[prediction(expects=(Expect("e4", "assert", term=relation_term()),), kind="allows")],
+                     rival=[prediction(expects=(), kind="allows")])
+    a, _b = questions.history_readings(sep, 0, ob)
+    assert a.outcome.startswith("(r == (now_e3 + (expiry_e1 - now_e2)))")
 
 
 def test_render_gives_the_calls_then_the_observed_values_then_the_readings_and_the_one_question():
@@ -239,7 +263,7 @@ def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
 def test_a_no_return_prediction_says_the_call_declares_no_return_value():
     probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
     sep = separation([probe], target=[prediction(kind="no_return")], rival=[prediction(allowed=(2,))])
-    a, _b = questions.readings_of(sep, 0, history=False)
+    a, _b = questions.expression_readings(sep, 0)
     assert a.outcome == "returns nothing (the call declares no return value)"
 
 
@@ -248,7 +272,7 @@ def test_the_three_prediction_kinds_read_differently_in_one_question():
     outcomes = []
     for kind, allowed in [("allows", (1,)), ("allows_nothing", ()), ("no_return", ())]:
         sep = separation([probe], target=[prediction(allowed=allowed, kind=kind)], rival=[prediction(allowed=(2,))])
-        outcomes.append(questions.readings_of(sep, 0, history=False)[0].outcome)
+        outcomes.append(questions.expression_readings(sep, 0)[0].outcome)
     assert len(set(outcomes)) == 3
 
 
@@ -256,7 +280,7 @@ def test_an_allows_prediction_that_names_no_value_is_a_value_error():
     probe = separators.Probe(("docs", "size"), (("n", 3),), "expression")
     sep = separation([probe], target=[prediction(allowed=())], rival=[prediction(allowed=(2,))])
     with pytest.raises(ValueError):
-        questions.readings_of(sep, 0, history=False)
+        questions.expression_readings(sep, 0)
 
 
 def test_each_history_call_line_names_its_event():

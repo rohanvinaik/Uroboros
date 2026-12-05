@@ -13,9 +13,13 @@ Frozen interface (L4, unit 4):
     observed_text(separation, index, outcome_roles) -> str: the call results' witness values at the separation's probe index,
         one "name = value" per line, "" if none. An expression unit's return role is excluded (it is the predicted outcome).
         A value nothing names is "a value the brief never names".
-    readings_of(separation, index, history) -> (Reading, Reading): the outcomes of the two readings at that probe index.
-        An expression reading: "returns one of ..." / "returns ..." (or "allows no return value"); a history reading: its
-        grounded expectations ("raises X at <event>", "<event> returns <value>", the assert term rendered).
+    expression_readings(separation, index) -> (Reading, Reading): each reading's return prediction at the probe index, by
+        its kind: "returns one of ..." / "returns ..." / "allows no outcome for these calls" / "returns nothing (...)".
+    history_observed(separation, index, obligation) -> str: the witness values of the result roles bound at calls strictly
+        before the first event where the readings disagree (the observations that expectation is checked against).
+    history_readings(separation, index, obligation) -> (Reading, Reading): at that first disagreeing event, each reading's
+        expectation with the earlier observed values substituted; an equation role == t with t closed is evaluated to
+        "role == value", otherwise the substituted term is rendered. A raise renders "raises X at <event>".
     render(question) -> str: the calls; then "If the calls return:" and the observed values (only when there are some);
         then "A: ..." and "B: ..."; then "Which do you want: A or B?".
 
@@ -32,7 +36,7 @@ Standard library only.
 import dataclasses
 from dataclasses import dataclass
 
-from uroboros import histories, resolvers, review, separators, terms
+from uroboros import evaluate, histories, resolvers, review, separators, terms
 from uroboros.brief import Brief, roles_for
 from uroboros.evaluate import UNLISTED
 from uroboros.obligations import HistoryObligation
@@ -114,10 +118,9 @@ def _value_text(value: object) -> str:
     return UNLISTED_TEXT if value is UNLISTED else repr(value)
 
 
-def readings_of(separation: separators.Separation, index: int, history: bool) -> tuple[Reading, Reading]:
+def expression_readings(separation: separators.Separation, index: int) -> tuple[Reading, Reading]:
+    """The two readings' return predictions at the probe index, rendered by each prediction's kind."""
     target, rival = separation.target[index], separation.rival[index]
-    if history:
-        return Reading("A", _expects_text(target.expects)), Reading("B", _expects_text(rival.expects))
     return Reading("A", _prediction_text(target)), Reading("B", _prediction_text(rival))
 
 
@@ -136,18 +139,97 @@ def _prediction_text(prediction: separators.Prediction) -> str:
     return "returns one of " + ", ".join(_value_text(value) for value in prediction.allowed)
 
 
-def _expects_text(expects: tuple[histories.Expect, ...]) -> str:
-    if not expects:
+def _disagreement(separation: separators.Separation, index: int) -> tuple[int, histories.Expect]:
+    """The position of the first grounded expectation where the two readings differ, and the expectation there (the
+    target's, or the rival's when the target has none at that position). ValueError when the expectations are equal."""
+    target = separation.target[index].expects
+    rival = separation.rival[index].expects
+    for position in range(max(len(target), len(rival))):
+        if position >= len(target) or position >= len(rival) or target[position] != rival[position]:
+            return position, target[position] if position < len(target) else rival[position]
+    raise ValueError("the two readings' expectations do not differ, so no event is in question")
+
+
+def _earlier_results(obligation: HistoryObligation, event: str) -> frozenset[str]:
+    """The result roles bound at calls strictly before event: the observations an expectation at event is checked against."""
+    if event not in {call.event for call in obligation.history.calls}:
+        raise ValueError(f"the event {event} is not in the history")
+    names: set[str] = set()
+    for call in obligation.history.calls:
+        if call.event == event:
+            break
+        if call.result is not None:
+            names.add(call.result)
+    return frozenset(names)
+
+
+def _earlier_witness(separation: separators.Separation, index: int, earlier: frozenset[str]) -> tuple[tuple[str, object], ...]:
+    if index >= len(separation.witnesses):
+        return ()
+    return tuple((name, value) for name, value in separation.witnesses[index] if name in earlier)
+
+
+def history_observed(separation: separators.Separation, index: int, obligation: HistoryObligation) -> str:
+    """The earlier results' witness values at the event the readings first disagree at: "name = value" per line."""
+    event = _disagreement(separation, index)[1].event
+    earlier = _earlier_witness(separation, index, _earlier_results(obligation, event))
+    return "\n".join(f"{name} = {_value_text(value)}" for name, value in earlier)
+
+
+def history_readings(separation: separators.Separation, index: int, obligation: HistoryObligation) -> tuple[Reading, Reading]:
+    """Each reading's expectation at the first event where the readings disagree, with the earlier observed values
+    substituted. An equation role == t with t closed is evaluated to "role == value"; anything else is rendered as its term."""
+    position, expect = _disagreement(separation, index)
+    earlier = _earlier_results(obligation, expect.event)
+    env = {name: value for name, value in _earlier_witness(separation, index, earlier) if value is not UNLISTED}
+    target = separation.target[index].expects
+    rival = separation.rival[index].expects
+    return (Reading("A", _side_text(target, position, obligation, env)),
+            Reading("B", _side_text(rival, position, obligation, env)))
+
+
+def _side_text(expects: tuple[histories.Expect, ...], position: int, obligation: HistoryObligation,
+               env: dict[str, object]) -> str:
+    if position >= len(expects):
         return _NO_EXPECTATION
-    return "; ".join(_expect_text(expect) for expect in expects)
+    expect = expects[position]
+    if expect.kind == "raise":
+        return _expect_text(expect)
+    result = _result_of(obligation, expect.event)
+    term = _term(expect)
+    if expect.kind == "return":
+        if result is None:
+            return _expect_text(expect)
+        term = terms.Op("eq", (terms.Role(result, ""), term))
+    return _evaluated_or_rendered(term, env)
+
+
+def _result_of(obligation: HistoryObligation, event: str) -> str | None:
+    return next((call.result for call in obligation.history.calls if call.event == event), None)
+
+
+def _evaluated_or_rendered(term: terms.Term, env: dict[str, object]) -> str:
+    try:
+        substituted = terms.substitute(term, {name: terms.Lit(value) for name, value in env.items()})
+    except ValueError:
+        substituted = term
+    if isinstance(substituted, terms.Op) and substituted.name == "eq" and len(substituted.args) == 2:
+        for role, other in (substituted.args, substituted.args[::-1]):
+            if isinstance(role, terms.Role) and _closed(other):
+                value = evaluate.evaluate(other, {})
+                if not isinstance(value, evaluate.Undefined):
+                    return f"{role.name} == {_value_text(value)}"
+    return render_term(substituted)
+
+
+def _closed(term: terms.Term) -> bool:
+    return not (terms.free_roles(term) or terms.free_vars(term) or terms.at_events(term))
 
 
 def _expect_text(expect: histories.Expect) -> str:
     if expect.kind == "raise":
         return f"raises {expect.exception} at {expect.event}"
-    if expect.kind == "return":
-        return f"{expect.event} returns {render_term(_term(expect))}"
-    return render_term(_term(expect))
+    return f"{expect.event} returns {render_term(_term(expect))}"
 
 
 def _term(expect: histories.Expect) -> terms.Term:
@@ -185,10 +267,23 @@ def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pendin
         probe=probe,
         kappa=kappa,
         calls=calls_text(probe, ob, brief),
-        observed=observed_text(first, index, _outcome_roles(probe, brief, history)),
-        readings=readings_of(first, index, history),
+        observed=_observed(first, index, probe, brief, ob),
+        readings=_readings(first, index, ob),
         rival_ids=tuple(sep.rival_id for sep, _i in separated),
     )
+
+
+def _observed(separation: separators.Separation, index: int, probe: separators.Probe, brief: Brief,
+              ob: HistoryObligation | None) -> str:
+    if ob is not None:
+        return history_observed(separation, index, ob)
+    return observed_text(separation, index, _outcome_roles(probe, brief, False))
+
+
+def _readings(separation: separators.Separation, index: int, ob: HistoryObligation | None) -> tuple[Reading, Reading]:
+    if ob is not None:
+        return history_readings(separation, index, ob)
+    return expression_readings(separation, index)
 
 
 def _outcome_roles(probe: separators.Probe, brief: Brief, history: bool) -> frozenset[str]:
