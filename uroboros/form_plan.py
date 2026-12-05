@@ -106,7 +106,7 @@ def plan_form(obligations: tuple, generated: tuple, plan: Plan, brief: Brief,
     return FormPlan(tuple(procedures), _history_scopes(obligations, separating, owners))
 
 
-INIT_HEADER = "def __init__(self) -> None: ..."
+INIT_HEADER = python_compiler.SYNTHETIC_INIT_HEADER
 
 
 def _init_procedure(brief: Brief, declared: Callable, constructed: set[tuple[str, ...]]) -> list[Procedure]:

@@ -6,7 +6,7 @@ import ast
 import pytest
 
 from uroboros import codes, python_compiler
-from uroboros.python_compiler import Slot, compile_reply, realization_key
+from uroboros.python_compiler import SYNTHETIC_INIT_HEADER, Slot, compile_reply, realization_key
 
 FUNCTION = Slot(("docs", "size"), "def size(xs: list[int]) -> int: ...")
 METHOD = Slot(("docs", "Store", "get"), "def get(self, key: str) -> int: ...")
@@ -168,3 +168,17 @@ def test_every_result_carries_the_path_of_the_slot_it_was_compiled_for():
         assert result.code != "admitted" and result.path == METHOD.path
     key = key_of(good)
     assert compile_reply(good, METHOD, frozenset({key})).path == METHOD.path
+
+
+def test_the_synthetic_init_slot_fixes_only_the_parameters_so_a_return_annotation_is_optional():
+    slot = Slot(("m", "K", "__init__"), SYNTHETIC_INIT_HEADER)
+    for text in ("def __init__(self):\n    self.items = []", "def __init__(self) -> None:\n    self.items = []"):
+        assert compile_reply(text, slot, frozenset()).code == "admitted", text
+    for text in ("def __init__(self, n):\n    self.n = n", "def __init__(self) -> int:\n    return 1",
+                 "def __init__(self, *, n=1):\n    self.n = n"):
+        assert compile_reply(text, slot, frozenset()).code == "declaration", text
+
+
+def test_a_declared_init_still_needs_its_own_return_annotation():
+    declared = Slot(("m", "K", "__init__"), "def __init__(self, n: int) -> None: ...")
+    assert compile_reply("def __init__(self, n: int):\n    self.n = n", declared, frozenset()).code == "declaration"

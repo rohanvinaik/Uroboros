@@ -1066,6 +1066,14 @@ def test_a_class_with_no_init_gets_an_init_slot_when_a_method_is_opened_and_its_
     assert "self.items = []" in (out / "calc.py").read_text(encoding="utf-8")
 
 
+def test_a_writer_init_with_no_return_annotation_is_admitted_for_the_synthetic_slot_and_delivers(tmp_path):
+    script = Script(STACK.replace("def __init__(self) -> None:", "def __init__(self):"))
+    tools = instruments(script, {}, propose=fake_propose_forms(STACK_ENTRIES))
+    code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
+    assert code == 0 and len(script.requests) == 1
+    assert "def __init__(self):" in (out / "calc.py").read_text(encoding="utf-8")
+
+
 def test_a_repair_of_one_method_opens_the_init_of_its_class_too(tmp_path):
     broken = STACK.replace("return self.items.pop()", "return 0")
     script = Script(broken, STACK)

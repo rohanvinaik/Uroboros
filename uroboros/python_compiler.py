@@ -14,7 +14,8 @@ Frozen interface (L5, unit 1):
         2. scope: the module holds exactly one top-level statement, and it is a def; the body imports no module outside
            sys.stdlib_module_names. An import in the writer's def whose top-level module is not a standard library
            module is a scope refusal (the lead's decision, not a ruling of Rohan's).
-        3. declaration: the def matches the header's def: name, async-ness, the arguments in order (positional-only,
+        3. declaration: the def matches the header's def (for the synthetic __init__ slot, SYNTHETIC_INIT_HEADER, only its parameters
+           are fixed: no return annotation or `-> None` are both accepted; the person declared no __init__): name, async-ness, the arguments in order (positional-only,
            positional, *args, keyword-only, **kwargs) with each annotation by ast.unparse, the count of defaults, the
            count of keyword defaults present, and the return annotation by ast.unparse.
         4. excluded_realization: realization_key is in excluded.
@@ -114,11 +115,17 @@ def _is_stdlib(dotted: str) -> bool:
     return dotted.split(".")[0] in sys.stdlib_module_names
 
 
+SYNTHETIC_INIT_HEADER = "def __init__(self) -> None: ..."
+
+
 def _declaration_fault(func: _FuncDef, header: str) -> str:
     declared = ast.parse(header).body[0]
     if not isinstance(declared, (ast.FunctionDef, ast.AsyncFunctionDef)):
         raise ValueError(f"slot header is not a def: {header!r}")
-    return _first_difference(_signature(func), _signature(declared))
+    found = _signature(func)
+    if header == SYNTHETIC_INIT_HEADER:  # the person declared no __init__: only its parameters are fixed
+        found = [("return annotation", "None") if row == ("return annotation", None) else row for row in found]
+    return _first_difference(found, _signature(declared))
 
 
 def _signature(func: _FuncDef) -> list[tuple[str, object]]:
