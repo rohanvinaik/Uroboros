@@ -11,8 +11,8 @@ Frozen interface (L5, unit 1):
     compile_reply(reply, slot, excluded) -> Compiled. Checks in order:
         1. syntax: the reply does not parse.
         2. scope: the module holds exactly one top-level statement, and it is a def; the body imports no module outside
-           sys.stdlib_module_names (the lead's reading of "an import inside the body of a module not in the standard
-           library": every import in the body whose top-level module is not a standard library module is refused).
+           sys.stdlib_module_names. An import in the writer's def whose top-level module is not a standard library
+           module is a scope refusal (the lead's decision, not a ruling of Rohan's).
         3. declaration: the def matches the header's def: name, async-ness, the arguments in order (positional-only,
            positional, *args, keyword-only, **kwargs) with each annotation by ast.unparse, the count of defaults, the
            count of keyword defaults present, and the return annotation by ast.unparse.
