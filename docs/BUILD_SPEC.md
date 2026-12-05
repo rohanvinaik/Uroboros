@@ -81,6 +81,7 @@ table and the source table there.
 | Rival state | unreached | repair the prerequisite | `repair_prerequisite` |
 | Rival state | no_separator | find another probe, or hand back | `hand_back` |
 | Rival state | equivalent | out | none: the rival is dropped from H* |
+| Rival state | admissible | none: every realization of the rival satisfies the target at a settled site (DOF⁰, Negative Specification §4); reported apart from H* | report.py |
 | Rival state | out_of_scope | no action in this unit; kept for the unit whose scope it is (L8) | resolvers |
 | Rival state | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
 | Resolvers | settled_by_structure | counts in L | `report.py` |

@@ -199,7 +199,7 @@ This is the one place judgement lives. A source is used only for what its second
 | Solver | consequences of confirmed premises | intent | entailed, refuted, undetermined, inconsistent, out_of_scope, bounded, unsupported_query |
 | Operator generator | rival meanings at a site | which rival is intended | generated, inapplicable, unsupported, bounded |
 | Separator planner | histories where target and rival differ, or that they agree everywhere on the declared domain; σ exactly or bounded | which rival is intended | separating, agreeing, no_probe, bounded |
-| Rival state | the typed state of each rival: separable, reached, observed, and which resolver settles it | which rival is intended | refuted_by_authority, open_question, observed, unreached, no_separator, equivalent, out_of_scope, bounded |
+| Rival state | the typed state of each rival: separable, reached, observed, and which resolver settles it | which rival is intended | refuted_by_authority, open_question, observed, unreached, no_separator, equivalent, admissible, out_of_scope, bounded |
 | Resolvers | whether a rival is settled, and by which resolver | which rival is intended, beyond what structure or the teacher gave | settled_by_structure, settled_by_teacher, pending_teacher, corpus_unmeasured |
 | Form planner (from the contract) | the decomposition the spec implies: procedures, seams where γ = 0, role names | behaviour | independent, entangled, seam, no_structure |
 | Writer | a reply text | anything about it | replied, reply_incomplete, unavailable |
@@ -218,6 +218,8 @@ This is the one place judgement lives. A source is used only for what its second
 The rival states `equivalent` and `no_separator` differ in remedy. `equivalent`: the rival agrees with the target
 everywhere on the declared domain; it is out. `no_separator`: no probe exists; find another probe, or hand back.
 The three ladder-step codes (`rung_up`, `same_rung`, `rung_down`) are the lead's names, not Rohan's.
+
+`admissible` (the lead's decision, 2026-12-05): a rival that only narrows the target at a settled site. Every realization of it satisfies the target, so no test can kill it and none is needed; it lies in DOF⁰ (`/Users/rohanvinaik/tools/Detective/docs/theory/NEGATIVE_SPECIFICATION.md` §4). It is reported apart from H*, never folded into L. At an open site the same rival is a question.
 
 `repeated_request` is an identical request with nothing changed. It forces a different move (prompt 235). The
 writer's reply allowance is in proportion to the size of the open slots. The remedy for

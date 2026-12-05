@@ -272,6 +272,12 @@ TABLE: dict[tuple[str, str], Row] = {
         'out',
         'none: the rival is dropped from H*',
     ),
+    ('rival_state', 'admissible'): Row(
+        'rival_state',
+        'admissible',
+        'none: every realization of the rival satisfies the target at a settled site (DOF⁰, Negative Specification §4); reported apart from H*',
+        'report.py',
+    ),
     ('rival_state', 'out_of_scope'): Row(
         'rival_state',
         'out_of_scope',
