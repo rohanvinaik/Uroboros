@@ -33,6 +33,7 @@ from uroboros.detective_banks import Vote
 
 BANK = "naming"
 FAMILY = "rename"
+_NONE_SORT = "NoneType"  # a binding to None is the absence of the object, not a second object (rulings, 2026-12-05)
 _SORT_CALLS = frozenset({"list", "dict", "set", "tuple", "str", "int", "float", "bool"})
 _SINGLE_LETTER = "a persistent object named as a placeholder: its name is one character"
 # Methods that store their argument into the receiver (a container): passing a loop target to one stores it.
@@ -183,7 +184,7 @@ def _two_sorts_read(flow: _Flow, name: str) -> bool:
     read_sorts = {
         sort
         for (line, sort), end in zip(bindings, ends)
-        if sort is not None and any(line < read < end for read in flow.loads.get(name, []))
+        if sort not in (None, _NONE_SORT) and any(line < read < end for read in flow.loads.get(name, []))
     }
     return len(read_sorts) > 1
 
@@ -327,7 +328,7 @@ def _bindings_of(child: ast.AST) -> list[tuple[str, int, str | None]]:
 def _sort(value: ast.AST) -> str | None:
     """The static sort of an expression, when its form fixes one; None when it does not."""
     if isinstance(value, ast.Constant):
-        return "NoneType" if value.value is None else type(value.value).__name__
+        return _NONE_SORT if value.value is None else type(value.value).__name__
     if isinstance(value, (ast.List, ast.ListComp)):
         return "list"
     if isinstance(value, (ast.Dict, ast.DictComp)):

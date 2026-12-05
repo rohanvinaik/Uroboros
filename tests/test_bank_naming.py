@@ -167,3 +167,17 @@ def test_every_vote_code_is_in_the_taste_bank_table():
     source = "def count(xs):\n    t = 0\n    for x in xs:\n        t += 1\n    return t\n"
     for vote in bank_naming.votes(source, MODULE):
         assert codes.is_code("taste_bank", vote.code)
+
+
+def test_a_none_binding_is_the_absence_of_an_object_not_a_second_one():
+    source = (
+        "def track(xs):\n"
+        "    best = None\n"
+        "    print(best)\n"
+        "    best = 5\n"
+        "    print(best)\n"
+        "    return xs\n"
+    )
+    vote = _vote(source, "track")
+    assert vote.code != "-1"
+    assert "best" not in _names_in_violation(vote)
