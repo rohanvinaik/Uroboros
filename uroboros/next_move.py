@@ -464,11 +464,19 @@ def _ask_ruled_out(state: State) -> Move | None:
         return None
     by_id = {ob.id: ob for ob in state.obligations}
     texts = tuple(
-        f"{obligation_id} applies only where {precondition_id} says {by_id[obligation_id].scope.unit.path[-1]} is never called"
+        f"{_sentence(state, obligation_id)} applies only where {_sentence(state, precondition_id)} says "
+        f"{by_id[obligation_id].scope.unit.path[-1]} is never called"
         for obligation_id, precondition_id in state.plan.ruled_out
     )
     spans = _distinct(span for pair in state.plan.ruled_out for span in _spans_of(state, pair))
     return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
+
+
+def _sentence(state: State, obligation_id: str) -> str:
+    """The brief's own sentence the obligation came from, quoted, its id in brackets after it for the record."""
+    ob = next((o for o in state.obligations if o.id == obligation_id), None)
+    span = None if ob is None else next((s for s in state.brief.spans if (s.start, s.end) == ob.provenance.span), None)
+    return f'"{span.text}" [{obligation_id}]' if span is not None else f"[{obligation_id}]"
 
 
 def _ask_residual(state: State) -> Move | None:
@@ -983,6 +991,9 @@ def _named_residuals(state: State) -> tuple[str, ...]:
         found.extend(f"bounded: rival {rival_id} may need more histories than sigma counts" for rival_id in state.plan.uncovered)
     found.extend(f"rival {r.rival_id}: {r.code}: {r.detail}" for r in state.rival_states if r.code in ("bounded", "no_separator"))
     found.extend(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
+    if state.plan is not None:
+        found.extend(f"not decided whether {_sentence(state, obligation_id)} is ruled out: the probe enumeration was cut "
+                     "by the ceiling" for obligation_id in state.plan.ruled_out_undecided)
     found.extend(f"{g.operator} at {g.obligation_id}: {g.code}: {g.detail}" for g in state.generated
                  if g.code in ("unsupported", "bounded"))
     return tuple(found)

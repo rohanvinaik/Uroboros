@@ -433,6 +433,17 @@ def test_an_applicability_that_overlaps_the_allowed_inputs_only_partly_is_planne
     assert planned.ruled_out == ()
 
 
+def test_a_cut_enumeration_names_the_obligations_it_could_not_decide_ruled_out():
+    named = ob("tag", Op("in", (var("s", "str"), Lit(("a", "b", "c", "d")))), oid="names", sign="permitted")
+    target = ob("tag", Op("in", (result(), Lit((1, 2)))))
+    condition = ob("tag", Op("ne", (var("s", "str"), Lit("z"))), oid="cond")
+    conditioned = dataclasses.replace(ob("tag", eq(result(), Lit(1)), oid="when"), applicability=eq(var("s", "str"), Lit("a")))
+    cut = plan((named, target, condition, conditioned), (hand(target, eq(result(), Lit(1))),), kv_brief(), 4)
+    assert cut.ruled_out == () and cut.ruled_out_undecided == ("when",)
+    decided = plan((named, target, condition, conditioned), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    assert decided.ruled_out_undecided == ()
+
+
 # Preconditions.
 
 def test_the_obligation_varied_is_not_a_precondition_for_its_own_rivals():
