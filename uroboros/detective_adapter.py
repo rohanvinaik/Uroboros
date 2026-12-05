@@ -29,10 +29,11 @@ error in detail. Unparseable output gives exit_code as the process returned it. 
 exit_code None. Detective's certificate record under tests/detective is written in the temporary project and removed with it.
 
 grounded. A killable survivor with a witness is grounded as an expression probe on its callable, when its arguments are
-expressible: one argument per declared parameter, each of the JSON type its declared sort takes (int, float, str or
-bool). JSON loses the difference between a tuple, a set or a list, and a container argument reaches the JSON as a list or
-a string (Detective's JSON encoder uses str for any value it cannot encode), so a container parameter is not expressible
-and the survivor is left in its Standing, with Detective's own code. Then (the lead's decision, from the source table:
+expressible: one argument per declared parameter, each of the exact sort its declared sort names (values.sort_of of the
+argument equals the parameter's sort), or any sort in values.SORTS when the parameter declares none. Witness arguments
+come back as exact literals (standing reads their repr with ast.literal_eval), so a container argument has the same
+standing as a scalar (the 2026-12-05 domain ruling). An argument that is not a literal, or of another sort, is not
+expressible, and the survivor is left in its Standing, with Detective's own code. Then (the lead's decision, from the source table:
 Detective cannot establish whether a distinction matters): if some confirmed obligation (status known or interpolated)
 of the callable has an applicability that evaluates True at the probe's inputs, the probe is returned as a probe, and it
 goes to op_point.point_rivals (a settled site becomes a test, an open site a question, an equivalent one is out).
@@ -51,14 +52,13 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from uroboros import separators
+from uroboros import separators, values
 from uroboros.brief import Brief, Callable
 from uroboros.evaluate import evaluate
 from uroboros.obligations import Obligation
 
 TEST_PATH = os.path.join("tests", "test_uroboros.py")
 _CONFIRMED = ("known", "interpolated")
-_SCALAR_TYPES = {"int": int, "float": float, "str": str, "bool": bool}
 
 
 @dataclass(frozen=True)
@@ -298,8 +298,14 @@ def _assignment(target: Callable, args: tuple | None) -> tuple[tuple[str, object
 
 
 def _expressible(sort: str, value: object) -> bool:
-    kind = _SCALAR_TYPES.get(sort)
-    return kind is not None and type(value) is kind
+    """A witness argument is grounded when its exact sort (values.sort_of) is the parameter's declared sort, or when
+    the parameter declares no sort; any sort in values.SORTS then counts. Anything else is refused (the 2026-12-05
+    domain ruling: containers have the same standing as scalars)."""
+    try:
+        arg_sort = values.sort_of(value)
+    except ValueError:
+        return False
+    return sort == "" or arg_sort == sort
 
 
 def _speaks(obligations: tuple, path: tuple[str, ...], assignment: tuple[tuple[str, object], ...]) -> bool:

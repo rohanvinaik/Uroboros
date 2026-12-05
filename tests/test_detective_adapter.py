@@ -145,10 +145,30 @@ def test_a_history_obligation_speaks_for_nothing_here():
     assert len(residuals) == 1
 
 
-def test_an_arity_mismatch_or_a_container_argument_is_not_grounded_and_stays_in_the_standing():
+def test_an_arity_mismatch_is_not_grounded_and_stays_in_the_standing():
     arity = _standing_with(DOUBLE, [(3, 4)])
-    container = _standing_with(PICK, [([1, 2],)])
-    assert detective_adapter.grounded((arity, container), brief(), ()) == ((), ())
+    assert detective_adapter.grounded((arity,), brief(), ()) == ((), ())
+
+
+def test_a_list_argument_grounds_a_list_parameter():
+    standing_value = _standing_with(PICK, [([1, 2],)])
+    probes, residuals = detective_adapter.grounded((standing_value,), brief(), ())
+    assert probes == ()
+    assert residuals == (detective_adapter.Residual(PICK, separators.Probe(PICK, (("xs", [1, 2]),), "expression", ()), "6", "9"),)
+
+
+def test_a_list_argument_for_an_int_parameter_is_not_grounded():
+    standing_value = _standing_with(DOUBLE, [([1, 2],)])
+    assert detective_adapter.grounded((standing_value,), brief(), ()) == ((), ())
+
+
+def test_a_parameter_with_no_declared_sort_takes_any_sort_in_values():
+    from uroboros.brief import Callable, Declarations, Brief, Param
+    undeclared = Callable(DOUBLE, "function", (Param("n", "", False),), "")
+    brief_value = Brief("", (), Declarations(MODULE, (undeclared,)))
+    standing_value = _standing_with(DOUBLE, [((1, 2),)])
+    probes, residuals = detective_adapter.grounded((standing_value,), brief_value, ())
+    assert residuals == (detective_adapter.Residual(DOUBLE, separators.Probe(DOUBLE, (("n", (1, 2)),), "expression", ()), "6", "9"),)
 
 
 def test_a_float_argument_does_not_ground_an_int_parameter():
