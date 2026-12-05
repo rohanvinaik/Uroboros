@@ -26,7 +26,9 @@ Frozen interface (L7, unit 8):
         An expression test: `result = <module>.<function>(<args>)` (a method: `obj = <module>.<Class>()` first, then the call
         on obj), then `assert <claim>`. The args are the probe's values: positional for positional-only and
         positional-or-keyword parameters in declared order, `name=value` for keyword-only ones. The claim is
-        separators.claim of the obligation with the probe's values substituted, rendered by proposal_expr.render_term; the
+        separators.claim of the obligation with the probe's values substituted, rendered by proposal_expr.render_term, except
+        that where the applicability, evaluated at the probe's literal inputs, is decided True the check is the body alone
+        (not(body) when forbidden), with no implication (the lead's decision: both renderings use this one derivation); the
         return role (the declared role that is no parameter) is the name of the result. A callable with no return role has
         a bare call. A history test: each call as `<module>.<name>(...)` (no receiver) or `<receiver>.<name>(...)`, bound to
         its result role when it has one, with the probe's values for the history's parameters; then each expectation of
@@ -46,6 +48,7 @@ from dataclasses import dataclass
 
 from uroboros import histories, obligations, observer, proposal_expr, python_compiler, separators, terms
 from uroboros.brief import Brief, Callable, roles_for
+from uroboros.evaluate import evaluate
 from uroboros.next_move import Move, Step
 from uroboros.python_compiler import Slot
 
@@ -167,8 +170,17 @@ def _expression_source(test: observer.Test, module: str, brief: Brief) -> str:
     mapping = _mapping(probe)
     returns = _return_role(brief, target)
     lines = _call_lines(target, module, returns, _arguments(target, probe))
-    lines.append(f"assert {_term_text(separators.claim(test.obligation), mapping)}")  # type: ignore[arg-type]
+    lines.append(f"assert {_term_text(_checked_claim(test.obligation, probe), mapping)}")  # type: ignore[arg-type]
     return "\n".join(lines)
+
+
+def _checked_claim(ob: obligations.Obligation, probe: separators.Probe) -> terms.Term:
+    """The claim the check asserts. Where the applicability, evaluated at the probe's literal inputs, is decided True,
+    the check is the body alone (the sign's body: not(body) when forbidden), with no implication to reason through (the
+    lead's decision: the writer's reply was incomplete on `(not (...)) or (...)`); else the full claim."""
+    if ob.sign in ("required", "forbidden") and evaluate(ob.applicability, dict(probe.assignment)) is True:
+        return ob.body if ob.sign == "required" else terms.Op("not", (ob.body,))
+    return separators.claim(ob)
 
 
 def _callable(brief: Brief, path: tuple[str, ...]) -> Callable:

@@ -67,13 +67,13 @@ def test_expression_test_is_a_call_then_the_claim_with_values_substituted():
     test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))))
     (test_id, source), = histories_as_python(move([test]), "docs", docstore_brief())
     assert test_id == test.id
-    assert source == "result = docs.size(3)\nassert ((not True) or (3 < 10))"
+    assert source == "result = docs.size(3)\nassert (3 < 10)"
 
 
 def test_the_claim_may_read_the_result_role():
     body = Op("ge", (Role("result", "int"), Lit(0)))
     test = expression_test(("docs", "size"), (("n", 3),), body)
-    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not True) or (result >= 0))"
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert (result >= 0)"
 
 
 def test_arguments_by_kind_in_declared_order():
@@ -93,13 +93,27 @@ def test_a_callable_with_no_return_role_is_a_bare_call():
 
 def test_a_forbidden_claim_is_rendered_as_it_stands():
     test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))), sign="forbidden")
-    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not True) or (not (3 < 10)))"
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert (not (3 < 10))"
 
 
-def test_an_applicability_is_part_of_the_claim():
+def test_an_applicability_decided_true_at_the_probe_is_dropped_from_the_check():
+    """No implication to reason through: the writer's first live reply was reply_incomplete on `(not (...)) or (...)`."""
     when = Op("gt", (Role("n", "int"), Lit(0)))
     test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))), applicability=when)
-    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not (3 > 0)) or (3 < 10))"
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert (3 < 10)"
+
+
+def test_an_applicability_not_decided_true_at_the_probe_keeps_the_implication():
+    when = Op("gt", (Role("n", "int"), Lit(5)))
+    test = expression_test(("docs", "size"), (("n", 3),), Op("lt", (Role("n", "int"), Lit(10))), applicability=when)
+    assert only([test], docstore_brief(), "docs").splitlines()[1] == "assert ((not (3 > 5)) or (3 < 10))"
+
+
+def test_a_clamp_check_inside_the_range_is_the_body_alone():
+    inside = Op("and", (Op("le", (Role("lo", "int"), Role("x", "int"))), Op("le", (Role("x", "int"), Role("hi", "int")))))
+    test = expression_test(("kv", "clamp"), (("hi", 2), ("lo", 0), ("x", 1)), Op("eq", (Role("result", "int"), Role("x", "int"))),
+                           applicability=inside)
+    assert only([test]).splitlines()[1] == "assert (result == 1)"
 
 
 def test_a_class_is_not_an_expression_target():
@@ -242,12 +256,12 @@ def test_python_value_names_non_finite_floats_as_calls(value, text):
 
 def test_a_probe_value_that_is_not_finite_renders_as_python():
     test = expression_test(("kv", "same"), (("x", NAN),), Op("ne", (Role("result", "float"), Role("x", "float"))))
-    assert only([test]).splitlines() == ["result = kv.same(float('nan'))", "assert ((not True) or (result != float('nan')))"]
+    assert only([test]).splitlines() == ["result = kv.same(float('nan'))", "assert (result != float('nan'))"]
 
 
 def test_a_literal_in_the_claim_that_is_not_finite_renders_as_python():
     test = expression_test(("kv", "same"), (("x", 1.0),), Op("lt", (Role("x", "float"), Lit(INF))))
-    assert only([test]).splitlines()[1] == "assert ((not True) or (1.0 < float('inf')))"
+    assert only([test]).splitlines()[1] == "assert (1.0 < float('inf'))"
 
 
 def test_a_non_finite_value_inside_a_container_argument_renders_as_python():
