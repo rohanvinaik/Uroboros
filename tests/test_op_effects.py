@@ -2,15 +2,26 @@
 repeat_policy (L3, unit 7). Effects act on histories only."""
 
 import dataclasses
+from typing import cast
 
 from operator_fixtures import expression_obligation, history_obligation
+
 from uroboros.histories import Call, Expect, History
-from uroboros.obligations import HistoryObligation
+from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.op_effects import OPERATORS
+from uroboros.operators import Generated, Rival
 from uroboros.terms import Lit, Op, Role
 
 OPS = {op.name: op for op in OPERATORS}
 SCOPE_PROV = history_obligation().scope, history_obligation().provenance
+
+
+def _rival(g: Generated) -> Rival:
+    return cast(Rival, g.rival)
+
+
+def _obligation(g: Generated) -> Obligation:
+    return cast(Obligation, _rival(g).rival)
 
 
 def _history(calls, expects, oid="hx"):
@@ -59,8 +70,8 @@ def test_all_effect_operators_are_inapplicable_to_an_obligation():
 def test_drop_effect_negates_the_later_assert_once_for_the_two_effect_calls():
     out = OPS["drop_effect"].apply(_effects_history(), {})
     assert _codes(out) == ["generated"]
-    assert out[0].rival.site == "expect/0"
-    assert out[0].rival.rival.history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(2))),))
+    assert _rival(out[0]).site == "expect/0"
+    assert cast(HistoryObligation, _obligation(out[0])).history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(2))),))
 
 
 def test_drop_effect_is_inapplicable_without_an_effect_call_before_an_expectation():
@@ -80,7 +91,7 @@ def test_effect_on_refusal_negates_expectations_after_a_call_under_a_raise():
     ]
     out = OPS["effect_on_refusal"].apply(_history(calls, expects), {})
     assert _codes(out) == ["generated"]
-    assert out[0].rival.site == "expect/1"
+    assert _rival(out[0]).site == "expect/1"
 
 
 def test_effect_on_refusal_is_inapplicable_without_a_raise():
@@ -90,9 +101,9 @@ def test_effect_on_refusal_is_inapplicable_without_a_raise():
 def test_reorder_effect_swaps_two_consecutive_effect_calls_and_keeps_their_events():
     out = OPS["reorder_effect"].apply(_effects_history(), {})
     assert _codes(out) == ["generated"]
-    swapped = out[0].rival.rival.history.calls
+    swapped = cast(HistoryObligation, _obligation(out[0])).history.calls
     assert [call.event for call in swapped] == ["e0", "e2", "e1", "e3"]
-    assert out[0].rival.site == "calls/1"
+    assert _rival(out[0]).site == "calls/1"
 
 
 def test_reorder_effect_is_blocked_by_an_expectation_between_the_calls():
@@ -111,7 +122,7 @@ def test_repeat_policy_negates_expectations_after_a_repeated_call():
     expects = [Expect("e3", "assert", term=Op("eq", (Role("v", "int"), Lit(1))))]
     out = OPS["repeat_policy"].apply(_history(calls, expects), {})
     assert _codes(out) == ["generated"]
-    assert out[0].rival.rival.history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(1))),))
+    assert cast(HistoryObligation, _obligation(out[0])).history.expects[0].term == Op("not", (Op("eq", (Role("v", "int"), Lit(1))),))
 
 
 def test_return_expectation_negates_to_an_assert_that_the_result_is_not_the_value():
@@ -119,8 +130,8 @@ def test_return_expectation_negates_to_an_assert_that_the_result_is_not_the_valu
     expects = [Expect("e2", "return", term=Lit(1))]
     out = OPS["drop_effect"].apply(_history(calls, expects), {"n": "int"})
     assert _codes(out) == ["generated"]
-    assert out[0].rival.site == "expect/0"
-    new = out[0].rival.rival.history.expects[0]
+    assert _rival(out[0]).site == "expect/0"
+    new = cast(HistoryObligation, _obligation(out[0])).history.expects[0]
     assert new == Expect("e2", "assert", term=Op("not", (Op("eq", (Role("n", "int"), Lit(1))),)))
 
 
@@ -156,8 +167,8 @@ def test_drop_effect_removes_a_raise_expectation_after_an_effect_call():
     expects = [Expect("e2", "raise", exception="KeyError")]
     out = OPS["drop_effect"].apply(_history(calls, expects), {})
     assert _codes(out) == ["generated"]
-    assert out[0].rival.site == "expect/0"
-    assert out[0].rival.rival.history.expects == ()
+    assert _rival(out[0]).site == "expect/0"
+    assert cast(HistoryObligation, _obligation(out[0])).history.expects == ()
 
 
 def test_repeat_policy_is_inapplicable_to_a_different_receiver_and_to_different_arguments():

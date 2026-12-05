@@ -1,10 +1,12 @@
 """Tests for uroboros/op_binding.py: swap_operands, substitute_role, rebind_event (L3, unit 3)."""
 
+from typing import cast
+
 from operator_fixtures import brief, expression_obligation, history_obligation, relation_term
 from uroboros.histories import Call, Expect, History
-from uroboros.obligations import HistoryObligation
+from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.op_binding import OPERATORS
-from uroboros.operators import role_table
+from uroboros.operators import Rival, role_table
 from uroboros.terms import Lit, Op, Role
 
 OPS = {op.name: op for op in OPERATORS}
@@ -24,8 +26,8 @@ def test_swap_operands_swaps_two_same_sort_operands():
     ob = expression_obligation(body=Op("sub", (Role("n", "int"), Role("m", "int"))))
     out = OPS["swap_operands"].apply(ob, ROLES_INT)
     assert _codes(out) == ["generated"]
-    rival = out[0].rival
-    assert rival.rival.body == Op("sub", (Role("m", "int"), Role("n", "int")))
+    rival = cast(Rival, out[0].rival)
+    assert cast(Obligation, rival.rival).body == Op("sub", (Role("m", "int"), Role("n", "int")))
     assert rival.site == "body" and rival.footprint == ("return",)
 
 
@@ -45,10 +47,10 @@ def test_substitute_role_gives_the_approved_docstore_rival():
             Op("add", (Role("now_e3", "int"), Op("sub", (Role("expiry_e1", "int"), Role("now_e3", "int"))))),
         ),
     )
-    matches = [g for g in out if g.rival and g.rival.rival.history.expects[0].term == expected]
+    matches = [g for g in out if g.rival and cast(HistoryObligation, cast(Obligation, g.rival.rival)).history.expects[0].term == expected]
     assert len(matches) == 1
-    assert matches[0].rival.id == "substitute_role:h1:expect/0/1/1/1:" + matches[0].rival.id.rsplit(":", 1)[1]
-    assert matches[0].rival.site == "expect/0/1/1/1"
+    assert cast(Rival, matches[0].rival).id == "substitute_role:h1:expect/0/1/1/1:" + cast(Rival, matches[0].rival).id.rsplit(":", 1)[1]
+    assert cast(Rival, matches[0].rival).site == "expect/0/1/1/1"
 
 
 def test_substitute_role_is_inapplicable_without_another_role_of_the_sort():
@@ -64,7 +66,7 @@ def test_rebind_event_rebinds_a_result_to_another_call_of_the_same_method():
     details = sorted(g.detail for g in out)
     assert any("now_e3 -> now_e2" in detail for detail in details)
     assert any("now_e2 -> now_e3" in detail for detail in details)
-    assert all(g.rival.footprint == ("later_read",) for g in out)
+    assert all(cast(Rival, g.rival).footprint == ("later_read",) for g in out)
 
 
 def test_rebind_event_is_inapplicable_to_an_expression_obligation():
@@ -97,7 +99,7 @@ def test_swap_operands_swaps_the_ordering_and_division_operators():
         ob = expression_obligation(body=Op(name, (Role("n", "int"), Role("m", "int"))))
         out = OPS["swap_operands"].apply(ob, ROLES_INT)
         assert _codes(out) == ["generated"], name
-        assert out[0].rival.rival.body == Op(name, (Role("m", "int"), Role("n", "int"))), name
+        assert cast(Obligation, cast(Rival, out[0].rival).rival).body == Op(name, (Role("m", "int"), Role("n", "int"))), name
 
 
 def test_swap_operands_does_not_swap_add_mul_or_eq():
