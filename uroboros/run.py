@@ -541,7 +541,7 @@ def _ask(run: Run, current: State, move: next_move.Move) -> Finish | None:
         return _ask_residual(run, current)
     if move.question is None:
         text = "\n".join(move.residuals)
-        print(text, file=run.stdout)
+        print(text, file=run.stdout, flush=True)
         return Finish(HANDED_BACK, "; ".join(move.residuals) or "an ask with nothing to ask", current)
     text = questions.render(move.question)
     digest = record.digest(text)
@@ -634,14 +634,14 @@ def _chosen_obligation(run: Run, residual, value: Any, number: int) -> Obligatio
 def _letter(run: Run, text: str, question: questions.Question) -> str | None:
     valid = (FIRST_LETTER,) + tuple(letter for letter, _ in question.letters)
     while True:
-        print(text, file=run.stdout)
+        print(text, file=run.stdout, flush=True)
         line = run.stdin.readline()
         if line == "":
             return None
         letter = line.strip().upper()
         if letter in valid:
             return letter
-        print(f"{letter!r} is not one of {', '.join(valid)}", file=run.stdout)
+        print(f"{letter!r} is not one of {', '.join(valid)}", file=run.stdout, flush=True)
 
 
 def _take_answers(run: Run, current: State, question: questions.Question, letter: str) -> None:

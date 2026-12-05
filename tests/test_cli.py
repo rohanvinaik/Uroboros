@@ -1125,3 +1125,55 @@ def test_a_span_that_stays_refused_after_its_one_re_read_goes_to_ask(tmp_path):
 
     code, out, _ = build(tmp_path, instruments(Script(DOUBLE), {}, propose=propose), brief="double returns twice n.")
     assert code == 1 and len(calls) == 2 and moves(out) == ["read", "read", "ask"]
+
+
+# The question reaches the reader of the output before the run waits for the answer.
+
+class Watching(io.StringIO):
+    """A stream that records, in order, what was flushed and what was read from the paired input."""
+
+    def __init__(self, events: list):
+        super().__init__()
+        self.events = events
+
+    def flush(self):
+        self.events.append(("flush", self.getvalue()))
+        super().flush()
+
+
+class Reading(io.StringIO):
+    def __init__(self, text: str, events: list):
+        super().__init__(text)
+        self.events = events
+
+    def readline(self, *args):
+        self.events.append(("read", None))
+        return super().readline(*args)
+
+
+def test_the_question_and_the_invalid_letter_line_are_flushed_before_stdin_is_read(tmp_path):
+    from uroboros import questions
+
+    events: list = []
+    r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    r.stdout, r.stdin = Watching(events), Reading("x\nA\n", events)
+    question = cast(questions.Question, type("Q", (), {"letters": ()})())
+    assert run._letter(r, "Which do you want: A?", question) == "A"
+    kinds_in_order = [kind for kind, _ in events]
+    assert kinds_in_order == ["flush", "read", "flush", "flush", "read"]
+    assert "Which do you want" in events[0][1] and "is not one of" in events[3][1]
+
+
+def test_an_ask_with_no_question_is_flushed_too(tmp_path):
+    events: list = []
+    r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    r.stdout = Watching(events)
+    move = dataclasses.replace(next_move_move(), residuals=("a conflict",))
+    run._ask(r, run.assemble(r), move)
+    assert events and events[0][0] == "flush" and "a conflict" in events[0][1]
+
+
+def next_move_move():
+    from uroboros import next_move
+
+    return next_move.Move("ask", (), None, (), (), (), (), (), (), None, None, ())
