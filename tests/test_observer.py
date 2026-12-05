@@ -281,7 +281,15 @@ def test_the_memory_cap_is_reported_either_way():
     body = Op("eq", (result(), Op("mul", (Lit(2), Role("n", "int")))))
     observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 3)])))
     assert observation.code == "passed"
-    assert isinstance(observation.memory_capped, bool)
+    assert observation.memory_capped in ("capped", "refused")
+
+
+def test_a_child_that_reports_nothing_has_unknown_memory_state():
+    source = "import os\nos._exit(3)\n"
+    path = (MODULE, "double")
+    observation = one(observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 3)])), source)
+    assert observation.code == "unavailable"
+    assert observation.memory_capped == "unknown"
 
 
 EXACT_DECLARATIONS = '''

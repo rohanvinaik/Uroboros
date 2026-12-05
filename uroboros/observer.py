@@ -15,8 +15,8 @@ Frozen interface (L5, part 2, unit 1):
         plain sort (values.SORTS). A raise or timeout is never literal.
     Observation(test_id, obligation_id, code, events, detail, memory_capped): frozen dataclass. code is one of
         codes.codes_of("observer"). events is () when no call ran (an import failure, a constructor failure, or a runner
-        failure). memory_capped is True when the child ran under its address-space soft limit (the lead's ruling: "not
-        capped" is recorded, never silent); False when the platform refused the limit, or the child reported nothing.
+        failure). memory_capped is "capped" when the child ran under its address-space soft limit, "refused" when the platform
+        refused the limit, and "unknown" when the child reported nothing (absence is never read as a state).
     observe(source, module, tests, brief, *, timeout) -> tuple[Observation, ...]: one Observation per test, in order.
         ValueError for a test whose obligation's sign is open or permitted: no test checks those (the lead's ruling).
 
@@ -75,6 +75,7 @@ CONTRADICTED = "contradicted"
 UNREACHED = "unreached"
 PREREQUISITE_FAILED = "prerequisite_failed"
 UNAVAILABLE = "unavailable"
+UNKNOWN_MEMORY = "unknown"  # the memory state when the child reported nothing: absence is never read as a state
 UNDETERMINED = "undetermined"  # an internal check verdict: a check that cannot be decided, never a violation
 
 RUNNER_NAME = "uroboros_runner.py"
@@ -104,7 +105,7 @@ class Observation:
     code: str
     events: tuple[Event, ...]
     detail: str
-    memory_capped: bool
+    memory_capped: str
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,7 @@ class _Run:
     import_timed_out: bool
     prerequisite_error: str | None
     events: tuple[Event, ...]
-    memory_capped: bool
+    memory_capped: str
 
 
 class _RunnerFault(Exception):
@@ -153,7 +154,7 @@ def _observe_one(directory: str, module: str, test: Test, brief: Brief, timeout:
         if test.probe.kind == "history":
             return _history_test(directory, module, test, timeout)
     except _RunnerFault as fault:
-        return Observation(test.id, obligation_id, UNAVAILABLE, (), str(fault), False)
+        return Observation(test.id, obligation_id, UNAVAILABLE, (), str(fault), UNKNOWN_MEMORY)
     raise ValueError(f"no observer for probe kind {test.probe.kind!r}")
 
 
@@ -398,7 +399,7 @@ def _execute(directory: str, plan: dict, timeout: float) -> _Run:
     report = _child_report(directory, plan, limit)
     events = tuple(_event(record) for record in report.get("events", []))
     return _Run(report.get("import_error"), report.get("import_timed_out") is True, report.get("prerequisite_error"),
-                events, report.get("memory_capped") is True)
+                events, report.get("memory_capped", UNKNOWN_MEMORY))
 
 
 def _child_report(directory: str, plan: dict, limit: float) -> dict:
@@ -605,7 +606,7 @@ def _main():
     sys.stdout = open(os.devnull, "w")
     report = {"import_error": None, "import_timed_out": False, "prerequisite_error": None, "events": []}
     soft, _hard = resource.getrlimit(resource.RLIMIT_AS)
-    report["memory_capped"] = 0 < soft <= 1 << 30
+    report["memory_capped"] = "capped" if 0 < soft <= 1 << 30 else "refused"
     signal.signal(signal.SIGALRM, _alarm)
     signal.setitimer(signal.ITIMER_REAL, plan["timeout"])
     try:

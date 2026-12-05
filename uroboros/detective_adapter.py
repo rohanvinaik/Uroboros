@@ -211,7 +211,7 @@ def _standing_from(path: tuple[str, ...], done) -> Standing:
         exit_meaning=payload.get("exit_meaning", ""),
         causes=tuple(payload.get("exit_causes", ())),
         survivors=_survivors(payload),
-        detail=_unclassified_detail(payload),
+        detail=_detail(payload),
     )
 
 
@@ -252,11 +252,22 @@ def _literal_args(text: str) -> tuple | None:
     return value if type(value) is tuple else None
 
 
-def _unclassified_detail(payload: dict) -> str:
+EXIT_FIELDS = ("exit_code", "exit_meaning", "exit_causes")
+
+
+def _detail(payload: dict) -> str:
+    """What is absent or unclassified, named: a missing exit field, a missing survivor report, or the survivors with
+    no verdict. Absence is never read as an empty result."""
+    parts = []
+    missing = [field for field in EXIT_FIELDS if field not in payload]
+    if missing:
+        parts.append("Detective's result lacks " + ", ".join(missing))
     report = payload.get("survivor_report")
-    if not isinstance(report, dict) or not report.get("unclassified"):
-        return ""
-    return f"{len(report['unclassified'])} survivor(s) with no verdict"
+    if not isinstance(report, dict):
+        parts.append("Detective produced no survivor report")
+    elif report.get("unclassified"):
+        parts.append(f"{len(report['unclassified'])} survivor(s) with no verdict")
+    return "; ".join(parts)
 
 
 # grounded: witnesses as probes, or residuals.

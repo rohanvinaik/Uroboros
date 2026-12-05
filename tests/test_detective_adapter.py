@@ -203,3 +203,17 @@ def _standing_with(path, witnesses, original="6", mutant="9"):
 def _empty_history():
     from uroboros.histories import History
     return History(())
+
+
+def test_a_result_with_no_survivor_report_says_so_in_the_detail():
+    payload = json.loads(report())
+    payload["survivor_report"] = None
+    result = stand(Fake(stdout=json.dumps(payload)))
+    assert result.detail == "Detective produced no survivor report"
+
+
+def test_a_result_missing_its_exit_fields_names_each_of_them():
+    payload = {"error": None, "survivor_report": {"verdicts": [], "unclassified": []}}
+    result = stand(Fake(stdout=json.dumps(payload)))
+    assert result.exit_code is None
+    assert result.detail == "Detective's result lacks exit_code, exit_meaning, exit_causes"
