@@ -1,0 +1,855 @@
+"""The controller's decision: next_move(state), a pure function returning one move (docs/SEMANTIC_COMPUTER.md, The
+controller's moves, The move's data shape, The ladder of error kinds, What the writer sees and Rival resolution;
+docs/BUILD_SPEC.md, L7, the next_move.py row, and Lead's decisions).
+
+Rohan's words behind it. Prompt 103: nothing in the system decides success; the semantic computer composes the sources and
+the controller decides the move. Prompt 100: "if an error is of the same type after an attempted fix, then that is
+informative. it tells you that the fix failed. If the error type *changes* ... that tells you that you made *progress*";
+2026-12-04: "the change in kind of error is quite important to include as a measure of "progeress"". Prompt 235: an
+identical request with nothing changed forces a different move. Prompt 132: a candidate whose raw pass count rose can be
+rejected. Thesis consequence 1: "Meaning is pinned before code exists." 2026-12-04: an LLM may be the "human" driving
+Uroboros; that changes nothing here.
+
+Frozen interface (L7, unit 7):
+    Step(operator, site, rival_id, target, rival, description): the one named semantic step of a repair. target and rival
+        are the two obligations, rendered by review.render_proposal; description is the Rival's one-line description.
+    Move(kind, warrant, step, slots, tests, exclusions, context, residuals, spans, question, form_move): one value; both
+        renderers derive only from its fields. kind is a controller code. warrant is the (source, code) pairs that decided
+        it; a source is tabled in codes.py, or is Detective's pass-through (codes.DETECTIVE_PASSTHROUGH, whose code is
+        Detective's own exit meaning, carried unchanged). A Move that names a code the table does not hold is a ValueError.
+    next_move(state) -> Move. accepts(transition) -> bool. tests_for(state) -> tuple[observer.Test, ...].
+    matched_step(state, observation) -> Step | None.
+
+The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
+    1 remeasure, 2 read, 3 ask, 4 construct, 5 reconstruct, 6 repair_prerequisite, 7 isolate, 8 repair, 9 form_move,
+    10 deliver, 11 hand_back (the last is also what is returned when nothing above is eligible).
+Each is one small function returning a Move or None; _ORDER lists them.
+
+Lead's decisions, not Rohan's rulings (each is also named where it acts):
+    - remeasure: any observation unavailable, the writer reply unavailable, or a span's latest reader or reviewer result
+      with source "writer" and code unavailable.
+    - read: a span not confirmed that has no reader result, whose reader abstained, whose latest review is dissent, or
+      whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
+      budget.reading_exhausted, when those spans go to ask.
+    - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories); a Detective
+      Residual (open intent at a survivor's input); the spans left after the reading budget; a span whose latest review
+      abstained; else the first of state.pending_questions (the highest kappa). A move built where questions.py builds one
+      carries that Question; the others carry the text in residuals and the span ids in spans.
+    - construct: no incumbent, no candidate, and no writer reply yet (the reply condition is added here, see the report):
+      one slot per form-plan procedure, tests = tests_for(state).
+    - reconstruct: a Compiled code not admitted on the candidate, or the writer reply is reply_incomplete or replied with
+      missing slots. The slots are those issued with the last reply (its defs and missing paths, as form-plan slots); after
+      reply_incomplete only the first is reopened (the slot is narrowed); a reply with missing slots and no refusal reopens
+      only the missing ones.
+    - repair_prerequisite: an observation prerequisite_failed or unreached.
+    - isolate: the transition has some gained and some lost.
+    - repair: a contradicted observation (matched_step names the step; when no structured rival matches, op_point's rival
+      for that probe supplies it); or rung_down, lost without gained, or state.repeated. For those three the previous
+      realization (the candidate's def at the owning slot, else the incumbent's) joins the exclusions and the incumbent is
+      kept; when that realization is already excluded, nothing new can be excluded, and the move is hand_back. The repair
+      opens only the slot of the procedure that owns the step's obligation: a slot whose path is the obligation's scope
+      unit path.
+    - form_move: every enrolled test passed on the incumbent, the incumbent has a form_moves.Move, and budget.form_exhausted
+      is False: the first such move.
+    - deliver: every enrolled test passed on the incumbent, no question with kappa > 0 pending, no constructive form move
+      pending (one left when the form budget is exhausted is a named residual), every authored bound measured within_bound,
+      and state.admission admitted.
+    - hand_back: otherwise, with the reasons and the named residuals in residuals.
+    - tests_for: for each rival whose rival state is refuted_by_authority, observed or unreached, its target obligation and
+      each probe of the plan at which that rival fences; and each confirmed required or forbidden HistoryObligation at its
+      witness grounding (the probe the planner makes first). Deduplicated by observer.test_id, in plan order.
+    - matched_step: for a contradicted observation of the test (O, p), the first separation in plan order of a rival of O
+      that separates at p, whose rival prediction at p contains the observed outcome and whose target prediction does not.
+      An expression prediction contains a returned value that values.same as one of its listed values; a history
+      prediction contains the outcome when its grounded expectations all hold on the observed events.
+    - accepts: False when the transition has any lost (a protected obligation lost rejects the candidate, prompt 132) or its
+      step is rung_down; True otherwise, including with no incumbent.
+    - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
+      candidate. Observations are read from the latest attempt.
+
+Not built as written (stopped on, and reported to the lead; see the unit's report): "same_rung after a repair" (State holds
+no previous move); the repair and repair_prerequisite slot of a HistoryObligation (its scope is a class or a module, no
+procedure owns it); op_point's fallback for a history test; the UNLISTED clause of matched_step (the planner's domain is
+private); the authored-bound pairing (state.measurements is undocumented; only a pair whose first element is within_bound,
+one per authored bound, counts as met).
+
+Standard library, and the package's own types.
+"""
+
+import ast
+from dataclasses import dataclass
+
+from uroboros import budget, codes, form_moves, graft, histories, observer, op_point, python_compiler, review, separators, values
+from uroboros.detective_adapter import Residual
+from uroboros.evaluate import UNLISTED, Undefined, evaluate
+from uroboros.obligations import HistoryObligation, Obligation
+from uroboros.operators import Generated
+from uroboros.python_compiler import Slot
+from uroboros.questions import Question
+from uroboros.state import (
+    Candidate,
+    State,
+    confirmed,
+    constructive_regions,
+    pending_questions,
+    refuted_on_incumbent,
+    unconfirmed_spans,
+)
+from uroboros.transition import Transition
+
+SOURCE = "controller"
+READ = "read"
+ASK = "ask"
+CONSTRUCT = "construct"
+REPAIR = "repair"
+REPAIR_PREREQUISITE = "repair_prerequisite"
+RECONSTRUCT = "reconstruct"
+ISOLATE = "isolate"
+REMEASURE = "remeasure"
+FORM_MOVE = "form_move"
+DELIVER = "deliver"
+HAND_BACK = "hand_back"
+
+Pair = tuple[str, str]
+_REFUSALS = ("syntax", "undeclared_call", "unsupported_form", "unlifted", "type_mismatch")
+_SETTLED_STATES = ("refuted_by_authority", "observed", "unreached")
+_TESTED_SIGNS = ("required", "forbidden")
+_REJECTING: tuple[Pair, ...] = (("comparator", "rung_down"), ("comparator", "lost"), ("run_record", "repeated_request"))
+_WITHIN_BOUND = "within_bound"
+
+
+@dataclass(frozen=True)
+class Step:
+    operator: str
+    site: str
+    rival_id: str
+    target: str
+    rival: str
+    description: str
+
+
+@dataclass(frozen=True)
+class Move:
+    kind: str
+    warrant: tuple[Pair, ...]
+    step: Step | None
+    slots: tuple[Slot, ...]
+    tests: tuple[observer.Test, ...]
+    exclusions: tuple[str, ...]
+    context: tuple[str, ...]
+    residuals: tuple[str, ...]
+    spans: tuple[str, ...]
+    question: Question | None
+    form_move: form_moves.Move | None
+
+    def __post_init__(self):
+        if not codes.is_code(SOURCE, self.kind):
+            raise ValueError(f"unknown controller code: {self.kind}")
+        for source, code in self.warrant:
+            if source != codes.DETECTIVE_PASSTHROUGH and not codes.is_code(source, code):
+                raise ValueError(f"the warrant names a code the table does not hold: ({source}, {code})")
+
+
+def _move(
+    kind: str,
+    warrant: tuple[Pair, ...] = (),
+    *,
+    step: Step | None = None,
+    slots: tuple[Slot, ...] = (),
+    tests: tuple[observer.Test, ...] = (),
+    exclusions: tuple[str, ...] = (),
+    context: tuple[str, ...] = (),
+    residuals: tuple[str, ...] = (),
+    spans: tuple[str, ...] = (),
+    question: Question | None = None,
+    form_move: form_moves.Move | None = None,
+) -> Move:
+    return Move(kind, _distinct(warrant), step, slots, tests, exclusions, context, residuals, spans, question, form_move)
+
+
+def _distinct(items) -> tuple:
+    found: list = []
+    for item in items:
+        if item not in found:
+            found.append(item)
+    return tuple(found)
+
+
+# The state's own reading.
+
+def _latest(state: State) -> Candidate | None:
+    return state.candidate if state.candidate is not None else state.incumbent
+
+
+def _base(state: State) -> Candidate | None:
+    return state.incumbent if state.incumbent is not None else state.candidate
+
+
+def _observations(state: State) -> tuple[observer.Observation, ...]:
+    attempt = _latest(state)
+    return () if attempt is None else attempt.observations
+
+
+def _form_slots(state: State) -> tuple[Slot, ...]:
+    return () if state.form_plan is None else tuple(procedure.slot for procedure in state.form_plan.procedures)
+
+
+def _obligation(state: State, obligation_id: str):
+    for obligation in state.obligations:
+        if obligation.id == obligation_id:
+            return obligation
+    raise ValueError(f"no obligation {obligation_id}")
+
+
+def _generated_by_rival(state: State) -> dict[str, Generated]:
+    return {entry.rival.id: entry for entry in state.generated if entry.code == "generated" and entry.rival is not None}
+
+
+def _probe_text(probe: separators.Probe) -> str:
+    inputs = ", ".join(f"{name}={value!r}" for name, value in probe.assignment)
+    return f"{'.'.join(probe.unit)}({inputs})"
+
+
+def _spans_of(state: State, obligation_ids: tuple[str, ...]) -> tuple[str, ...]:
+    wanted = {ob.provenance.span for ob in state.obligations if ob.id in obligation_ids and ob.provenance.span is not None}
+    return tuple(span.id for span in state.brief.spans if (span.start, span.end) in wanted)
+
+
+# tests_for.
+
+def tests_for(state: State) -> tuple[observer.Test, ...]:
+    found: dict[str, observer.Test] = {}
+    for test in _rival_tests(state) + _witness_tests(state):
+        found.setdefault(test.id, test)
+    return tuple(found.values())
+
+
+def _rival_tests(state: State) -> tuple[observer.Test, ...]:
+    if state.plan is None:
+        return ()
+    settled = {rival.rival_id for rival in state.rival_states if rival.code in _SETTLED_STATES}
+    targets = {rival_id: entry.obligation_id for rival_id, entry in _generated_by_rival(state).items()}
+    tests: list[observer.Test] = []
+    for separation in state.plan.separations:
+        if separation.code != "separating" or separation.rival_id not in settled:
+            continue
+        if separation.rival_id not in targets:
+            raise ValueError(f"no generated rival {separation.rival_id} for its separation")
+        target = _obligation(state, targets[separation.rival_id])
+        tests.extend(observer.Test(observer.test_id(target.id, probe), target, probe) for probe in _fences(separation))
+    return tuple(tests)
+
+
+def _fences(separation: separators.Separation) -> tuple[separators.Probe, ...]:
+    directions = separation.directions
+    if len(directions) != len(separation.probes):
+        directions = (separation.direction or "",) * len(separation.probes)
+    return tuple(probe for probe, direction in zip(separation.probes, directions) if direction == "fence")
+
+
+def _witness_tests(state: State) -> tuple[observer.Test, ...]:
+    tests = []
+    for ob in confirmed(state):
+        if isinstance(ob, HistoryObligation) and ob.sign in _TESTED_SIGNS:
+            probe = separators.Probe(("history", ob.id), tuple(ob.grounding), "history", histories.events(ob.history))
+            tests.append(observer.Test(observer.test_id(ob.id, probe), ob, probe))
+    return tuple(tests)
+
+
+def _test_for(state: State, test_id: str) -> observer.Test | None:
+    return next((test for test in tests_for(state) if test.id == test_id), None)
+
+
+def _all_enrolled_passed(state: State) -> bool:
+    """Every enrolled test has an observation on the incumbent and all of its observations passed. Absence is not a pass."""
+    tests = tests_for(state)
+    if state.incumbent is None or not tests:
+        return False
+    for test in tests:
+        seen = [o for o in state.incumbent.observations if o.test_id == test.id]
+        if not seen or any(o.code != observer.PASSED for o in seen):
+            return False
+    return True
+
+
+# accepts.
+
+def accepts(transition: Transition) -> bool:
+    """Whether a candidate replaces the incumbent: not when any obligation is lost, nor when it went down the ladder."""
+    if any(code == "lost" for _oid, code in transition.changes):
+        return False
+    return transition.step != "rung_down"
+
+
+# 1. remeasure.
+
+def _remeasure(state: State) -> Move | None:
+    unavailable = tuple(o for o in _observations(state) if o.code == observer.UNAVAILABLE)
+    spans = _unavailable_spans(state)
+    writer = state.writer_reply is not None and state.writer_reply.code == "unavailable"
+    warrant: list[Pair] = []
+    if unavailable:
+        warrant.append(("observer", "unavailable"))
+    if writer or spans:
+        warrant.append(("writer", "unavailable"))
+    if not warrant:
+        return None
+    ids = {o.test_id for o in unavailable}
+    return _move(REMEASURE, tuple(warrant), tests=tuple(t for t in tests_for(state) if t.id in ids), spans=spans)
+
+
+def _unavailable_spans(state: State) -> tuple[str, ...]:
+    found = []
+    for reading in state.readings:
+        latest_review = reading.reviews[-1] if reading.reviews else None
+        if _writer_down(reading.reader) or _writer_down(latest_review):
+            found.append(reading.span_id)
+    return tuple(found)
+
+
+def _writer_down(result) -> bool:
+    return result is not None and result.source == "writer" and result.code == "unavailable"
+
+
+# 2. read.
+
+def _spans_needing_reading(state: State) -> dict[str, tuple[Pair, ...]]:
+    settled = {ob.provenance.span for ob in confirmed(state)}
+    readings = {reading.span_id: reading for reading in state.readings}
+    found: dict[str, tuple[Pair, ...]] = {}
+    for span in state.brief.spans:
+        if (span.start, span.end) in settled:
+            continue
+        reasons = _reading_need(readings.get(span.id))
+        if reasons is not None:
+            found[span.id] = reasons
+    return found
+
+
+def _reading_need(reading) -> tuple[Pair, ...] | None:
+    """None when the span needs no reading; else why (no pairs when nothing has been read yet)."""
+    if reading is None or reading.reader is None:
+        return ()
+    pairs: list[Pair] = []
+    if reading.reader.source == "reader" and reading.reader.code == "abstained":
+        pairs.append(("reader", "abstained"))
+    if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "dissent":
+        pairs.append(("reviewer", "dissent"))
+    pairs.extend(("checker", checked.code) for checked in reading.checked if checked.code in _REFUSALS)
+    return _distinct(pairs) if pairs else None
+
+
+def _reading_exhausted(state: State) -> bool:
+    return budget.reading_exhausted(state.counters, len(unconfirmed_spans(state)))
+
+
+def _read(state: State) -> Move | None:
+    needing = _spans_needing_reading(state)
+    if not needing or _reading_exhausted(state):
+        return None
+    return _move(READ, tuple(pair for pairs in needing.values() for pair in pairs), spans=tuple(needing))
+
+
+# 3. ask.
+
+def _ask(state: State) -> Move | None:
+    for rule in (_ask_conflict, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
+        move = rule(state)
+        if move is not None:
+            return move
+    return None
+
+
+def _ask_conflict(state: State) -> Move | None:
+    if state.plan is None or not state.plan.empty_target:
+        return None
+    texts = tuple(
+        f"the brief conflicts at {_probe_text(probe)}: the obligations {', '.join(ids)} allow no outcome"
+        for probe, ids in state.plan.empty_target
+    )
+    spans = _distinct(span for _probe, ids in state.plan.empty_target for span in _spans_of(state, ids))
+    return _move(ASK, (("solver", "inconsistent"),), residuals=texts, spans=spans)
+
+
+def _ask_residual(state: State) -> Move | None:
+    if not state.residuals:
+        return None
+    texts = tuple(_residual_text(residual) for residual in state.residuals)
+    warrant = tuple(_residual_warrant(state, residual) for residual in state.residuals)
+    return _move(ASK, warrant, residuals=texts)
+
+
+def _residual_text(residual: Residual) -> str:
+    return (f"no obligation speaks at {_probe_text(residual.probe)}: the original gives {residual.original}, "
+            f"a mutant gives {residual.mutant}")
+
+
+def _residual_warrant(state: State, residual: Residual) -> Pair:
+    base = _base(state)
+    standings = () if base is None else base.standings
+    meaning = next((s.exit_meaning for s in standings if s.function == residual.function), "")
+    return (codes.DETECTIVE_PASSTHROUGH, meaning)
+
+
+def _ask_unread(state: State) -> Move | None:
+    needing = _spans_needing_reading(state)
+    if not needing or not _reading_exhausted(state):
+        return None
+    texts = tuple(f"span {span_id}: not confirmed within the reading budget" for span_id in needing)
+    return _move(ASK, tuple(pair for pairs in needing.values() for pair in pairs), residuals=texts, spans=tuple(needing))
+
+
+def _ask_abstained(state: State) -> Move | None:
+    settled = {ob.provenance.span for ob in confirmed(state)}
+    spans = {span.id: (span.start, span.end) for span in state.brief.spans}
+    found = tuple(
+        reading.span_id
+        for reading in state.readings
+        if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "abstained"
+        and spans.get(reading.span_id) not in settled
+    )
+    if not found:
+        return None
+    texts = tuple(f"span {span_id}: the reviewer abstained; the proposal stays proposed" for span_id in found)
+    return _move(ASK, (("reviewer", "abstained"),), residuals=texts, spans=found)
+
+
+def _ask_question(state: State) -> Move | None:
+    pending = pending_questions(state)
+    if not pending:
+        return None
+    return _move(ASK, (("resolvers", "pending_teacher"),), question=pending[0])
+
+
+# Source text of the procedures.
+
+def _definitions(source: str, module: str) -> dict[tuple[str, ...], tuple[str, str]]:
+    """Path -> (realization key, def text) of each procedure of the source."""
+    found = {}
+    for path, node in graft.procedures(source, module).items():
+        text = ast.get_source_segment(source, node)
+        if text is None:
+            raise ValueError(f"the def at {'.'.join(path)} has no source text")
+        found[path] = (python_compiler.realization_key(node), text)
+    return found
+
+
+def _context(state: State, opened: tuple[Slot, ...]) -> tuple[str, ...]:
+    """The kept source of every procedure the move does not open."""
+    base = _base(state)
+    if base is None:
+        return ()
+    taken = {slot.path for slot in opened}
+    module = state.brief.declarations.module
+    return tuple(text for path, (_key, text) in _definitions(base.source, module).items() if path not in taken)
+
+
+def _exclusions(state: State, extra: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """The excluded realizations as def text where a held source has that realization, else as the key itself."""
+    module = state.brief.declarations.module
+    known: dict[str, str] = {}
+    for attempt in (state.candidate, state.incumbent):
+        if attempt is not None:
+            known.update({key: text for key, text in _definitions(attempt.source, module).values()})
+    return tuple(known.get(key, key) for key in sorted(state.excluded | frozenset(extra)))
+
+
+def _owning_slots(state: State, obligation_ids: tuple[str, ...]) -> tuple[Slot, ...]:
+    """The slots whose path is the scope unit path of an expression obligation. A HistoryObligation has no owner."""
+    paths = set()
+    for oid in obligation_ids:
+        obligation = _obligation(state, oid)
+        if isinstance(obligation, Obligation):
+            paths.add(tuple(obligation.scope.unit.path))
+    return tuple(slot for slot in _form_slots(state) if slot.path in paths)
+
+
+# 4. construct.
+
+def _construct(state: State) -> Move | None:
+    if state.incumbent is not None or state.candidate is not None or state.writer_reply is not None:
+        return None
+    if state.form_plan is None:
+        return None
+    warrant = tuple(("form_planner", procedure.code) for procedure in state.form_plan.procedures)
+    return _move(CONSTRUCT, warrant, slots=_form_slots(state), tests=tests_for(state))
+
+
+# 5. reconstruct.
+
+def _reconstruct(state: State) -> Move | None:
+    refused = tuple(("compiler", c.code) for c in (state.candidate.compiled if state.candidate else ()) if c.code != "admitted")
+    reply = state.writer_reply
+    incomplete = reply is not None and reply.code == "reply_incomplete"
+    missing = reply is not None and reply.code == "replied" and bool(reply.missing)
+    if not (refused or incomplete or missing):
+        return None
+    slots = _issued_slots(state)
+    if not slots:
+        return None
+    warrant = list(refused)
+    if incomplete:
+        slots = slots[:1]
+        warrant.append(("writer", "reply_incomplete"))
+    elif missing and not refused and reply is not None:
+        slots = tuple(slot for slot in slots if slot.path in set(reply.missing))
+        warrant.append(("writer", "replied"))
+    return _move(RECONSTRUCT, tuple(warrant), slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
+                 context=_context(state, slots))
+
+
+def _issued_slots(state: State) -> tuple[Slot, ...]:
+    """The form-plan slots the last reply was asked for: its defs and its missing paths."""
+    slots = _form_slots(state)
+    reply = state.writer_reply
+    if reply is None:
+        return slots
+    paths = {path for path, _text in reply.defs} | set(reply.missing)
+    return tuple(slot for slot in slots if slot.path in paths)
+
+
+# 6. repair_prerequisite.
+
+def _repair_prerequisite(state: State) -> Move | None:
+    failing = tuple(o for o in _observations(state) if o.code in (observer.PREREQUISITE_FAILED, observer.UNREACHED))
+    if not failing:
+        return None
+    slots = _owning_slots(state, tuple(o.obligation_id for o in failing))
+    if not slots:
+        return None
+    ids = {o.test_id for o in failing}
+    return _move(REPAIR_PREREQUISITE, tuple(("observer", o.code) for o in failing), slots=slots,
+                 tests=tuple(t for t in tests_for(state) if t.id in ids), exclusions=_exclusions(state),
+                 context=_context(state, slots))
+
+
+# 7. isolate.
+
+def _isolate(state: State) -> Move | None:
+    transition = state.transition
+    if transition is None or state.incumbent is None or state.candidate is None:
+        return None
+    changes = {code for _oid, code in transition.changes}
+    if not {"gained", "lost"} <= changes:
+        return None
+    module = state.brief.declarations.module
+    edited = set(graft.changed(state.incumbent.source, state.candidate.source, module))
+    slots = tuple(slot for slot in _form_slots(state) if slot.path in edited)
+    return _move(ISOLATE, (("comparator", "gained"), ("comparator", "lost")), slots=slots, tests=tests_for(state))
+
+
+# 8. repair.
+
+def _repair_triggers(state: State) -> tuple[Pair, ...]:
+    triggers: list[Pair] = []
+    if any(o.code == observer.CONTRADICTED for o in _observations(state)):
+        triggers.append(("observer", "contradicted"))
+    triggers.extend(_ladder_triggers(state.transition))
+    if state.repeated:
+        triggers.append(("run_record", "repeated_request"))
+    return tuple(triggers)
+
+
+def _ladder_triggers(transition: Transition | None) -> tuple[Pair, ...]:
+    if transition is None:
+        return ()
+    codes_seen = {code for _oid, code in transition.changes}
+    found: list[Pair] = []
+    if transition.step == "rung_down":
+        found.append(("comparator", "rung_down"))
+    if "lost" in codes_seen and "gained" not in codes_seen:
+        found.append(("comparator", "lost"))
+    return tuple(found)
+
+
+def _repair(state: State) -> Move | None:
+    triggers = _repair_triggers(state)
+    found = _repair_step(state) if triggers else None
+    if found is None:
+        return None
+    step, obligation_id = found
+    slots = _owning_slots(state, (obligation_id,))
+    if not slots:
+        return None
+    if not any(trigger in _REJECTING for trigger in triggers):
+        return _move(REPAIR, triggers, step=step, slots=slots, tests=tests_for(state), exclusions=_exclusions(state),
+                     context=_context(state, slots))
+    return _repair_rejecting(state, triggers, step, slots)
+
+
+def _repair_rejecting(state: State, triggers: tuple[Pair, ...], step: Step, slots: tuple[Slot, ...]) -> Move:
+    """A rejected candidate: the incumbent is kept, the previous realization is excluded; none new to exclude is hand_back."""
+    previous = _previous_keys(state, slots)
+    fresh = tuple(key for key in previous if key not in state.excluded)
+    if not fresh:
+        return _move(HAND_BACK, triggers, step=step, residuals=("nothing new can be excluded: the previous realization is "
+                                                               "already excluded, or none is held",) + _named_residuals(state))
+    return _move(REPAIR, triggers, step=step, slots=slots, tests=tests_for(state), exclusions=_exclusions(state, fresh),
+                 context=_context(state, slots))
+
+
+def _previous_keys(state: State, slots: tuple[Slot, ...]) -> tuple[str, ...]:
+    """The realization keys of the owning slots' defs: the candidate's, else the incumbent's."""
+    module = state.brief.declarations.module
+    for attempt in (state.candidate, state.incumbent):
+        if attempt is None:
+            continue
+        held = _definitions(attempt.source, module)
+        keys = tuple(held[slot.path][0] for slot in slots if slot.path in held)
+        if keys:
+            return keys
+    return ()
+
+
+def _repair_step(state: State) -> tuple[Step, str] | None:
+    """The step, and the id of the obligation whose contradiction it answers: the first contradicted observation, of the
+    latest attempt and then of the incumbent, that matched_step or op_point's rival can name."""
+    attempts = _distinct(a for a in (_latest(state), state.incumbent) if a is not None)
+    for attempt in attempts:
+        for observation in attempt.observations:
+            if observation.code != observer.CONTRADICTED:
+                continue
+            step = matched_step(state, observation) or _point_step(state, observation)
+            if step is not None:
+                return step, observation.obligation_id
+    return None
+
+
+# matched_step.
+
+def matched_step(state: State, observation: observer.Observation) -> Step | None:
+    test = _test_for(state, observation.test_id)
+    if test is None or state.plan is None:
+        return None
+    generated = _generated_by_rival(state)
+    for separation in state.plan.separations:
+        entry = generated.get(separation.rival_id)
+        if separation.code != "separating" or entry is None or entry.obligation_id != test.obligation.id:
+            continue
+        index = _probe_index(separation, test)
+        if index is None:
+            continue
+        if _contains(test, observation, separation.rival[index]) and not _contains(test, observation, separation.target[index]):
+            return _step(state, entry)
+    return None
+
+
+def _probe_index(separation: separators.Separation, test: observer.Test) -> int | None:
+    for index, probe in enumerate(separation.probes):
+        if observer.test_id(test.obligation.id, probe) == test.id:
+            return index
+    return None
+
+
+def _contains(test: observer.Test, observation: observer.Observation, prediction: separators.Prediction) -> bool:
+    if isinstance(test.obligation, HistoryObligation):
+        return _history_holds(test.obligation, test.probe, observation, prediction)
+    return _value_allowed(observation, prediction)
+
+
+def _value_allowed(observation: observer.Observation, prediction: separators.Prediction) -> bool:
+    """An expression prediction contains a returned value the same as one of its listed values. UNLISTED is not read: the
+    planner's domain of named values is private, so a value is never taken as 'not named'."""
+    if not observation.events:
+        return False
+    event = observation.events[0]
+    if event.channel != "return" or not event.literal:
+        return False
+    return any(_same(event.value, listed) for listed in prediction.allowed if listed is not UNLISTED)
+
+
+def _same(left: object, right: object) -> bool:
+    try:
+        return values.same(left, right)
+    except ValueError:
+        return False
+
+
+def _history_holds(obligation: HistoryObligation, probe: separators.Probe, observation: observer.Observation,
+                   prediction: separators.Prediction) -> bool:
+    """Every grounded expectation of the prediction holds on the observed events; a prediction with none holds nothing."""
+    if not prediction.expects:
+        return False
+    by_event = {event.event: event for event in observation.events}
+    role_of = {event: role for role, event in histories.bound_at(obligation.history).items()}
+    return all(_expect_holds(expect, by_event, observation.events, role_of, probe) for expect in prediction.expects)
+
+
+def _expect_holds(expect: histories.Expect, by_event: dict, events, role_of: dict, probe: separators.Probe) -> bool:
+    event = by_event.get(expect.event)
+    if event is None:
+        return False
+    if expect.kind == "raise":
+        return event.channel == "raise" and event.value == expect.exception
+    env = _env_at(events, role_of, probe, expect.event)
+    if expect.kind == "return":
+        wanted = evaluate(expect.term, env)
+        return event.channel == "return" and event.literal and not isinstance(wanted, Undefined) and _same(event.value, wanted)
+    return evaluate(expect.term, env) is True
+
+
+def _env_at(events, role_of: dict, probe: separators.Probe, event_name: str) -> dict:
+    env = dict(probe.assignment)
+    for event in events:
+        if event.channel == "return" and event.literal and event.event in role_of:
+            env[role_of[event.event]] = event.value
+        if event.event == event_name:
+            break
+    return env
+
+
+def _step(state: State, entry: Generated) -> Step:
+    rival = entry.rival
+    if rival is None:
+        raise ValueError("a step needs a generated rival")
+    if not isinstance(rival.rival, (Obligation, HistoryObligation)):
+        raise ValueError(f"the rival {rival.id} is not an obligation")
+    return Step(rival.operator, rival.site, rival.id, review.render_proposal(_obligation(state, entry.obligation_id)),
+                review.render_proposal(rival.rival), rival.description)
+
+
+def _point_step(state: State, observation: observer.Observation) -> Step | None:
+    """op_point's rival at the observation's input: every changed outcome on a grounded history matches some rival. For an
+    expression test only; a history test is not built (the lead is asked)."""
+    test = _test_for(state, observation.test_id)
+    if test is None or test.probe.kind != "expression":
+        return None
+    for entry in op_point.point_rivals((test.obligation,), (test.probe,), state.brief):
+        if entry.code == "generated" and entry.rival is not None:
+            return _step(state, entry)
+    return None
+
+
+# 9. form_move.
+
+def _form_move(state: State) -> Move | None:
+    incumbent = state.incumbent
+    if incumbent is None or not incumbent.moves or _form_exhausted(state) or not _all_enrolled_passed(state):
+        return None
+    chosen = incumbent.moves[0]
+    region = tuple(chosen.region)
+    slots = tuple(slot for slot in _form_slots(state) if slot.path[: len(region)] == region)
+    return _move(FORM_MOVE, (("form_controller", "constructive"),), slots=slots, tests=tests_for(state),
+                 exclusions=_exclusions(state), context=_context(state, slots), form_move=chosen)
+
+
+def _form_exhausted(state: State) -> bool:
+    return budget.form_exhausted(state.counters, constructive_regions(state))
+
+
+# 10. deliver.
+
+def _delivery_blockers(state: State) -> tuple[str, ...]:
+    """The conditions of deliver that are not met; deliver is eligible when there are none."""
+    blockers: list[str] = []
+    if not _all_enrolled_passed(state):
+        blockers.append("an enrolled test has not passed on the incumbent")
+    if pending_questions(state):
+        blockers.append("a question with kappa > 0 is pending")
+    if _pending_form_moves(state):
+        blockers.append("a constructive form move is pending")
+    blockers.extend(_bound_blockers(state))
+    blockers.extend(_admission_blockers(state))
+    return tuple(blockers)
+
+
+def _pending_form_moves(state: State) -> tuple[form_moves.Move, ...]:
+    if state.incumbent is None or _form_exhausted(state):
+        return ()
+    return state.incumbent.moves
+
+
+def _bound_blockers(state: State) -> tuple[str, ...]:
+    if not state.authored:
+        return ()
+    measured = len(state.measurements) == len(state.authored)
+    if measured and all(pair[0] == _WITHIN_BOUND for pair in state.measurements):
+        return ()
+    return ("an authored bound is unmeasured or exceeded",)
+
+
+def _admission_blockers(state: State) -> tuple[str, ...]:
+    if state.admission is None:
+        return ("admission has not been made for the incumbent",)
+    if state.admission.code != "admitted":
+        return tuple(f"admission withheld: {reason}" for reason in state.admission.reasons) or ("admission withheld",)
+    return ()
+
+
+def _deliver(state: State) -> Move | None:
+    if _delivery_blockers(state):
+        return None
+    return _move(DELIVER, (("admission", "admitted"),), residuals=_named_residuals(state))
+
+
+def _named_residuals(state: State) -> tuple[str, ...]:
+    """What is carried unsettled: ambiguous form verdicts, form moves left by the budget, bounded and unseparated rivals,
+    and operators that were unsupported or bounded."""
+    found: list[str] = []
+    if state.incumbent is not None:
+        found.extend(f"form: {v.family} at {'.'.join(v.region)} is ambiguous: {v.detail}"
+                     for v in state.incumbent.verdicts if v.code == "ambiguous")
+        if _form_exhausted(state):
+            found.extend(f"form move not carried out (form budget exhausted): {m.family} at {'.'.join(m.region)}"
+                         for m in state.incumbent.moves)
+    if state.plan is not None:
+        found.extend(f"bounded: rival {rival_id} may need more histories than sigma counts" for rival_id in state.plan.uncovered)
+    found.extend(f"rival {r.rival_id}: {r.code}: {r.detail}" for r in state.rival_states if r.code in ("bounded", "no_separator"))
+    found.extend(f"{g.operator} at {g.obligation_id}: {g.code}: {g.detail}" for g in state.generated
+                 if g.code in ("unsupported", "bounded"))
+    return tuple(found)
+
+
+# 11. hand_back.
+
+def _construction_exhausted(state: State) -> bool:
+    if state.plan is None:
+        return False
+    remaining, _exact = budget.sigma_remaining(state.plan, refuted_on_incumbent(state), state.ceiling.value)
+    return budget.construction_exhausted(state.counters, remaining)
+
+
+def _hand_back(state: State) -> Move:
+    warrant: list[Pair] = []
+    reasons: list[str] = []
+    if state.admission is not None and state.admission.code == "withheld":
+        warrant.append(("admission", "withheld"))
+    if _construction_exhausted(state):
+        reasons.append(f"construction is exhausted: {state.counters.construction} consecutive non-progress attempts")
+    triggers = _repair_triggers(state)
+    if triggers:
+        warrant.extend(triggers)
+        reasons.append("a repair is called for, but no step and owning procedure can be named")
+    if _prerequisite_failures(state):
+        reasons.append("a prerequisite failed, but no owning procedure can be named")
+    reasons.extend(_delivery_blockers(state))
+    return _move(HAND_BACK, tuple(warrant), residuals=tuple(reasons or ["no move is eligible"]) + _named_residuals(state))
+
+
+def _prerequisite_failures(state: State) -> bool:
+    return any(o.code in (observer.PREREQUISITE_FAILED, observer.UNREACHED) for o in _observations(state))
+
+
+# The order.
+
+_ORDER = (
+    _remeasure,
+    _read,
+    _ask,
+    _construct,
+    _reconstruct,
+    _repair_prerequisite,
+    _isolate,
+    _repair,
+    _form_move,
+    _deliver,
+)
+
+
+def next_move(state: State) -> Move:
+    """The one next move: the first eligible in _ORDER, else hand_back with its reasons."""
+    for rule in _ORDER:
+        move = rule(state)
+        if move is not None:
+            return move
+    return _hand_back(state)

@@ -1,0 +1,529 @@
+"""Tests for uroboros/next_move.py: the controller's one next move (L7). Each case builds a small State by hand, with one
+trigger, and checks the move; then the order, accepts, tests_for and matched_step."""
+
+import dataclasses
+from typing import Any
+
+import pytest
+
+from operator_fixtures import brief as docstore_brief
+from operator_fixtures import history_obligation
+from uroboros import observer, separators
+from uroboros.admission import Admission
+from uroboros.bank_budget import AuthoredBound
+from uroboros.brief import Span, read_brief
+from uroboros.budget import Ceiling, Counters
+from uroboros.checker import Checked
+from uroboros.evaluate import UNLISTED
+from uroboros.detective_adapter import Residual, Standing
+from uroboros.form_controller import Verdict
+from uroboros.form_moves import Move as FormMove
+from uroboros.form_plan import FormPlan, Procedure
+from uroboros.histories import Call, Expect, History
+from uroboros.model_client import Reply
+from uroboros.next_move import Move, Step, accepts, matched_step, next_move
+from uroboros.next_move import tests_for as enrolled
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.operators import Generated, Rival
+from uroboros.python_compiler import Compiled, Slot, realization_key
+from uroboros.questions import Question
+from uroboros.reader import ReaderResult
+from uroboros.review import ReviewResult
+from uroboros.rival_state import RivalState
+from uroboros.rivals import generate
+from uroboros.scope import Scope, Unit
+from uroboros.separators import Plan, Prediction, Probe, Separation
+from uroboros.state import Candidate, SpanReading, State
+from uroboros.terms import Lit, Op, Role
+from uroboros.transition import Attempt, Transition
+from uroboros.writer import WriterReply
+
+DECLARATIONS = "def f(n: int) -> int: ...\ndef g(n: int) -> int: ...\n"
+F_HEADER = "def f(n: int) -> int: ..."
+G_HEADER = "def g(n: int) -> int: ..."
+F_SLOT = Slot(("docs", "f"), F_HEADER)
+G_SLOT = Slot(("docs", "g"), G_HEADER)
+SOURCE_V1 = "def f(n: int) -> int:\n    return n\n\n\ndef g(n: int) -> int:\n    return n * 2\n"
+SOURCE_V2 = "def f(n: int) -> int:\n    return n + 1\n\n\ndef g(n: int) -> int:\n    return n * 2\n"
+SPAN = (0, 10)
+PROBE = Probe(("docs", "f"), (("n", 0),), "expression", ())
+REPLY = Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={}, error=None)
+
+
+def brief():
+    return dataclasses.replace(read_brief("f returns n. g doubles.", "docs", DECLARATIONS), spans=(Span("s1", 0, 10, "f returns n."),))
+
+
+def eq(left, right):
+    return Op("eq", (left, right))
+
+
+def target(oid="o1", sign="required"):
+    return Obligation(oid, sign, eq(Role("result", "int"), Role("n", "int")), Scope(Unit("function", ("docs", "f"))),
+                      "known", Provenance("brief", SPAN))
+
+
+def rival_entry(rival_id="r1", target_id="o1"):
+    rival_ob = dataclasses.replace(target(), id=f"{target_id}~1",
+                                   body=eq(Role("result", "int"), Op("add", (Role("n", "int"), Lit(1)))))
+    rival = Rival(rival_id, "hand", "test", target_id, "body", rival_ob, (), "the result is n + 1")
+    return Generated("generated", "hand", target_id, rival, "by hand")
+
+
+def fence(rival_id="r1", target_allows=(0,), rival_allows=(1,)):
+    return Separation(rival_id, "separating", "fence", (PROBE,), (Prediction(target_allows, (), "allows"),),
+                      (Prediction(rival_allows, (), "allows"),), (), "", ("fence",))
+
+
+def settled_plan():
+    return Plan((fence(),), (PROBE,), 1, True)
+
+
+def f_test_id():
+    return observer.test_id("o1", PROBE)
+
+
+def observation(code, value=0, tid=None):
+    events = (observer.Event("call", "return", value, True),)
+    return observer.Observation(tid or f_test_id(), "o1", code, events, "", "limit_set")
+
+
+def candidate(source=SOURCE_V1, observations=(), moves=(), verdicts=(), compiled=(), compile_code="admitted", standings=()):
+    return Candidate(source, "digest", compiled, Attempt(compile_code, ()), observations, standings, verdicts, moves)
+
+
+def reading(span_id="s1", reader_code="proposed", source="reader", reviews=(), checked=()):
+    return SpanReading(span_id, ReaderResult(source, reader_code, (), REPLY), checked, reviews, None)
+
+
+def review(code, source="reviewer"):
+    return ReviewResult(source, code, "", REPLY)
+
+
+def form_plan():
+    return FormPlan((Procedure(F_SLOT, "callable", "entangled", (), ()), Procedure(G_SLOT, "callable", "independent", (), ())), ())
+
+
+def base(**overrides) -> State:
+    """A brief with one span, confirmed by o1, one settled rival and its test; nothing built yet."""
+    fields: dict[str, Any] = dict(
+        brief=brief(), readings=(), obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
+        rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
+        answers=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
+        excluded=frozenset(), residuals=(), authored=(), measurements=(), counters=Counters(),
+        ceiling=Ceiling(100, "flag"), repeated=False, admission=None,
+    )
+    fields.update(overrides)
+    return State(**fields)
+
+
+def passing(**overrides) -> State:
+    """The incumbent passes the one enrolled test and admission is admitted: deliver is eligible."""
+    fields: dict[str, Any] = dict(incumbent=candidate(observations=(observation("passed"),)), admission=Admission("admitted", "d", ()))
+    fields.update(overrides)
+    return base(**fields)
+
+
+def transition(step=None, changes=(), rungs=(None, None)):
+    return Transition(tuple(changes), step, frozenset(), rungs)
+
+
+def kinds(state: State) -> str:
+    return next_move(state).kind
+
+
+# The value.
+
+def test_a_move_names_a_controller_code_and_its_warrant_names_tabled_codes():
+    with pytest.raises(ValueError):
+        Move("nonsense", (), None, (), (), (), (), (), (), None, None)
+    with pytest.raises(ValueError):
+        Move("read", (("checker", "not_a_code"),), None, (), (), (), (), (), (), None, None)
+
+
+def test_a_move_may_carry_detectives_own_code_in_its_warrant():
+    assert Move("ask", (("detective", "survivor"),), None, (), (), (), (), (), (), None, None).kind == "ask"
+
+
+# 1. remeasure.
+
+def test_an_unavailable_observation_is_remeasure_with_its_test():
+    move = next_move(base(candidate=candidate(observations=(observation("unavailable"),))))
+    assert move.kind == "remeasure" and move.warrant == (("observer", "unavailable"),)
+    assert [t.id for t in move.tests] == [f_test_id()]
+
+
+def test_an_unavailable_writer_reply_is_remeasure():
+    reply = WriterReply("unavailable", "", (), (), REPLY)
+    assert next_move(base(writer_reply=reply)).warrant == (("writer", "unavailable"),)
+
+
+def test_a_reader_or_a_reviewer_fault_with_source_writer_is_remeasure_naming_the_span():
+    assert next_move(base(readings=(reading(reader_code="unavailable", source="writer"),))).spans == ("s1",)
+    faulted = reading(reviews=(review("confirmed"), review("unavailable", source="writer")))
+    assert next_move(base(readings=(faulted,))).kind == "remeasure"
+
+
+# 2. read.
+
+def unconfirmed(**overrides):
+    return base(obligations=(), plan=None, generated=(), rival_states=(), **overrides)
+
+
+def test_a_span_with_no_reader_result_is_read():
+    move = next_move(unconfirmed())
+    assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), ())
+
+
+def test_an_abstained_reader_a_dissent_and_a_checker_refusal_are_each_read():
+    assert next_move(unconfirmed(readings=(reading(reader_code="abstained"),))).warrant == (("reader", "abstained"),)
+    assert next_move(unconfirmed(readings=(reading(reviews=(review("dissent"),)),))).warrant == (("reviewer", "dissent"),)
+    refused = reading(checked=(Checked("unlifted", None, "no witness"),))
+    assert next_move(unconfirmed(readings=(refused,))).warrant == (("checker", "unlifted"),)
+
+
+def test_a_span_with_a_confirmed_obligation_is_not_read():
+    assert kinds(base(readings=())) != "read"
+
+
+def test_when_the_reading_budget_is_exhausted_the_spans_go_to_ask():
+    move = next_move(unconfirmed(readings=(reading(reader_code="abstained"),), counters=Counters(reading=1)))
+    assert move.kind == "ask" and move.spans == ("s1",) and move.warrant == (("reader", "abstained"),)
+
+
+# 3. ask.
+
+def test_an_inconsistent_solver_is_ask_naming_the_histories_and_the_spans():
+    plan = Plan((), (), 0, True, ((PROBE, ("o1",)),))
+    move = next_move(base(plan=plan, rival_states=()))
+    assert move.kind == "ask" and move.warrant == (("solver", "inconsistent"),) and move.spans == ("s1",)
+    assert "docs.f(n=0)" in move.residuals[0] and "o1" in move.residuals[0]
+
+
+def test_a_detective_residual_is_ask_carrying_detectives_own_meaning():
+    residual = Residual(("docs", "f"), PROBE, "0", "1")
+    standing = Standing(("docs", "f"), 3, "survivors", (), (), "")
+    move = next_move(base(residuals=(residual,), incumbent=candidate(standings=(standing,))))
+    assert move.kind == "ask" and move.warrant == (("detective", "survivors"),) and "docs.f(n=0)" in move.residuals[0]
+
+
+def test_a_reviewer_abstention_is_ask():
+    move = next_move(unconfirmed(readings=(reading(reviews=(review("abstained"),)),)))
+    assert (move.kind, move.warrant, move.spans) == ("ask", (("reviewer", "abstained"),), ("s1",))
+
+
+def test_a_pending_question_is_ask_with_the_highest_kappa_first():
+    low = Question(Probe(("docs", "f"), (("n", 1),), "expression", ()), 1, "", "", (), ("a",), ())
+    high = Question(Probe(("docs", "f"), (("n", 2),), "expression", ()), 3, "", "", (), ("b",), ())
+    move = next_move(base(questions=(low, high)))
+    assert move.kind == "ask" and move.question is high and move.warrant == (("resolvers", "pending_teacher"),)
+
+
+# 4. construct.
+
+def test_the_first_request_is_construct_with_one_slot_per_procedure_and_the_settled_tests():
+    move = next_move(base())
+    assert move.kind == "construct" and move.slots == (F_SLOT, G_SLOT)
+    assert move.warrant == (("form_planner", "entangled"), ("form_planner", "independent"))
+    assert [t.id for t in move.tests] == [f_test_id()] and move.context == ()
+
+
+def test_without_a_form_plan_the_first_request_has_nothing_to_construct():
+    assert next_move(base(form_plan=None)).kind == "hand_back"
+
+
+# 5. reconstruct.
+
+def test_a_compiler_refusal_reconstructs_the_issued_slots_with_the_refusal_in_the_warrant():
+    refused = Compiled("declaration", None, None, "declaration differs")
+    reply = WriterReply("replied", "", ((("docs", "f"), "def f(n): ..."),), (("docs", "g"),), REPLY)
+    move = next_move(base(candidate=candidate(compiled=(refused,)), writer_reply=reply))
+    assert move.kind == "reconstruct" and move.warrant == (("compiler", "declaration"),)
+    assert move.slots == (F_SLOT, G_SLOT)
+
+
+def test_after_reply_incomplete_only_the_first_open_slot_is_reopened():
+    reply = WriterReply("reply_incomplete", "", (), (("docs", "f"), ("docs", "g")), REPLY)
+    move = next_move(base(writer_reply=reply))
+    assert move.kind == "reconstruct" and move.slots == (F_SLOT,) and move.warrant == (("writer", "reply_incomplete"),)
+
+
+def test_a_reply_with_missing_slots_reopens_only_the_missing_ones():
+    reply = WriterReply("replied", "", ((("docs", "f"), "def f(n): ..."),), (("docs", "g"),), REPLY)
+    move = next_move(base(writer_reply=reply))
+    assert move.kind == "reconstruct" and move.slots == (G_SLOT,)
+
+
+def test_a_reconstruct_shows_the_excluded_realization_as_def_text_when_a_held_source_has_it():
+    key = realization_key(__import__("ast").parse(SOURCE_V1).body[0])
+    reply = WriterReply("reply_incomplete", "", (), (("docs", "f"),), REPLY)
+    move = next_move(base(writer_reply=reply, incumbent=candidate(), excluded=frozenset({key, "unknown-key"})))
+    assert "def f(n: int) -> int:\n    return n" in move.exclusions and "unknown-key" in move.exclusions
+    assert move.context == ("def g(n: int) -> int:\n    return n * 2",)
+
+
+# 6. repair_prerequisite.
+
+def test_a_prerequisite_failure_or_an_unreached_test_is_repair_prerequisite_for_the_owning_slot():
+    for code in ("prerequisite_failed", "unreached"):
+        move = next_move(base(candidate=candidate(observations=(observation(code),))))
+        assert move.kind == "repair_prerequisite" and move.warrant == (("observer", code),) and move.slots == (F_SLOT,)
+
+
+def test_a_history_prerequisite_failure_has_no_owning_slot_so_it_is_handed_back_with_its_cause():
+    history = history_obligation()
+    tid = observer.test_id("h1", separators.Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")))
+    seen = observer.Observation(tid, "h1", "unreached", (), "", "limit_set")
+    move = next_move(base(obligations=(history,), generated=(), plan=None, rival_states=(), brief=dataclasses.replace(docstore_brief(), spans=(Span("s1", 0, 5, "x"),)),
+                          form_plan=None, candidate=candidate(observations=(seen,))))
+    assert move.kind == "hand_back" and "a prerequisite failed, but no owning procedure can be named" in move.residuals
+
+
+# 7. isolate.
+
+def test_gained_and_lost_together_is_isolate_on_the_changed_slots():
+    changes = (("o1", "gained"), ("o2", "lost"))
+    move = next_move(base(incumbent=candidate(), candidate=candidate(SOURCE_V2), transition=transition("same_rung", changes)))
+    assert move.kind == "isolate" and move.slots == (F_SLOT,)
+    assert move.warrant == (("comparator", "gained"), ("comparator", "lost"))
+
+
+# 8. repair.
+
+def contradicted(value):
+    return candidate(SOURCE_V1, observations=(observation("contradicted", value),))
+
+
+def test_a_contradiction_that_matches_a_rival_is_repair_naming_the_rival_s_step_and_opening_its_owner():
+    move = next_move(base(incumbent=contradicted(1)))
+    step = move.step
+    assert move.kind == "repair" and isinstance(step, Step) and move.warrant == (("observer", "contradicted"),)
+    assert (step.operator, step.site, step.rival_id, step.description) == ("hand", "body", "r1", "the result is n + 1")
+    assert "n + 1" in step.rival and "n + 1" not in step.target
+    assert move.slots == (F_SLOT,) and move.context == ("def g(n: int) -> int:\n    return n * 2",)
+    assert [t.id for t in move.tests] == [f_test_id()]
+
+
+def test_a_contradiction_that_matches_no_rival_falls_back_to_op_point_so_a_repair_names_a_step():
+    move = next_move(base(incumbent=contradicted(5)))
+    assert move.kind == "repair" and move.step is not None
+    assert (move.step.operator, move.step.site) == ("point_outcome", "point/n=0")
+
+
+def test_the_unlisted_clause_is_not_read_so_a_value_no_list_holds_is_never_matched():
+    plan = Plan((fence(rival_allows=(1, UNLISTED)),), (PROBE,), 1, True)
+    state = base(plan=plan, incumbent=contradicted(5))
+    assert matched_step(state, observation("contradicted", 5)) is None
+
+
+def rejected(**overrides):
+    """The incumbent (v1) failing at rung 2; the candidate (v2) rejected by the ladder."""
+    fields: dict[str, Any] = dict(incumbent=contradicted(1), candidate=candidate(SOURCE_V2, observations=(observation("contradicted", 1),)),
+                  transition=transition("rung_down", (), (3, 2)))
+    fields.update(overrides)
+    return base(**fields)
+
+
+def test_rung_down_keeps_the_incumbent_and_excludes_the_candidate_s_realization():
+    move = next_move(rejected())
+    assert move.kind == "repair" and ("comparator", "rung_down") in move.warrant
+    assert any("return n + 1" in text for text in move.exclusions)
+    assert move.context == ("def g(n: int) -> int:\n    return n * 2",)
+
+
+def test_lost_without_gained_is_a_repair_with_the_realization_excluded_and_lost_with_gained_is_not():
+    lost = transition("same_rung", (("o1", "lost"),), (2, 2))
+    move = next_move(rejected(transition=lost))
+    assert move.kind == "repair" and ("comparator", "lost") in move.warrant and move.exclusions
+    both = transition("same_rung", (("o1", "lost"), ("o2", "gained")), (2, 2))
+    assert kinds(rejected(transition=both)) == "isolate"
+
+
+def test_a_repeated_request_forces_a_repair_with_the_previous_realization_excluded():
+    move = next_move(rejected(transition=None, repeated=True))
+    assert move.kind == "repair" and ("run_record", "repeated_request") in move.warrant
+    assert any("return n + 1" in text for text in move.exclusions)
+
+
+def test_nothing_new_to_exclude_is_hand_back():
+    key = realization_key(__import__("ast").parse(SOURCE_V2).body[0])
+    move = next_move(rejected(excluded=frozenset({key})))
+    assert move.kind == "hand_back" and ("comparator", "rung_down") in move.warrant
+    assert move.residuals[0].startswith("nothing new can be excluded")
+
+
+def test_same_rung_alone_is_not_a_trigger_because_the_state_holds_no_previous_move():
+    # The consequence: a passing form move is same_rung at rung 3, and must stay a form_move, not a repair.
+    move_ = FormMove(("docs", "f"), "rename", "writer_request", "gate", "detail")
+    state = passing(incumbent=candidate(observations=(observation("passed"),), moves=(move_,)),
+                    candidate=candidate(SOURCE_V2, observations=(observation("passed"),)),
+                    transition=transition("same_rung", (("o1", "preserved"),), (3, 3)))
+    assert kinds(state) == "form_move"
+
+
+# 9. form_move.
+
+def test_a_passing_incumbent_with_a_form_move_is_form_move_with_the_first_one():
+    first = FormMove(("docs", "f"), "rename", "writer_request", "gate", "one")
+    second = FormMove(("docs", "g"), "deduplicate", "writer_request", "gate", "two")
+    move = next_move(passing(incumbent=candidate(observations=(observation("passed"),), moves=(first, second))))
+    assert move.kind == "form_move" and move.form_move is first and move.slots == (F_SLOT,)
+    assert move.warrant == (("form_controller", "constructive"),)
+
+
+def test_an_exhausted_form_budget_delivers_with_the_move_as_a_named_residual():
+    moves = (FormMove(("docs", "f"), "rename", "writer_request", "gate", "one"),)
+    verdict = Verdict(("docs", "f"), "rename", "constructive", (), (), "")
+    incumbent = candidate(observations=(observation("passed"),), moves=moves, verdicts=(verdict,))
+    move = next_move(passing(incumbent=incumbent, counters=Counters(form=1)))
+    assert move.kind == "deliver"
+    assert any(text.startswith("form move not carried out") for text in move.residuals)
+
+
+# 10. deliver.
+
+def test_deliver_when_every_condition_holds_with_the_ambiguous_verdict_as_a_residual():
+    verdict = Verdict(("docs", "f"), "rename", "ambiguous", (), (), "two banks disagree")
+    incumbent = candidate(observations=(observation("passed"),), verdicts=(verdict,))
+    move = next_move(passing(incumbent=incumbent))
+    assert move.kind == "deliver" and move.warrant == (("admission", "admitted"),)
+    assert move.residuals == ("form: rename at docs.f is ambiguous: two banks disagree",)
+
+
+def test_deliver_is_not_the_move_when_any_one_condition_fails():
+    unmeasured = AuthoredBound(("docs", "f"), "linear")
+    question = Question(Probe(("docs", "f"), (("n", 9),), "expression", ()), 1, "", "", (), ("z",), ())
+    cases = {
+        "a test is unobserved": passing(incumbent=candidate()),
+        "a test failed": passing(incumbent=candidate(observations=(observation("contradicted", 1),))),
+        "a question is pending": passing(questions=(question,)),
+        "an authored bound is unmeasured": passing(authored=(unmeasured,)),
+        "an authored bound is exceeded": passing(authored=(unmeasured,), measurements=(("exceeds_bound", ""),)),
+        "admission is absent": passing(admission=None),
+        "admission is withheld": passing(admission=Admission("withheld", "d", ("changed bytes",))),
+    }
+    for name, state in cases.items():
+        assert kinds(state) != "deliver", name
+    met = passing(authored=(unmeasured,), measurements=(("within_bound", ""),))
+    assert kinds(met) == "deliver"
+
+
+# 11. hand_back.
+
+def test_an_admission_withheld_is_hand_back_with_the_reason():
+    move = next_move(passing(admission=Admission("withheld", "d", ("the bytes changed",))))
+    assert move.kind == "hand_back" and move.warrant == (("admission", "withheld"),)
+    assert "admission withheld: the bytes changed" in move.residuals
+
+
+def test_an_exhausted_construction_budget_is_named_when_nothing_else_is_eligible():
+    move = next_move(base(incumbent=candidate(), counters=Counters(construction=1)))
+    assert move.kind == "hand_back"
+    assert "construction is exhausted: 1 consecutive non-progress attempts" in move.residuals
+
+
+def test_with_nothing_eligible_the_hand_back_says_so():
+    move = next_move(base(incumbent=candidate(), plan=None))
+    assert move.kind == "hand_back" and "an enrolled test has not passed on the incumbent" in move.residuals
+
+
+# The order.
+
+def test_two_triggers_at_once_the_earlier_wins():
+    unavailable = candidate(observations=(observation("unavailable"),))
+    assert kinds(unconfirmed(candidate=unavailable)) == "remeasure"
+    question = Question(PROBE, 2, "", "", (), ("a",), ())
+    assert kinds(unconfirmed(questions=(question,))) == "read"
+    assert kinds(base(questions=(question,))) == "ask"
+    assert kinds(base(residuals=(Residual(("docs", "f"), PROBE, "0", "1"),), questions=(question,))) == "ask"
+    refused = Compiled("syntax", None, None, "x")
+    both = base(candidate=candidate(compiled=(refused,), observations=(observation("prerequisite_failed"),)))
+    assert kinds(both) == "reconstruct"
+    mixed = base(candidate=candidate(observations=(observation("prerequisite_failed"), observation("contradicted", 1))))
+    assert kinds(mixed) == "repair_prerequisite"
+    gained_and_contradicted = base(incumbent=contradicted(1), candidate=candidate(SOURCE_V2),
+                                   transition=transition("same_rung", (("o1", "gained"), ("o2", "lost")), (2, 2)))
+    assert kinds(gained_and_contradicted) == "isolate"
+
+
+# accepts.
+
+def test_accepts_rejects_any_lost_obligation_and_a_rung_down_and_nothing_else():
+    assert not accepts(transition("rung_up", (("o1", "lost"), ("o2", "gained"))))
+    assert not accepts(transition("rung_down", (("o1", "still_open"),)))
+    assert accepts(transition("rung_up", (("o1", "gained"),)))
+    assert accepts(transition("same_rung", (("o1", "preserved"),)))
+    assert accepts(transition(None, (("o1", "gained"),)))
+
+
+# tests_for.
+
+def test_tests_for_takes_the_fence_probes_of_settled_rivals_only_and_deduplicates():
+    other = Probe(("docs", "f"), (("n", 7),), "expression", ())
+    two = Separation("r1", "separating", "fence", (PROBE, other), (), (), (), "", ("fence", "narrowing"))
+    open_rival = Separation("r2", "separating", "fence", (other,), (), (), (), "", ("fence",))
+    again = dataclasses.replace(two, rival_id="r3")
+    plan = Plan((two, open_rival, again), (PROBE,), 1, True)
+    states = (RivalState("r1", "refuted_by_authority", False, ""), RivalState("r2", "open_question", True, ""),
+              RivalState("r3", "observed", False, ""))
+    generated = (rival_entry("r1"), rival_entry("r2"), rival_entry("r3"))
+    tests = enrolled(base(plan=plan, rival_states=states, generated=generated))
+    assert [t.id for t in tests] == [f_test_id()]
+    assert tests[0].obligation.id == "o1" and tests[0].probe == PROBE
+
+
+def test_the_witness_test_of_a_history_obligation_has_the_probe_the_planner_makes_first():
+    history = history_obligation()
+    brief_ = dataclasses.replace(docstore_brief(), spans=(Span("s1", 0, 5, "x"),))
+    entries = [g for g in generate((history,), brief_) if g.operator == "substitute_role" and g.code == "generated"]
+    planned = separators.plan((history,), tuple(entries[:1]), brief_, 5000)
+    tests = enrolled(base(brief=brief_, obligations=(history,), generated=(), plan=None, rival_states=()))
+    assert len(tests) == 1 and tests[0].probe == planned.separations[0].probes[0]
+    assert tests[0].id == observer.test_id("h1", planned.separations[0].probes[0])
+
+
+def test_a_permitted_or_open_history_has_no_witness_test():
+    history = dataclasses.replace(history_obligation(), sign="permitted")
+    assert enrolled(base(obligations=(history,), generated=(), plan=None, rival_states=())) == ()
+
+
+# matched_step.
+
+def kv_state():
+    calls = (Call("e0", None, "KV", (), (), "store"), Call("e1", "store", "put", (Lit("k"), Lit(1)), (), None),
+             Call("e2", "store", "get", (Lit("k"),), (), "v"))
+    history = HistoryObligation("h1", "required", History(calls, (Expect("e2", "assert", term=eq(Role("v", "int"), Lit(1))),)),
+                                (), (), Scope(Unit("function", ("docs", "f"))), "known", Provenance("brief", SPAN))
+    rival_history = History(calls, (Expect("e2", "assert", term=eq(Role("v", "int"), Lit(2))),))
+    rival_ob = dataclasses.replace(history, id="h1~1", history=rival_history)
+    rival = Rival("hr", "hand", "test", "h1", "e2", rival_ob, (), "the get returns 2")
+    probe = Probe(("history", "h1"), (), "history", ("e0", "e1", "e2"))
+    separation = Separation("hr", "separating", "fence", (probe,), (Prediction((), history.history.expects, "allows"),),
+                            (Prediction((), rival_history.expects, "allows"),), (), "", ("fence",))
+    state = base(obligations=(history,), generated=(Generated("generated", "hand", "h1", rival, ""),),
+                 plan=Plan((separation,), (probe,), 1, True), rival_states=(RivalState("hr", "refuted_by_authority", False, ""),))
+    return state, probe
+
+
+def history_observation(probe, value):
+    events = (observer.Event("e0", "return", None, False), observer.Event("e1", "return", None, True),
+              observer.Event("e2", "return", value, True))
+    return observer.Observation(observer.test_id("h1", probe), "h1", "contradicted", events, "", "limit_set")
+
+
+def test_a_history_observation_matches_the_rival_whose_expectations_hold_on_the_events():
+    state, probe = kv_state()
+    step = matched_step(state, history_observation(probe, 2))
+    assert step is not None and (step.rival_id, step.description) == ("hr", "the get returns 2")
+    assert matched_step(state, history_observation(probe, 3)) is None
+
+
+def test_a_contradicted_history_with_no_owning_procedure_is_not_repaired_and_says_why():
+    state, probe = kv_state()
+    state = dataclasses.replace(state, incumbent=candidate(observations=(history_observation(probe, 2),)))
+    move = next_move(state)
+    assert move.kind == "hand_back" and "a repair is called for, but no step and owning procedure can be named" in move.residuals
+
+
+def test_an_observation_of_no_enrolled_test_matches_nothing():
+    assert matched_step(base(), observation("contradicted", 1, tid="other@000")) is None
