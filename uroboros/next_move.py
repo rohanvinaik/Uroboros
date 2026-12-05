@@ -66,11 +66,13 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       step is rung_down; True otherwise, including with no incumbent.
     - same_rung after a repair (lead's decision, 2026-12-06): the transition step is same_rung and state.last_move is repair; it
       is then treated as rung_down, lost without gained and repeated are: the previous realization is excluded.
+    - The owner of a HistoryObligation (lead's decision, 2026-12-06): its scope is a class or a module, so the repair and
+      repair_prerequisite slots are the declared callables its history calls, in call order (a method by the class its
+      receiver was constructed from; a constructor opens nothing of its own).
     - The latest attempt is the candidate, else the incumbent; the base whose source is kept is the incumbent, else the
       candidate. Observations are read from the latest attempt.
 
-Not built as written (stopped on, and reported to the lead; see the unit's report): the repair and repair_prerequisite slot of a HistoryObligation (its scope is a class or a module, no
-procedure owns it); op_point's fallback for a history test; the UNLISTED clause of matched_step (the planner's domain is
+Not built as written (stopped on, and reported to the lead; see the unit's report): op_point's fallback for a history test; the UNLISTED clause of matched_step (the planner's domain is
 private); the authored-bound pairing (state.measurements is undocumented; only a pair whose first element is within_bound,
 one per authored bound, counts as met).
 
@@ -456,13 +458,30 @@ def _exclusions(state: State, extra: tuple[str, ...] = ()) -> tuple[str, ...]:
 
 
 def _owning_slots(state: State, obligation_ids: tuple[str, ...]) -> tuple[Slot, ...]:
-    """The slots whose path is the scope unit path of an expression obligation. A HistoryObligation has no owner."""
-    paths = set()
+    """The slots that own the obligations (lead's decision, 2026-12-06): an expression obligation's scope unit path; a
+    HistoryObligation's scope is a class or a module, so its owners are the declared callables its history calls, in call
+    order. Each path is listed once, in the order found."""
+    paths: list[tuple[str, ...]] = []
     for oid in obligation_ids:
         obligation = _obligation(state, oid)
-        if isinstance(obligation, Obligation):
-            paths.add(tuple(obligation.scope.unit.path))
-    return tuple(slot for slot in _form_slots(state) if slot.path in paths)
+        found = _history_callees(state, obligation) if isinstance(obligation, HistoryObligation) else (tuple(obligation.scope.unit.path),)
+        paths.extend(path for path in found if path not in paths)
+    slots = _form_slots(state)
+    return tuple(slot for path in paths for slot in slots if slot.path == path)
+
+
+def _history_callees(state: State, obligation: HistoryObligation) -> tuple[tuple[str, ...], ...]:
+    """The path of each function or method a history calls, in call order. A method is named by the class its receiver was
+    constructed from; a constructor call (a class) names no callable of its own."""
+    module = state.brief.declarations.module
+    made = {call.result: call.name for call in obligation.history.calls if call.receiver is None and call.result is not None}
+    paths = []
+    for call in obligation.history.calls:
+        if call.receiver is None:
+            paths.append((module, call.name))
+        elif call.receiver in made:
+            paths.append((module, made[call.receiver], call.name))
+    return tuple(paths)
 
 
 # 4. construct.

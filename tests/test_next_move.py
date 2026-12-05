@@ -270,13 +270,17 @@ def test_a_prerequisite_failure_or_an_unreached_test_is_repair_prerequisite_for_
         assert move.kind == "repair_prerequisite" and move.warrant == (("observer", code),) and move.slots == (F_SLOT,)
 
 
-def test_a_history_prerequisite_failure_has_no_owning_slot_so_it_is_handed_back_with_its_cause():
+def test_a_history_prerequisite_failure_opens_the_callables_its_history_calls_in_call_order():
     history = history_obligation()
     tid = observer.test_id("h1", separators.Probe(("history", "h1"), (), "history", ("e0", "e1", "e2", "e3", "e4")))
     seen = observer.Observation(tid, "h1", "unreached", (), "", "limit_set", ())
-    move = next_move(base(obligations=(history,), generated=(), plan=None, rival_states=(), brief=dataclasses.replace(docstore_brief(), spans=(Span("s1", 0, 5, "x"),)),
-                          form_plan=None, candidate=candidate(observations=(seen,))))
-    assert move.kind == "hand_back" and "a prerequisite failed, but no owning procedure can be named" in move.residuals
+    slots = tuple(Slot(("docs", "DocStore", name), f"def {name}(self) -> int: ...") for name in ("restore", "now", "capture"))
+    plan = FormPlan(tuple(Procedure(slot, "callable", "independent", (), ()) for slot in slots), ())
+    spans = (Span("s1", 0, 5, "x"),)
+    move = next_move(base(obligations=(history,), generated=(), plan=None, rival_states=(), form_plan=plan,
+                          brief=dataclasses.replace(docstore_brief(), spans=spans), candidate=candidate(observations=(seen,))))
+    assert move.kind == "repair_prerequisite"
+    assert [slot.path[-1] for slot in move.slots] == ["capture", "now", "restore"]
 
 
 # 7. isolate.
@@ -527,11 +531,14 @@ def test_a_history_observation_matches_the_rival_whose_expectations_hold_on_the_
     assert matched_step(state, history_observation(probe, 3)) is None
 
 
-def test_a_contradicted_history_with_no_owning_procedure_is_not_repaired_and_says_why():
+def test_a_contradicted_history_is_repaired_in_the_callables_it_calls_never_handed_back_for_its_class_scope():
     state, probe = kv_state()
-    state = dataclasses.replace(state, incumbent=candidate(observations=(history_observation(probe, 2),)))
+    slots = tuple(Slot(("docs", "KV", name), f"def {name}(self) -> int: ...") for name in ("get", "put"))
+    plan = FormPlan(tuple(Procedure(slot, "callable", "independent", (), ()) for slot in slots), ())
+    state = dataclasses.replace(state, form_plan=plan, incumbent=candidate(observations=(history_observation(probe, 2),)))
     move = next_move(state)
-    assert move.kind == "hand_back" and "a repair is called for, but no step and owning procedure can be named" in move.residuals
+    assert move.kind == "repair" and move.step is not None and move.step.rival_id == "hr"
+    assert [slot.path[-1] for slot in move.slots] == ["put", "get"]
 
 
 def test_an_observation_of_no_enrolled_test_matches_nothing():
