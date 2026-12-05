@@ -1,0 +1,64 @@
+"""Tests for uroboros/op_identity.py: count_unit, identity_key, vary_quantifier, alias_or_copy, output_order (L3, unit 6)."""
+
+from operator_fixtures import expression_obligation
+from uroboros.op_identity import OPERATORS
+from uroboros.terms import Lit, Op, Quant, Role, Var
+
+OPS = {op.name: op for op in OPERATORS}
+
+
+def _codes(out):
+    return [g.code for g in out]
+
+
+def test_registry_names_and_families():
+    assert [op.name for op in OPERATORS] == [
+        "count_unit",
+        "identity_key",
+        "vary_quantifier",
+        "alias_or_copy",
+        "output_order",
+    ]
+    assert all(op.family == "Identity and multiplicity" for op in OPERATORS)
+
+
+def test_count_unit_counts_distinct_values():
+    ob = expression_obligation(body=Op("eq", (Op("len", (Role("xs", "list"),)), Lit(2))))
+    out = OPS["count_unit"].apply(ob, {"xs": "list"})
+    assert [g.rival.rival.body for g in out if g.code == "generated"] == [
+        Op("eq", (Op("len", (Op("distinct", (Role("xs", "list"),)),)), Lit(2)))
+    ]
+
+
+def test_count_unit_is_inapplicable_without_a_length():
+    assert _codes(OPS["count_unit"].apply(expression_obligation(body=Lit(True)), {})) == ["inapplicable"]
+
+
+def test_identity_key_is_unsupported_with_its_reason():
+    out = OPS["identity_key"].apply(expression_obligation(), {})
+    assert [(g.code, g.detail) for g in out] == [("unsupported", "the language declares no keys yet")]
+
+
+def test_vary_quantifier_flips_all_and_any_and_reports_the_ever_added_case():
+    body = Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0))))
+    out = OPS["vary_quantifier"].apply(expression_obligation(body=body), {"xs": "list"})
+    assert [g.rival.rival.body.kind for g in out if g.code == "generated"] == ["any"]
+    unsupported = [g for g in out if g.code == "unsupported"]
+    assert len(unsupported) == 1 and "over every member ever added" in unsupported[0].detail
+
+
+def test_vary_quantifier_is_inapplicable_without_a_quantifier():
+    assert _codes(OPS["vary_quantifier"].apply(expression_obligation(body=Lit(True)), {})) == ["inapplicable"]
+
+
+def test_alias_or_copy_is_unsupported_with_its_reason():
+    out = OPS["alias_or_copy"].apply(expression_obligation(), {})
+    assert [(g.code, g.detail) for g in out] == [("unsupported", "histories carry no handle writes yet")]
+
+
+def test_output_order_drops_a_sort_and_sorts_both_sides_of_a_list_equality():
+    body = Op("eq", (Op("sorted", (Role("xs", "list"),)), Role("ys", "list")))
+    out = OPS["output_order"].apply(expression_obligation(body=body), {"xs": "list", "ys": "list"})
+    bodies = [g.rival.rival.body for g in out if g.code == "generated"]
+    assert Op("eq", (Op("sorted", (Op("sorted", (Role("xs", "list"),)),)), Op("sorted", (Role("ys", "list"),)))) in bodies
+    assert Op("eq", (Role("xs", "list"), Role("ys", "list"))) in bodies
