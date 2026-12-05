@@ -11,7 +11,7 @@ records" (BUILD_SPEC, Budgets); "never doubled without bound" (prompt 234). The 
     lead's, approved by Rohan as "(σ remaining)");
   - max(…, 1): with nothing remaining, one non-progress attempt ends that phase;
   - the counters reset to 0 on progress and rise by 1 otherwise;
-  - the reply allowance 2 × ceil(len(slots_text) / 3) tokens, in characters of the opened slots and their checks only;
+  - the reply allowance one token per character of the opened slots and their checks only;
   - the instrument ceiling has no default: a flag or the UROBOROS_CEILING variable must declare it;
   - sigma_remaining's exact is also False when the plan's own σ is not exact (a cut or a bounded rival anywhere).
 
@@ -30,7 +30,6 @@ Frozen interface (L7, unit 2):
 Standard library and uroboros.separators only.
 """
 
-import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
@@ -160,8 +159,10 @@ def form_exhausted(counters: Counters, constructive_regions: int) -> bool:
 
 
 def reply_allowance(slots_text: str) -> int:
-    """2 × ceil(len(slots_text) / 3) tokens, where slots_text is the text of the opened slots and their checks only (BUILD_SPEC:
+    """One token per character of slots_text (the lead's decision, 2026-12-05: live, qwen3.5:4b explained first and was cut at about
+    90 tokens on `price`; with room it wrote a correct def after about 160 tokens of explanation, so two tokens per three
+    characters was too few). slots_text is the text of the opened slots and their checks only (BUILD_SPEC:
     in proportion to the open slots; not the context and not the exclusions). It is a function of that text alone, so a retry of the
     same slots gets the same allowance: nothing here grows it; reply_incomplete narrows the slot, and a narrower slot has a
     smaller text and so a smaller allowance."""
-    return 2 * math.ceil(len(slots_text) / 3)
+    return len(slots_text)

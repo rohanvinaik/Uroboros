@@ -213,8 +213,8 @@ def test_a_negative_remaining_count_is_refused():
 
 # The reply allowance.
 
-@pytest.mark.parametrize(("request_text", "allowance"), [("", 0), ("a", 2), ("abc", 2), ("abcd", 4), ("x" * 9, 6)])
-def test_the_reply_allowance_is_two_tokens_per_three_characters_of_the_request(request_text, allowance):
+@pytest.mark.parametrize(("request_text", "allowance"), [("", 0), ("a", 1), ("abc", 3), ("x" * 9, 9), ("x" * 400, 400)])
+def test_the_reply_allowance_is_one_token_per_character_of_the_slots_and_checks_text(request_text, allowance):
     assert budget.reply_allowance(request_text) == allowance
 
 
