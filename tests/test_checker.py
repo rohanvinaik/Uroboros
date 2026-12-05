@@ -146,7 +146,7 @@ def test_approved_history_becomes_a_history_obligation_with_grounding():
 
 
 def test_history_at_a_method_scope_is_admitted_with_the_event_kept():
-    body = 's = DocStore()\ns.put("k", 1)\n'
+    body = 's = DocStore()\ns.put("k", 1)\nassert s.size() == 1\n'
     result = check(_entry(scope="store.DocStore.put", event="e2", form="history", body=body), _brief(), 1)
     assert result.code == "admitted", result.detail
     assert cast(Obligation, result.obligation).scope == Scope(Unit("method", ("store", "DocStore", "put")), "e2")
@@ -246,3 +246,15 @@ def test_set_takes_one_positional_argument_only():
     brief = read_brief("It counts the distinct tags.", "tagmod", "def count(tags: list) -> int: ...\n")
     assert check(_entry(scope="tagmod.count", body="result == len(set(tags, tags))"), brief, 1).code == "unsupported_form"
     assert check(_entry(scope="tagmod.count", body="result == len(set())"), brief, 1).code == "unsupported_form"
+
+
+def test_a_history_with_no_assert_and_no_raises_states_nothing_and_is_refused():
+    result = check(_entry(scope="store.DocStore", form="history", body="s = DocStore()\ns.put('k', 1)\n"), _brief(), 1)
+    assert (result.code, result.detail) == ("unsupported_form", "a history with no assert or raises states nothing")
+    assert result.obligation is None
+
+
+def test_a_history_with_an_assert_or_a_raises_is_still_admitted():
+    assert check(_entry(scope="store.DocStore", form="history", body=_HISTORY), _brief(), 1).code == "admitted"
+    raising = "s = DocStore()\nwith raises(KeyError):\n    s.get('k')\n"
+    assert check(_entry(scope="store.DocStore", form="history", body=raising), _brief(), 1).code == "admitted"

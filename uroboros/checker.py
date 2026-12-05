@@ -18,7 +18,8 @@ An entry's event is null, or, for form "history", the name of an event of the pa
 event is unsupported_form naming it, and an expression takes no event.
 
 The order of refusal: span_id (unsupported_form), sign (unsupported_form), form (unsupported_form), scope
-(undeclared_call), then the body and, for a history, its event; for an expression, its when after its body; a history
+(undeclared_call), then the body and, for a history, that it states something (an assert or a raises: else unsupported_form,
+"a history with no assert or raises states nothing") and its event; for an expression, its when after its body; a history
 with a when is unsupported_form ("when applies to expressions only"). A scope is the module, a declared class, a method or a function. Unit kinds are
 "module", "class", "method" and "function". An expression at a method or a function sees that callable's roles
 (brief.roles_for); at a class or module scope it sees no roles, so any name in it is undeclared_call. A history is
@@ -35,6 +36,7 @@ from uroboros.scope import Scope, Unit
 from uroboros.terms import Lit
 
 FORMS: tuple[str, ...] = ("expr", "history")
+NOTHING_STATED = "a history with no assert or raises states nothing"
 _ROLED_KINDS = ("method", "function")
 
 
@@ -122,6 +124,8 @@ def _check_history(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, p
     lifted = lifting.lift(history, brief.declarations)
     if lifted.code != "admitted" or lifted.history is None:
         return _refused(lifted.code, lifted.detail)
+    if not history.expects:
+        return _refused("unsupported_form", NOTHING_STATED)
     made = obligations.HistoryObligation(obligation_id, entry.sign, lifted.history, lifted.params, lifted.grounding,
                                          Scope(unit, entry.event), "proposed", provenance)
     return Checked("admitted", made, "")
