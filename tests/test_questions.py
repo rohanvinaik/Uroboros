@@ -40,9 +40,9 @@ def test_a_function_call_is_the_module_dot_name_with_the_probe_inputs():
     assert questions.calls_text(probe, None, kv_brief()) == "docs.size(n=3)"
 
 
-def test_a_method_call_builds_the_class_with_no_arguments_then_calls_the_method():
+def test_a_method_call_names_its_receiver_in_a_comment_and_invents_no_constructor():
     probe = separators.Probe(("docs", "KV", "get"), (("key", "k"),), "expression")
-    assert questions.calls_text(probe, None, kv_brief()) == "obj = docs.KV()\nobj.get(key='k')"
+    assert questions.calls_text(probe, None, kv_brief()) == "# obj: an instance of docs.KV\nobj.get(key='k')"
 
 
 def test_a_history_calls_are_its_calls_with_the_params_replaced_and_no_expectations():

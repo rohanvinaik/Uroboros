@@ -6,7 +6,8 @@ Frozen interface (L4, unit 4):
     Question(probe, kappa, calls, observed, readings, rival_ids): frozen dataclass.
     calls_text(probe, obligation, brief) -> str: the separating history as concrete public calls, Python, one statement
         per line. An expression unit: the callable with its probe's inputs, as "<module>.<name>(<param>=<repr>, ...)"; a
-        method: a comment naming the receiver, then "obj.<method>(...)". A history unit: its calls, rendered by
+        method: a comment naming the receiver ("# obj: an instance of <module>.<Class>"), then "obj.<method>(...)" (no
+        constructor call is invented). A history unit: its calls, rendered by
         review.history_lines with the params replaced by the probe's values (terms.substitute), and no expectations; each
         call line ends with "  # e<n>", its event, so a raise or return can be matched to a call.
     observed_text(separation, index, outcome_roles) -> str: the call results' witness values at the separation's probe index,
@@ -76,7 +77,7 @@ def _expression_calls(probe: separators.Probe, brief: Brief) -> str:
         raise ValueError(f"the unit {'.'.join(probe.unit)} is not a declared callable")
     args = ", ".join(f"{name}={value!r}" for name, value in probe.assignment)
     if declared.kind == "method":
-        return f"obj = {'.'.join(probe.unit[:2])}()\nobj.{probe.unit[2]}({args})"
+        return f"# obj: an instance of {'.'.join(probe.unit[:2])}\nobj.{probe.unit[2]}({args})"
     return f"{'.'.join(probe.unit)}({args})"
 
 
