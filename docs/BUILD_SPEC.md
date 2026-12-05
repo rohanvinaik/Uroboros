@@ -334,7 +334,7 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 
 | Module | Concern | Tier | Built |
 |---|---|---|---|
-| `state.py` | assembly of all the source outputs | Haiku |  |
+| `state.py` | assembly of all the source outputs | Haiku | built |
 | `next_move.py` | `next_move(state)`, a pure function returning one move | Sonnet |  |
 | `render_enforcement.py` | the move rendered as compiler enforcement | Sonnet |  |
 | `render_request.py` | the same move rendered as the writer request | Sonnet |  |

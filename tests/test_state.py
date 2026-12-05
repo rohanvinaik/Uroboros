@@ -1,0 +1,134 @@
+"""The assembled state and its pure helpers (uroboros/state.py). Small States are built by hand."""
+
+import dataclasses
+
+from uroboros import state
+from uroboros.brief import Brief, Declarations, Span
+from uroboros.budget import Ceiling, Counters
+from uroboros.form_controller import Verdict
+from uroboros.model_client import Reply
+from uroboros.obligations import Obligation, Provenance
+from uroboros.questions import Question
+from uroboros.reader import ReaderResult
+from uroboros.scope import Scope, Unit
+from uroboros.separators import Probe
+from uroboros.state import Candidate, SpanReading, State
+from uroboros.terms import Lit
+from uroboros.transition import Attempt
+
+
+def _brief(*spans: Span) -> Brief:
+    return Brief("text", spans, Declarations("docs", ()))
+
+
+def _ob(oid: str, status: str, span: tuple[int, int] | None, sign: str = "required") -> Obligation:
+    authority = "brief" if status == "known" and span is not None else "person"
+    return Obligation(oid, sign, Lit(True), Scope(Unit("function", ("docs", "f"))), status, Provenance(authority, span))
+
+
+def _reader(span_id: str, code: str) -> SpanReading:
+    reply = Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={}, error=None)
+    return SpanReading(span_id, ReaderResult(span_id, code, (), reply), (), (), None)
+
+
+def _question(kappa: int, name: str) -> Question:
+    return Question(Probe(("docs", name), (), "expression", ()), kappa, "", "", (), (name,), ())
+
+
+def _candidate(*verdict_codes: str) -> Candidate:
+    verdicts = tuple(Verdict(("docs", f"f{i}"), "taste", code, (), (), "") for i, code in enumerate(verdict_codes))
+    return Candidate("def f(): ...", "digest", (), Attempt("admitted", ()), (), (), verdicts, ())
+
+
+def _state(**overrides) -> State:
+    fields = dict(
+        brief=_brief(),
+        readings=(),
+        obligations=(),
+        generated=(),
+        plan=None,
+        rival_states=(),
+        resolutions=(),
+        kappas=(),
+        questions=(),
+        answers=(),
+        form_plan=None,
+        incumbent=None,
+        candidate=None,
+        writer_reply=None,
+        transition=None,
+        excluded=frozenset(),
+        residuals=(),
+        authored=(),
+        measurements=(),
+        counters=Counters(),
+        ceiling=Ceiling(10, "flag"),
+        repeated=False,
+        admission=None,
+    )
+    fields.update(overrides)
+    return State(**fields)
+
+
+def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
+    assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
+               for field in dataclasses.fields(State))
+    assert len(dataclasses.fields(State)) == 23
+
+
+def test_state_is_frozen():
+    value = _state()
+    try:
+        value.repeated = True  # type: ignore[misc]
+    except dataclasses.FrozenInstanceError:
+        return
+    raise AssertionError("State was mutable")
+
+
+def test_confirmed_keeps_known_and_interpolated_and_drops_proposed():
+    known = _ob("a", "known", (0, 5))
+    interpolated = _ob("b", "interpolated", None)
+    proposed = _ob("c", "proposed", (6, 9))
+    assert state.confirmed(_state(obligations=(known, interpolated, proposed))) == (known, interpolated)
+
+
+def test_a_span_is_unconfirmed_until_a_confirmed_obligation_has_its_span():
+    brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
+    assert state.unconfirmed_spans(_state(brief=brief)) == ("s1", "s2")
+    confirmed_one = _state(brief=brief, obligations=(_ob("a", "known", (0, 5)),))
+    assert state.unconfirmed_spans(confirmed_one) == ("s2",)
+
+
+def test_a_proposed_obligation_does_not_confirm_its_span():
+    brief = _brief(Span("s1", 0, 5, "one."))
+    assert state.unconfirmed_spans(_state(brief=brief, obligations=(_ob("a", "proposed", (0, 5)),))) == ("s1",)
+
+
+def test_a_reader_abstention_takes_its_span_out_of_the_unconfirmed():
+    brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
+    abstained = _state(brief=brief, readings=(_reader("s1", "abstained"),))
+    assert state.unconfirmed_spans(abstained) == ("s2",)
+
+
+def test_a_proposed_reading_is_still_unconfirmed():
+    brief = _brief(Span("s1", 0, 5, "one."))
+    assert state.unconfirmed_spans(_state(brief=brief, readings=(_reader("s1", "proposed"),))) == ("s1",)
+
+
+def test_pending_questions_are_those_with_kappa_above_zero_highest_first_and_stable_on_ties():
+    questions = (_question(0, "z"), _question(2, "a"), _question(5, "b"), _question(2, "c"))
+    pending = state.pending_questions(_state(questions=questions))
+    assert [q.rival_ids for q in pending] == [("b",), ("a",), ("c",)]
+
+
+def test_no_questions_are_pending_when_every_kappa_is_zero():
+    assert state.pending_questions(_state(questions=(_question(0, "z"),))) == ()
+
+
+def test_constructive_regions_count_the_incumbent_verdicts_that_are_constructive():
+    incumbent = _candidate("constructive", "silent", "constructive", "destructive")
+    assert state.constructive_regions(_state(incumbent=incumbent)) == 2
+
+
+def test_with_no_incumbent_there_are_no_constructive_regions():
+    assert state.constructive_regions(_state()) == 0
