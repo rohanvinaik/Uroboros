@@ -112,13 +112,6 @@ _EXAMPLES: tuple[Example, ...] = (
         ({"sign": "required", "scope": "limits.limit", "event": None, "form": "expr", "body": "result == low",
           "when": "value < low"},),
     ),
-    Example(
-        "c",
-        "class Counter:\n    def add(self, n: int) -> None: ...\n    def total(self) -> int: ...\n",
-        "After adding 3 and then 4 to a new Counter, total returns 7.",
-        ({"sign": "required", "scope": "c.Counter", "event": None, "form": "history",
-          "body": "c = Counter()\nc.add(3)\nc.add(4)\nassert c.total() == 7"},),
-    ),
 )
 
 
