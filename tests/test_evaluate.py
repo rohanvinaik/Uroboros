@@ -284,6 +284,19 @@ def test_fmod_is_math_fmod_and_an_int_for_ints():
     assert type(evaluate(Op("fmod", (Lit(7.5), Lit(2))), {})) is float
 
 
+def test_fmod_of_ints_is_exact_beyond_float_precision():
+    big = 10**30 + 1
+    assert evaluate(Op("fmod", (Lit(big), Lit(10**15))), {}) == 1
+    assert evaluate(Op("fmod", (Lit(-big), Lit(10**15))), {}) == -1
+    assert type(evaluate(Op("fmod", (Lit(big), Lit(10**15))), {})) is int
+
+
+def test_fmod_of_ints_takes_the_sign_of_the_dividend():
+    assert evaluate(Op("fmod", (Lit(7), Lit(-3))), {}) == 1
+    assert evaluate(Op("fmod", (Lit(-7), Lit(-3))), {}) == -1
+    assert evaluate(Op("fmod", (Lit(6), Lit(3))), {}) == 0
+
+
 def test_fmod_by_zero_and_non_numbers_are_undefined():
     assert isinstance(evaluate(Op("fmod", (Lit(1), Lit(0))), {}), Undefined)
     assert isinstance(evaluate(Op("fmod", (Lit("a"), Lit(2))), {}), Undefined)

@@ -257,11 +257,14 @@ def _distinct(seq) -> list:
 
 
 def _fmod(a, b):
-    """math.fmod; an int when both operands are ints."""
+    """Two ints: exact integer arithmetic, truncated toward zero, the sign of the dividend (as math.fmod). Otherwise
+    math.fmod on the floats. A zero divisor is a Python ZeroDivisionError or ValueError, caught as Undefined by _op."""
     if not (_is_number(a) and _is_number(b)):
         return Undefined("fmod: not a number")
-    result = math.fmod(a, b)
-    return int(result) if type(a) is int and type(b) is int else result
+    if type(a) is int and type(b) is int:
+        remainder = abs(a) % abs(b)
+        return remainder if a >= 0 else -remainder
+    return math.fmod(a, b)
 
 
 def _member(item, container) -> bool:
