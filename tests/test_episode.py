@@ -642,3 +642,70 @@ def test_one_value_has_one_route_to_its_bytes_so_one_digest(tmp_path):
     kept = episode.open_episode(tmp_path / "again")
     assert episode.put_value(kept, state_at(out, first["state"])) == first["state"]
     assert episode.put_text(kept, episode.dumps(data)) == first["state"]
+
+
+# Total over huge integers, and the outcome exactly once.
+
+@pytest.mark.parametrize("value", [2 ** 53 - 1, -(2 ** 53 - 1), 2 ** 53, -(2 ** 53), 2 ** 80, -(10 ** 30), 10 ** 5000, -(7 ** 6000)],
+                         ids=lambda value: f"{value.bit_length()}bits")
+def test_an_integer_too_large_for_a_double_is_a_tagged_string_and_encode_is_total_over_any_size(value):
+    data = episode.encode(value)
+    if abs(value) < 2 ** 53:
+        assert data == value
+    else:
+        assert data["type"] == "int" and isinstance(data.get("value", data.get("hex")), str)
+    again = episode.decode(json.loads(episode.dumps(data)))
+    assert type(again) is int and again == value
+
+
+def test_a_huge_integer_inside_a_state_value_survives_the_round_trip():
+    value = (1, [2 ** 70, {10 ** 400: frozenset({-(2 ** 99)})}])
+    assert episode.decode(json.loads(episode.dumps(episode.encode(value)))) == value
+
+
+def test_an_outcome_is_written_once_and_a_second_is_refused(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    episode.outcome(kept, result="delivered", reason=None, report=None, files=None)
+    assert kept.closed is True
+    with pytest.raises(RuntimeError):
+        episode.outcome(kept, result="fault", reason="x", report=None, files=None)
+    assert [json.loads(line)["kind"] for line in (tmp_path / "e" / "episode.jsonl").read_text().splitlines()] == ["outcome"]
+
+
+def interrupted(tmp_path, where):
+    def stop(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED, **{where: stop})
+    with pytest.raises(KeyboardInterrupt):
+        scenario.build(tmp_path, tools)
+    return tmp_path / "out"
+
+
+def test_an_interrupt_writes_a_fault_outcome_and_is_raised_again(tmp_path):
+    out = interrupted(tmp_path, "write")
+    entries = entries_of(out)
+    assert [e["kind"] for e in entries].count("outcome") == 1 and entries[-1]["kind"] == "outcome"
+    assert entries[-1]["outcome"] == "fault" and entries[-1]["reason"] == "KeyboardInterrupt" and entries[-1]["report"] is None
+
+
+def test_an_exception_after_the_outcome_is_written_does_not_write_a_second_one(tmp_path, monkeypatch):
+    def broken_print(*args, **kwargs):
+        raise RuntimeError("stdout is gone")
+
+    scripted = scenario.Script(scenario.DOUBLE + "\n" + scenario.INC)
+    tools = scenario.instruments(scripted, scenario.REQUIRED)
+    (tmp_path / "brief.txt").write_text(scenario.BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(scenario.DECLARATIONS, encoding="utf-8")
+
+    class Broken(io.StringIO):
+        def write(self, text):
+            if "delivered" in text:
+                raise RuntimeError("stdout is gone")
+            return super().write(text)
+
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     "calc", "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator", "--no-detective"],
+                    stdin=io.StringIO(), stdout=Broken(), instruments=tools)
+    entries = entries_of(tmp_path / "out")
+    assert code == 3 and [e["kind"] for e in entries].count("outcome") == 1 and entries[-1]["outcome"] == "delivered"

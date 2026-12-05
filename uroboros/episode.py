@@ -15,7 +15,8 @@ Interface (the first part: the encoding).
         a dataclass or NamedTuple of this package is {"type": "<module>.<Class>", "fields": {name: encoded}}; a tuple is
         {"type": "tuple", "items": [...]}; a set or frozenset the same with its items in one canonical order; a dict is
         {"type": "dict", "items": [[key, value], ...]} in its own order; bytes {"type": "bytes", "hex"}; a complex number
-        {"type": "complex", "real", "imag"}; a non-finite float {"type": "float", "value": "nan" | "inf" | "-inf"}; the one
+        {"type": "complex", "real", "imag"}; an int of 2**53 or more {"type": "int", "value": decimal text} (or "hex" when Python's own
+        conversion limit refuses the decimal text), so no reader rounds it and encode is total; a non-finite float {"type": "float", "value": "nan" | "inf" | "-inf"}; the one
         singleton evaluate.UNLISTED {"type": "singleton", "name"}. None is null, a bool, an int, a finite float and a str are
         themselves, a list is a list. A value with no form here is {"type": "opaque", "class", "repr"}: kept, named, never
         dropped (no value reachable from a State is opaque; a test walks real States for it).
@@ -72,6 +73,7 @@ from uroboros.state import State
 
 PACKAGE = "uroboros"
 _SINGLETONS = {"uroboros.evaluate.UNLISTED": evaluate.UNLISTED}
+EXACT_INTS = 2 ** 53  # an integer of this size or more is tagged, so no reader of the JSON rounds it
 _NON_FINITE = {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}
 
 
@@ -95,6 +97,8 @@ def digest_of(data: Any) -> str:
 
 def encode(value: Any) -> Any:
     kind = type(value)
+    if kind is int and abs(value) >= EXACT_INTS:
+        return _big_int(value)
     if value is None or kind in (bool, int, str):
         return value
     if kind is float:
@@ -126,6 +130,15 @@ def _encode_other(value: Any) -> Any:
     if _importable(kind) and isinstance(value, tuple) and hasattr(kind, "_fields"):
         return _tagged(_qualified(kind), fields={name: encode(item) for name, item in zip(kind._fields, value)})
     return _tagged("opaque", **{"class": f"{kind.__module__}.{kind.__qualname__}", "repr": repr(value)})
+
+
+def _big_int(value: int) -> dict:
+    """An integer a double cannot hold exactly, as its decimal text; one too long for Python's own decimal conversion limit as
+    hex, so encode is total over any size."""
+    try:
+        return _tagged("int", value=str(value))
+    except ValueError:
+        return _tagged("int", hex=format(value, "x"))
 
 
 def _tagged(tag: str, **parts: Any) -> dict:
@@ -212,6 +225,7 @@ _DECODERS = {
     "bytes": lambda data: bytes.fromhex(data["hex"]),
     "complex": lambda data: complex(decode(data["real"]), decode(data["imag"])),
     "float": _decode_float,
+    "int": lambda data: int(data["value"]) if "value" in data else int(data["hex"], 16),
     "singleton": _decode_singleton,
     "opaque": lambda data: Opaque(data["class"], data["repr"]),
 }
@@ -255,6 +269,7 @@ class Episode:
     step: int = 0
     call: int = 0
     open: bool = False
+    closed: bool = False  # the outcome has been written: nothing is written after it
     last: Any = None  # the encoded State of the latest entry that carries one: what the next delta is taken from
     entered: Any = None  # the encoded State the open step began with
     transition: dict | None = None
@@ -416,7 +431,10 @@ def end_step(episode: Episode, state: State, facts: dict | None = None) -> dict:
 
 
 def outcome(episode: Episode, *, result: str, reason: str | None, report: dict | None, files: list[str] | None) -> dict:
-    """The last entry. A reason or a list of files that is empty is absent, so null."""
+    """The last entry, written once: a second is a RuntimeError. A reason or a list of files that is empty is absent, so null."""
+    if episode.closed:
+        raise RuntimeError("the episode has its outcome already")
+    episode.closed = True
     return _append(episode, "outcome", {"outcome": result, "reason": reason or None, "report": report,
                                         "files": files or None})
 

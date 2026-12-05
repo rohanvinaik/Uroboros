@@ -108,11 +108,14 @@ def main(argv: Sequence[str] | None = None, *, stdin: TextIO | None = None, stdo
         return started
     try:
         return _finish(args, started, out)
-    except Exception as fault:  # a fault of Uroboros itself is not a hand back
-        return _fault(started, fault, args.out)
+    except BaseException as fault:  # a fault of Uroboros itself is not a hand back; an interrupt is written, then raised again
+        code = _fault(started, fault, args.out)
+        if not isinstance(fault, Exception):
+            raise
+        return code
 
 
-def _fault(started: run.Run, fault: Exception, out: Path) -> int:
+def _fault(started: run.Run, fault: BaseException, out: Path) -> int:
     line = traceback.format_exception_only(type(fault), fault)[-1].strip()
     record.append(started.record, "fault", {"line": line})
     _outcome(started, out, started.options.module, "fault", line, None)
@@ -203,7 +206,7 @@ def _write_report(directory: Path, finished: run.Finish) -> str:
 def _outcome(started: run.Run, directory: Path, module: str, result: str, reason: str, saved: str | None) -> None:
     """The episode's last entry: how the run ended, its report as report.json holds it (null when none was written, as in a
     fault), and the paths of the files that exist."""
-    if started.episode is None:
+    if started.episode is None or started.episode.closed:
         return
     names = (f"{module}.py", f"{module}.handed_back.py", "report.txt", "report.json")
     episodes.outcome(started.episode, result=result, reason=reason, report=None if saved is None else json.loads(saved),
