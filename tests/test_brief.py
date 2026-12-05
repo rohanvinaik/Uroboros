@@ -2,7 +2,7 @@
 
 import pytest
 
-from uroboros.brief import Span, cut_spans, read_brief, read_declarations, roles_for
+from uroboros.brief import AuthoredBound, Span, cut_spans, read_brief, read_declarations, roles_for
 
 DOC_SOURCE = '''
 from typing import List
@@ -178,3 +178,58 @@ def test_a_callable_header_is_the_exact_def_text_with_an_ellipsis():
     assert headers[("m", "keep")] == "def keep(xs: List[int], n: int = 3, s: Optional[str] = None) -> Optional[int]: ..."
     assert headers[("m", "K", "get")] == "def get(self, key: str = 'a'): ..."
     assert headers[("m", "K")] is None
+
+
+# Authored performance bounds: `# bound: <class>` directly above a def.
+
+BOUNDED = """
+# bound: linear
+def total(xs: list) -> int: ...
+
+class Store:
+    def __init__(self) -> None: ...
+    # bound: constant
+    @staticmethod
+    @property
+    def size(self) -> int: ...
+    def put(self, key: str) -> None: ...
+"""
+
+
+def test_a_bound_comment_above_a_def_or_its_decorators_declares_a_bound_for_that_callable():
+    declared = read_declarations("m", BOUNDED)
+    assert declared.bounds == (AuthoredBound(("m", "total"), "linear"), AuthoredBound(("m", "Store", "size"), "constant"))
+    assert [c.path for c in declared.callables] == [("m", "total"), ("m", "Store"), ("m", "Store", "size"), ("m", "Store", "put")]
+
+
+def test_a_source_with_no_bound_comment_has_no_bounds():
+    assert read_declarations("m", "def f(n: int) -> int: ...\n").bounds == ()
+
+
+def test_the_growth_classes_are_detectives():
+    from Detective import budget
+    from uroboros import brief as brief_module
+
+    assert brief_module.GROWTH_CLASSES == budget._CLASS_ORDER
+
+
+def test_an_unknown_growth_class_is_refused_naming_the_line():
+    with pytest.raises(ValueError, match=r"line 2: unknown growth class 'fast'"):
+        read_declarations("m", "\n# bound: fast\ndef f(n: int) -> int: ...\n")
+    with pytest.raises(ValueError, match="unknown growth class ''"):
+        read_declarations("m", "# bound:\ndef f(n: int) -> int: ...\n")
+
+
+def test_a_bound_comment_not_directly_above_a_declared_def_is_refused_naming_the_line():
+    for source in ("# bound: linear\n\ndef f(n: int) -> int: ...\n",            # a blank line between
+                   "def f(n: int) -> int: ...\n# bound: linear\n",                # nothing below
+                   "# bound: linear\nx = 1\ndef f(n: int) -> int: ...\n",       # a statement between
+                   "# bound: linear\ndef _f(n: int) -> int: ...\n",              # not a declared def
+                   "# bound: linear\nclass C:\n    def __init__(self) -> None: ...\n"):  # a class, not a def
+        with pytest.raises(ValueError, match=r"line [12]: a bound comment must be directly above a def"):
+            read_declarations("m", source)
+
+
+def test_two_stacked_bound_comments_are_refused_at_the_first():
+    with pytest.raises(ValueError, match="line 1: a bound comment must be directly above a def"):
+        read_declarations("m", "# bound: linear\n# bound: constant\ndef f(n: int) -> int: ...\n")

@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from Detective import budget
 
 from uroboros import bank_paradigm, detective_banks
+from uroboros.brief import AuthoredBound
 from uroboros.detective_banks import UNMEASURED, Region, Vote
 
 BANK = "budget"
@@ -46,14 +47,6 @@ _GROWTH_ORDER = budget._CLASS_ORDER  # Detective's growth-class ordering, budget
 _RUNNER_NAME = "budget_runner.py"
 _INCUMBENT_NAME = "incumbent.py"
 _CANDIDATE_NAME = "candidate.py"
-
-
-@dataclass(frozen=True)
-class AuthoredBound:
-    """An authored performance bound: the region it constrains, and the largest growth class it may take."""
-
-    region: tuple[str, ...]
-    max_growth: str
 
 
 def votes(

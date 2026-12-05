@@ -13,7 +13,13 @@ Frozen interface (L2, part 1):
         path is (module, name) for a function, (module, class, method) for a
         method, (module, class) for a class (its constructor). kind is "function", "method" or "class". params
         exclude self. returns is the sort of the return annotation, "" if none; for a class, the class name.
-    Declarations(module, callables): the top-level functions and classes with their methods. Names starting with
+    AuthoredBound(region, max_growth): an authored performance bound (the lead's decision; FORM.md: "The declaration form is
+        fixed in the unit brief, for its exact syntax only"). GROWTH_CLASSES are Detective's growth classes.
+    Declarations(module, callables, bounds): bounds are the `# bound: <class>` comment lines of the declarations source,
+        each directly above a declared def (a function or a method; decorators may sit between), read with tokenize because
+        ast drops comments; the comment stays in the source. An unknown class or a comment not directly above a declared def
+        (two stacked comments included) is a ValueError naming the line (the run refuses to start, exit 2).
+    (callables:) the top-level functions and classes with their methods. Names starting with
         "_" are skipped, except "__init__", which supplies the class's constructor params.
     read_declarations(module, source) -> Declarations: parses the header with ast; bodies ignored. ValueError on a
         syntax error.
@@ -64,10 +70,22 @@ class Callable:
     header: str | None
 
 
+GROWTH_CLASSES: tuple[str, ...] = ("constant", "sublinear", "linear", "superlinear", "quadratic_plus")
+
+
+@dataclass(frozen=True)
+class AuthoredBound:
+    """An authored performance bound: the region it constrains, and the largest growth class it may take."""
+
+    region: tuple[str, ...]
+    max_growth: str
+
+
 @dataclass(frozen=True)
 class Declarations:
     module: str
     callables: tuple[Callable, ...]
+    bounds: tuple[AuthoredBound, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -104,7 +122,7 @@ def read_declarations(module: str, source: str) -> Declarations:
             callables.append(_function(module, node, source))
         elif isinstance(node, ast.ClassDef) and _is_public(node.name):
             callables.extend(_class(module, node, source))
-    return Declarations(module, tuple(callables))
+    return Declarations(module, tuple(callables), _bounds(module, tree, source))
 
 
 def roles_for(decl: Declarations, path: tuple[str, ...]) -> dict[str, str]:
@@ -124,6 +142,51 @@ def _result_role(params: dict[str, str]) -> str:
 
 def read_brief(text: str, module: str, declarations_source: str) -> Brief:
     return Brief(text, cut_spans(text), read_declarations(module, declarations_source))
+
+
+_BOUND = re.compile(r"#\s*bound:\s*(\S*)\s*$")
+
+
+def _bounds(module: str, tree: ast.Module, source: str) -> tuple[AuthoredBound, ...]:
+    """The `# bound: <class>` comments, each directly above a declared def (decorators between allowed). tokenize reads
+    them, since ast drops comments. An unknown class, or a comment not directly above a declared def, is a ValueError naming
+    the line."""
+    starts = _def_starts(module, tree)
+    found: dict[tuple[str, ...], AuthoredBound] = {}
+    for line, growth in _bound_comments(source):
+        if growth not in GROWTH_CLASSES:
+            raise ValueError(f"declarations line {line}: unknown growth class {growth!r}; one of {', '.join(GROWTH_CLASSES)}")
+        region = starts.get(line + 1)
+        if region is None:
+            raise ValueError(f"declarations line {line}: a bound comment must be directly above a def")
+        found[region] = AuthoredBound(region, growth)
+    return tuple(found.values())
+
+
+def _bound_comments(source: str) -> list[tuple[int, str]]:
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    except (tokenize.TokenError, IndentationError) as exc:
+        raise ValueError(f"declarations do not tokenize: {exc}") from exc
+    matches = [(token.start[0], _BOUND.fullmatch(token.string.strip())) for token in tokens if token.type == tokenize.COMMENT]
+    return [(line, match.group(1)) for line, match in matches if match is not None]
+
+
+def _def_starts(module: str, tree: ast.Module) -> dict[int, tuple[str, ...]]:
+    """The line a declared def starts at (its first decorator, else the def) -> its region path."""
+    found: dict[int, tuple[str, ...]] = {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and _is_public(node.name):
+            found[_start(node)] = (module, node.name)
+        elif isinstance(node, ast.ClassDef) and _is_public(node.name):
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and _is_public(item.name):
+                    found[_start(item)] = (module, node.name, item.name)
+    return found
+
+
+def _start(node: ast.FunctionDef) -> int:
+    return min([node.lineno] + [decorator.lineno for decorator in node.decorator_list])
 
 
 def _parse(source: str) -> ast.Module:

@@ -501,6 +501,15 @@ def test_the_span_s_gse_result_is_passed_to_the_reviewer(tmp_path):
     assert seen and all(gse is structured for gse in seen)
 
 
+def test_a_bad_bound_comment_refuses_to_start_naming_the_line(tmp_path, capsys):
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text("# bound: fast\n" + DECLARATIONS, encoding="utf-8")
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     MODULE, "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator"],
+                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    assert code == 2 and "declarations line 1: unknown growth class 'fast'" in capsys.readouterr().err
+
+
 # Form moves: each mechanism, carried out and gated on the observer's tests.
 
 def smell(bank: str, family: str, region=("calc", "double")):
