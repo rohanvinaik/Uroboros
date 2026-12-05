@@ -120,6 +120,22 @@ def test_abstain_true_is_abstained_with_no_entries():
     assert (result.source, result.code, result.entries) == ("reader", "abstained", ())
 
 
+def test_entries_with_abstain_true_are_kept_and_proposed():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([_ENTRY], abstain=True)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert result.code == "proposed"
+    assert len(result.entries) == 1
+
+
+def test_history_example_is_one_statement_per_line_with_the_with_block_split():
+    system = reader_messages(_brief(), _brief().spans[0])[0]["content"]
+    assert 's.remove("k")\n' in system
+    assert "with raises(KeyError):\n    s.get(\"k\")\n" in system
+    assert 's.remove("k"); ' not in system
+    assert "one statement per line" in system
+
+
 def test_no_entries_is_abstained_even_without_the_flag():
     brief = _brief()
     result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0,

@@ -13,7 +13,8 @@ Frozen interface (L2, part 2):
     propose(brief, span, *, num_predict, timeout, chat=model_client.chat) -> ReaderResult. A reply that is not
         "replied" is a writer fault with that code. A reply that is not valid JSON of the schema's shape is an
         instrument fault: source "writer", code "unavailable" (a malformed structured reply is an instrument fault, not
-        a reading). abstain true or no entries is "abstained" with no entries. Otherwise "proposed".
+        a reading). No entries is "abstained" with no entries. Entries with abstain true are kept and read as "proposed":
+        the checker and the reviewer judge them, so the abstain flag never discards a proposal.
     declaration_headers(decl) -> str: the declarations as Python headers, shared with review.py.
     scope_paths(decl) -> list[str]: the module and each callable path, dotted, in declaration order.
 
@@ -47,12 +48,15 @@ _SYSTEM = (
     "Form \"history\" is straight-line Python: constructor and method calls on the declared classes, assignments of "
     "their results, assert, and with raises(Name): around one call. "
     "Equal values in a history mean the same thing, so use distinct values for distinct things. "
+    "A history puts one statement per line: a with block is its own line, and the call under it is indented on the "
+    "next line. "
     "Two approved examples. The expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
     "The history form, for the sentence about a store that loses a key after it is put:\n"
     's.put("k", 7)\n'
     "n = s.size()\n"
     's.remove("k")\n'
-    'with raises(KeyError): s.get("k")\n'
+    "with raises(KeyError):\n"
+    '    s.get("k")\n'
     "assert s.size() == n - 1\n"
     "If the sentence states no obligation, return no entries and set abstain to true. "
     "Otherwise set abstain to false and return the entries. Return only the JSON the schema asks for."
@@ -112,8 +116,8 @@ def propose(brief: Brief, span: Span, *, num_predict: int, timeout: float,
     parsed = _parse_reply(reply.text)
     if parsed is None:
         return ReaderResult("writer", "unavailable", (), reply)
-    abstain, raw = parsed
-    if abstain or not raw:
+    _abstain, raw = parsed  # entries decide: the abstain flag alone does not discard a proposal
+    if not raw:
         return ReaderResult("reader", "abstained", (), reply)
     entries = tuple(_entry(span.id, item) for item in raw)
     return ReaderResult("reader", "proposed", entries, reply)
