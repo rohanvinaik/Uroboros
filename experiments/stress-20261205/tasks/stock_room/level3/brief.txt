@@ -1,0 +1,18 @@
+A StockRoom starts with no stock.
+receive adds qty units of a sku and returns the number of units of that sku on hand afterwards.
+remove takes qty units of a sku out and returns True when at least that many are on hand.
+When fewer than qty units are on hand, remove returns False and changes nothing.
+on_hand returns the units of a sku on hand, and 0 for a sku never received.
+qty is always at least 1.
+low_stock returns a line for every sku ever received whose units on hand are fewer than below, written as the sku, a colon and the units on hand.
+low_stock lists the skus with the fewest units on hand first, and skus with the same number of units alphabetically.
+A sku that was received and later emptied is still listed when 0 is below the limit.
+total_units returns the units on hand across all skus.
+reserve sets aside qty units of a sku for an order and returns True when at least that many units are available.
+The units available for a sku are the units on hand minus the units reserved for it by all orders.
+When fewer than qty units are available, reserve returns False and changes nothing.
+Several reserves under the same order id add up, including for the same sku.
+available returns the units available for a sku, and 0 for a sku never received.
+release cancels everything reserved under an order id, returns True when that order had something reserved, and otherwise returns False.
+remove may only take available units, so it returns False when fewer than qty units are available.
+on_hand, low_stock and total_units are not changed by reservations.

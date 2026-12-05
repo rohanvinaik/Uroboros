@@ -1,0 +1,4 @@
+A SessionCache starts empty.
+put stores a value under a key, replacing any value already stored under that key.
+fetch returns the value stored under a key, or None when there is none.
+drop removes a key and returns True when the key was present, and otherwise returns False.

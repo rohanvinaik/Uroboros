@@ -1,0 +1,5 @@
+The cost of a parcel is its weight in kilograms times the rate per kilogram of its zone, taken from rate_per_kg in the zone_rates module.
+A parcel heavier than 20 kilograms pays a flat surcharge of 50 on top of that cost.
+A parcel of exactly 20 kilograms pays no surcharge.
+The weight is never negative.
+A zone that rate_per_kg does not know raises ValueError.

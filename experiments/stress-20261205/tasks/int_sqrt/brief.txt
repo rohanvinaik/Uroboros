@@ -1,0 +1,2 @@
+n is never negative.
+Return the largest whole number whose square is not more than n.

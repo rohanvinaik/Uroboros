@@ -1,0 +1,4 @@
+Each run of the same character is replaced by that character followed by the length of the run.
+A run of length one is written as the character alone, with no count.
+Characters are compared exactly, so upper and lower case letters are different characters.
+The time taken grows no faster than the length of the text.

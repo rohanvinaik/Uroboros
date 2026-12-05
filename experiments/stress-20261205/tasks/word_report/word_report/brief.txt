@@ -1,0 +1,4 @@
+The words of the text are found with split_words from the tokenizer module.
+top_words returns up to n distinct words, the most frequent first.
+Words with the same count are ordered alphabetically.
+n is never negative.

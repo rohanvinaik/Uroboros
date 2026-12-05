@@ -1,0 +1,8 @@
+A LibraryDesk starts with no titles and no members.
+add_book adds the given number of copies of a title and returns how many copies of that title the library owns afterwards, counting copies on the shelf and copies lent out.
+The number of copies given to add_book is always at least 1.
+lend gives a member one copy of a title and returns True when at least one copy of it is on the shelf.
+When no copy is on the shelf, or the title is unknown, lend returns False and changes nothing.
+A member may hold several copies of the same title at once.
+give_back takes one copy of a title back from a member and puts it on the shelf, returning True when that member holds a copy of it, and otherwise returns False and changes nothing.
+on_shelf returns the number of copies of a title on the shelf, and 0 for an unknown title.

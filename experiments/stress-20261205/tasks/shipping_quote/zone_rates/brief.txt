@@ -1,0 +1,4 @@
+The local zone costs 5 per kilogram.
+The national zone costs 12 per kilogram.
+The overseas zone costs 30 per kilogram.
+Any other zone name raises ValueError.

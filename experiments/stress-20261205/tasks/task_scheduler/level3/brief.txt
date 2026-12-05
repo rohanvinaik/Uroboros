@@ -1,0 +1,15 @@
+A TaskScheduler starts with no tasks.
+add registers a waiting task with a priority, where a higher number is more urgent, and returns True.
+add returns False and changes nothing when the task id has ever been added before, even if that task has since finished.
+next_up returns the id of the waiting task with the highest priority, or None when no task is waiting.
+Waiting tasks with the same priority are chosen in the order they were added, earliest first.
+next_up does not change anything.
+finish removes a waiting task and returns True, and returns False for a task that is not waiting.
+depend says that a task cannot be chosen by next_up until another task it needs has finished, and returns True.
+depend returns False and changes nothing when either id has never been added, when task_id has already finished, when the two ids are the same, or when it would make tasks wait on each other in a circle.
+A task that needs a task that has already finished is not held back by it, and depend still returns True.
+next_up chooses only among waiting tasks whose needed tasks have all finished.
+finish does not check what a task needs and works on any waiting task.
+run_next chooses the task next_up would choose, finishes it, and returns its id, or returns None when no task can be chosen.
+run_order returns the ids of all waiting tasks in the order that calling run_next repeatedly would produce them.
+run_order does not change anything.

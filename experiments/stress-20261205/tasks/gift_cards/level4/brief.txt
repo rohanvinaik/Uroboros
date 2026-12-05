@@ -1,0 +1,22 @@
+A GiftCards store starts with no cards.
+issue creates a card with a code and a starting value and returns True.
+issue returns False and changes nothing when the code has ever been issued before.
+balance returns the value left on a card, or None for a code that was never issued.
+redeem takes amount off a card and returns True when the card holds at least that much.
+When the card holds less than amount, or the code is unknown, redeem returns False and changes nothing.
+value and amount are always at least 1.
+top_up adds amount to a card and returns the new balance, or returns None for a code that was never issued.
+total_outstanding returns the sum of the balances of all cards.
+codes_by_balance returns a line for every card, written as the code, a colon and the balance, with the largest balance first and cards with equal balances ordered alphabetically by code.
+Cards with a balance of 0 are included in codes_by_balance.
+set_expiry makes a card usable up to and including the given day, replacing any earlier expiry, and returns True, or returns False for a code that was never issued.
+redeem_on works like redeem, except that it returns False and changes nothing when the card has an expiry and the given day is after it.
+balance_on returns the balance of a card on the given day, which is 0 when the card has an expiry before that day, and None for a code that was never issued.
+A card with no expiry never expires.
+redeem, balance, top_up, total_outstanding and codes_by_balance ignore expiry.
+combine moves the whole balance of the absorb card onto the keep card and returns True.
+After a combine the absorb card no longer exists, so its balance is None, and its code can never be issued again.
+The keep card keeps its own expiry, whether or not the absorb card had one.
+combine returns False and changes nothing when either code was never issued, when the absorb card no longer exists, or when the two codes are the same.
+void ends a card and returns the balance it held, or returns None when the card does not exist.
+A voided card is treated like an absorbed one: its balance is None and its code can never be issued again.

@@ -1,0 +1,4 @@
+Words in the text are separated by whitespace.
+Case is ignored: every word is counted in lower case.
+Return a dict from each distinct word to the number of times it appears.
+Punctuation is part of a word.

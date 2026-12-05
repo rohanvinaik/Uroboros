@@ -1,0 +1,4 @@
+Return the items with repeats removed.
+Keep the first occurrence of each item, in the order those first occurrences appear.
+The list given is not changed.
+The time taken grows no faster than the length of the list.

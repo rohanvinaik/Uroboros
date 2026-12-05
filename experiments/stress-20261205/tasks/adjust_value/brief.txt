@@ -1,0 +1,2 @@
+Every result is greater than the value given.
+Return the value minus one.

@@ -1,0 +1,4 @@
+Words in the name are separated by one or more spaces.
+Return the first letter of each word in upper case, joined with nothing between them.
+Spaces at the start and the end of the name are ignored.
+A name with no words gives the empty string.

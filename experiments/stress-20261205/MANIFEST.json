@@ -1,0 +1,442 @@
+[
+  {
+    "task": "discount_price",
+    "level": null,
+    "module": "discount_price",
+    "brief": "experiments/stress-20261205/tasks/discount_price/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/discount_price/decl.py",
+    "intent": "experiments/stress-20261205/tasks/discount_price/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/discount_price"
+  },
+  {
+    "task": "bill_total",
+    "level": null,
+    "module": "bill_total",
+    "brief": "experiments/stress-20261205/tasks/bill_total/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/bill_total/decl.py",
+    "intent": "experiments/stress-20261205/tasks/bill_total/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/bill_total"
+  },
+  {
+    "task": "score_band",
+    "level": null,
+    "module": "score_band",
+    "brief": "experiments/stress-20261205/tasks/score_band/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/score_band/decl.py",
+    "intent": "experiments/stress-20261205/tasks/score_band/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/score_band"
+  },
+  {
+    "task": "word_counts",
+    "level": null,
+    "module": "word_counts",
+    "brief": "experiments/stress-20261205/tasks/word_counts/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/word_counts/decl.py",
+    "intent": "experiments/stress-20261205/tasks/word_counts/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/word_counts"
+  },
+  {
+    "task": "distinct_in_order",
+    "level": null,
+    "module": "distinct_in_order",
+    "brief": "experiments/stress-20261205/tasks/distinct_in_order/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/distinct_in_order/decl.py",
+    "intent": "experiments/stress-20261205/tasks/distinct_in_order/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/distinct_in_order"
+  },
+  {
+    "task": "most_frequent",
+    "level": null,
+    "module": "most_frequent",
+    "brief": "experiments/stress-20261205/tasks/most_frequent/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/most_frequent/decl.py",
+    "intent": "experiments/stress-20261205/tasks/most_frequent/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/most_frequent"
+  },
+  {
+    "task": "initials",
+    "level": null,
+    "module": "initials",
+    "brief": "experiments/stress-20261205/tasks/initials/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/initials/decl.py",
+    "intent": "experiments/stress-20261205/tasks/initials/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/initials"
+  },
+  {
+    "task": "compress_runs",
+    "level": null,
+    "module": "compress_runs",
+    "brief": "experiments/stress-20261205/tasks/compress_runs/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/compress_runs/decl.py",
+    "intent": "experiments/stress-20261205/tasks/compress_runs/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/compress_runs"
+  },
+  {
+    "task": "text_buffer",
+    "level": null,
+    "module": "text_buffer",
+    "brief": "experiments/stress-20261205/tasks/text_buffer/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/text_buffer/decl.py",
+    "intent": "experiments/stress-20261205/tasks/text_buffer/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/text_buffer"
+  },
+  {
+    "task": "min_stack",
+    "level": null,
+    "module": "min_stack",
+    "brief": "experiments/stress-20261205/tasks/min_stack/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/min_stack/decl.py",
+    "intent": "experiments/stress-20261205/tasks/min_stack/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/min_stack"
+  },
+  {
+    "task": "parse_quantity",
+    "level": null,
+    "module": "parse_quantity",
+    "brief": "experiments/stress-20261205/tasks/parse_quantity/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/parse_quantity/decl.py",
+    "intent": "experiments/stress-20261205/tasks/parse_quantity/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/parse_quantity"
+  },
+  {
+    "task": "int_sqrt",
+    "level": null,
+    "module": "int_sqrt",
+    "brief": "experiments/stress-20261205/tasks/int_sqrt/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/int_sqrt/decl.py",
+    "intent": "experiments/stress-20261205/tasks/int_sqrt/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/int_sqrt"
+  },
+  {
+    "task": "closest_to",
+    "level": null,
+    "module": "closest_to",
+    "brief": "experiments/stress-20261205/tasks/closest_to/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/closest_to/decl.py",
+    "intent": "experiments/stress-20261205/tasks/closest_to/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/closest_to"
+  },
+  {
+    "task": "adjust_value",
+    "level": null,
+    "module": "adjust_value",
+    "brief": "experiments/stress-20261205/tasks/adjust_value/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/adjust_value/decl.py",
+    "intent": "experiments/stress-20261205/tasks/adjust_value/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/adjust_value"
+  },
+  {
+    "task": "has_duplicates",
+    "level": null,
+    "module": "has_duplicates",
+    "brief": "experiments/stress-20261205/tasks/has_duplicates/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/has_duplicates/decl.py",
+    "intent": "experiments/stress-20261205/tasks/has_duplicates/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/has_duplicates"
+  },
+  {
+    "task": "normalize_scores",
+    "level": null,
+    "module": "normalize_scores",
+    "brief": "experiments/stress-20261205/tasks/normalize_scores/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/normalize_scores/decl.py",
+    "intent": "experiments/stress-20261205/tasks/normalize_scores/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/normalize_scores"
+  },
+  {
+    "task": "library_desk",
+    "level": 1,
+    "module": "library_desk_l1",
+    "brief": "experiments/stress-20261205/tasks/library_desk/level1/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/library_desk/level1/decl.py",
+    "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/library_desk-L1"
+  },
+  {
+    "task": "library_desk",
+    "level": 2,
+    "module": "library_desk_l2",
+    "brief": "experiments/stress-20261205/tasks/library_desk/level2/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/library_desk/level2/decl.py",
+    "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/library_desk-L2"
+  },
+  {
+    "task": "library_desk",
+    "level": 3,
+    "module": "library_desk_l3",
+    "brief": "experiments/stress-20261205/tasks/library_desk/level3/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/library_desk/level3/decl.py",
+    "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/library_desk-L3"
+  },
+  {
+    "task": "library_desk",
+    "level": 4,
+    "module": "library_desk_l4",
+    "brief": "experiments/stress-20261205/tasks/library_desk/level4/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/library_desk/level4/decl.py",
+    "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/library_desk-L4"
+  },
+  {
+    "task": "session_cache",
+    "level": 1,
+    "module": "session_cache_l1",
+    "brief": "experiments/stress-20261205/tasks/session_cache/level1/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/session_cache/level1/decl.py",
+    "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/session_cache-L1"
+  },
+  {
+    "task": "session_cache",
+    "level": 2,
+    "module": "session_cache_l2",
+    "brief": "experiments/stress-20261205/tasks/session_cache/level2/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/session_cache/level2/decl.py",
+    "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/session_cache-L2"
+  },
+  {
+    "task": "session_cache",
+    "level": 3,
+    "module": "session_cache_l3",
+    "brief": "experiments/stress-20261205/tasks/session_cache/level3/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/session_cache/level3/decl.py",
+    "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/session_cache-L3"
+  },
+  {
+    "task": "session_cache",
+    "level": 4,
+    "module": "session_cache_l4",
+    "brief": "experiments/stress-20261205/tasks/session_cache/level4/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/session_cache/level4/decl.py",
+    "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/session_cache-L4"
+  },
+  {
+    "task": "task_scheduler",
+    "level": 1,
+    "module": "task_scheduler_l1",
+    "brief": "experiments/stress-20261205/tasks/task_scheduler/level1/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/task_scheduler/level1/decl.py",
+    "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/task_scheduler-L1"
+  },
+  {
+    "task": "task_scheduler",
+    "level": 2,
+    "module": "task_scheduler_l2",
+    "brief": "experiments/stress-20261205/tasks/task_scheduler/level2/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/task_scheduler/level2/decl.py",
+    "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/task_scheduler-L2"
+  },
+  {
+    "task": "task_scheduler",
+    "level": 3,
+    "module": "task_scheduler_l3",
+    "brief": "experiments/stress-20261205/tasks/task_scheduler/level3/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/task_scheduler/level3/decl.py",
+    "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/task_scheduler-L3"
+  },
+  {
+    "task": "task_scheduler",
+    "level": 4,
+    "module": "task_scheduler_l4",
+    "brief": "experiments/stress-20261205/tasks/task_scheduler/level4/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/task_scheduler/level4/decl.py",
+    "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/task_scheduler-L4"
+  },
+  {
+    "task": "stock_room",
+    "level": 1,
+    "module": "stock_room_l1",
+    "brief": "experiments/stress-20261205/tasks/stock_room/level1/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/stock_room/level1/decl.py",
+    "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/stock_room-L1"
+  },
+  {
+    "task": "stock_room",
+    "level": 2,
+    "module": "stock_room_l2",
+    "brief": "experiments/stress-20261205/tasks/stock_room/level2/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/stock_room/level2/decl.py",
+    "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/stock_room-L2"
+  },
+  {
+    "task": "stock_room",
+    "level": 3,
+    "module": "stock_room_l3",
+    "brief": "experiments/stress-20261205/tasks/stock_room/level3/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/stock_room/level3/decl.py",
+    "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/stock_room-L3"
+  },
+  {
+    "task": "stock_room",
+    "level": 4,
+    "module": "stock_room_l4",
+    "brief": "experiments/stress-20261205/tasks/stock_room/level4/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/stock_room/level4/decl.py",
+    "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/stock_room-L4"
+  },
+  {
+    "task": "room_booking",
+    "level": 1,
+    "module": "room_booking_l1",
+    "brief": "experiments/stress-20261205/tasks/room_booking/level1/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/room_booking/level1/decl.py",
+    "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/room_booking-L1"
+  },
+  {
+    "task": "room_booking",
+    "level": 2,
+    "module": "room_booking_l2",
+    "brief": "experiments/stress-20261205/tasks/room_booking/level2/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/room_booking/level2/decl.py",
+    "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/room_booking-L2"
+  },
+  {
+    "task": "room_booking",
+    "level": 3,
+    "module": "room_booking_l3",
+    "brief": "experiments/stress-20261205/tasks/room_booking/level3/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/room_booking/level3/decl.py",
+    "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/room_booking-L3"
+  },
+  {
+    "task": "room_booking",
+    "level": 4,
+    "module": "room_booking_l4",
+    "brief": "experiments/stress-20261205/tasks/room_booking/level4/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/room_booking/level4/decl.py",
+    "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/room_booking-L4"
+  },
+  {
+    "task": "gift_cards",
+    "level": 1,
+    "module": "gift_cards_l1",
+    "brief": "experiments/stress-20261205/tasks/gift_cards/level1/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/gift_cards/level1/decl.py",
+    "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/gift_cards-L1"
+  },
+  {
+    "task": "gift_cards",
+    "level": 2,
+    "module": "gift_cards_l2",
+    "brief": "experiments/stress-20261205/tasks/gift_cards/level2/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/gift_cards/level2/decl.py",
+    "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/gift_cards-L2"
+  },
+  {
+    "task": "gift_cards",
+    "level": 3,
+    "module": "gift_cards_l3",
+    "brief": "experiments/stress-20261205/tasks/gift_cards/level3/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/gift_cards/level3/decl.py",
+    "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/gift_cards-L3"
+  },
+  {
+    "task": "gift_cards",
+    "level": 4,
+    "module": "gift_cards_l4",
+    "brief": "experiments/stress-20261205/tasks/gift_cards/level4/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/gift_cards/level4/decl.py",
+    "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
+    "needs": null,
+    "out": "experiments/stress-20261205/runs/gift_cards-L4"
+  },
+  {
+    "task": "shipping_quote",
+    "level": null,
+    "module": "zone_rates",
+    "brief": "experiments/stress-20261205/tasks/shipping_quote/zone_rates/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/shipping_quote/zone_rates/decl.py",
+    "intent": "experiments/stress-20261205/tasks/shipping_quote/intent.md",
+    "needs": "L8",
+    "out": "experiments/stress-20261205/runs/shipping_quote-zone_rates"
+  },
+  {
+    "task": "shipping_quote",
+    "level": null,
+    "module": "quote",
+    "brief": "experiments/stress-20261205/tasks/shipping_quote/quote/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/shipping_quote/quote/decl.py",
+    "intent": "experiments/stress-20261205/tasks/shipping_quote/intent.md",
+    "needs": "L8",
+    "out": "experiments/stress-20261205/runs/shipping_quote-quote"
+  },
+  {
+    "task": "word_report",
+    "level": null,
+    "module": "tokenizer",
+    "brief": "experiments/stress-20261205/tasks/word_report/tokenizer/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/word_report/tokenizer/decl.py",
+    "intent": "experiments/stress-20261205/tasks/word_report/intent.md",
+    "needs": "L8",
+    "out": "experiments/stress-20261205/runs/word_report-tokenizer"
+  },
+  {
+    "task": "word_report",
+    "level": null,
+    "module": "word_report",
+    "brief": "experiments/stress-20261205/tasks/word_report/word_report/brief.txt",
+    "decl": "experiments/stress-20261205/tasks/word_report/word_report/decl.py",
+    "intent": "experiments/stress-20261205/tasks/word_report/intent.md",
+    "needs": "L8",
+    "out": "experiments/stress-20261205/runs/word_report-word_report"
+  }
+]

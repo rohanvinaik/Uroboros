@@ -1,0 +1,7 @@
+A MinStack starts empty.
+push puts an integer on top of the stack.
+pop removes the top integer and returns it.
+peek returns the top integer without removing it.
+smallest returns the smallest integer currently on the stack, counting repeated values.
+size returns how many integers are on the stack.
+pop, peek and smallest raise IndexError when the stack is empty.

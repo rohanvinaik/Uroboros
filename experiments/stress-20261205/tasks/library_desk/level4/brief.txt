@@ -1,0 +1,23 @@
+A LibraryDesk starts with no titles and no members.
+add_book adds the given number of copies of a title and returns how many copies of that title the library owns afterwards, counting copies on the shelf and copies lent out.
+The number of copies given to add_book is always at least 1.
+lend gives a member one copy of a title and returns True when at least one copy of it is on the shelf.
+When no copy is on the shelf, or the title is unknown, lend returns False and changes nothing.
+A member may hold several copies of the same title at once.
+give_back takes one copy of a title back from a member and puts it on the shelf, returning True when that member holds a copy of it, and otherwise returns False and changes nothing.
+on_shelf returns the number of copies of a title on the shelf, and 0 for an unknown title.
+holdings returns the titles a member currently holds, sorted alphabetically, with a title repeated once for each copy held.
+A member who holds nothing, or is not known, gets an empty list from holdings.
+most_lent returns up to n titles, ordered by how many times each title has been lent successfully, most first.
+Titles lent the same number of times are ordered alphabetically.
+A title that has never been lent successfully is not listed by most_lent.
+n is never negative.
+A member may hold at most 3 copies in total, counting all titles, and lend returns False and changes nothing when the member already holds 3.
+wait_for puts a member in the queue for a title and returns the member's place in that queue, counting from 1.
+wait_for returns 0 and queues nobody when a copy of the title is on the shelf.
+A member who is already in the queue for a title keeps their place, and wait_for returns that place.
+When a copy is given back and someone is queued for its title, the copy goes to the first member in the queue, who then leaves the queue, and it does not go on the shelf.
+When add_book adds copies and someone is queued for the title, the copies go to the queued members in order, one each, and any left over go on the shelf.
+lose removes one copy of a title that a member holds, for good, and returns True when that member holds a copy of it, and otherwise returns False and changes nothing.
+A lost copy is no longer owned by the library, so it no longer counts in the total that add_book returns.
+audit returns a dict from each title to the number of copies the library owns of it, leaving out titles that have none.

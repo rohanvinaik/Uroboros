@@ -1,0 +1,6 @@
+A score from 90 to 100 is band A.
+A score from 80 up to but not including 90 is band B.
+A score from 70 up to but not including 80 is band C.
+A score from 0 up to but not including 70 is band F.
+The band is returned as the one-letter string.
+A score below 0 or above 100 raises ValueError.

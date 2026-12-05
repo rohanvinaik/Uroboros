@@ -1,0 +1,4 @@
+The bill is in whole cents.
+The tax is a percentage of the bill, rounded down to a whole cent.
+The tip is a percentage of the bill, rounded down to a whole cent.
+The total is the bill plus the tax plus the tip.

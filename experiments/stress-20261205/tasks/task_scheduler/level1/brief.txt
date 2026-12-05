@@ -1,0 +1,7 @@
+A TaskScheduler starts with no tasks.
+add registers a waiting task with a priority, where a higher number is more urgent, and returns True.
+add returns False and changes nothing when the task id has ever been added before, even if that task has since finished.
+next_up returns the id of the waiting task with the highest priority, or None when no task is waiting.
+Waiting tasks with the same priority are chosen in the order they were added, earliest first.
+next_up does not change anything.
+finish removes a waiting task and returns True, and returns False for a task that is not waiting.

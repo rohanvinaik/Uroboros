@@ -1,0 +1,13 @@
+A SessionCache starts empty.
+put stores a value under a key, replacing any value already stored under that key.
+fetch returns the value stored under a key, or None when there is none.
+drop removes a key and returns True when the key was present, and otherwise returns False.
+keys_with returns every key that starts with the given prefix, sorted alphabetically.
+An empty prefix matches every key.
+count returns how many keys are stored.
+put_for stores a value under a key like put does, but the value is visible only from time now up to but not including time now plus lifetime.
+The lifetime given to put_for is always at least 1.
+fetch_at returns the value stored under a key if it is visible at the given time, and otherwise returns None.
+A value stored by put never stops being visible to fetch_at.
+Storing under a key with put or put_for replaces the earlier value and its lifetime.
+fetch, keys_with and count ignore lifetimes and treat every stored key as present.

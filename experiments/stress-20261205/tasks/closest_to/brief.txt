@@ -1,0 +1,3 @@
+The list of values is never empty.
+Return the value in the list that is closest to the target.
+If two values are equally close to the target, either one may be returned.

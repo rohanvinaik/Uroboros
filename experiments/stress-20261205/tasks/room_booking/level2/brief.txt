@@ -1,0 +1,10 @@
+A RoomBooking starts with no rooms.
+add_room adds a room and returns True, or returns False when the room already exists.
+A booking covers the hours from start up to but not including end.
+book reserves a room for a guest and returns True.
+book returns False and changes nothing when the room does not exist, when end is not after start, or when the hours overlap a booking already in that room.
+One booking may end at the same hour that the next one starts.
+bookings_of returns the bookings of a room as text in the form guest, an at sign, start, a dash and end, ordered by start, and an empty list for a room that is unknown or has none.
+start is never negative.
+is_free returns True when the room exists, end is after start, and the hours from start up to but not including end overlap no booking in the room.
+find_room returns the first room, in alphabetical order, for which is_free is True for those hours, or None when there is none.

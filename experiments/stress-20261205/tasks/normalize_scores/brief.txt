@@ -1,0 +1,5 @@
+Scale each score so that the lowest score becomes 0 and the highest score becomes 100.
+Each scaled score is rounded down to a whole number.
+The scaled scores keep the order of the scores given.
+If all the scores are equal, every result is 0.
+An empty list gives an empty list.

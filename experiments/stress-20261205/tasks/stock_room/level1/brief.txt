@@ -1,0 +1,6 @@
+A StockRoom starts with no stock.
+receive adds qty units of a sku and returns the number of units of that sku on hand afterwards.
+remove takes qty units of a sku out and returns True when at least that many are on hand.
+When fewer than qty units are on hand, remove returns False and changes nothing.
+on_hand returns the units of a sku on hand, and 0 for a sku never received.
+qty is always at least 1.

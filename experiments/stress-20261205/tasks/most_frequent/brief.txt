@@ -1,0 +1,3 @@
+Return the item that appears most often in the list.
+If several items are tied for most often, return the one that appears first in the list.
+The list is never empty.

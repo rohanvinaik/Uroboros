@@ -1,0 +1,6 @@
+The text should be a whole number written with the digits 0 to 9.
+Spaces and tabs before and after the number are ignored.
+Return the number as an int.
+Leading zeros are allowed.
+If the text is empty after removing those spaces and tabs, or holds anything other than digits, raise ValueError.
+A plus or minus sign counts as something other than digits.

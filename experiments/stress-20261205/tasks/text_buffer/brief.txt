@@ -1,0 +1,8 @@
+A TextBuffer starts empty.
+append adds text to the end of the buffer.
+delete_last removes the last n characters of the buffer, or all of them when it holds fewer than n.
+contents returns the buffer's text.
+undo reverses the most recent append or delete_last that has not already been undone, and returns True.
+Calling undo again steps back one more action each time.
+undo returns False and changes nothing when there is no action left to undo.
+n is never negative.
