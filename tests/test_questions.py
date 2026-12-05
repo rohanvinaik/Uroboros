@@ -511,11 +511,11 @@ def test_the_repair_question_letters_rival_ids_and_kappa_follow_the_rivals_in_th
     assert question.observed == ""
 
 
-def test_a_premise_with_no_span_is_named_by_its_id_alone():
+def test_a_premise_with_no_span_is_shown_as_its_claim_and_its_id_and_the_question_renders():
     brief, obligations, repair = _repair_fixture(a2_in_brief=False)
     text = questions.render(questions.repair_question(repair, brief, obligations))
     assert text.split("\n")[1] == (
-        'A: the brief as written, "A is n minus five." [a1], a2, allows no outcome for these calls'
+        'A: the brief as written, "A is n minus five." [a1], ((not True) or (result >= 0)) [a2], allows no outcome for these calls'
     )
 
 

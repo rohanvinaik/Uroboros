@@ -616,6 +616,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
   accepted candidate replaces it, and its bounds are measured by the existing `remeasure` rule.
 - The acceptance of the phase is deterministic, in the manner of `tests/test_acceptance.py` (readings supplied, writer scripted, the
   rest real). A live run of the 4B is not a gate. The unit tests use synthetic contracts, not the corpus briefs.
+- A premise with no span of the brief (one an answer added, so with no span) is shown in the repair question as its claim rendered by `proposal_expr.render_term`, then its id in brackets, and does not raise (the lead's decision, 2026-12-05). It supersedes unit 5's row "a premise with no span | its id alone". Rendered, the claim of an obligation with applicability `True` carries the `(not True) or` wrapper of `obligations.claim`; the lead has not yet ruled on whether to simplify it.
 - Censors (Def 9.1 to 9.5) are an L8 item.
 
 #### Modules
