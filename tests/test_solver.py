@@ -1,5 +1,7 @@
 """Tests for uroboros/solver.py: decide over scoped premises by exact enumeration (docs/INTENT_LANGUAGE.md, The solver)."""
 
+from typing import Any, cast
+
 import pytest
 
 from uroboros import codes
@@ -7,7 +9,7 @@ from uroboros.obligations import Obligation, Provenance
 from uroboros.relations import Relation
 from uroboros.scope import Scope, Unit
 from uroboros.solver import BLOCKER_KINDS, Domain, decide
-from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Var
+from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Term, Var
 
 CONTEXT = Unit("function", ("m", "f"))
 HERE = Scope(Unit("module", ("m",)))
@@ -19,7 +21,12 @@ X = Role("x", "int")
 Y = Role("y", "int")
 
 
-def _ob(oid, sign, body, scope=HERE, status="known", applicability=Lit(True), provenance=None):
+def _witness(d) -> dict[str, Any]:
+    assert d.witness is not None
+    return d.witness
+
+
+def _ob(oid, sign, body, scope=HERE, status="known", applicability: Term = Lit(True), provenance=None):
     return Obligation(oid, sign, body, scope, status, provenance or Provenance("brief", (0, 1)), applicability)
 
 
@@ -36,8 +43,8 @@ def test_entailed_with_minimal_deciding_set_and_witness():
     d = _decide(Op("ge", (X, Lit(1))), [p])
     assert d.code == "entailed"
     assert d.deciding == ("p",)
-    assert d.witness["positive"] == {"x": 1}
-    assert d.witness["negative"] is None
+    assert _witness(d)["positive"] == {"x": 1}
+    assert _witness(d)["negative"] is None
 
 
 def test_refuted():
@@ -45,8 +52,8 @@ def test_refuted():
     d = _decide(Op("eq", (X, Lit(0))), [p])
     assert d.code == "refuted"
     assert d.deciding == ("p",)
-    assert d.witness["positive"] is None
-    assert d.witness["negative"] is not None
+    assert _witness(d)["positive"] is None
+    assert _witness(d)["negative"] is not None
 
 
 def test_undetermined_with_both_witnesses_and_no_premises():
@@ -54,7 +61,7 @@ def test_undetermined_with_both_witnesses_and_no_premises():
     assert d.code == "undetermined"
     assert d.deciding == ()
     assert d.status is None
-    assert d.witness["positive"] is not None and d.witness["negative"] is not None
+    assert _witness(d)["positive"] is not None and _witness(d)["negative"] is not None
 
 
 def test_inconsistent_names_the_contradicting_premises():
@@ -254,7 +261,7 @@ def test_a_premise_undefined_on_only_some_assignments_leaves_those_unconstrained
     # x = 1 is unconstrained (the premise is undefined there), so the query is False there and True at (2,).
     assert d.code == "undetermined"
     assert d.blockers.count("undefined:p:getitem: TypeError") == 1
-    assert d.witness["positive"] == {"x": (2,)} and d.witness["negative"] == {"x": 1}
+    assert _witness(d)["positive"] == {"x": (2,)} and _witness(d)["negative"] == {"x": 1}
 
 
 def test_a_premise_undefined_at_many_assignments_records_one_blocker():
@@ -284,15 +291,15 @@ def test_a_query_undefined_on_a_feasible_assignment_is_never_entailed():
     d = _decide(Op("eq", (Op("getitem", (X, Lit(0))), Lit(2))), [], domains=domains)
     assert d.code == "undetermined"
     assert d.blockers.count("undefined:query:getitem: TypeError") == 1
-    assert d.witness["positive"] == {"x": (2,)}
-    assert d.witness["negative"] is None
+    assert _witness(d)["positive"] == {"x": (2,)}
+    assert _witness(d)["negative"] is None
 
 
 def test_a_query_false_where_defined_and_undefined_elsewhere_is_never_refuted():
     domains = {"x": Domain((1, (2,)), closed=True)}
     d = _decide(Op("eq", (Op("getitem", (X, Lit(0))), Lit(9))), [], domains=domains)
     assert d.code == "undetermined"
-    assert d.witness["positive"] is None and d.witness["negative"] == {"x": (2,)}
+    assert _witness(d)["positive"] is None and _witness(d)["negative"] == {"x": (2,)}
 
 
 def test_a_premise_that_excludes_the_undefined_assignment_lets_the_query_be_entailed():
@@ -319,7 +326,7 @@ def test_quantifier_domain_with_no_domain_drops_the_premise_and_with_one_enumera
     domains = {"xs": Domain(([1, 2], [0]), closed=True)}
     d = _decide(body, [p], domains=domains)
     assert d.code == "entailed"
-    assert d.witness["positive"] == {"xs": [1, 2]}
+    assert _witness(d)["positive"] == {"xs": [1, 2]}
 
 
 def test_at_event_values_are_keyed_role_at_event():
@@ -328,7 +335,7 @@ def test_at_event_values_are_keyed_role_at_event():
     p = _ob("p", "required", Op("eq", (at, Lit(1))))
     d = _decide(Op("ge", (at, Lit(1))), [p], domains=domains)
     assert d.code == "entailed"
-    assert d.witness["positive"] == {"x@e1": 1}
+    assert _witness(d)["positive"] == {"x@e1": 1}
     assert _decide(Op("ge", (at, Lit(1))), [p], domains={"x": Domain((0, 1), True)}).blockers == (
         "no_domain:p:x@e1", "no_domain:query:x@e1")
 
@@ -349,7 +356,7 @@ def test_an_open_domain_adds_an_unlisted_member_so_it_is_not_an_unnamed_premise(
     assert d.code == "undetermined"
     assert "undefined:query:unlisted" in d.blockers
     assert "no_constraint_mentions_query" in d.blockers
-    assert d.witness["positive"] is not None and d.witness["negative"] is None
+    assert _witness(d)["positive"] is not None and _witness(d)["negative"] is None
     assert _decide(Op("ge", (X, Lit(0))), [], domains={"x": Domain((0, 1, 2, 3), closed=True)}).code == "entailed"
 
 
@@ -403,7 +410,7 @@ def test_an_ordering_premise_over_an_open_domain_leaves_the_boundary_value_undet
     p = _ob("p", "required", Op("gt", (X, Lit(2))))
     d = _decide(Op("eq", (X, Lit(3))), [p], domains=domains)
     assert d.code == "undetermined"  # x could be 4
-    assert d.witness["positive"] == {"x": 3}
+    assert _witness(d)["positive"] == {"x": 3}
     assert _decide(Op("ge", (X, Lit(0))), [], domains=domains).code == "undetermined"
 
 
@@ -418,7 +425,7 @@ def test_a_named_value_of_another_open_domain_is_a_member_so_equality_between_ro
 def test_a_literal_in_the_query_is_a_named_value_so_an_unlisted_one_is_not_refuted():
     d = _decide(Op("eq", (X, Lit(5))), [], domains={"x": Domain((0, 1, 2))})
     assert d.code == "undetermined"
-    assert d.witness["positive"] == {"x": 5}
+    assert _witness(d)["positive"] == {"x": 5}
 
 
 def test_named_values_come_from_premise_literals_and_from_inside_containers():
@@ -429,7 +436,7 @@ def test_named_values_come_from_premise_literals_and_from_inside_containers():
     # 8, named inside the tuple, is a member too, and the premise rules it out.
     d = _decide(Op("eq", (X, Lit(8))), [p], domains=domains)
     assert d.code == "refuted"
-    assert d.witness["negative"] == {"x": 7}
+    assert _witness(d)["negative"] == {"x": 7}
 
 
 
@@ -438,7 +445,7 @@ def test_a_named_value_is_added_only_to_a_role_of_its_own_sort():
     S = Role("s", "str")
     query = Op("and", (Op("eq", (S, Lit("b"))), Op("eq", (X, Lit(3)))))
     d = _decide(query, [], domains=domains)
-    assert d.witness["positive"] == {"s": "b", "x": 3}
+    assert _witness(d)["positive"] == {"s": "b", "x": 3}
     # x never takes the string "b", so x == "b" is False for every member of x's domain, named values included.
     assert _decide(Op("eq", (X, Lit("b"))), [], domains=domains).code == "refuted"
 
@@ -456,8 +463,8 @@ def test_a_closed_domain_is_never_extended():
 
 
 def test_a_list_of_values_works_for_a_domain():
-    assert Domain([0, 1]).values == (0, 1)
-    assert _decide(Op("ge", (X, Lit(0))), [], domains={"x": Domain([0, 1], closed=True)}).code == "entailed"
+    assert Domain(cast(tuple, [0, 1])).values == (0, 1)
+    assert _decide(Op("ge", (X, Lit(0))), [], domains={"x": Domain(cast(tuple, [0, 1]), closed=True)}).code == "entailed"
 
 
 def test_the_id_query_is_reserved():
@@ -468,8 +475,8 @@ def test_the_id_query_is_reserved():
 def test_a_witness_may_hold_unlisted_for_a_value_nothing_names():
     from uroboros.solver import UNLISTED
     d = _decide(Op("in", (X, Lit([0]))), [], domains={"x": Domain((0,))})
-    assert d.witness["positive"] == {"x": 0}
-    assert d.witness["negative"] == {"x": UNLISTED}
+    assert _witness(d)["positive"] == {"x": 0}
+    assert _witness(d)["negative"] == {"x": UNLISTED}
 
 
 def test_a_dropped_premise_that_mentions_the_query_makes_it_undecided_not_unconstrained():
@@ -564,6 +571,6 @@ def test_a_quantifier_over_an_unlisted_domain_is_unresolved_in_the_solver():
     body = Quant("all", "v", "xs", Op("gt", (Var("v"), Lit(0))))
     d = _decide(body, [], domains={"xs": Domain(([1, 2],))})
     assert d.code == "undetermined"
-    assert d.witness["positive"] == {"xs": [1, 2]}
+    assert _witness(d)["positive"] == {"xs": [1, 2]}
     assert any(b.startswith("undefined:query:") for b in d.blockers)
     assert _decide(body, [], domains={"xs": Domain(([1, 2],), closed=True)}).code == "entailed"
