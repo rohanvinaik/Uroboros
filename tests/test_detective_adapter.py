@@ -83,7 +83,7 @@ def test_a_method_is_run_through_the_script_with_nothing_written_by_detective():
     plan = json.loads(argv[3])
     assert plan["function"] == "Store.put" and plan["file"] == "store.py"
     assert plan["deadline"] == 12.5 and plan["root"]
-    assert kwargs["timeout"] == 12.5 and kwargs["cwd"] == plan["root"]
+    assert kwargs["timeout"] == 25.0 and kwargs["cwd"] == plan["root"]
     assert "write_dir=None" in detective_adapter.CONVERGE_SCRIPT
 
 
@@ -105,7 +105,7 @@ def test_a_run_that_exceeds_its_limit_has_no_exit_code():
     result = stand(Fake(timeout=True), deadline=5.0)
     assert result.exit_code is None
     assert result.survivors == ()
-    assert "did not finish within 5.0 s" in result.detail
+    assert "did not finish within 10.0 s" in result.detail
 
 
 def test_a_killable_survivor_carries_its_witness_and_an_unkillable_one_does_not():
@@ -217,3 +217,10 @@ def test_a_result_missing_its_exit_fields_names_each_of_them():
     result = stand(Fake(stdout=json.dumps(payload)))
     assert result.exit_code is None
     assert result.detail == "Detective's result lacks exit_code, exit_meaning, exit_causes"
+
+
+def test_the_subprocess_timeout_is_twice_the_deadline_so_detectives_own_cut_comes_back_with_its_exit_code():
+    fake = Fake(stdout=report())
+    stand(fake, deadline=7.0)
+    _argv, kwargs = fake.calls[0]
+    assert kwargs["timeout"] == 14.0

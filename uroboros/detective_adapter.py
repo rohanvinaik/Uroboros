@@ -191,11 +191,11 @@ def _converge(root: str, module: str, path: tuple[str, ...], deadline: float, ru
         "deadline": deadline if deadline > 0 else None,
     }
     argv = [sys.executable, "-I", os.path.join(root, SCRIPT_NAME), json.dumps(plan)]
-    limit = deadline if deadline > 0 else None
+    limit = 2 * deadline if deadline > 0 else None  # twice Detective's own deadline: its cut returns with its exit code
     try:
         done = run(argv, cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=limit, check=False)
     except subprocess.TimeoutExpired:
-        return Standing(path, None, "", (), (), f"Detective did not finish within {deadline} s")
+        return Standing(path, None, "", (), (), f"Detective did not finish within {2 * deadline} s")
     return _standing_from(path, done)
 
 
