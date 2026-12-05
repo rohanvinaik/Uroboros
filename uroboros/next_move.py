@@ -991,6 +991,8 @@ def _named_residuals(state: State) -> tuple[str, ...]:
         found.extend(f"bounded: rival {rival_id} may need more histories than sigma counts" for rival_id in state.plan.uncovered)
     found.extend(f"rival {r.rival_id}: {r.code}: {r.detail}" for r in state.rival_states if r.code in ("bounded", "no_separator"))
     found.extend(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
+    found.extend(f"survivor {'.'.join(s.function)} {s.mutant_id}: Detective gave a witness the declarations cannot express"
+                 for s in state.survivors if s.fate == "witness_inexpressible")
     if state.plan is not None:
         found.extend(f"not decided whether {_sentence(state, obligation_id)} is ruled out: the probe enumeration was cut "
                      "by the ceiling" for obligation_id in state.plan.ruled_out_undecided)

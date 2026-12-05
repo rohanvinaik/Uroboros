@@ -19,8 +19,10 @@ Frozen interface (L5, part 2, unit 2):
     Fate(function, mutant_id, category, witness, fate): fate is one of FATES (the lead's decision, so that BUILD_SPEC's
         acceptance check "a Detective survivor is resolved as a test, a question, or out" is visible): grounded_probe (a
         confirmed obligation speaks at the witness, inside the declared inputs), question (a Residual), outside_inputs (a
-        confirmed precondition is False at the witness: never a probe), no_witness (Detective gave no witness or outcome
-        that is expressible; equivalent as far as it found).
+        confirmed precondition is False at the witness: never a probe), no_witness (Detective gave no witness or
+        outcome; equivalent as far as it found), witness_inexpressible (Detective gave a witness the declarations cannot
+        express: the wrong arity or a sort other than the parameter's; the lead's decision, never folded into no_witness:
+        absence is not emptiness; a named residual carried by deliver and hand_back).
 
 standing. In a fresh project root (under parent; default ~/.cache/uroboros/detective, the lead's decision), it writes
 <module>.py, tests/test_uroboros.py (the test source; the renderer that supplies it is L7) and the converge script. For each
@@ -278,7 +280,7 @@ def _detail(payload: dict) -> str:
 
 # grounded: witnesses as probes, or residuals.
 
-FATES = ("grounded_probe", "question", "outside_inputs", "no_witness")
+FATES = ("grounded_probe", "question", "outside_inputs", "no_witness", "witness_inexpressible")
 
 
 @dataclass(frozen=True)
@@ -306,8 +308,11 @@ def grounded(standings: tuple[Standing, ...], brief: Brief, obligations: tuple
         target = _callable(brief, stood.function)
         for survivor in stood.survivors:
             assignment = _assignment(target, survivor.witness_args)
-            if assignment is None or survivor.original is None or survivor.mutant is None:
+            if survivor.witness_args is None or survivor.original is None or survivor.mutant is None:
                 fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "no_witness"))
+                continue
+            if assignment is None:
+                fates.append(Fate(stood.function, survivor.mutant_id, survivor.category, None, "witness_inexpressible"))
                 continue
             probe = separators.Probe(target.path, assignment, "expression", ())
             fate = _fate(obligations, target, assignment)

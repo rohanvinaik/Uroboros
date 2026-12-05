@@ -259,3 +259,14 @@ def test_each_survivor_has_a_fate_a_probe_a_question_outside_the_inputs_or_no_wi
     assert fates[1].witness == (("value", 0), ("low", 0), ("high", -1)) and fates[3].witness is None
     assert [p.assignment for p in probes] == [(("value", 0), ("low", 0), ("high", 1))]
     assert [r.probe.assignment for r in residuals] == [(("value", 5), ("low", 0), ("high", 1))]
+
+
+def test_a_witness_the_declarations_cannot_express_is_its_own_fate_not_no_witness():
+    wrong_sort = detective_adapter.Survivor("m0", "BOUNDARY", "", ([1, 2],), "6", "9")  # a list for an int parameter
+    wrong_arity = detective_adapter.Survivor("m1", "BOUNDARY", "", (3, 4), "6", "9")
+    none_given = detective_adapter.Survivor("m2", "BOUNDARY", "", None, None, None)
+    standing_value = detective_adapter.Standing(DOUBLE, 1, "gap_or_refusal", (), (wrong_sort, wrong_arity, none_given), "")
+    probes, residuals, fates = detective_adapter.grounded((standing_value,), brief(), ())
+    assert (probes, residuals) == ((), ())
+    assert [(f.mutant_id, f.fate) for f in fates] == [("m0", "witness_inexpressible"), ("m1", "witness_inexpressible"),
+                                                      ("m2", "no_witness")]
