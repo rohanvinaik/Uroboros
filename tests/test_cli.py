@@ -709,6 +709,13 @@ def test_an_incomplete_reply_for_a_single_slot_has_nothing_left_to_narrow_and_co
     assert "construction is exhausted" in json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
 
 
+def test_an_attempt_that_admits_a_slot_not_admitted_before_is_progress_even_though_nothing_is_observed_yet(tmp_path):
+    script = Script("def broken(:\n", DOUBLE, INC)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0 and moves(out) == ["read", "construct", "reconstruct", "reconstruct", "deliver"]
+    assert len([e for e in entries_of(out) if e["kind"] == "observation" and e["payload"]["obligation_id"] == "s1.1"]) == 3
+
+
 def test_a_slot_the_compiler_admitted_is_kept_while_the_refused_one_is_asked_for_again(tmp_path):
     script = Script(DOUBLE, INC)
     code, out, _ = build(tmp_path, instruments(script, REQUIRED))

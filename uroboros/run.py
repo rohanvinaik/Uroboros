@@ -27,6 +27,7 @@ What the loop derives (the lead's decisions, not Rohan's rulings):
     - Moves that issue a writer request add that move's own exclusions to the held ones when the request is issued; a rejected
       candidate stays in the state with its transition, so next_move itself names its realization as the one to exclude.
     - Detective's standing, the banks and the verdicts are read for a candidate that is accepted.
+    - Admitted defs accumulate until every opened slot is admitted; an attempt that admits a slot not admitted before is progress.
     - A reply_incomplete is a writer-channel event, not a construction attempt (the lead's ruling): it counts as non-progress only
       when the request already held one slot.
     - A request identical to an earlier one with the state unchanged is not sent; it is a non-progress attempt of its phase.
@@ -543,10 +544,11 @@ def _take_reply(run: Run, move: next_move.Move, enforcement: Enforcement, reply)
             _count(run, move, False)  # narrowing is the remedy; with one slot left there is nothing to narrow
         return None
     compiled = _compile(run, reply, enforcement)
+    fresh = any(c.code == "admitted" and c.path not in run.kept for c in compiled)
     run.kept.update({c.path: c.source for c in compiled if c.code == "admitted" and c.source is not None})
     run.pending = {path: slot for path, slot in run.pending.items() if path not in run.kept}
     if run.pending or any(c.code != "admitted" for c in compiled):
-        return _refused(run, move, enforcement, compiled)
+        return _refused(run, move, enforcement, compiled, fresh)
     source = _module_source(run, run.kept)
     run.kept.clear()
     return _observe_and_settle(run, move, enforcement, source, compiled)
@@ -560,7 +562,7 @@ def _compile(run: Run, reply, enforcement: Enforcement) -> tuple[Compiled, ...]:
     return found
 
 
-def _refused(run: Run, move: next_move.Move, enforcement: Enforcement, compiled: tuple[Compiled, ...]) -> None:
+def _refused(run: Run, move: next_move.Move, enforcement: Enforcement, compiled: tuple[Compiled, ...], fresh: bool) -> None:
     """Some slot was refused or is still to be written: the candidate holds what was admitted, the refusals, and each slot
     still unwritten as refused (an empty reply for it)."""
     asked = {c.path for c in compiled}
@@ -571,7 +573,7 @@ def _refused(run: Run, move: next_move.Move, enforcement: Enforcement, compiled:
     refusal = next(c.code for c in held if c.code != "admitted")
     run.candidate = Candidate(source, _digest_of(source), held, Attempt(refusal, ()), (), (), (), ())
     run.transition = None
-    _count(run, move, False)
+    _count(run, move, fresh)  # a slot admitted that was not before is a step up for that slot (the lead's ruling)
 
 
 def _module_source(run: Run, defs: dict[Path, str]) -> str:
