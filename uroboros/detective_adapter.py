@@ -14,8 +14,8 @@ Frozen interface (L5, part 2, unit 2):
     Residual(function, probe, original, mutant): frozen dataclass: a survivor where no obligation speaks, the intent
         residual of Knowability §10. probe is an expression probe, events (). Its outcomes are the reprs as Detective
         gave them. sign is the premise sign at the probe, "positive" by default (Phase 2S, unit 6; unit 7 fills it).
-    Survivor.perturbation (Phase 2S, unit 7): the Wesker mu-minus catalog key of a negative survivor, "" when none is
-        named; Standing.unbuilt: the catalog's partial and unsupported operators as (key, "status: note"), named residuals.
+    Survivor.perturbation (Phase 2S, unit 7): the Wesker mu-minus catalog key of a negative survivor from the Wesker
+        dimension of its mutant, None when no mapping exists; Standing.unbuilt: the catalog's partial and unsupported operators as (key, "status: note"), named residuals.
     standing(source, module, test_source, functions, *, deadline, parent=None, two_sign=True, run=subprocess.run) -> tuple[Standing, ...]
     grounded(standings, brief, obligations) -> (probes, residuals, fates), fates being one Fate per survivor.
     Fate(function, mutant_id, category, witness, fate, witness_text): witness_text is Detective's witness arguments as
@@ -80,7 +80,7 @@ class Survivor:
     witness_args: tuple | None
     original: str | None
     mutant: str | None
-    perturbation: str = ""
+    perturbation: str | None = None
 
 
 @dataclass(frozen=True)
@@ -129,7 +129,23 @@ import json
 import sys
 
 
-def _survivor_report(result):
+def _record_dimensions(dimensions):
+    """Wrap Detective.engine.generate_mutants, in this process only, so each mutant it generates for the run has its
+    id mapped to Wesker's Mutant.dimension (OUTPUT:<mode>:<line>). Nothing of Detective or Wesker is modified."""
+    import Detective.engine as engine
+
+    generate = engine.generate_mutants
+
+    def recording(*args, **kwargs):
+        mutants = generate(*args, **kwargs)
+        for mutant in mutants:
+            dimensions[mutant.mutant_id] = mutant.dimension
+        return mutants
+
+    engine.generate_mutants = recording
+
+
+def _survivor_report(result, dimensions):
     report = result.survivor_report
     if report is None:
         return None
@@ -140,6 +156,7 @@ def _survivor_report(result):
             "mutant_id": verdict.mutant_id,
             "category": verdict.category,
             "diff_summary": verdict.diff_summary,
+            "dimension": dimensions.get(verdict.mutant_id),
             "killable": verdict.killable,
             "witness": None if witness is None else {
                 "args": repr(tuple(witness.args)),
@@ -162,12 +179,14 @@ def main():
 
         from Wesker.mu_minus import MU_MINUS_CATALOG
 
+        dimensions = {}
+        _record_dimensions(dimensions)
         result = converge(plan["file"], plan["function"], plan["root"], write_dir=None, deadline_s=plan["deadline"],
                           two_sign=plan["two_sign"])
         causes = _converge_causes(result)
         code = exit_code(causes)
         out.update(exit_code=code, exit_meaning=exit_meaning(code), exit_causes=list(causes),
-                   survivor_report=_survivor_report(result))
+                   survivor_report=_survivor_report(result, dimensions))
         out["unbuilt"] = [[op.key, f"{op.status}: {op.note}"] for op in MU_MINUS_CATALOG
                           if op.status in ("partial", "unsupported")]
         out["catalog"] = [[op.key, list(op.modes)] for op in MU_MINUS_CATALOG]
@@ -262,33 +281,35 @@ def _survivors(payload: dict) -> tuple[Survivor, ...]:
     if not isinstance(report, dict):
         return ()
     catalog = payload.get("catalog", ())
-    return tuple(_survivor(verdict, catalog) for verdict in report.get("verdicts", []))
+    return tuple(_survivor({**verdict, "catalog": catalog}) for verdict in report.get("verdicts", []))
 
 
-def _survivor(verdict: dict, catalog=()) -> Survivor:
+def _survivor(verdict: dict) -> Survivor:
     mutant_id = verdict.get("mutant_id", "")
     category = verdict.get("category", "")
     diff = verdict.get("diff_summary", "")
-    key = _perturbation(mutant_id, diff, category, catalog)
+    key = _perturbation(category, verdict.get("dimension"), verdict.get("catalog", ()))
     witness = verdict.get("witness")
     if witness is None or verdict.get("killable") is not True:
         return Survivor(mutant_id, category, diff, None, None, None, key)
     return Survivor(mutant_id, category, diff, _literal_args(witness["args"]), witness["original"], witness["mutant"], key)
 
 
-def _perturbation(mutant_id: str, diff: str, category: str, catalog) -> str:
-    """The key of the first catalog entry one of whose modes is OUTPUT:<mode> with <mode> contained in the mutant id or
-    in the diff summary; "" for a verdict that is not of the negative category or that matches no mode. Observed
-    fact (live, 2026-12-05): Detective's mutant_id is a content hash ("OUTPUT_822e7ee1") and never names the mode; only
-    a Form B call mode shows its mode in the diff (`form_b('return_stale')`); a Form A mode's diff shows the replaced
-    body alone ("return 0"), so its verdict is unkeyed."""
-    if category != NEGATIVE_CATEGORY:
-        return ""
+def _perturbation(category: str, dimension: str | None, catalog) -> str | None:
+    """The key of the first catalog entry one of whose modes is the mode of the mutant's Wesker dimension
+    (OUTPUT:<mode>:<line>), Form A and Form B alike (the lead's decision, 2026-12-05). None where no mapping exists: a
+    verdict that is not of the negative category, one whose mutant Detective's generation did not give, or a mode the
+    catalog does not name. Absence is not emptiness."""
+    if category != NEGATIVE_CATEGORY or not dimension:
+        return None
+    parts = dimension.split(":")
+    if len(parts) < 2 or parts[0] != NEGATIVE_CATEGORY:
+        return None
+    mode = f"{NEGATIVE_CATEGORY}:{parts[1]}"
     for key, modes in catalog:
-        prefix = f"{NEGATIVE_CATEGORY}:"
-        if any(mode.startswith(prefix) and mode[len(prefix):] in mutant_id + "\n" + diff for mode in modes):
+        if mode in modes:
             return key
-    return ""
+    return None
 
 
 def _literal_args(text: str) -> tuple | None:

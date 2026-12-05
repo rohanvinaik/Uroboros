@@ -324,14 +324,25 @@ def _kind(mutant_id, category, args=(3,)):
     return made
 
 
-def test_a_negative_survivor_carries_the_key_of_the_catalog_entry_whose_mode_the_id_or_the_diff_names():
+def test_a_negative_survivor_carries_the_key_of_the_catalog_entry_whose_mode_its_dimension_names():
     catalog = [["none", ["OUTPUT:return_none"]], ["abs", ["OUTPUT:return_abs"]], ["stale", ["OUTPUT:return_stale"]]]
-    named_in_id = _kind("double:return_none:1", "OUTPUT")
-    named_in_diff = _kind("OUTPUT_f3ddc036", "OUTPUT")
-    named_in_diff["diff_summary"] = "+ @__import__('Wesker.mu_minus', fromlist=['form_b']).form_b('return_stale')"
-    verdicts = [named_in_id, named_in_diff, _kind("OUTPUT_822e7ee1", "OUTPUT"), _kind("double:return_none:3", "VALUE")]
+    form_a = _kind("OUTPUT_1", "OUTPUT")
+    form_a["dimension"] = "OUTPUT:return_none:2"
+    form_b = _kind("OUTPUT_2", "OUTPUT")
+    form_b["dimension"] = "OUTPUT:return_stale:1"
+    unmapped = _kind("OUTPUT_3", "OUTPUT")
+    unnamed = _kind("OUTPUT_4", "OUTPUT")
+    unnamed["dimension"] = "OUTPUT:return_unheard_of:1"
+    positive = _kind("VALUE_5", "VALUE")
+    positive["dimension"] = "VALUE:x:1"
+    verdicts = [form_a, form_b, unmapped, unnamed, positive]
     survivors = stand(Fake(stdout=_two_sign_payload(verdicts, catalog))).survivors
-    assert [s.perturbation for s in survivors] == ["none", "stale", "", ""]
+    assert [s.perturbation for s in survivors] == ["none", "stale", None, None, None]
+
+
+def test_the_script_records_the_dimension_of_each_mutant_detective_generates():
+    assert "generate_mutants" in detective_adapter.CONVERGE_SCRIPT
+    assert "dimension" in detective_adapter.CONVERGE_SCRIPT
 
 
 def test_a_negative_survivor_with_no_obligation_is_a_negative_residual_asked_as_a_question():
@@ -368,7 +379,8 @@ def test_the_real_two_sign_standing_gives_each_negative_survivor_a_perturbation_
     source = "def double(n):\n    return 2 * n\n"
     test_source = "from store import double\n\n\ndef test_double():\n    assert double(0) == 0\n"
     (result,) = detective_adapter.standing(source, MODULE, test_source, (DOUBLE,), deadline=120)
-    seen = [(s.mutant_id, s.category, s.perturbation, s.diff) for s in result.survivors]
-    stale = [s for s in result.survivors if "form_b('return_stale')" in s.diff]
-    assert stale and all(s.perturbation == "stale" for s in stale), f"(mutant_id, category, perturbation, diff): {seen}"
+    seen = [(s.mutant_id, s.category, s.perturbation) for s in result.survivors]
+    negative = [s for s in result.survivors if s.category == detective_adapter.NEGATIVE_CATEGORY]
+    assert negative and all(s.perturbation for s in negative), f"(mutant_id, category, perturbation): {seen}"
+    assert all(s.perturbation is None for s in result.survivors if s.category != detective_adapter.NEGATIVE_CATEGORY)
     assert result.unbuilt, result
