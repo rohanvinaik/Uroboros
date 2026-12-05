@@ -2,6 +2,7 @@
 hand-built State; the fields the report does not read are left empty."""
 
 import json
+from typing import Any, cast
 
 import pytest
 
@@ -16,10 +17,11 @@ from uroboros.resolvers import Answer, Resolution
 from uroboros.rival_state import RivalState
 from uroboros.separators import Probe
 from uroboros.state import Candidate, SpanReading, State
+from uroboros.transition import Attempt
 
 
 def state(**overrides) -> State:
-    fields = dict(
+    fields: dict[str, Any] = dict(
         brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
         kappas=(), questions=(), answers=(), answered=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
@@ -120,7 +122,7 @@ def test_an_unmeasured_or_exceeded_bound_is_a_residual_and_a_missing_measurement
 
 def test_an_ambiguous_form_verdict_is_a_residual():
     verdict = Verdict(("docs", "size"), "extract_function", "ambiguous", (), (), "two banks disagree")
-    incumbent = Candidate("incumbent", "d", (), None, (), (), (verdict,), ())
+    incumbent = Candidate("incumbent", "d", (), cast(Attempt, None), (), (), (verdict,), ())
     got = delivered(incumbent=incumbent)
     assert got.residuals == ("form: extract_function at docs.size is ambiguous: two banks disagree",)
 
@@ -180,14 +182,14 @@ def test_a_no_separator_rival_is_in_h_star_and_a_named_residual():
 def test_an_unfinished_form_move_is_a_residual_for_each_constructive_verdict_on_the_incumbent():
     verdicts = (Verdict(("docs", "size"), "deduplicate", "constructive", (), (), "x"),
                 Verdict(("docs", "pick"), "rename", "silent", (), (), "y"))
-    incumbent = Candidate("incumbent", "d", (), None, (), (), verdicts, ())
+    incumbent = Candidate("incumbent", "d", (), cast(Attempt, None), (), (), verdicts, ())
     got = delivered(incumbent=incumbent)
     assert got.residuals == ("unfinished form move: docs.size deduplicate",)
 
 
 def test_an_unfinished_form_move_is_named_on_a_handed_back_report_too():
     verdict = Verdict(("docs", "size"), "relocate", "constructive", (), (), "x")
-    incumbent = Candidate("incumbent", "d", (), None, (), (), (verdict,), ())
+    incumbent = Candidate("incumbent", "d", (), cast(Attempt, None), (), (), (verdict,), ())
     got = report.report(state(incumbent=incumbent), report.HANDED_BACK, "stopped")
     assert "unfinished form move: docs.size relocate" in got.residuals
 
