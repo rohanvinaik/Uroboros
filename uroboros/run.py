@@ -160,6 +160,7 @@ class Run:
     request: str = ""
     enforcement: Enforcement | None = None
     attempt: next_move.Move | None = None
+    remeasured: list[str] = field(default_factory=list)
 
 
 # The record.
@@ -315,6 +316,8 @@ def drive(run: Run) -> Finish:
         _log(run, "move", kind=move.kind, warrant=move.warrant, slots=[_dotted(s.path) for s in move.slots],
              spans=move.spans, residuals=move.residuals, exclusions=len(move.exclusions))
         run.repeated = False
+        if move.kind != next_move.REMEASURE:
+            run.remeasured = []
         done = _EXECUTORS[move.kind](run, current, move)
         run.last_move = move.kind
         if done is not None:
@@ -752,14 +755,33 @@ def _transformed(run: Run, move: next_move.Move, enforcement: Enforcement, sourc
 
 # remeasure.
 
+def _faulted(run: Run, move: next_move.Move) -> tuple[str, ...]:
+    """The instruments that faulted, named: the observer, the writer, and the reader or reviewer of a span."""
+    found: list[str] = []
+    if ("observer", "unavailable") in move.warrant:
+        found.append("observer")
+    if run.writer_reply is not None and run.writer_reply.code == "unavailable":
+        found.append("writer")
+    for span_id in move.spans:
+        reading = run.readings.get(span_id)
+        if reading is not None and reading.reader is not None and (reading.reader.source, reading.reader.code) == ("writer", "unavailable"):
+            found.append("reader")
+        elif reading is not None and reading.reviews and (reading.reviews[-1].source, reading.reviews[-1].code) == ("writer", "unavailable"):
+            found.append("reviewer")
+    return tuple(dict.fromkeys(found))
+
+
 def _remeasure(run: Run, current: State, move: next_move.Move) -> Finish | None:
-    if run.last_move == next_move.REMEASURE:
-        named = ", ".join(f"{source} {code}" for source, code in move.warrant)
-        return Finish(HANDED_BACK, f"an instrument is still unavailable after a remeasure: {named}", current)
+    """Each faulted instrument is remeasured once; one that faults again right after its own remeasure is a hand back."""
+    faulted = _faulted(run, move)
+    again = [name for name in faulted if name in run.remeasured]
+    if again:
+        return Finish(HANDED_BACK, f"an instrument is still unavailable after a remeasure of it: {', '.join(again)}", current)
+    run.remeasured = list(faulted)
+    _log(run, "move", kind=move.kind, remeasured=list(faulted))
     for span in (s for s in run.brief.spans if s.id in move.spans):
         _read_span(run, span)
-    if run.writer_reply is not None and run.writer_reply.code == "unavailable" and run.enforcement is not None \
-            and run.attempt is not None:
+    if "writer" in faulted and run.enforcement is not None and run.attempt is not None:
         return _send(run, run.attempt, run.enforcement, run.request)
     _reobserve(run, move)
     return None

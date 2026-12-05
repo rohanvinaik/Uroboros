@@ -96,7 +96,8 @@ def kinds(out: Path) -> list[str]:
 
 
 def moves(out: Path) -> list[str]:
-    return [entry["payload"]["kind"] for entry in entries_of(out) if entry["kind"] == "move" and "mechanism" not in entry["payload"]]
+    return [entry["payload"]["kind"] for entry in entries_of(out) if entry["kind"] == "move"
+            and "mechanism" not in entry["payload"] and "remeasured" not in entry["payload"]]
 
 
 # Deliver.
@@ -387,6 +388,30 @@ def test_an_unavailable_writer_is_asked_again_once(tmp_path):
     tools = instruments(script, REQUIRED, write=functools.partial(writer.write, chat=chat))
     code, out, _ = build(tmp_path, tools)
     assert code == 0 and moves(out) == ["read", "construct", "remeasure", "deliver"]
+
+
+def test_a_writer_fault_and_then_an_observer_fault_are_two_instruments_each_remeasured_once(tmp_path):
+    script = Script(DOUBLE + "\n" + INC)
+    down = {"writer": 1, "observer": 1}
+
+    def chat(messages, **kwargs):
+        if down["writer"]:
+            down["writer"] -= 1
+            return dataclasses.replace(REPLY, code="unavailable", done_reason=None, error="HTTP 500")
+        return script.chat(messages, **kwargs)
+
+    def flaky(source, module, tests, brief, *, timeout):
+        found = observer.observe(source, module, tests, brief, timeout=timeout)
+        if down["observer"]:
+            down["observer"] -= 1
+            return tuple(dataclasses.replace(o, code=observer.UNAVAILABLE, events=()) for o in found)
+        return found
+
+    tools = instruments(script, REQUIRED, write=functools.partial(writer.write, chat=chat), observe=flaky)
+    code, out, _ = build(tmp_path, tools)
+    assert code == 0 and moves(out) == ["read", "construct", "remeasure", "remeasure", "deliver"]
+    named = [e["payload"]["remeasured"] for e in entries_of(out) if e["kind"] == "move" and "remeasured" in e["payload"]]
+    assert named == [["writer"], ["observer"]]
 
 
 def test_a_reader_that_abstains_everywhere_cannot_deliver(tmp_path):
