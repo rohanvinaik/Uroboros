@@ -12,8 +12,11 @@ Frozen interface (L2, part 2):
     check(entry, brief, ordinal) -> Checked. The obligation id is f"{span_id}.{ordinal}". Its provenance is the
         "brief" authority with the span's offsets; its status is "proposed".
 
+An entry's event is null, or, for form "history", the name of an event of the parsed history (e1, e2, ...); any other
+event is unsupported_form naming it, and an expression takes no event.
+
 The order of refusal: span_id (unsupported_form), sign (unsupported_form), form (unsupported_form), scope
-(undeclared_call), then the body. A scope is the module, a declared class, a method or a function. Unit kinds are
+(undeclared_call), then the body and, for a history, its event. A scope is the module, a declared class, a method or a function. Unit kinds are
 "module", "class", "method" and "function". An expression at a method or a function sees that callable's roles
 (brief.roles_for); at a class or module scope it sees no roles, so any name in it is undeclared_call. A history is
 parsed by proposal_history and lifted by lifting; a refusal from either passes through with its code and detail.
@@ -23,7 +26,7 @@ Standard library only.
 
 from dataclasses import dataclass
 
-from uroboros import codes, lifting, obligations, proposal_expr, proposal_history
+from uroboros import codes, histories, lifting, obligations, proposal_expr, proposal_history
 from uroboros.brief import Brief, roles_for
 from uroboros.scope import Scope, Unit
 
@@ -62,6 +65,8 @@ def check(entry: Entry, brief: Brief, ordinal: int) -> Checked:
     obligation_id = f"{entry.span_id}.{ordinal}"
     provenance = obligations.Provenance("brief", (span.start, span.end))
     if entry.form == "expr":
+        if entry.event is not None:
+            return _refused("unsupported_form", f"an expression takes no event, but names {entry.event}")
         return _check_expr(entry, brief, unit, obligation_id, provenance)
     return _check_history(entry, brief, unit, obligation_id, provenance)
 
@@ -99,6 +104,8 @@ def _check_history(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, p
     code, history, detail = proposal_history.parse_history(entry.body, brief.declarations)
     if code != "admitted" or history is None:
         return _refused(code, detail)
+    if entry.event is not None and entry.event not in histories.events(history):
+        return _refused("unsupported_form", f"event {entry.event} is not an event of the history")
     lifted = lifting.lift(history, brief.declarations)
     if lifted.code != "admitted" or lifted.history is None:
         return _refused(lifted.code, lifted.detail)

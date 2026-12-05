@@ -170,3 +170,21 @@ def test_every_refusal_code_is_a_checker_code():
         result = check(Entry(span_id, sign, scope, None, form, body), brief, 1)
         assert result.code in codes.codes_of("checker"), result.code
 
+
+def test_expression_with_an_event_is_unsupported_form():
+    result = check(_entry(event="e1"), _brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "e1" in result.detail
+
+
+def test_history_event_must_be_an_event_of_the_history():
+    result = check(_entry(scope="store.DocStore", form="history", event="remove_then_get_raises", body=_HISTORY),
+                   _brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "remove_then_get_raises" in result.detail
+
+
+def test_history_event_naming_a_call_of_the_history_is_kept():
+    result = check(_entry(scope="store.DocStore", form="history", event="e2", body=_HISTORY), _brief(), 1)
+    assert result.code == "admitted", result.detail
+    assert result.obligation.scope.event == "e2"

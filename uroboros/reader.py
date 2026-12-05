@@ -51,6 +51,7 @@ _SYSTEM = (
     "A history puts one statement per line: a with block is its own line, and the call under it is indented on the "
     "next line. "
     "In code, write declared names without the module prefix; the dotted paths are only for the scope field. "
+    "Leave event null unless you mean one call of your own history, named e1, e2, ... in order. "
     "Two approved examples. The expression form: restored_expiry == restore_time + (original_expiry - capture_time). "
     "The history form, for the sentence about a store that loses a key after it is put:\n"
     's.put("k", 7)\n'
