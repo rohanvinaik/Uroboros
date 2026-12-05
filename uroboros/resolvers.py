@@ -2,7 +2,8 @@
 
 Frozen interface (L4, unit 3):
     Answer(rival_id, choice, authority): frozen dataclass. choice is "target" or "rival": which reading the person wants.
-        authority is one of obligations.AUTHORITIES. ValueError for an unknown choice or authority.
+        authority is "person" or "operator" only: a teacher's answer is never the brief's authority. ValueError for an unknown
+        choice or authority.
     Resolution(rival_id, code, corpus, answer): frozen dataclass. code is one of codes.codes_of("resolvers"). corpus is
         "corpus_unmeasured" for a rival that reached the corpus resolver, else "". answer is the Answer that settled it, or None.
     resolve(states, answers=()) -> tuple[Resolution, ...]: per rival, in the resolvers' order.
@@ -35,6 +36,7 @@ SOURCE = "resolvers"
 STRUCTURAL_STATES = ("refuted_by_authority", "observed", "unreached", "equivalent", "admissible")
 CHOICES = ("target", "rival")
 CORPUS_UNMEASURED = "corpus_unmeasured"
+ANSWER_AUTHORITIES = tuple(a for a in obligations.AUTHORITIES if a != "brief")
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ class Answer:
     def __post_init__(self):
         if self.choice not in CHOICES:
             raise ValueError(f"unknown choice: {self.choice}")
-        if self.authority not in obligations.AUTHORITIES:
+        if self.authority not in ANSWER_AUTHORITIES:
             raise ValueError(f"unknown authority: {self.authority}")
 
 

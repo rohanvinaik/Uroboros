@@ -77,6 +77,17 @@ def test_an_answer_names_its_choice_and_authority_from_the_fixed_sets():
         resolvers.Answer("q", "target", "machine")
 
 
+@pytest.mark.parametrize("authority", ["person", "operator"])
+def test_a_teacher_answer_is_by_the_person_or_an_operator_in_their_place(authority):
+    assert resolvers.Answer("q", "target", authority).authority == authority
+
+
+@pytest.mark.parametrize("authority", ["brief", "machine", ""])
+def test_the_brief_or_any_other_authority_is_refused_for_a_teacher_answer(authority):
+    with pytest.raises(ValueError):
+        resolvers.Answer("q", "target", authority)
+
+
 def test_kappa_counts_the_pending_rivals_each_probe_separates_and_omits_zeros():
     p1, p2, p3 = probe(1), probe(2), probe(3)
     states = (state("a", "open_question", True), state("b", "open_question", True), state("c", "open_question", True))
