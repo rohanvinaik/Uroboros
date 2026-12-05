@@ -124,7 +124,7 @@ def test_an_obligation_with_mixed_outcomes_does_not_pass():
     incumbent = admitted(out("o1", "passed", test="t1"), out("o1", "contradicted", test="t2"))
     candidate = admitted(out("o1", "passed", test="t1"), out("o1", "contradicted", test="t2"))
     result = compare(incumbent, candidate)
-    assert result.protected == frozenset()
+    assert result.protected == frozenset({"o1"})
     assert result.changes == (("o1", "still_open"),)
 
 
@@ -173,3 +173,18 @@ def test_a_candidate_with_no_outcomes_has_no_changes():
     result = compare(admitted(out("o1", "passed")), Attempt("admitted", ()))
     assert result.changes == ()
     assert result.step is None
+
+
+def test_a_new_test_does_not_remove_the_protection_of_an_old_one():
+    incumbent = admitted(out("o1", "passed", test="t1"))
+    candidate = admitted(out("o1", "passed", test="t1"), out("o1", "contradicted", test="t2"))
+    result = compare(incumbent, candidate)
+    assert result.protected == frozenset({"o1"})
+    assert result.changes == (("o1", "still_open"),)
+
+
+def test_a_protected_test_that_fails_is_lost_even_beside_a_new_passing_test():
+    incumbent = admitted(out("o1", "passed", test="t1"))
+    candidate = admitted(out("o1", "contradicted", test="t1"), out("o1", "passed", test="t2"))
+    result = compare(incumbent, candidate)
+    assert result.changes == (("o1", "lost"),)

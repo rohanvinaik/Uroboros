@@ -11,16 +11,19 @@ Frozen interface (L5, unit 2):
     Transition(changes, step, protected, rungs):
         changes: (obligation_id, comparator code) pairs, sorted by id; codes gained, preserved, lost, still_open.
         step: rung_up, same_rung or rung_down; None when there is no incumbent or either rung is undefined.
-        protected: the obligations the incumbent passes on the candidate's comparison basis.
+        protected: the obligations with a protected pair: a (obligation, test) the incumbent passed whose test is also
+            present for that obligation in the candidate (the same history and observer, SEMANTIC_COMPUTER part 9).
         rungs: (incumbent rung, candidate rung).
     RUNGS: compiler_refusal 0 < prerequisite_failure 1 < behavioural_contradiction 2 < pass 3.
     rung(attempt) -> int | None: not admitted, 0; any outcome unavailable, None (an instrument fault gives no
         behaviour verdict); no outcomes at all, None (absence is not a pass: Communicating Determinism §9.5, the lead's
         decision); any prerequisite_failed or unreached, 1; any contradicted, 2; else 3.
     compare(incumbent, candidate) -> Transition. An obligation passes in an attempt iff it has at least one outcome and
-        all its outcomes are passed. Its comparison basis is the set of its test ids. Per obligation in either attempt:
-        passes on the candidate and not on the incumbent: gained; protected and passes on the candidate: preserved;
-        protected and not passing on the candidate: lost; otherwise still_open.
+        all its outcomes are passed. Per obligation in either attempt:
+        lost if any protected pair does not pass on the candidate; preserved if it has protected pairs, all of them pass
+        on the candidate, and it passes there; gained if it passes on the candidate and not on the incumbent; else
+        still_open. A new test added to an obligation does not remove the protection of its old ones.
+        With no behaviour verdict on the candidate (rung None): changes (), step None.
 
 Standard library only.
 """
@@ -83,21 +86,26 @@ def compare(incumbent: Attempt | None, candidate: Attempt) -> Transition:
         passing_now = _passing(candidate)
         changes = tuple((oid, "gained" if oid in passing_now else "still_open") for oid in sorted(ids))
         return Transition(changes, None, frozenset(), (None, candidate_rung))
-    protected = _protected(incumbent, candidate)
+    pairs = _protected_pairs(incumbent, candidate)
+    protected = frozenset(oid for oid, _ in pairs)
     if candidate_rung is None:
         return Transition((), None, protected, (rung(incumbent), None))
     before = _passing(incumbent)
     after = _passing(candidate)
     ids = _obligation_ids(incumbent) | _obligation_ids(candidate)
-    changes = tuple((oid, _change(oid, before, after, protected)) for oid in sorted(ids))
+    changes = tuple((oid, _change(oid, before, after, candidate, pairs)) for oid in sorted(ids))
     return Transition(changes, _step(rung(incumbent), candidate_rung), protected, (rung(incumbent), candidate_rung))
 
 
-def _change(oid: str, before: frozenset[str], after: frozenset[str], protected: frozenset[str]) -> str:
+def _change(oid: str, before: frozenset[str], after: frozenset[str], candidate: Attempt,
+            pairs: frozenset[tuple[str, str]]) -> str:
+    tests = sorted(test for pair_oid, test in pairs if pair_oid == oid)
+    if any(not _pair_passes(candidate, oid, test) for test in tests):
+        return "lost"
+    if tests and oid in after:
+        return "preserved"
     if oid in after and oid not in before:
         return "gained"
-    if oid in protected:
-        return "preserved" if oid in after else "lost"
     return "still_open"
 
 
@@ -111,10 +119,18 @@ def _step(incumbent_rung: int | None, candidate_rung: int | None) -> str | None:
     return "rung_down"
 
 
-def _protected(incumbent: Attempt, candidate: Attempt) -> frozenset[str]:
-    return frozenset(
-        oid for oid in _passing(incumbent) if _basis(incumbent, oid) == _basis(candidate, oid)
-    )
+def _protected_pairs(incumbent: Attempt, candidate: Attempt) -> frozenset[tuple[str, str]]:
+    present = _pairs(candidate)
+    return frozenset(pair for pair in _pairs(incumbent) if pair in present and _pair_passes(incumbent, *pair))
+
+
+def _pairs(attempt: Attempt) -> frozenset[tuple[str, str]]:
+    return frozenset((outcome.obligation_id, outcome.test_id) for outcome in attempt.outcomes)
+
+
+def _pair_passes(attempt: Attempt, oid: str, test: str) -> bool:
+    outcomes = [o for o in attempt.outcomes if o.obligation_id == oid and o.test_id == test]
+    return bool(outcomes) and all(outcome.code == "passed" for outcome in outcomes)
 
 
 def _passing(attempt: Attempt) -> frozenset[str]:
@@ -124,10 +140,6 @@ def _passing(attempt: Attempt) -> frozenset[str]:
 def _passes(attempt: Attempt, oid: str) -> bool:
     outcomes = _outcomes_of(attempt, oid)
     return bool(outcomes) and all(outcome.code == "passed" for outcome in outcomes)
-
-
-def _basis(attempt: Attempt, oid: str) -> frozenset[str]:
-    return frozenset(outcome.test_id for outcome in _outcomes_of(attempt, oid))
 
 
 def _outcomes_of(attempt: Attempt, oid: str) -> tuple[Outcome, ...]:
