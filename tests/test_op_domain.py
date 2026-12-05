@@ -1,0 +1,79 @@
+"""Tests for uroboros/op_domain.py: shift_boundary, negate_guard, drop_guard, change_sign (L3, unit 4)."""
+
+from operator_fixtures import expression_obligation, history_obligation
+from uroboros.op_domain import OPERATORS
+from uroboros.terms import Lit, Op, Role
+
+OPS = {op.name: op for op in OPERATORS}
+ROLES = {"n": "int"}
+
+
+def _codes(out):
+    return [g.code for g in out]
+
+
+def test_registry_names_and_families():
+    assert [op.name for op in OPERATORS] == ["shift_boundary", "negate_guard", "drop_guard", "change_sign"]
+    assert all(op.family == "Domain, guard and polarity" for op in OPERATORS)
+
+
+def test_shift_boundary_swaps_the_comparison_and_moves_the_endpoint():
+    ob = expression_obligation(body=Op("lt", (Role("n", "int"), Lit(10))))
+    out = OPS["shift_boundary"].apply(ob, ROLES)
+    bodies = [g.rival.rival.body for g in out if g.code == "generated"]
+    assert Op("le", (Role("n", "int"), Lit(10))) in bodies
+    assert Op("lt", (Role("n", "int"), Lit(11))) in bodies
+    assert Op("lt", (Role("n", "int"), Lit(9))) in bodies
+    assert all(g.rival.footprint == ("return",) for g in out if g.code == "generated")
+
+
+def test_shift_boundary_is_inapplicable_to_an_equality():
+    ob = expression_obligation(body=Op("eq", (Role("n", "int"), Lit(10))))
+    assert _codes(OPS["shift_boundary"].apply(ob, ROLES)) == ["inapplicable"]
+
+
+def test_shift_boundary_leaves_bool_literals_alone():
+    ob = expression_obligation(body=Op("lt", (Role("n", "int"), Lit(True))))
+    out = OPS["shift_boundary"].apply(ob, ROLES)
+    assert all(g.rival.site != "body/1" for g in out if g.code == "generated")
+
+
+def test_negate_guard_negates_the_applicability():
+    ob = expression_obligation(body=Lit(True), applicability=Op("ge", (Role("n", "int"), Lit(0))))
+    out = OPS["negate_guard"].apply(ob, ROLES)
+    negated = [g for g in out if g.code == "generated" and g.rival.site == "applicability"]
+    assert len(negated) == 1
+    assert negated[0].rival.rival.applicability == Op("not", (Op("ge", (Role("n", "int"), Lit(0))),))
+
+
+def test_negate_guard_is_inapplicable_without_a_guard():
+    assert _codes(OPS["negate_guard"].apply(expression_obligation(body=Lit(True)), ROLES)) == ["inapplicable"]
+
+
+def test_drop_guard_makes_the_applicability_always():
+    ob = expression_obligation(body=Lit(True), applicability=Op("ge", (Role("n", "int"), Lit(0))))
+    out = OPS["drop_guard"].apply(ob, ROLES)
+    assert _codes(out) == ["generated"]
+    assert out[0].rival.rival.applicability == Lit(True)
+
+
+def test_drop_guard_is_inapplicable_without_a_guard():
+    assert _codes(OPS["drop_guard"].apply(expression_obligation(body=Lit(True)), ROLES)) == ["inapplicable"]
+
+
+def test_change_sign_gives_the_other_two_signs_of_a_required_obligation():
+    ob = expression_obligation(body=Lit(True), sign="required")
+    out = OPS["change_sign"].apply(ob, ROLES)
+    assert sorted(g.rival.rival.sign for g in out) == ["forbidden", "permitted"]
+    assert all(g.rival.footprint == ("return", "raise") for g in out)
+
+
+def test_change_sign_is_inapplicable_to_an_open_obligation():
+    ob = expression_obligation(body=Lit(True), sign="open")
+    assert _codes(OPS["change_sign"].apply(ob, ROLES)) == ["inapplicable"]
+
+
+def test_change_sign_applies_to_a_history_obligation():
+    ob = history_obligation(sign="forbidden")
+    out = OPS["change_sign"].apply(ob, {"store": "DocStore"})
+    assert sorted(g.rival.rival.sign for g in out) == ["permitted", "required"]
