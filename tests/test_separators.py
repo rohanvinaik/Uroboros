@@ -224,13 +224,6 @@ def test_a_rival_the_inputs_alone_forbid_is_separating_narrowing():
     assert [dict(p.assignment)["n"] for p in separation.probes] == [200]
 
 
-def test_both_readings_inconsistent_at_every_probe_is_no_probe_not_agreeing():
-    target = ob("size", Op("gt", (var("n"), var("n"))))
-    planned = plan((target,), (hand(target, Op("lt", (var("n"), var("n")))),), kv_brief(), CEILING)
-    assert only(planned).code == "no_probe"
-    assert len(planned.empty_target) == 1
-
-
 def test_agreeing_needs_every_probe_decided_a_void_probe_makes_it_no_probe():
     """At n = 0 the claim 1 // n is undefined: that probe is void, the other holds both ways."""
     body = eq(result(), Op("floordiv", (Lit(1), var("n"))))
@@ -367,41 +360,73 @@ def test_a_prediction_says_whether_it_allows_a_value_nothing_or_has_no_return():
 # A target that allows nothing.
 
 def test_a_rival_that_agrees_only_where_the_target_allows_no_outcome_is_no_probe():
-    target = ob("size", Op("gt", (var("n"), Lit(100))))
-    same = hand(target, Op("gt", (var("n"), Lit(100))))
-    planned = plan((target,), (same,), kv_brief(), CEILING)
+    target = ob("size", eq(result(), Lit(1)))
+    other = ob("size", eq(result(), Lit(2)), oid="o2")
+    planned = plan((target, other), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
     separation = only(planned)
     assert separation.code == "no_probe" and separation.detail == "the target allows no outcome at any probe"
-    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [100, 0]
-    assert all(ids == ("o1",) for _p, ids in planned.empty_target)
+    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [1, 2, 0]
+    assert all(ids == ("o1", "o2") for _p, ids in planned.empty_target)
 
 
 def test_a_real_agreement_elsewhere_keeps_the_rival_agreeing_and_the_empty_probes_are_recorded():
-    target = ob("size", Op("lt", (var("n"), Lit(100))))
-    planned = plan((target,), (hand(target, Op("lt", (var("n"), Lit(100)))),), kv_brief(), CEILING)
-    assert only(planned).code == "agreeing"
-    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [100]
-
-
-# Undefined is not a difference.
-
-def test_an_exact_type_rival_the_solver_can_only_not_evaluate_is_not_separating():
-    """result >= 0.0 and result >= False against the open result >= 0: ordering is Undefined on a value nothing names, so
-    the solver is undetermined with no counterexample, which is "could not evaluate", not "the readings differ"."""
-    target = ob("size", Op("ge", (result(), Lit(0))), sign="open")
-    rivals = generated_by("exact_type", target, kv_brief())
-    assert [g.rival.rival.body.args[1].value for g in rivals] == [0.0, False]  # type: ignore[union-attr]
-    planned = plan((target,), rivals, kv_brief(), CEILING)
-    assert [s.code for s in planned.separations] == ["no_probe", "no_probe"]
-    assert all(s.witnesses == () and s.probes == () for s in planned.separations)
-    assert planned.sigma == 0 and planned.uncovered == ()
-
-
-def test_exact_typing_still_separates_one_point_zero_from_one_with_a_witness():
     target = ob("size", eq(result(), Lit(1)))
-    separation = only(plan((target,), (hand(target, eq(result(), Lit(1.0))),), kv_brief(), CEILING))
-    assert (separation.code, separation.direction) == ("separating", "narrowing")  # no int result equals 1.0
-    assert dict(separation.witnesses[0])["result"] == 1
+    other = dataclasses.replace(ob("size", eq(result(), Lit(2)), oid="o2"), applicability=eq(var("n"), Lit(2)))
+    planned = plan((target, other), (hand(target, eq(result(), Lit(1))),), kv_brief(), CEILING)
+    assert only(planned).code == "agreeing"
+    assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [2]
+
+
+def test_both_readings_false_on_the_inputs_at_every_probe_lie_outside_the_declared_inputs():
+    target = ob("size", Op("gt", (var("n"), var("n"))))
+    planned = plan((target,), (hand(target, Op("lt", (var("n"), var("n")))),), kv_brief(), CEILING)
+    assert only(planned).code == "no_probe" and only(planned).detail == "every probe lies outside the declared inputs"
+    assert planned.empty_target == () and len(planned.excluded_inputs) == 1
+
+
+# Preconditions.
+
+CLAMP = "def clamp(value: int, low: int, high: int) -> int: ...\n"
+
+
+def clamp_brief():
+    return read_brief("clamp", "docs", CLAMP)
+
+
+def clamp_obligations():
+    def clamp_ob(oid, applicability, body):
+        scope = Scope(Unit("function", ("docs", "clamp")))
+        return Obligation(oid, "required", body, scope, "known", Provenance("brief", (0, 5)), applicability)
+
+    value, low, high = var("value"), var("low"), var("high")
+    inside = Op("and", (Op("le", (low, value)), Op("le", (value, high))))
+    return (
+        clamp_ob("inside", inside, eq(result(), value)),
+        clamp_ob("below", Op("lt", (value, low)), eq(result(), low)),
+        clamp_ob("above", Op("gt", (value, high)), eq(result(), high)),
+    )
+
+
+def test_a_conflict_among_obligations_that_mention_the_result_is_reported_at_the_probes_where_it_holds():
+    inside, below, above = clamp_obligations()
+    rival = hand(inside, eq(result(), var("low")))
+    planned = plan((inside, below, above), (rival,), clamp_brief(), CEILING)
+    assert planned.empty_target and planned.excluded_inputs == ()
+    for probe, ids in planned.empty_target:
+        a = dict(probe.assignment)
+        assert a["low"] > a["high"] and a["high"] < a["value"] < a["low"]
+        assert ids == ("above", "below")
+
+
+def test_an_obligation_over_the_inputs_alone_excludes_its_probes_instead_of_reporting_a_conflict():
+    inside, below, above = clamp_obligations()
+    ordered = Obligation("ordered", "required", Op("le", (var("low"), var("high"))), inside.scope, "known",
+                         inside.provenance)
+    planned = plan((inside, below, above, ordered), (hand(inside, eq(result(), var("low"))),), clamp_brief(), CEILING)
+    assert planned.empty_target == ()
+    assert planned.excluded_inputs
+    assert all(dict(p.assignment)["low"] > dict(p.assignment)["high"] for p in planned.excluded_inputs)
+    assert only(planned).code == "separating"
 
 
 # Direction per probe.

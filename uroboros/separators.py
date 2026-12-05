@@ -33,13 +33,14 @@ Frozen interface (L4):
         with the probes, predictions, witnesses and directions found kept, because a bounded item is never settled.
     Separation.void: "unsupported_query" when every probe was void and every void was the solver's unsupported_query, else ""
         (additive; the lead's decision, 2026-12-05). Plan.unsupported: the obligation ids all of whose rivals are so.
-    Plan(separations, cover, sigma, exact, empty_target, uncovered, unsupported): one Separation per generated rival, a minimum cover of the separable
+    Plan(separations, cover, sigma, exact, empty_target, uncovered, unsupported, excluded_inputs): one Separation per generated rival, a minimum cover of the separable
         rivals, its size, and whether σ is exact (False when a search or an enumeration was cut, or a rival is
         bounded: sigma is then an upper bound). empty_target (the lead's decision): each probe at which the target's own
         set allows no outcome, with the solver's deciding obligation ids; the controller consumes it as a solver
         inconsistent, which routes to ask. sigma is exactly (the lead's decision) the minimum cover of the separated
         rivals, or, when the search is cut, the greedy cover as an upper bound on that minimum. A bounded rival is not
-        covered and may need more histories: uncovered holds the bounded rivals' ids.
+        covered and may need more histories: uncovered holds the bounded rivals' ids. excluded_inputs (the lead's
+        decision): the probes outside the declared domain because a precondition is False there (see Preconditions).
     plan(obligations, generated, brief, ceiling) -> Plan. Only generated entries with code "generated" are planned.
 
 Units. An expression unit is a callable path. Its target set is every Obligation with status known or interpolated
@@ -97,6 +98,13 @@ agreeing (the lead's decision) only when every probe was decided "holds" both wa
 none cut. A probe where the target's set allows no outcome is recorded in Plan.empty_target; the rival's agreement
 there is vacuous, so a rival whose only agreement is at such probes is no_probe, "the target allows no outcome at any
 probe". (A rival's own set allowing no outcome stays "holds": the approved n > 100 vs n > 200 narrowing.) If none separates and some probe was void, it is no_probe, the count in the detail.
+
+Preconditions (the lead's decision). An obligation whose claim mentions roles and no return role and no history result
+role (only inputs) constrains the inputs: it is a precondition. A probe where a confirmed precondition's claim is
+False lies outside the declared domain, and is skipped for every rival (neither void nor empty_target); it is listed
+in Plan.excluded_inputs. empty_target is reported only at probes where every precondition holds, so a conflict among
+obligations that mention the result is found, and "low is never greater than high" removes the low > high probes.
+For a history unit the precondition is the history's own claim, when it mentions no result role.
 
 σ. The minimum number of probes covering every separable rival of a unit (the lead's decision: a fence rival is
 covered only by a probe where it fences, which is a killing test; a narrowing rival by any probe that separates it): probe subsets by increasing size, at most
@@ -172,6 +180,7 @@ class Plan:
     empty_target: tuple[tuple[Probe, tuple[str, ...]], ...] = ()
     uncovered: tuple[str, ...] = ()
     unsupported: tuple[str, ...] = ()  # obligation ids whose rivals were all void for unsupported_query at every probe
+    excluded_inputs: tuple[Probe, ...] = ()
 
 
 # Terms and values.
@@ -432,6 +441,12 @@ class _Expression:
                 domains[key] = Domain(())
         return domains
 
+    def preconditions(self) -> list[Term]:
+        """The claims of the target set that mention only input roles."""
+        names = {name for name, _sort in self.inputs}
+        claims = [claim(ob) for ob in self.target_set]
+        return [c for c in claims if _keys(c) and _keys(c) <= names]
+
     def _readings(self, rival: Obligation) -> tuple[Obligation, Obligation, tuple[Obligation, ...], tuple[Obligation, ...]]:
         """The target, the rival, the target's set and the rival's set, with an open target and its rival taken as
         required for this comparison, so that reading A is compared with reading B."""
@@ -518,6 +533,12 @@ class _History:
             same_sort = sum(1 for other in self.sorts.values() if other == sort)
             domains[key] = _domain_of(sort, pool, same_sort)
         return domains
+
+    def preconditions(self) -> list[Term]:
+        """The history's own claim, when it mentions only params."""
+        own = claim(self._as_obligation(self.target))
+        names = {name for name, _sort in self.params}
+        return [own] if _keys(own) and _keys(own) <= names else []
 
     def _as_obligation(self, ob: HistoryObligation, open_as_required: bool = False) -> Obligation:
         """The history as one Obligation: the and of its asserts and, per return expectation, result == value. An
@@ -663,8 +684,25 @@ def _registered(registry: list[Probe], probe: Probe) -> int:
     return registry.index(probe)
 
 
+def _excluded(unit: _Unit, probes: tuple[Probe, ...]) -> frozenset[int]:
+    """The indexes of the probes where a precondition's claim is False: outside the declared domain."""
+    claims = unit.preconditions()
+    out: set[int] = set()
+    for index, probe in enumerate(probes):
+        env = dict(probe.assignment)
+        for precondition in claims:
+            try:
+                outside = evaluate(precondition, env) is False
+            except ValueError:
+                outside = False
+            if outside:
+                out.add(index)
+    return frozenset(out)
+
+
 def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligation, probes: tuple[Probe, ...],
-                registry: list[Probe], cut: bool, empties: dict[int, tuple[str, ...]]) -> tuple[Separation, tuple[int, ...]]:
+                registry: list[Probe], cut: bool, empties: dict[int, tuple[str, ...]],
+                skip: frozenset[int] = frozenset()) -> tuple[Separation, tuple[int, ...]]:
     """The Separation of one rival over the unit's probes (the registry begins with them; a probe on another sequence
     is added to it), and the indexes that cover it. The probes where the target's own set allows no outcome are recorded in
     empties, by index."""
@@ -674,6 +712,8 @@ def _separation(unit: _Unit, rival_id: str, rival: Obligation | HistoryObligatio
     states: list[str] = []
     causes: list[str] = []
     for index, probe in enumerate(probes):
+        if index in skip:
+            continue
         forward, backward = unit.directions(rival, dict(probe.assignment))  # type: ignore[arg-type]
         state = _state(forward, backward)
         states.append(state)
@@ -719,6 +759,8 @@ def _unseparated(rival_id: str, states: list[str], cut: bool, causes: list[str] 
         if cut and "bounded" in states:
             why += "; the solver's ceiling stopped a probe"
         return Separation(rival_id, "bounded", None, (), (), (), (), why)
+    if not states:
+        return Separation(rival_id, "no_probe", None, (), (), (), (), "every probe lies outside the declared inputs")
     voids = states.count("void")
     if voids:
         why = f"{voids} of {len(states)} probes were void (the query is out of scope or unsupported) and none separates"
@@ -842,6 +884,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
     budget = Budget(ceiling)
     cover: list[Probe] = []
     empty: list[tuple[Probe, tuple[str, ...]]] = []
+    outside: list[Probe] = []
     exact = True
     for key, entries in _groups(obligations, generated).items():
         unit = None if key is None else _build(brief, obligations, entries, ceiling)
@@ -849,14 +892,16 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
             reason = unit or "the target obligation is not among the obligations"
             results.update({e.rival.id: _unplanned(e.rival.id, reason) for e in entries})  # type: ignore[union-attr]
             continue
-        chosen, unit_exact, unit_bounded, unit_results, unit_empty = _plan_unit(unit, entries, budget)
+        chosen, unit_exact, unit_bounded, unit_results, unit_empty, unit_outside = _plan_unit(unit, entries, budget)
         results.update(unit_results)
         empty.extend(unit_empty)
+        outside.extend(unit_outside)
         cover.extend(chosen)
         exact = exact and unit_exact and not unit_bounded
     separations = tuple(results[e.rival.id] for e in generated if e.code == "generated" and e.rival is not None)
     uncovered = tuple(s.rival_id for s in separations if s.code == "bounded")
-    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered, _unsupported(generated, separations))
+    return Plan(separations, tuple(cover), len(cover), exact, tuple(empty), uncovered, _unsupported(generated, separations),
+                tuple(outside))
 
 
 def _unsupported(generated: tuple[Generated, ...], separations: tuple[Separation, ...]) -> tuple[str, ...]:
@@ -873,6 +918,7 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
     """The unit's cover, whether it is exact, whether any rival of the unit is bounded, and its Separations by id."""
     probes, cut, why = _enumerate(unit, unit.ceiling)
     registry = list(probes)
+    skip = _excluded(unit, probes)
     results: dict[str, Separation] = {}
     separated: list[tuple[int, ...]] = []
     empties: dict[int, tuple[str, ...]] = {}
@@ -882,12 +928,13 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
         if not probes:
             results[rival.id] = _unplanned(rival.id, why)
             continue
-        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties)
+        separation, indexes = _separation(unit, rival.id, _rival_obligation(rival), probes, registry, cut, empties, skip)
         results[rival.id] = separation
         if separation.code == "separating":
             separated.append(indexes)
     indexes, exact = unit_cover(separated, budget)
     bounded = cut or any(s.code == "bounded" for s in results.values())
     empty = [(probes[i], empties[i]) for i in sorted(empties)]
-    return [registry[i] for i in indexes], exact, bounded, results, empty
+    outside = [probes[i] for i in sorted(skip)]
+    return [registry[i] for i in indexes], exact, bounded, results, empty, outside
 
