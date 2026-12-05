@@ -58,9 +58,14 @@ class Question:
 
 
 def calls_text(probe: separators.Probe, obligation, brief: Brief) -> str:
-    if isinstance(obligation, HistoryObligation):
+    """Branches on the probe's kind. A history probe needs its HistoryObligation; an expression probe needs none."""
+    if probe.kind == "history":
+        if not isinstance(obligation, HistoryObligation):
+            raise ValueError("a history probe needs its history obligation")
         return _history_calls(obligation, probe)
-    return _expression_calls(probe, brief)
+    if probe.kind == "expression":
+        return _expression_calls(probe, brief)
+    raise ValueError(f"unknown probe kind: {probe.kind}")
 
 
 def _expression_calls(probe: separators.Probe, brief: Brief) -> str:
@@ -161,7 +166,7 @@ def _question(plan: separators.Plan, probe: separators.Probe, kappa: int, pendin
     if len(separated) != kappa:
         raise ValueError(f"κ of {'.'.join(map(str, probe.unit))} is {kappa}, but {len(separated)} pending rivals are separated")
     first, index = separated[0]
-    history = probe.unit[:1] == ("history",)
+    history = probe.kind == "history"
     ob = _history_of(probe, obligations) if history else None
     return Question(
         probe=probe,

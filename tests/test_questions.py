@@ -218,3 +218,19 @@ def test_a_history_probe_with_no_history_obligation_is_a_value_error():
     kappas = resolvers.kappa(plan, states, resolutions)
     with pytest.raises(ValueError):
         questions.questions(plan, kappas, resolutions, docstore_brief(), ())
+
+
+def test_a_probe_is_a_history_by_its_kind_and_not_by_its_unit_path():
+    """An expression probe whose unit path begins with "history" is an expression question: the kind decides."""
+    brief = read_brief("A history module.", "history", "def size(n: int) -> int: ...\n")
+    probe = separators.Probe(("history", "size"), (("n", 3),), "expression")
+    target = prediction(allowed=(1,))
+    rival = prediction(allowed=(2,))
+    sep = separators.Separation("a", "separating", "narrowing", (probe,), (target,), (rival,), ((),), "")
+    plan = separators.Plan((sep,), (), 0, True)
+    states = (RivalState("a", "open_question", True, ""),)
+    resolutions = resolvers.resolve(states)
+    kappas = resolvers.kappa(plan, states, resolutions)
+    [question] = questions.questions(plan, kappas, resolutions, brief, ())
+    assert question.calls == "history.size(n=3)"
+    assert [r.outcome for r in question.readings] == ["returns 1", "returns 2"]
