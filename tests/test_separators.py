@@ -371,6 +371,27 @@ def test_a_real_agreement_elsewhere_keeps_the_rival_agreeing_and_the_empty_probe
     assert [dict(p.assignment)["n"] for p, _ids in planned.empty_target] == [100]
 
 
+# Undefined is not a difference.
+
+def test_an_exact_type_rival_the_solver_can_only_not_evaluate_is_not_separating():
+    """result >= 0.0 and result >= False against the open result >= 0: ordering is Undefined on a value nothing names, so
+    the solver is undetermined with no counterexample, which is "could not evaluate", not "the readings differ"."""
+    target = ob("size", Op("ge", (result(), Lit(0))), sign="open")
+    rivals = generated_by("exact_type", target, kv_brief())
+    assert [g.rival.rival.body.args[1].value for g in rivals] == [0.0, False]  # type: ignore[union-attr]
+    planned = plan((target,), rivals, kv_brief(), CEILING)
+    assert [s.code for s in planned.separations] == ["no_probe", "no_probe"]
+    assert all(s.witnesses == () and s.probes == () for s in planned.separations)
+    assert planned.sigma == 0 and planned.uncovered == ()
+
+
+def test_exact_typing_still_separates_one_point_zero_from_one_with_a_witness():
+    target = ob("size", eq(result(), Lit(1)))
+    separation = only(plan((target,), (hand(target, eq(result(), Lit(1.0))),), kv_brief(), CEILING))
+    assert (separation.code, separation.direction) == ("separating", "narrowing")  # no int result equals 1.0
+    assert dict(separation.witnesses[0])["result"] == 1
+
+
 # Direction per probe.
 
 def test_each_separating_probe_has_its_own_direction_and_one_fence_makes_the_rival_a_fence():

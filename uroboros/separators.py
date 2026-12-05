@@ -49,10 +49,12 @@ A claim is what an obligation constrains, as a term: required, or(not(applicabil
 or(not(applicability), not(body)); permitted and open, Lit(True). A direction is "holds" when the solver entails
 the other reading's claim from this reading's set, at the probe, or the set is inconsistent there (it allows no
 outcome, and every claim follows from it: vacuous; the lead's decision); "fails" when it refutes it or leaves it
-undetermined; "void" when the query is out of scope or unsupported; and
-"bounded" when the solver's ceiling stopped it. A probe where either direction is void is not used for the rival;
-otherwise one where either direction fails separates it, one where either is bounded is bounded, and otherwise both
-hold.
+undetermined with a negative witness, an assignment where the claim is False (the lead's decision: a claim that is
+Undefined where it could not be evaluated is not a difference, so undetermined with no negative witness is "void");
+"void" when the query is out of scope or unsupported; and
+"bounded" when the solver's ceiling stopped it. A probe where either direction fails separates the rival, a failing
+direction having a counterexample whatever the other could not establish; otherwise one where either is void is not used for it, one where either is bounded is
+bounded, and otherwise both hold.
 
 A history is decided as one Obligation: its body is the and of its assert terms and, for each return expectation, an
 eq of the call's result role with the expected value. Raise expectations are compared outside the solver: when the
@@ -345,7 +347,10 @@ def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains
     found = (decision.witness or {}).get("negative")
     witness: Witness = () if found is None else tuple(sorted(found.items()))
     empty = decision.deciding if decision.code == "inconsistent" else None
-    return Answer(_VERDICT[decision.code], witness, empty)
+    verdict = _VERDICT[decision.code]
+    if verdict == "fails" and found is None:
+        verdict = "void"  # undetermined by Undefined alone: could not evaluate, which is not a difference
+    return Answer(verdict, witness, empty)
 
 
 def _combined(answers: list[Answer]) -> Answer:
@@ -608,13 +613,14 @@ def _within(combo: tuple, roles: list[tuple[str, tuple]]) -> bool:
 # One rival.
 
 def _verdict(forward: Answer, backward: Answer) -> str:
-    """void, separating, bounded or agreeing, for one probe. A direction that is void (the query is out of scope or
-    unsupported) means the probe is not used for this rival."""
+    """separating, void, bounded or agreeing, for one probe. A direction that fails has a counterexample, so it
+    separates whatever the other could not establish; otherwise a void direction (out of scope, unsupported, or
+    Undefined with no counterexample) means the probe is not used for this rival."""
     pair = (forward[0], backward[0])
-    if "void" in pair:
-        return "void"
     if "fails" in pair:
         return "separating"
+    if "void" in pair:
+        return "void"
     if "bounded" in pair:
         return "bounded"
     return "agreeing"
