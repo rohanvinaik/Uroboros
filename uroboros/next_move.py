@@ -17,7 +17,7 @@ Frozen interface (L7, unit 7):
         renderers derive only from its fields. kind is a controller code. warrant is the (source, code) pairs that decided
         it; a source is tabled in codes.py, or is Detective's pass-through (codes.DETECTIVE_PASSTHROUGH, whose code is
         Detective's own exit meaning, carried unchanged). A Move that names a code the table does not hold is a ValueError.
-    next_move(state) -> Move. accepts(transition) -> bool. tests_for(state) -> tuple[observer.Test, ...].
+    next_move(state) -> Move. accepts(transition, last_move) -> bool. tests_for(state) -> tuple[observer.Test, ...].
     matched_step(state, observation) -> Step | None.
 
 The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
@@ -65,7 +65,7 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       An expression prediction contains a returned value that values.same as one of its listed values; a history
       prediction contains the outcome when its grounded expectations all hold on the observed events.
     - accepts: False when the transition has any lost (a protected obligation lost rejects the candidate, prompt 132) or its
-      step is rung_down; True otherwise, including with no incumbent.
+      step is rung_down, or same_rung when last_move is repair; True otherwise, including with no incumbent.
     - same_rung after a repair (lead's decision, 2026-12-06): the transition step is same_rung and state.last_move is repair; it
       is then treated as rung_down, lost without gained and repeated are: the previous realization is excluded.
     - The owner of a HistoryObligation (lead's decision, 2026-12-06): its scope is a class or a module, so the repair and
@@ -289,9 +289,12 @@ def _all_enrolled_passed(state: State) -> bool:
 
 # accepts.
 
-def accepts(transition: Transition) -> bool:
-    """Whether a candidate replaces the incumbent: not when any obligation is lost, nor when it went down the ladder."""
+def accepts(transition: Transition, last_move: str | None) -> bool:
+    """Whether a candidate replaces the incumbent: not when any obligation is lost, nor when it went down the ladder, nor
+    when it stayed on the same rung after a repair (lead's decision, 2026-12-06: after same_rung the incumbent is kept)."""
     if any(code == "lost" for _oid, code in transition.changes):
+        return False
+    if transition.step == "same_rung" and last_move == REPAIR:
         return False
     return transition.step != "rung_down"
 

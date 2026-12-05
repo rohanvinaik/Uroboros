@@ -522,12 +522,14 @@ def test_two_triggers_at_once_the_earlier_wins():
 
 # accepts.
 
-def test_accepts_rejects_any_lost_obligation_and_a_rung_down_and_nothing_else():
-    assert not accepts(transition("rung_up", (("o1", "lost"), ("o2", "gained"))))
-    assert not accepts(transition("rung_down", (("o1", "still_open"),)))
-    assert accepts(transition("rung_up", (("o1", "gained"),)))
-    assert accepts(transition("same_rung", (("o1", "preserved"),)))
-    assert accepts(transition(None, (("o1", "gained"),)))
+def test_accepts_rejects_a_lost_obligation_a_rung_down_and_a_same_rung_after_a_repair_and_nothing_else():
+    assert not accepts(transition("rung_up", (("o1", "lost"), ("o2", "gained"))), None)
+    assert not accepts(transition("rung_down", (("o1", "still_open"),)), None)
+    assert not accepts(transition("same_rung", (("o1", "still_open"),)), "repair")
+    assert accepts(transition("same_rung", (("o1", "still_open"),)), "construct")
+    assert accepts(transition("same_rung", (("o1", "preserved"),)), None)
+    assert accepts(transition("rung_up", (("o1", "gained"),)), "repair")
+    assert accepts(transition(None, (("o1", "gained"),)), None)
 
 
 # tests_for.
