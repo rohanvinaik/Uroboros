@@ -376,10 +376,11 @@ def _log_observations(run: Run, observations) -> None:
 def _read(run: Run, current: State, move: next_move.Move) -> Finish | None:
     before = _confirmed_spans(current)
     spans = {span.id: span for span in run.brief.spans}
+    again = any(span_id in run.readings for span_id in move.spans)
     for span_id in move.spans:
         _read_span(run, spans[span_id])
-    progressed = _confirmed_spans(assemble(run)) > before
-    run.counters = budget.after_reading(run.counters, progressed)
+    if again:  # the reading budget counts re-reads after the first reading (the lead's decision, 2026-12-05)
+        run.counters = budget.after_reading(run.counters, _confirmed_spans(assemble(run)) > before)
     return None
 
 

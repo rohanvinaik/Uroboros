@@ -1064,3 +1064,32 @@ def test_a_repair_of_one_method_opens_the_init_of_its_class_too(tmp_path):
     code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
     assert code == 0 and len(script.requests) == 2
     assert "def __init__(self) -> None:" in script.requests[1].split("Checks:")[0]
+
+
+# The reading budget counts re-reads.
+
+def test_a_one_span_brief_whose_first_reading_is_refused_gets_one_re_read_before_the_span_goes_to_ask(tmp_path):
+    first = {"double returns twice n.": [("required", "calc.nowhere", "result == n * 2")]}
+    second = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
+    calls: list[int] = []
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        calls.append(1)
+        return fake_propose(first if len(calls) == 1 else second)(brief, span, num_predict=num_predict, timeout=timeout)
+
+    tools = instruments(Script(DOUBLE + "\n" + INC), {}, propose=propose)
+    code, out, _ = build(tmp_path, tools, brief="double returns twice n.")
+    assert code == 0 and len(calls) == 2
+    assert moves(out) == ["read", "read", "construct", "deliver"]
+
+
+def test_a_span_that_stays_refused_after_its_one_re_read_goes_to_ask(tmp_path):
+    bad = {"double returns twice n.": [("required", "calc.nowhere", "result == n * 2")]}
+    calls: list[int] = []
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        calls.append(1)
+        return fake_propose(bad)(brief, span, num_predict=num_predict, timeout=timeout)
+
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), {}, propose=propose), brief="double returns twice n.")
+    assert code == 1 and len(calls) == 2 and moves(out) == ["read", "read", "ask"]

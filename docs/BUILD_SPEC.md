@@ -518,7 +518,7 @@ well-calibrated to complexity".
   consecutive non-progress attempts as σ remaining. σ remaining is the size of the minimum cover of the rivals not
   yet refuted on the incumbent. Settled-site tests that do not yet pass are among them. The definition is the
   lead's. Rohan approved "(σ remaining)" in the lead's message.
-- **Reading:** re-proposals continue while each confirms more spans. After as many consecutive non-progress
+- **Reading:** re-proposals continue while each confirms more spans; the first reading of a span is not counted. After as many consecutive non-progress
   re-proposals as there are spans still unconfirmed, those spans go to `ask`. This is the lead's, in the same
   principle.
 - **Form moves:** they proceed while each makes progress on the banks (a constructive verdict resolved). They stop

@@ -131,7 +131,8 @@ def after_construction(counters: Counters, progressed: bool) -> Counters:
 
 
 def after_reading(counters: Counters, progressed: bool) -> Counters:
-    """progressed: more spans are confirmed than before."""
+    """progressed: more spans are confirmed than before. Called for a re-read only: the first reading of a span is not counted,
+    so a one-span brief gets one re-read, with its feedback, before its span goes to ask."""
     return replace(counters, reading=_bump(counters.reading, progressed))
 
 
