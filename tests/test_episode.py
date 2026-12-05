@@ -171,3 +171,310 @@ def test_the_digest_is_the_sha256_of_the_canonical_text_and_equal_values_share_i
     assert first == episode.digest_of(episode.encode((1, "a")))
     assert first != episode.digest_of(episode.encode([1, "a"]))
     assert len(first) == 64
+
+
+# The episode on disk, written by a real run (cli.main with the fakes of tests/test_cli.py).
+
+import hashlib
+from pathlib import Path
+
+from uroboros import cli
+
+
+def entries_of(out: Path) -> list[dict]:
+    lines = (out / "episode" / "episode.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def object_bytes(out: Path, digest: str) -> bytes:
+    data = (out / "episode" / "objects" / digest).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == digest
+    return data
+
+
+def resolved(out: Path, data):
+    """An inline value, or the JSON an {"object": digest} reference names."""
+    if isinstance(data, dict) and set(data) == {"object"}:
+        return json.loads(object_bytes(out, data["object"]))
+    return data
+
+
+def state_at(out: Path, digest: str) -> State:
+    return episode.decode(json.loads(object_bytes(out, digest)))
+
+
+def references(data) -> list[str]:
+    """Every object digest an entry names: a {"object": digest} reference, and the plain digest fields."""
+    found: list[str] = []
+    if isinstance(data, dict):
+        if set(data) == {"object"}:
+            found.append(data["object"])
+        for key, item in data.items():
+            if key in ("state", "state_after", "brief", "declarations") and isinstance(item, str):
+                found.append(item)
+            else:
+                found.extend(references(item))
+    elif isinstance(data, list):
+        for item in data:
+            found.extend(references(item))
+    return found
+
+
+def steps_of(entries: list[dict]) -> list[list[dict]]:
+    """The entries of each step, from its "step" entry to its "consequence" entry."""
+    grouped: list[list[dict]] = []
+    for entry in entries:
+        if entry["kind"] == "step":
+            grouped.append([entry])
+        elif entry["kind"] in ("call", "consequence"):
+            grouped[-1].append(entry)
+    return grouped
+
+
+def delivered(tmp_path):
+    scripted = scenario.Script(scenario.DOUBLE + "\n" + scenario.INC)
+    code, out, _ = scenario.build(tmp_path, scenario.instruments(scripted, scenario.REQUIRED))
+    assert code == 0
+    return out
+
+
+def test_a_run_writes_an_episode_beside_the_record_with_the_header_first_and_the_outcome_last(tmp_path):
+    out = delivered(tmp_path)
+    assert (out / "record" / "run.jsonl").stat().st_size > 0
+    entries = entries_of(out)
+    assert [entry["seq"] for entry in entries] == list(range(len(entries)))
+    assert entries[0]["kind"] == "header" and entries[-1]["kind"] == "outcome"
+    assert [entry["kind"] for entry in entries].count("header") == 1 == [entry["kind"] for entry in entries].count("outcome")
+    assert {entry["kind"] for entry in entries} == {"header", "step", "call", "consequence", "outcome"}
+
+
+def test_the_header_names_what_the_run_was_given_and_leaves_what_it_could_not_read_null(tmp_path):
+    out = delivered(tmp_path)
+    head = entries_of(out)[0]
+    assert head["format"] == "uroboros-episode/1" and head["module"] == "calc" and head["authority"] == "operator"
+    assert object_bytes(out, head["brief"]).decode() == scenario.BRIEF
+    assert object_bytes(out, head["declarations"]).decode() == scenario.DECLARATIONS
+    assert head["ceiling"] == {"value": 1000, "source": "flag"}
+    assert head["timeouts"] == {"model": 5.0, "test": 5.0, "detective": 120.0} and head["detective"] is False
+    assert head["model"] == "qwen3.5:4b" and head["temperature"] == 0.0
+    assert head["model_digest"] is None and head["uroboros_rev"] is None and head["detective_rev"] is None and head["ruff"] is None
+    assert head["started"].endswith("+00:00")
+
+
+def test_the_environment_a_run_is_given_is_what_the_header_records(tmp_path):
+    scripted = scenario.Script(scenario.DOUBLE + "\n" + scenario.INC)
+    found = {"model_digest": "abc", "uroboros_rev": "u1", "detective_rev": "d1", "ruff": "ruff 0.17.5"}
+    (tmp_path / "brief.txt").write_text(scenario.BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(scenario.DECLARATIONS, encoding="utf-8")
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     "calc", "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "person", "--no-detective"],
+                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=scenario.instruments(scripted, scenario.REQUIRED),
+                    environment=lambda: found)
+    head = entries_of(tmp_path / "out")[0]
+    assert code == 0 and head["authority"] == "person"
+    assert {key: head[key] for key in found} == found
+
+
+def test_every_step_holds_the_state_read_the_decision_the_eligibility_the_calls_and_the_consequence(monkeypatch, tmp_path):
+    seen: list[State] = []
+    original = next_move.next_move
+    monkeypatch.setattr(run.next_move, "next_move", lambda current: (seen.append(current), original(current))[1])
+    out = delivered(tmp_path)
+    entries = entries_of(out)
+    grouped = steps_of(entries)
+    assert [group[0]["step"] for group in grouped] == list(range(1, len(grouped) + 1)) and len(grouped) == len(seen)
+    chosen = [json.loads(line)["payload"]["kind"] for line in (out / "record" / "run.jsonl").read_text().splitlines()
+              if json.loads(line)["kind"] == "move"]
+    for group, read in zip(grouped, seen):
+        first, last = group[0], group[-1]
+        assert first["kind"] == "step" and last["kind"] == "consequence" and last["step"] == first["step"]
+        assert state_at(out, first["state"]) == read
+        assert first["decision"] == episode.encode(original(read))
+        assert [rule["rule"] for rule in first["eligibility"]] == list(next_move.eligibility(read)[i].rule for i in range(14))
+        assert all(set(rule) == {"rule", "eligible", "reason"} for rule in first["eligibility"])
+        assert [call["call"] for call in group[1:-1]] == list(range(1, len(group) - 1))
+    assert [group[0]["decision"]["fields"]["kind"] for group in grouped] == chosen == ["read", "construct", "deliver"]
+
+
+def test_each_consequence_state_is_the_state_the_next_step_reads(tmp_path):
+    out = delivered(tmp_path)
+    grouped = steps_of(entries_of(out))
+    for earlier, later in zip(grouped, grouped[1:]):
+        assert earlier[-1]["state_after"] == later[0]["state"]
+
+
+def test_every_call_holds_its_instrument_inputs_outputs_the_state_after_it_and_the_delta(tmp_path):
+    out = delivered(tmp_path)
+    calls = [entry for entry in entries_of(out) if entry["kind"] == "call"]
+    names = [call["instrument"] for call in calls]
+    assert names == ["reader", "gse", "reviewer", "reader", "gse", "reviewer", "writer", "compiler", "observer", "votes", "lint",
+                     "admission"]
+    state_fields = set(State.__dataclass_fields__)
+    for call in calls:
+        assert isinstance(call["inputs"], dict) and isinstance(call["outputs"], dict)
+        state_at(out, call["state_after"])
+        assert set(call["delta"]) <= state_fields
+    by_name = {call["instrument"]: call for call in calls}
+    assert "readings" in by_name["reader"]["delta"] and "writer_reply" in by_name["writer"]["delta"]
+    assert "incumbent" in by_name["observer"]["delta"]
+    assert by_name["admission"]["delta"] == {} and by_name["compiler"]["delta"] == {}
+    assert by_name["writer"]["inputs"]["slots"] == ["calc.double", "calc.inc"]
+    assert resolved(out, by_name["writer"]["outputs"]["result"])["type"] == "uroboros.writer.WriterReply"
+
+
+def test_a_delta_names_the_items_added_and_removed_of_a_tuple_field_and_the_two_values_of_any_other(tmp_path):
+    out = delivered(tmp_path)
+    calls = {call["instrument"]: call for call in entries_of(out) if call["kind"] == "call"}
+    added = calls["reader"]["delta"]["readings"]
+    assert len(added["added"]) == 1 and added["removed"] == []
+    changed = calls["writer"]["delta"]["writer_reply"]
+    assert changed["before"] is None and changed["after"] is not None
+    assert "removed" not in changed
+
+
+def test_the_consequence_holds_the_transition_the_counter_that_moved_and_the_delta_of_the_step(tmp_path):
+    first = "def double(n: int) -> int:\n    return n * 2 + 1\n"
+    second = "def double(n: int) -> int:\n    return n * 2 + 2\n"
+    scripted = scenario.Script(first + "\n" + scenario.INC, second, scenario.DOUBLE)
+    code, out, _ = scenario.build(tmp_path, scenario.instruments(scripted, scenario.REQUIRED))
+    assert code == 0
+    consequences = [entry for entry in entries_of(out) if entry["kind"] == "consequence"]
+    assert len(consequences) == 5
+    settled = [c for c in consequences if c["transition"] is not None]
+    rejected = [c for c in settled if c["transition"]["accepted"] is False]
+    assert rejected and rejected[0]["transition"]["step"] == "same_rung"
+    assert set(rejected[0]["transition"]) == {"rung_before", "rung_after", "step", "gained", "lost", "protected", "changes",
+                                              "reasons", "accepted"}
+    counted = [c["counters"] for c in consequences if c["counters"]]
+    assert counted and all(set(item) == {"counter", "before", "after", "progress"} for items in counted for item in items)
+    assert {item["counter"] for items in counted for item in items} == {"construction"}
+    assert any(item["progress"] is False for items in counted for item in items)
+    assert consequences[-1]["transition"] is None and consequences[-1]["counters"] == []
+    assert "candidate" in rejected[0]["delta"] and "transition" in rejected[0]["delta"]
+
+
+def test_every_object_an_entry_names_exists_and_holds_the_bytes_its_name_is_the_digest_of(tmp_path):
+    out = delivered(tmp_path)
+    named = {digest for entry in entries_of(out) for digest in references(entry)}
+    assert named
+    stored = {path.name for path in (out / "episode" / "objects").iterdir()}
+    assert named <= stored
+    for digest in stored:
+        object_bytes(out, digest)
+
+
+def test_a_question_asked_of_the_person_is_a_call_with_the_letter_and_the_authority(tmp_path):
+    entries = {**scenario.REQUIRED, **scenario.OPEN}
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), entries)
+    code, out, _ = scenario.build(tmp_path, tools, stdin="A\n", brief=scenario.BRIEF + " The sign of inc's result is left open.")
+    assert code == 0
+    people = [e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "person"]
+    assert len(people) == 1
+    assert people[0]["outputs"] == {"letter": "A"} and people[0]["inputs"]["authority"] == "operator"
+    assert "Which do you want" in people[0]["inputs"]["question"] and "answer_log" in people[0]["delta"]
+
+
+def test_detective_s_standing_and_its_grounded_probes_are_calls_with_their_results_in_the_state(tmp_path):
+    from uroboros import detective_adapter
+
+    def standing(source, module, test_source, functions, *, deadline):
+        return tuple(detective_adapter.Standing(path, 0, "converged", (), (), "") for path in functions)
+
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED, standing=standing)
+    (tmp_path / "brief.txt").write_text(scenario.BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(scenario.DECLARATIONS, encoding="utf-8")
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     "calc", "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator", "--test-timeout", "5"],
+                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=tools)
+    assert code == 0
+    names = [e["instrument"] for e in entries_of(tmp_path / "out") if e["kind"] == "call"]
+    assert names.index("standing") < names.index("grounded") and names.index("votes") < names.index("standing")
+    stood = next(e for e in entries_of(tmp_path / "out") if e["kind"] == "call" and e["instrument"] == "standing")
+    assert "incumbent" in stood["delta"] and stood["inputs"]["deadline"] == 120.0
+
+
+def test_a_form_move_s_lint_fix_and_the_observation_of_what_it_made_are_calls(tmp_path):
+    tools = scenario.instruments(
+        scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED,
+        lint_fix=lambda source, module: source + "\n# linted\n",
+        votes=scenario.smelling_until("# linted", scenario.smell("lint surface", "lint_fix")),
+        lint_fixable=lambda source, module: frozenset({("calc", "double")}))
+    code, out, _ = scenario.build(tmp_path, tools)
+    assert code == 0
+    grouped = steps_of(entries_of(out))
+    form = next(group for group in grouped if group[0]["decision"]["fields"]["kind"] == "form_move")
+    names = [e["instrument"] for e in form[1:-1]]
+    assert names[:2] == ["lint_fix", "observer"] and form[1]["delta"] == {}
+    assert form[1]["outputs"]["source"].endswith("# linted\n")
+
+
+def test_the_outcome_holds_the_report_as_report_json_has_it_and_the_files_that_exist(tmp_path):
+    out = delivered(tmp_path)
+    outcome = entries_of(out)[-1]
+    assert outcome["outcome"] == "delivered" and outcome["reason"] == ""
+    assert outcome["report"] == json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert outcome["files"] == [str(out / "calc.py"), str(out / "report.txt"), str(out / "report.json")]
+
+
+def test_a_hand_back_is_an_outcome_with_its_reason_and_the_handed_back_file(tmp_path):
+    texts = [f"def double(n: int) -> int:\n    return n * 2 + {k}\n\n{scenario.INC}" for k in (3, 4, 5, 6, 7, 8, 9)]
+    code, out, _ = scenario.build(tmp_path, scenario.instruments(scenario.Script(*texts), scenario.REQUIRED))
+    assert code == 1
+    outcome = entries_of(out)[-1]
+    assert outcome["outcome"] == "handed_back" and outcome["reason"] and outcome["report"]["outcome"] == "handed_back"
+    assert str(out / "calc.handed_back.py") in outcome["files"] and str(out / "calc.py") not in outcome["files"]
+
+
+def test_a_fault_still_writes_its_outcome_with_the_last_line_of_the_traceback_and_no_report(tmp_path):
+    def broken(*args, **kwargs):
+        raise RuntimeError("the writer broke")
+
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE), scenario.REQUIRED, write=broken)
+    code, out, _ = scenario.build(tmp_path, tools)
+    assert code == 3
+    entries = entries_of(out)
+    outcome = entries[-1]
+    assert outcome["kind"] == "outcome" and outcome["outcome"] == "fault"
+    assert outcome["reason"] == "RuntimeError: the writer broke" and outcome["report"] is None
+    assert outcome["files"] == []
+    assert entries[-2]["kind"] in ("call", "step")  # the open step has no consequence: it faulted
+
+
+def test_an_episode_is_never_written_over(tmp_path):
+    first = episode.open_episode(tmp_path / "e")
+    episode.put_text(first, "x")
+    (tmp_path / "e" / "episode.jsonl").write_text("{}\n")
+    with pytest.raises(FileExistsError):
+        episode.open_episode(tmp_path / "e")
+
+
+def test_putting_an_object_twice_is_a_no_op_and_a_call_outside_a_step_is_refused(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    first = episode.put_text(kept, "same bytes")
+    path = tmp_path / "e" / "objects" / first
+    stamp = path.stat().st_mtime_ns
+    assert episode.put_text(kept, "same bytes") == first and path.stat().st_mtime_ns == stamp
+    assert first == hashlib.sha256(b"same bytes").hexdigest()
+    with pytest.raises(RuntimeError):
+        episode.call(kept, "writer", {}, {}, None)  # type: ignore[arg-type]
+
+
+def test_a_short_text_stands_for_itself_and_a_long_one_or_a_large_value_is_a_reference(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    assert episode.ref(kept, "short") == "short" and episode.ref(kept, None) is None
+    long = "x" * 500
+    pointer = episode.ref(kept, long)
+    assert set(pointer) == {"object"} and (tmp_path / "e" / "objects" / pointer["object"]).read_text() == long
+    big = episode.ref(kept, tuple(range(300)))
+    assert set(big) == {"object"} and episode.decode(json.loads((tmp_path / "e" / "objects" / big["object"]).read_text())) == tuple(range(300))
+    assert episode.ref(kept, (1, 2)) == {"type": "tuple", "items": [1, 2]}
+
+
+def test_the_messages_of_a_reply_are_the_ones_in_its_request_payload_and_none_when_it_has_none():
+    class Reply:
+        request = {"messages": [{"role": "user", "content": "hi"}]}
+
+    class Bare:
+        request = {}
+
+    assert run._messages(Reply()) == [{"role": "user", "content": "hi"}] and run._messages(Bare()) is None

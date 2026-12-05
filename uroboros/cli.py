@@ -14,7 +14,8 @@ Frozen interface (L7, cli.py; the lead's brief for the build loop):
         to start. instruments is a run.Instruments (a test gives fakes); None gives real_instruments().
     real_instruments() -> run.Instruments: the real reader, reviewer, GSE, writer, observer, Detective adapter and banks.
     The ceiling is budget.ceiling(flag): without the flag or UROBOROS_CEILING it is a ValueError, printed, and exit 2. --out must
-        not exist or be empty. The run record is <out>/record/run.jsonl.
+        not exist or be empty. The run record is <out>/record/run.jsonl; the episode is <out>/episode/episode.jsonl with its objects/
+        store (episode.py): the header first, each step with its calls and consequence, the outcome last, also for a fault.
     On deliver: <out>/<module>.py holds exactly the incumbent's bytes (its digest is checked after writing), and
         <out>/report.txt and <out>/report.json hold the report. On hand_back: the incumbent, if any, is <out>/<module>.handed_back.py,
         with the report and its reason.
@@ -37,7 +38,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TextIO
 
@@ -53,6 +54,7 @@ from uroboros import (
     budget,
     detective_adapter,
     detective_banks,
+    episode as episodes,
     gse_reader,
     observer,
     reader,
@@ -70,6 +72,7 @@ REFUSED = 2
 FAULT = 3
 EXIT_CODES = "exit codes: 0 delivered, 1 handed back, 2 refused to start, 3 fault of Uroboros itself (an uncaught exception, recorded)"
 RECORD_DIRECTORY = "record"
+EPISODE_DIRECTORY = "episode"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -91,31 +94,36 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None, *, stdin: TextIO | None = None, stdout: TextIO | None = None,
-         instruments: run.Instruments | None = None) -> int:
+         instruments: run.Instruments | None = None, environment: Callable[[], dict] | None = None) -> int:
+    """environment reads what the episode's header records of the machine (episode.environment); a run with the real instruments
+    reads it, a run given instruments (a test's fakes) records every such value as null, unless it is given one."""
     out = stdout if stdout is not None else sys.stdout
     try:
         args = build_parser().parse_args(argv)
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else 0
-    started = _start(args, stdin if stdin is not None else sys.stdin, out, instruments or real_instruments())
+    found = environment or (episodes.environment if instruments is None else episodes.unavailable)
+    started = _start(args, stdin if stdin is not None else sys.stdin, out, instruments or real_instruments(), found)
     if isinstance(started, int):
         return started
     try:
         return _finish(args, started, out)
     except Exception as fault:  # a fault of Uroboros itself is not a hand back
-        return _fault(started, fault)
+        return _fault(started, fault, args.out)
 
 
-def _fault(started: run.Run, fault: Exception) -> int:
+def _fault(started: run.Run, fault: Exception, out: Path) -> int:
     line = traceback.format_exception_only(type(fault), fault)[-1].strip()
     record.append(started.record, "fault", {"line": line})
+    _outcome(started, out, started.options.module, "fault", line, None)
     print(f"uroboros: fault: {line}", file=sys.stderr)
     return FAULT
 
 
 # Starting: every refusal is exit 2.
 
-def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: run.Instruments) -> run.Run | int:
+def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: run.Instruments,
+           found: Callable[[], dict]) -> run.Run | int:
     try:
         ceiling = budget.ceiling(args.ceiling)
         intake = _intake(args)
@@ -128,7 +136,12 @@ def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: ru
     opened = record.open_record(directory / RECORD_DIRECTORY)
     record.append(opened, "ceiling", {"value": ceiling.value, "source": ceiling.source, "model_timeout": options.model_timeout,
                                        "test_timeout": options.test_timeout, "detective_deadline": options.detective_deadline})
-    return run.Run(intake[0], intake[1], options, instruments, opened, stdin, out)
+    kept = episodes.open_episode(directory / EPISODE_DIRECTORY)
+    episodes.header(kept, brief=intake[0].text, declarations=intake[1], module=args.module, authority=args.authority,
+                    ceiling={"value": ceiling.value, "source": ceiling.source},
+                    timeouts={"model": options.model_timeout, "test": options.test_timeout, "detective": options.detective_deadline},
+                    detective=options.detective, found=found())
+    return run.Run(intake[0], intake[1], options, instruments, opened, stdin, out, episode=kept)
 
 
 def _intake(args: argparse.Namespace) -> tuple[brief.Brief, str]:
@@ -150,11 +163,13 @@ def _finish(args: argparse.Namespace, started: run.Run, out: TextIO) -> int:
     if finished.outcome == run.DELIVERED:
         finished = _deliver(args, finished)
     if finished.outcome == run.DELIVERED:
-        _write_report(args.out, finished)
+        written = _write_report(args.out, finished)
+        _outcome(started, args.out, args.module, run.DELIVERED, finished.reason, written)
         print(f"delivered: {args.out / f'{args.module}.py'}", file=out)
         return 0
     _hand_back(args, finished)
-    _write_report(args.out, finished)
+    written = _write_report(args.out, finished)
+    _outcome(started, args.out, args.module, run.HANDED_BACK, finished.reason, written)
     print(f"handed back: {finished.reason}", file=out)
     return 1
 
@@ -176,10 +191,23 @@ def _hand_back(args: argparse.Namespace, finished: run.Finish) -> None:
         (args.out / f"{args.module}.handed_back.py").write_bytes(incumbent.source.encode("utf-8"))
 
 
-def _write_report(directory: Path, finished: run.Finish) -> None:
+def _write_report(directory: Path, finished: run.Finish) -> str:
+    """Write report.txt and report.json; the JSON text."""
     made = report.report(finished.state, finished.outcome, finished.reason)
     (directory / "report.txt").write_text(report.render(made), encoding="utf-8")
-    (directory / "report.json").write_text(report.as_json(made), encoding="utf-8")
+    saved = report.as_json(made)
+    (directory / "report.json").write_text(saved, encoding="utf-8")
+    return saved
+
+
+def _outcome(started: run.Run, directory: Path, module: str, result: str, reason: str, saved: str | None) -> None:
+    """The episode's last entry: how the run ended, its report as report.json holds it (null when none was written, as in a
+    fault), and the paths of the files that exist."""
+    if started.episode is None:
+        return
+    names = (f"{module}.py", f"{module}.handed_back.py", "report.txt", "report.json")
+    episodes.outcome(started.episode, result=result, reason=reason, report=None if saved is None else json.loads(saved),
+                     files=[str(directory / name) for name in names if (directory / name).exists()])
 
 
 # The real instruments.

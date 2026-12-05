@@ -24,18 +24,46 @@ Interface (the first part: the encoding).
     dumps(data) -> str: the canonical text (sorted keys, no spaces, ASCII, no bare NaN). digest_of(data) -> str: the sha256 hex of
         its UTF-8 bytes.
 
+The second part: the record on disk (<out>/episode/).
+    open_episode(directory) -> Episode: creates directory/episode.jsonl and directory/objects/. An existing non-empty
+        episode.jsonl is refused with FileExistsError: an episode is never overwritten.
+    put(episode, data: bytes) -> str: the object objects/<sha256 of data> holds exactly data; the digest is returned; writing an
+        existing digest is a no-op. put_text(episode, text) stores the text's UTF-8 bytes; put_value(episode, value) the
+        canonical text of encode(value).
+    ref(episode, value): a str of at most INLINE_TEXT characters, or a value whose canonical encoding is at most INLINE_JSON
+        characters, stands for itself (the encoding, for a value); anything larger is {"object": digest} of its text or of its
+        canonical encoding. Only a reference is a JSON object with the one key "object"; an encoded value always has "type".
+    Entries, each {"seq", "kind", ...} appended to episode.jsonl as one canonical line, kinds fixed (docs/EPISODE.schema.json):
+        header(...): first. begin_step(episode, state, move, trace): "step", written when the move is chosen, with the digest of
+        the encoded State the controller read, the Move as encoded and the eligibility of every rule. call(episode, instrument,
+        inputs, outputs, state): one "call" for an instrument call, written when its result has been taken into the run's
+        facts, with the digest of the State assembled then and the delta from the entry before. note_transition and
+        note_counter keep what the step's consequence will say. end_step(episode, state): "consequence", closing the step.
+        outcome(...): last. A call outside an open step is a RuntimeError, not a silent drop.
+    delta(episode, before, after) -> {field name: {"added": [...], "removed": [...]} or {"reordered": true} or {"before", "after"}}:
+        for each State field whose encoding differs, the items added and removed when it is a tuple, else its two encodings; each
+        item or encoding through ref.
+
 Standard library and this package's own types.
 """
 
 import dataclasses
 import hashlib
 import importlib
+import importlib.util
 import json
 import math
-from dataclasses import dataclass
+import subprocess
+import urllib.request
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
-from uroboros import evaluate
+from uroboros import bank_lint, evaluate, model_client
+from uroboros.next_move import Eligibility, Move
+from uroboros.state import State
 
 PACKAGE = "uroboros"
 _SINGLETONS = {"uroboros.evaluate.UNLISTED": evaluate.UNLISTED}
@@ -201,3 +229,245 @@ def _build_dataclass(kind: type, fields: dict) -> Any:
         if name not in made:
             object.__setattr__(built, name, item)
     return built
+
+
+# The record on disk.
+
+FORMAT = "uroboros-episode/1"
+FILE_NAME = "episode.jsonl"
+OBJECTS = "objects"
+INLINE_TEXT = 200
+INLINE_JSON = 400
+KINDS = ("header", "step", "call", "consequence", "outcome")
+
+
+@dataclass
+class Episode:
+    directory: Path
+    seq: int = 0
+    step: int = 0
+    call: int = 0
+    open: bool = False
+    last: Any = None  # the encoded State of the latest entry that carries one: what the next delta is taken from
+    entered: Any = None  # the encoded State the open step began with
+    transition: dict | None = None
+    counters: list = field(default_factory=list)
+
+
+def open_episode(directory: Path) -> Episode:
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / OBJECTS).mkdir(exist_ok=True)
+    path = directory / FILE_NAME
+    if path.exists() and path.stat().st_size > 0:
+        raise FileExistsError(f"an episode already exists at {path}; an episode is never overwritten")
+    path.touch(exist_ok=True)
+    return Episode(directory)
+
+
+def put(episode: Episode, data: bytes) -> str:
+    name = hashlib.sha256(data).hexdigest()
+    target = episode.directory / OBJECTS / name
+    if not target.exists():
+        target.write_bytes(data)
+    return name
+
+
+def put_text(episode: Episode, text: str) -> str:
+    return put(episode, text.encode("utf-8"))
+
+
+def put_value(episode: Episode, value: Any) -> str:
+    return put_text(episode, dumps(encode(value)))
+
+
+def ref(episode: Episode, value: Any) -> Any:
+    if type(value) is str:
+        return value if len(value) <= INLINE_TEXT else {"object": put_text(episode, value)}
+    return ref_encoded(episode, encode(value))
+
+
+def ref_encoded(episode: Episode, data: Any) -> Any:
+    text = dumps(data)
+    return data if len(text) <= INLINE_JSON else {"object": put_text(episode, text)}
+
+
+def _append(episode: Episode, kind: str, fields: dict) -> dict:
+    entry = {"seq": episode.seq, "kind": kind, **fields}
+    with (episode.directory / FILE_NAME).open("a", encoding="utf-8") as handle:
+        handle.write(dumps(entry) + "\n")
+        handle.flush()
+    episode.seq += 1
+    return entry
+
+
+def _state_object(episode: Episode, state: State) -> tuple[str, Any]:
+    data = encode(state)
+    return put_text(episode, dumps(data)), data
+
+
+def header(episode: Episode, *, brief: str, declarations: str, module: str, authority: str, ceiling: dict, timeouts: dict,
+           detective: bool, found: dict) -> dict:
+    """The first entry: what the run was given and what it ran on. found is environment()'s answer: a value it could not read is null."""
+    return _append(episode, "header", {
+        "format": FORMAT, "brief": put_text(episode, brief), "declarations": put_text(episode, declarations),
+        "module": module, "authority": authority, "ceiling": ceiling, "timeouts": timeouts, "detective": detective,
+        "model": model_client.MODEL, "temperature": _temperature(), **found,
+        "started": datetime.now(UTC).isoformat(timespec="seconds"),
+    })
+
+
+def _temperature() -> float:
+    import inspect
+
+    return inspect.signature(model_client.chat).parameters["temperature"].default
+
+
+def begin_step(episode: Episode, state: State, move: Move, trace: tuple[Eligibility, ...]) -> dict:
+    if episode.open:
+        raise RuntimeError("a step is open: its consequence is not written")
+    digest, data = _state_object(episode, state)
+    episode.step += 1
+    episode.call = 0
+    episode.open = True
+    episode.last = episode.entered = data
+    episode.transition, episode.counters = None, []
+    return _append(episode, "step", {
+        "step": episode.step, "state": digest, "decision": encode(move),
+        "eligibility": [{"rule": e.rule, "eligible": e.eligible, "reason": e.reason} for e in trace],
+    })
+
+
+def call(episode: Episode, instrument: str, inputs: dict, outputs: dict, state: State) -> dict:
+    """One instrument call of the open step, written when its result is in the run's facts: state is assembled from them then."""
+    if not episode.open:
+        raise RuntimeError(f"the {instrument} call is outside a step")
+    digest, data = _state_object(episode, state)
+    changed = delta(episode, episode.last, data)
+    episode.last = data
+    episode.call += 1
+    return _append(episode, "call", {
+        "step": episode.step, "call": episode.call, "instrument": instrument,
+        "inputs": {name: ref(episode, item) for name, item in inputs.items()},
+        "outputs": {name: ref(episode, item) for name, item in outputs.items()},
+        "state_after": digest, "delta": changed,
+    })
+
+
+def note_transition(episode: Episode, changed: Any, accepted: bool) -> None:
+    """The transition the open step's candidate made against the incumbent, and whether it was accepted."""
+    codes_of = {oid: code for oid, code in changed.changes}
+    episode.transition = {
+        "rung_before": changed.rungs[0], "rung_after": changed.rungs[1], "step": changed.step,
+        "gained": sorted(oid for oid, code in codes_of.items() if code == "gained"),
+        "lost": sorted(oid for oid, code in codes_of.items() if code == "lost"),
+        "protected": sorted(changed.protected), "changes": [list(pair) for pair in changed.changes],
+        "reasons": [list(pair) for pair in changed.reasons], "accepted": accepted,
+    }
+
+
+def note_counter(episode: Episode, name: str, before: int, after: int, progressed: bool) -> None:
+    episode.counters.append({"counter": name, "before": before, "after": after, "progress": progressed})
+
+
+def end_step(episode: Episode, state: State) -> dict:
+    digest, data = _state_object(episode, state)
+    changed = delta(episode, episode.entered, data)
+    episode.open, episode.last = False, data
+    return _append(episode, "consequence", {
+        "step": episode.step, "transition": episode.transition, "counters": episode.counters,
+        "state_after": digest, "delta": changed,
+    })
+
+
+def outcome(episode: Episode, *, result: str, reason: str, report: dict | None, files: list[str]) -> dict:
+    return _append(episode, "outcome", {"outcome": result, "reason": reason, "report": report, "files": files})
+
+
+# The delta between two encoded States.
+
+def delta(episode: Episode, before: dict, after: dict) -> dict:
+    return {
+        name: _field_delta(episode, before["fields"][name], new)
+        for name, new in after["fields"].items() if before["fields"][name] != new
+    }
+
+
+def _field_delta(episode: Episode, old: Any, new: Any) -> dict:
+    if _is_tuple(old) and _is_tuple(new):
+        return _items_delta(episode, old["items"], new["items"])
+    return {"before": ref_encoded(episode, old), "after": ref_encoded(episode, new)}
+
+
+def _is_tuple(data: Any) -> bool:
+    return isinstance(data, dict) and data.get("type") == "tuple"
+
+
+def _items_delta(episode: Episode, old: list, new: list) -> dict:
+    gone = Counter(dumps(item) for item in old)
+    came = Counter(dumps(item) for item in new)
+    added = [item for item in new if not _spend(gone, dumps(item))]
+    removed = [item for item in old if not _spend(came, dumps(item))]
+    if not added and not removed:
+        return {"reordered": True}
+    return {"added": [ref_encoded(episode, item) for item in added], "removed": [ref_encoded(episode, item) for item in removed]}
+
+
+def _spend(available: Counter, key: str) -> bool:
+    """True, using one of the available copies, when key is among them."""
+    if available[key] > 0:
+        available[key] -= 1
+        return True
+    return False
+
+
+# The environment a run ran on.
+
+REVISION_TIMEOUT = 10.0
+OLLAMA_TIMEOUT = 5.0
+RUFF_TIMEOUT = 30.0
+
+
+def unavailable() -> dict:
+    """What the header holds when the environment was not read: every value null, never guessed."""
+    return {"model_digest": None, "uroboros_rev": None, "detective_rev": None, "ruff": None}
+
+
+def environment() -> dict:
+    """The environment of this machine, read now; a value that cannot be read is null."""
+    uroboros_root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.find_spec("Detective")
+    detective_root = Path(spec.origin).resolve().parent.parent if spec is not None and spec.origin else None
+    return {"model_digest": _ollama_digest(), "uroboros_rev": _revision(uroboros_root), "detective_rev": _revision(detective_root),
+            "ruff": _ruff_version()}
+
+
+def _revision(root: Path | None) -> str | None:
+    if root is None:
+        return None
+    try:
+        done = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              timeout=REVISION_TIMEOUT, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return done.stdout.strip() or None if done.returncode == 0 else None
+
+
+def _ruff_version() -> str | None:
+    try:
+        done = subprocess.run([*bank_lint.RUFF_COMMAND, "--version"], capture_output=True, text=True, timeout=RUFF_TIMEOUT,
+                              check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return done.stdout.strip() or None if done.returncode == 0 else None
+
+
+def _ollama_digest() -> str | None:
+    """The digest Ollama lists for the model (/api/tags), or None when Ollama does not answer or does not list it."""
+    host = model_client._resolve_host(None)
+    try:
+        with urllib.request.urlopen(f"{host}/api/tags", timeout=OLLAMA_TIMEOUT) as response:
+            listed = json.loads(response.read().decode("utf-8"))
+        models = listed["models"]
+        return next((item["digest"] for item in models if model_client.MODEL in (item.get("name"), item.get("model"))), None)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
