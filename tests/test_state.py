@@ -1,6 +1,7 @@
 """The assembled state and its pure helpers (uroboros/state.py). Small States are built by hand."""
 
 import dataclasses
+from typing import Any
 
 from uroboros import state
 from uroboros.brief import Brief, Declarations, Span
@@ -41,7 +42,7 @@ def _candidate(*verdict_codes: str) -> Candidate:
 
 
 def _state(**overrides) -> State:
-    fields = dict(
+    fields: dict[str, Any] = dict(
         brief=_brief(),
         readings=(),
         obligations=(),
