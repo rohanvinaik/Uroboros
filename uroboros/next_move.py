@@ -20,6 +20,11 @@ Frozen interface (L7, unit 7):
         Detective's own exit meaning, carried unchanged). A Move that names a code the table does not hold is a ValueError.
     next_move(state) -> Move. accepts(transition, last_move) -> bool. tests_for(state) -> tuple[observer.Test, ...].
     matched_step(state, observation) -> Step | None.
+    considered(state) -> ((rule name, Move | None), ...): every rule of the order below, in order, with the move it returns on the
+        state (None when not eligible); hand_back, the last, is eligible only when no rule before it is. next_move(state) is the
+        first move of this list, from the same order. eligibility(state) -> tuple[Eligibility(rule, eligible, reason), ...]: the
+        same list as the episode record's decision trace (docs/BUILD_SPEC.md, The episode record); an eligible rule's reason is its
+        move's warrant, a rule that is not eligible says its condition does not hold (the rules return no reason of their own).
 
 The order of eligibility is the lead's decision (shown to Rohan); the first eligible move wins:
     1 remeasure, 1b repeat (a repeated request forces a different move, prompt 235), 2 read, 3 ask, 4 construct, (construction budget exhausted: hand_back, lead's decision 2026-12-05),
@@ -1124,3 +1129,52 @@ def next_move(state: State) -> Move:
         if move is not None:
             return move
     return _hand_back(state)
+
+
+# The eligibility trace: the same rules, each judged on the state (the episode record's decision entry).
+
+@dataclass(frozen=True)
+class Eligibility:
+    rule: str
+    eligible: bool
+    reason: str
+
+
+_RULES = _ORDER + (_hand_back,)
+_NOT_HELD = "its condition does not hold on this state"
+_PREEMPTED = "an earlier rule is eligible"
+
+
+def _rule_name(rule) -> str:
+    return rule.__name__.lstrip("_")
+
+
+def considered(state: State) -> tuple[tuple[str, Move | None], ...]:
+    """Every rule of the order, in order, with the move it returns on the state or None when it is not eligible. hand_back, the
+    last, is eligible only when no rule before it is. next_move is the first move of this list, derived from the same _ORDER."""
+    found: list[tuple[str, Move | None]] = []
+    settled = False
+    for rule in _RULES:
+        move = None if settled and rule is _hand_back else rule(state)
+        settled = settled or move is not None
+        found.append((_rule_name(rule), move))
+    return tuple(found)
+
+
+def eligibility(state: State) -> tuple[Eligibility, ...]:
+    """Each rule of the order with whether it is eligible on the state and why: an eligible rule's reason is its move's warrant (and
+    its residuals); a rule that is not eligible says its condition does not hold, and hand_back after an eligible rule says an
+    earlier rule is eligible."""
+    entries = []
+    settled = False
+    for name, move in considered(state):
+        reason = _eligible_reason(move) if move is not None else (_PREEMPTED if settled and name == "hand_back" else _NOT_HELD)
+        entries.append(Eligibility(name, move is not None, reason))
+        settled = settled or move is not None
+    return tuple(entries)
+
+
+def _eligible_reason(move: Move) -> str:
+    warrant = "; ".join(f"{source} {code}" for source, code in move.warrant) or "no warrant named"
+    residuals = f" (residuals: {'; '.join(move.residuals)})" if move.residuals else ""
+    return f"{move.kind}: {warrant}{residuals}"

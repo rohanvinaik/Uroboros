@@ -21,7 +21,8 @@ from uroboros.form_moves import Move as FormMove
 from uroboros.form_plan import FormPlan, Procedure
 from uroboros.histories import Call, Expect, History
 from uroboros.model_client import Reply
-from uroboros.next_move import Move, Step, accepts, matched_step, next_move
+from uroboros import next_move as next_move_module
+from uroboros.next_move import Move, Step, accepts, eligibility, matched_step, next_move
 from uroboros.next_move import tests_for as enrolled
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.operators import Generated, Rival
@@ -830,3 +831,55 @@ def test_a_reconstruct_after_a_compiler_refusal_never_opens_an_init_alone_either
     both = (refused[0], Compiled("syntax", None, None, "bad", slots[2].path))
     again = next_move(base(form_plan=plan, candidate=candidate(SOURCE_V1, compiled=both, compile_code="declaration")))
     assert [slot.path[-1] for slot in again.slots] == ["__init__", "pop"]
+
+
+# The eligibility trace: every rule of the fixed order, each with whether it holds on the state and why.
+
+RULE_NAMES = ("remeasure", "repeat", "read", "ask", "construct", "construction_stop", "reconstruct", "rejection",
+              "repair_prerequisite", "isolate", "repair", "form_move", "deliver", "hand_back")
+
+
+def test_the_trace_names_every_rule_of_the_fixed_order_in_order():
+    trace = eligibility(base())
+    assert tuple(entry.rule for entry in trace) == RULE_NAMES
+    assert all(isinstance(entry.eligible, bool) and isinstance(entry.reason, str) and entry.reason for entry in trace)
+
+
+def test_the_first_eligible_rule_of_the_trace_is_the_rule_whose_move_next_move_returns():
+    state = base(candidate=candidate(observations=(observation("unavailable"),)))
+    trace = eligibility(state)
+    first = next(entry for entry in trace if entry.eligible)
+    assert first.rule == "remeasure" == next_move(state).kind
+    assert "observer unavailable" in first.reason
+
+
+def test_a_rule_whose_condition_does_not_hold_is_not_eligible_and_says_so():
+    trace = {entry.rule: entry for entry in eligibility(passing())}
+    assert trace["remeasure"].eligible is False and "does not hold" in trace["remeasure"].reason
+    assert trace["deliver"].eligible is True and trace["hand_back"].eligible is False
+
+
+def test_hand_back_is_eligible_only_when_no_rule_before_it_is():
+    nothing = {entry.rule: entry.eligible for entry in eligibility(passing(admission=None))}
+    assert nothing["hand_back"] is True and not any(eligible for rule, eligible in nothing.items() if rule != "hand_back")
+    assert next_move(passing(admission=None)).kind == "hand_back"
+
+
+def test_a_rule_after_the_first_eligible_is_still_judged_on_its_own():
+    state = base(candidate=candidate(observations=(observation("unavailable"),)))
+    trace = {entry.rule: entry for entry in eligibility(state)}
+    assert trace["remeasure"].eligible and trace["construct"].eligible is False
+
+
+def test_next_move_equals_the_first_eligible_rule_s_move_on_every_state_a_real_run_reads(monkeypatch, tmp_path):
+    from test_episode import all_states
+
+    states = all_states(monkeypatch, tmp_path)
+    assert len(states) >= 12
+    for current in states:
+        considered = next_move_module.considered(current)
+        assert tuple(name for name, _ in considered) == RULE_NAMES
+        first = next(move for _, move in considered if move is not None)
+        assert first == next_move(current)
+        trace = eligibility(current)
+        assert [entry.eligible for entry in trace] == [move is not None for _, move in considered]
