@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "uroboros-episode/1",
   "title": "One line of episode.jsonl",
-  "description": "An entry of the episode record (uroboros/episode.py; docs/BUILD_SPEC.md, The episode record). A run writes one header, then for each step a step entry, its call entries and a consequence entry, then one outcome. 'seq' counts the entries from 0. A digest names the file objects/<digest> of the episode directory, which holds exactly the bytes whose sha256 it is: a State digest names the canonical JSON of the encoded State (uroboros/episode.py, encode), a text digest the UTF-8 text. A 'ref' is a value standing for itself (a short text; an encoded value of at most 400 characters of canonical JSON; null, where the thing is absent) or a reference {\"object\": digest, \"kind\": \"text\"|\"json\"} for a larger one. Absence is null, never an empty value.",
+  "description": "An entry of the episode record (uroboros/episode.py; docs/BUILD_SPEC.md, The episode record). A run writes one header, then for each step a step entry, its call entries and a consequence entry, then one outcome. 'seq' counts the entries from 0. A digest names the file objects/<digest> of the episode directory, which holds exactly the bytes whose sha256 it is: a State digest names the fielded object that maps each State field to the digest of its encoded value (uroboros/episode.py, encode and load_state), a text digest the UTF-8 text. A 'ref' is a value standing for itself (a short text; an encoded value of at most 400 characters of canonical JSON; null, where the thing is absent) or a reference {\"object\": digest, \"kind\": \"text\"|\"json\"} for a larger one. Absence is null, never an empty value.",
   "oneOf": [
     {"$ref": "#/$defs/header"},
     {"$ref": "#/$defs/step"},
@@ -19,7 +19,7 @@
         {"type": "null"}
       ]
     },
-    "ref": {"description": "A short text, an encoded value, null, or a reference {\"object\": digest, \"kind\": \"text\"|\"json\"}: kind text names an object holding the UTF-8 text itself, kind json one holding the canonical JSON of an encoded value (uroboros/episode.py, read, gives either back). The plain digest fields name their kind by their field: brief and declarations are text, state and state_after are json."},
+    "ref": {"description": "A short text, an encoded value, null, or a reference {\"object\": digest, \"kind\": \"text\"|\"json\"}: kind text names an object holding the UTF-8 text itself, kind json one holding the canonical JSON of an encoded value (uroboros/episode.py, read, gives either back). The plain digest fields name their kind by their field: brief and declarations are text, state and state_after name a State stored per field: an object {\"type\": \"fielded\", \"class\", \"fields\": {field name: digest of that field's encoded value, kind json}}, so an unchanged field is one object across the episode (uroboros/episode.py, load_state, gives the encoded State back)."},
     "reference": {"type": "object", "properties": {"object": {"$ref": "#/$defs/digest"}, "kind": {"enum": ["text", "json"]}}, "required": ["object", "kind"], "additionalProperties": false},
     "encoded": {"description": "A value as episode.encode gives it: JSON with a \"type\" tag on each object."},
     "delta": {

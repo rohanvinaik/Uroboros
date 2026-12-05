@@ -5,6 +5,7 @@
 import io
 import json
 import math
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -202,7 +203,7 @@ def resolved(out: Path, data) -> Any:
 
 
 def state_at(out: Path, digest: str) -> State:
-    return episode.decode(json.loads(object_bytes(out, digest)))
+    return episode.decode(episode.load_state(out / "episode", digest))
 
 
 def references(data) -> list[str]:
@@ -638,10 +639,11 @@ def test_one_value_has_one_route_to_its_bytes_so_one_digest(tmp_path):
     entries = entries_of(out)
     first = next(e for e in entries if e["kind"] == "step")
     data = episode.encode(state_at(out, first["state"]))
-    assert episode.digest_of(data) == first["state"]
+    assert episode.state_digest(data) == first["state"]
     kept = episode.open_episode(tmp_path / "again")
-    assert episode.put_value(kept, state_at(out, first["state"])) == first["state"]
-    assert episode.put_text(kept, episode.dumps(data)) == first["state"]
+    assert episode.put_state(kept, state_at(out, first["state"])) == first["state"]
+    mapping = json.loads(object_bytes(out, first["state"]))
+    assert episode.put_text(kept, episode.dumps(mapping)) == first["state"]
 
 
 # Total over huge integers, and the outcome exactly once.
@@ -709,3 +711,29 @@ def test_an_exception_after_the_outcome_is_written_does_not_write_a_second_one(t
                     stdin=io.StringIO(), stdout=Broken(), instruments=tools)
     entries = entries_of(tmp_path / "out")
     assert code == 3 and [e["kind"] for e in entries].count("outcome") == 1 and entries[-1]["outcome"] == "delivered"
+
+
+def test_a_state_is_stored_as_a_map_from_each_field_to_the_digest_of_its_encoded_value(tmp_path):
+    out = delivered(tmp_path)
+    first = next(e for e in entries_of(out) if e["kind"] == "step")
+    mapping = json.loads(object_bytes(out, first["state"]))
+    assert mapping["type"] == "fielded" and mapping["class"] == "uroboros.state.State"
+    assert set(mapping["fields"]) == set(State.__dataclass_fields__)
+    full = episode.encode(state_at(out, first["state"]))
+    for name, digest in mapping["fields"].items():
+        assert object_bytes(out, digest).decode() == episode.dumps(full["fields"][name])
+    assert episode.load_state(out / "episode", first["state"]) == full
+
+
+def test_an_unchanged_field_is_stored_once_across_the_whole_episode_and_the_objects_shrink(tmp_path):
+    out = delivered(tmp_path)
+    digests = {digest for e in entries_of(out) for key in ("state", "state_after") if (digest := e.get(key))}
+    assert len(digests) >= 8
+    whole = sum(len(episode.dumps(episode.encode(state_at(out, digest)))) for digest in digests)
+    stored = sum(path.stat().st_size for path in (out / "episode" / "objects").iterdir())
+    assert stored < whole / 2, (stored, whole)
+    shared = Counter(digest for d in digests for digest in json.loads(object_bytes(out, d))["fields"].values())
+    assert max(shared.values()) > 1
+    for digest in digests:  # every state still round-trips through its stored fields
+        again = state_at(out, digest)
+        assert episode.state_digest(episode.encode(again)) == digest

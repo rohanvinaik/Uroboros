@@ -484,7 +484,7 @@ Every `uroboros build` writes `<out>/episode/` beside `record/run.jsonl`, which 
 
 - **`objects/`** holds one file per object, `objects/<sha256>`, with exactly the bytes whose digest it is: source texts,
   pytest sources, model message lists and raw replies as JSON, encoded State values. An entry names an object by its
-  digest, and a reference says what it points at: `{"object": digest, "kind": "text"}` or `{"object": digest, "kind": "json"}`; writing an existing digest is a no-op. A State object is the canonical JSON of `episode.encode(state)`.
+  digest, and a reference says what it points at: `{"object": digest, "kind": "text"}` or `{"object": digest, "kind": "json"}`; writing an existing digest is a no-op. A State is stored per field (the lead's decision, 2026-12-05): its object maps each State field name to the digest of that field's encoded value, which is itself an object, so a field that did not change is one object across the whole episode; `episode.load_state` reassembles the encoded State exactly. (A two-function fake run: 618,877 object bytes before, 190,136 after.)
 - **The encoding** is `episode.py`: pure and total over every type reachable from `state.State`, each object carrying a
   `"type"` tag; tuples, sets and frozensets tagged so they decode exactly; non-finite floats tagged; `None` kept as
   `null`; a value the encoder has no form for is tagged `opaque` with its class and repr, never dropped (no real State

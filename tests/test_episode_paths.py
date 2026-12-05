@@ -18,7 +18,7 @@ from uroboros import detective_adapter, episode, next_move, observer, run, write
 
 
 def encoded_state(out: Path, digest: str) -> Any:
-    return json.loads(object_bytes(out, digest))
+    return episode.load_state(out / "episode", digest)
 
 
 def raw(out: Path, value: Any) -> Any:
@@ -83,7 +83,7 @@ def check_episode(out: Path) -> dict:
         assert consequence["kind"] == "consequence"
         state = encoded_state(out, step["state"])
         decoded = episode.decode(state)
-        assert episode.digest_of(episode.encode(decoded)) == step["state"]
+        assert episode.state_digest(episode.encode(decoded)) == step["state"]
         assert [e["rule"] for e in step["eligibility"]] == [e.rule for e in next_move.eligibility(decoded)]
         assert step["eligibility"] == [{"rule": e.rule, "eligible": e.eligible, "reason": e.reason} for e in next_move.eligibility(decoded)]
         assert step["decision"] == episode.encode(next_move.next_move(decoded))
@@ -218,7 +218,7 @@ def test_a_residual_question_asked_of_the_person_round_trips_and_replays_whole(t
     found = check_episode(out)
     seen: set[str] = set()
     for step, *_ in steps_of(found["entries"]):
-        text = object_bytes(out, step["state"]).decode()
+        text = episode.dumps(encoded_state(out, step["state"]))
         seen |= {tag for tag in ("uroboros.detective_adapter.Residual", "opaque") if f'"{tag}"' in text}
     assert seen == {"uroboros.detective_adapter.Residual"}
     people = [e for e in found["entries"] if e["kind"] == "call" and e["instrument"] == "person"]

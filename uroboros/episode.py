@@ -36,7 +36,7 @@ The second part: the record on disk (<out>/episode/).
         canonical encoding, with the kind of what it names: {"object": digest, "kind": "text"} (the UTF-8 text itself) or
         {"object": digest, "kind": "json"} (the canonical JSON of an encoding). Only a reference is a JSON object with the keys
         "object" and "kind"; an encoded value always has "type". read(directory, value) gives back what a ref stands for. The plain
-        digest fields (header brief and declarations: text; step state, state_after: json) name their kind by their field.
+        digest fields (header brief and declarations: text; step state, state_after: a fielded State, see load_state) name their kind by their field.
     Entries, each {"seq", "kind", ...} appended to episode.jsonl as one canonical line, kinds fixed (docs/EPISODE.schema.json):
         header(...): first. begin_step(episode, state, move, trace): "step", written when the move is chosen, with the digest of
         the encoded State the controller read, the Move as encoded and the eligibility of every rule. call(episode, instrument,
@@ -334,9 +334,38 @@ def _append(episode: Episode, kind: str, fields: dict) -> dict:
     return entry
 
 
+def _fielded(data: dict, name_of) -> dict:
+    """The object a State is stored as: its class and, for each field in order, the digest name_of gives its canonical encoding."""
+    return {"type": "fielded", "class": data["type"], "fields": {name: name_of(dumps(item)) for name, item in data["fields"].items()}}
+
+
+def state_digest(data: dict) -> str:
+    """The digest of an encoded State: that of its fielded object, with each field named by the digest of its own encoding."""
+    return digest_of(_fielded(data, lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()))
+
+
+def put_state(episode: Episode, state: State) -> str:
+    return _store_state(episode, encode(state))
+
+
+def _store_state(episode: Episode, data: dict) -> str:
+    """Store each field's encoding as its own object and the map from field name to digest as the State's object, so a field that
+    did not change is one object however many States hold it."""
+    return put_text(episode, dumps(_fielded(data, lambda text: put_text(episode, text))))
+
+
+def load_state(directory: Path, digest: str) -> dict:
+    """The encoded State a state digest names, reassembled exactly from its field objects."""
+    mapping = json.loads((directory / OBJECTS / digest).read_bytes())
+    if mapping.get("type") != "fielded":
+        raise ValueError(f"object {digest} is not a fielded State")
+    fields = {name: json.loads((directory / OBJECTS / part).read_bytes()) for name, part in mapping["fields"].items()}
+    return {"type": mapping["class"], "fields": fields}
+
+
 def _state_object(episode: Episode, state: State) -> tuple[str, Any]:
     data = encode(state)
-    return put_text(episode, dumps(data)), data
+    return _store_state(episode, data), data
 
 
 def header(episode: Episode, *, brief: str, declarations: str, module: str, authority: str, ceiling: dict, timeouts: dict,
