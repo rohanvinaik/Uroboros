@@ -452,3 +452,11 @@ def test_a_raise_where_the_required_claim_needs_the_result_is_contradicted():
                       RAISE_SOURCE, RAISE_DECLARATIONS)
     assert observation.code == "contradicted"
     assert observation.detail == "the call raised ValueError"
+
+
+def test_a_module_that_hangs_on_import_is_prerequisite_failed():
+    source = "while True:\n    pass\n"
+    path = (MODULE, "double")
+    observation = one(observer.Test("t1", expression_ob(path, Lit(True)), expression_probe(path, [("n", 3)])), source)
+    assert observation.code == "prerequisite_failed"
+    assert "did not import in time" in observation.detail

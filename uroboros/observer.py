@@ -110,6 +110,7 @@ class Observation:
 @dataclass(frozen=True)
 class _Run:
     import_error: str | None
+    import_timed_out: bool
     prerequisite_error: str | None
     events: tuple[Event, ...]
     memory_capped: bool
@@ -228,6 +229,8 @@ def _judge_raise(claim: terms.Term, sign: str, exception: object, assignment) ->
 
 
 def _prerequisite(run: _Run) -> tuple[str, str] | None:
+    if run.import_timed_out:
+        return PREREQUISITE_FAILED, "the module did not import in time"
     if run.import_error is not None:
         return PREREQUISITE_FAILED, f"the module did not import: {run.import_error}"
     if run.prerequisite_error is not None:
@@ -394,7 +397,8 @@ def _execute(directory: str, plan: dict, timeout: float) -> _Run:
     limit = timeout * (calls + 2)
     report = _child_report(directory, plan, limit)
     events = tuple(_event(record) for record in report.get("events", []))
-    return _Run(report.get("import_error"), report.get("prerequisite_error"), events, report.get("memory_capped") is True)
+    return _Run(report.get("import_error"), report.get("import_timed_out") is True, report.get("prerequisite_error"),
+                events, report.get("memory_capped") is True)
 
 
 def _child_report(directory: str, plan: dict, limit: float) -> dict:
@@ -599,18 +603,24 @@ def _main():
     sys.path.insert(0, plan["directory"])
     real_stdout = sys.stdout
     sys.stdout = open(os.devnull, "w")
-    report = {"import_error": None, "prerequisite_error": None, "events": []}
+    report = {"import_error": None, "import_timed_out": False, "prerequisite_error": None, "events": []}
     soft, _hard = resource.getrlimit(resource.RLIMIT_AS)
     report["memory_capped"] = 0 < soft <= 1 << 30
+    signal.signal(signal.SIGALRM, _alarm)
+    signal.setitimer(signal.ITIMER_REAL, plan["timeout"])
     try:
         module = importlib.import_module(plan["module"])
+    except _Timeout:
+        report["import_timed_out"] = True
     except BaseException as exc:
         report["import_error"] = "%s: %s" % (type(exc).__name__, exc)
     else:
+        signal.setitimer(signal.ITIMER_REAL, 0)
         if plan["kind"] == "expression":
             report["events"], report["prerequisite_error"] = _expression(plan, module)
         else:
             report["events"] = _history(plan, module)
+    signal.setitimer(signal.ITIMER_REAL, 0)
     real_stdout.write(json.dumps(report) + "\n")
     real_stdout.flush()
 
