@@ -281,7 +281,7 @@ def test_the_memory_cap_is_reported_either_way():
     body = Op("eq", (result(), Op("mul", (Lit(2), Role("n", "int")))))
     observation = one(observer.Test("t1", expression_ob(path, body), expression_probe(path, [("n", 3)])))
     assert observation.code == "passed"
-    assert observation.memory_capped in ("capped", "refused")
+    assert observation.memory_capped in ("limit_set", "refused")
 
 
 def test_a_child_that_reports_nothing_has_unknown_memory_state():
