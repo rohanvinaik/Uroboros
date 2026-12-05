@@ -16,6 +16,8 @@ Frozen interface (L7, unit 8):
         2026-12-07: both renderings carry the same content; the consumer is the run record, which logs the enforcement with each
         request).
     enforce(move, module, brief) -> Enforcement.
+    realization(text) -> str: the python_compiler.realization_key of the first def in the text; ValueError when the text holds no
+        def. Public so that the run loop can key a move's excluded def texts (renamed from _realization; no change of behaviour).
     python_value(value) -> str: a value as Python text: repr, except that a non-finite float is `float('nan')`, `float('inf')` or
         `float('-inf')`, also inside a list, tuple, set, frozenset or dict (lead's decision, 2026-12-07). Every value this module
         renders goes through it: the probe's arguments, and each literal of a claim or expectation term (so render_request, which
@@ -62,7 +64,7 @@ class Enforcement:
 
 def enforce(move: Move, module: str, brief: Brief) -> Enforcement:
     sources = histories_as_python(move, module, brief)
-    return Enforcement(move.slots, frozenset(_realization(text) for text in move.exclusions), move.tests,
+    return Enforcement(move.slots, frozenset(realization(text) for text in move.exclusions), move.tests,
                        _pytest_module(module, tuple(source for _id, source in sources)), move.step, move.refusals)
 
 
@@ -72,7 +74,7 @@ def histories_as_python(move: Move, module: str, brief: Brief) -> tuple[tuple[st
 
 # Exclusions.
 
-def _realization(text: str) -> str:
+def realization(text: str) -> str:
     for node in ast.parse(text).body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             return python_compiler.realization_key(node)

@@ -1,0 +1,255 @@
+"""The command line: `uroboros build` (docs/BUILD_SPEC.md, L7, the cli.py row; docs/SEMANTIC_COMPUTER.md, The controller's moves).
+
+Rohan's words behind it. 2026-12-04: "while Uroboros is written as if driven directly by a human operator, the cheap hack/dirty
+run I'm using right now is to have an LLM like you actually be the "human" driving it. That shouldn't actually change anything
+about Urobros itself": the person is read from standard input, and --authority records whether an answer is the person's or an
+operator's in their place. Admission delivers the exact bytes (SEMANTIC_COMPUTER, deliver). Commits carry no AI attribution.
+
+Frozen interface (L7, cli.py; the lead's brief for the build loop):
+    uroboros build --brief PATH --declarations PATH --module NAME --out DIR [--ceiling N] --authority {person,operator}
+        [--model-timeout S] [--test-timeout S] [--detective-deadline S] [--no-detective]
+    main(argv=None, *, stdin=None, stdout=None, instruments=None) -> int. The exit code: 0 delivered, 1 handed back, 2 a refusal
+        to start. instruments is a run.Instruments (a test gives fakes); None gives real_instruments().
+    real_instruments() -> run.Instruments: the real reader, reviewer, GSE, writer, observer, Detective adapter and banks.
+    The ceiling is budget.ceiling(flag): without the flag or UROBOROS_CEILING it is a ValueError, printed, and exit 2. --out must
+        not exist or be empty. The run record is <out>/record/run.jsonl.
+    On deliver: <out>/<module>.py holds exactly the incumbent's bytes (its digest is checked after writing), and
+        <out>/report.txt and <out>/report.json hold the report. On hand_back: the incumbent, if any, is <out>/<module>.handed_back.py,
+        with the report and its reason.
+
+The lead's decisions, not Rohan's rulings: the defaults of the three limits below (MODEL_TIMEOUT, TEST_TIMEOUT,
+DETECTIVE_DEADLINE) are properties of the instruments, not task budgets, which are σ's; lint_fixable reads ruff's own fix report
+(a region whose findings all carry a safe fix).
+
+Standard library and the package's own sources.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from collections.abc import Sequence
+from pathlib import Path
+from typing import TextIO
+
+from uroboros import (
+    admission,
+    bank_budget,
+    bank_duplication,
+    bank_lint,
+    bank_naming,
+    bank_organization,
+    bank_paradigm,
+    brief,
+    budget,
+    detective_adapter,
+    detective_banks,
+    gse_reader,
+    observer,
+    reader,
+    record,
+    report,
+    review,
+    run,
+    writer,
+)
+
+MODEL_TIMEOUT = 300.0
+TEST_TIMEOUT = 10.0
+DETECTIVE_DEADLINE = 120.0
+REFUSED = 2
+RECORD_DIRECTORY = "record"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="uroboros", description="Uroboros: build a module from a brief.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    build = commands.add_parser("build", help="build one module from a brief and its declarations")
+    build.add_argument("--brief", required=True, type=Path, help="the brief, as text")
+    build.add_argument("--declarations", required=True, type=Path, help="the declared interface, as Python headers")
+    build.add_argument("--module", required=True, help="the module's name")
+    build.add_argument("--out", required=True, type=Path, help="a directory that does not exist or is empty")
+    build.add_argument("--ceiling", type=int, help="the instrument ceiling (else the UROBOROS_CEILING variable)")
+    build.add_argument("--authority", required=True, choices=("person", "operator"),
+                       help="who answers a question: the person, or an operator in their place")
+    build.add_argument("--model-timeout", type=float, default=MODEL_TIMEOUT, help="seconds for each model call")
+    build.add_argument("--test-timeout", type=float, default=TEST_TIMEOUT, help="seconds for each call a test makes")
+    build.add_argument("--detective-deadline", type=float, default=DETECTIVE_DEADLINE, help="seconds for each Detective run")
+    build.add_argument("--no-detective", action="store_true", help="do not run Detective's standing")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None, *, stdin: TextIO | None = None, stdout: TextIO | None = None,
+         instruments: run.Instruments | None = None) -> int:
+    out = stdout if stdout is not None else sys.stdout
+    try:
+        args = build_parser().parse_args(argv)
+    except SystemExit as stop:
+        return stop.code if isinstance(stop.code, int) else 0
+    started = _start(args, stdin if stdin is not None else sys.stdin, out, instruments or real_instruments())
+    if isinstance(started, int):
+        return started
+    return _finish(args, started, out)
+
+
+# Starting: every refusal is exit 2.
+
+def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: run.Instruments) -> run.Run | int:
+    try:
+        ceiling = budget.ceiling(args.ceiling)
+        intake = _intake(args)
+        directory = _prepare(args.out)
+    except (ValueError, OSError, FileExistsError) as refusal:
+        print(f"uroboros: {refusal}", file=sys.stderr)
+        return REFUSED
+    options = run.Options(args.module, args.authority, ceiling, args.model_timeout, args.test_timeout,
+                          args.detective_deadline, not args.no_detective)
+    opened = record.open_record(directory / RECORD_DIRECTORY)
+    record.append(opened, "ceiling", {"value": ceiling.value, "source": ceiling.source})
+    return run.Run(intake[0], intake[1], options, instruments, opened, stdin, out)
+
+
+def _intake(args: argparse.Namespace) -> tuple[brief.Brief, str]:
+    declarations = args.declarations.read_text(encoding="utf-8")
+    return brief.read_brief(args.brief.read_text(encoding="utf-8"), args.module, declarations), declarations
+
+
+def _prepare(directory: Path) -> Path:
+    if directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
+        raise FileExistsError(f"--out {directory} must not exist or be an empty directory")
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory
+
+
+# Finishing: deliver or hand back, with the report.
+
+def _finish(args: argparse.Namespace, started: run.Run, out: TextIO) -> int:
+    finished = run.drive(started)
+    if finished.outcome == run.DELIVERED:
+        finished = _deliver(args, finished)
+    if finished.outcome == run.DELIVERED:
+        _write_report(args.out, finished)
+        print(f"delivered: {args.out / f'{args.module}.py'}", file=out)
+        return 0
+    _hand_back(args, finished)
+    _write_report(args.out, finished)
+    print(f"handed back: {finished.reason}", file=out)
+    return 1
+
+
+def _deliver(args: argparse.Namespace, finished: run.Finish) -> run.Finish:
+    """Write the incumbent's exact bytes and check their digest; a mismatch is a hand back that names it."""
+    incumbent = finished.state.incumbent
+    assert incumbent is not None
+    target = args.out / f"{args.module}.py"
+    target.write_bytes(incumbent.source.encode("utf-8"))
+    if admission.digest(target.read_bytes()) == incumbent.digest:
+        return finished
+    return run.Finish(run.HANDED_BACK, "the bytes written differ from the bytes observed", finished.state)
+
+
+def _hand_back(args: argparse.Namespace, finished: run.Finish) -> None:
+    incumbent = finished.state.incumbent
+    if incumbent is not None:
+        (args.out / f"{args.module}.handed_back.py").write_bytes(incumbent.source.encode("utf-8"))
+
+
+def _write_report(directory: Path, finished: run.Finish) -> None:
+    made = report.report(finished.state, finished.outcome, finished.reason)
+    (directory / "report.txt").write_text(report.render(made), encoding="utf-8")
+    (directory / "report.json").write_text(report.as_json(made), encoding="utf-8")
+
+
+# The real instruments.
+
+def real_instruments() -> run.Instruments:
+    return run.Instruments(
+        propose=reader.propose,
+        review=review.review,
+        read_gse=gse_reader.read_span,
+        write=writer.write,
+        observe=observer.observe,
+        standing=detective_adapter.standing,
+        grounded=detective_adapter.grounded,
+        votes=_votes,
+        lint_fixable=_lint_fixable,
+        lint_fix=_lint_fix,
+        decompose=_decompose,
+    )
+
+
+def _votes(incumbent_source: str | None, candidate_source: str, module: str, *, behaviour_preserved: bool,
+           timeout: float) -> tuple:
+    regions = detective_banks.regions(candidate_source, module)
+    return (
+        detective_banks.votes(candidate_source, module)
+        + bank_duplication.votes(candidate_source, module)
+        + bank_organization.votes(candidate_source, module)
+        + bank_budget.votes(incumbent_source, candidate_source, module, regions, behaviour_preserved=behaviour_preserved,
+                            timeout=timeout)
+        + bank_paradigm.votes(candidate_source, module)
+        + bank_lint.votes(candidate_source, module)
+        + bank_naming.votes(candidate_source, module)
+    )
+
+
+def _lint_fixable(source: str, module: str) -> frozenset:
+    """The regions whose every pinned-lint finding carries a safe fix of ruff's own."""
+    rows, _reason = bank_lint.findings(source, module, subprocess.run, bank_lint.TIMEOUT)
+    if not rows:
+        return frozenset()
+    found = set()
+    for path, node in detective_banks.regions(source, module):
+        first, last = bank_lint.span(node)
+        inside = [row for row in rows if first <= row["location"]["row"] <= last]
+        if inside and all((row.get("fix") or {}).get("applicability") == "safe" for row in inside):
+            found.add(path)
+    return frozenset(found)
+
+
+def _lint_fix(source: str, module: str) -> str | None:
+    """The source after the pinned ruff's own safe fixes, or None when ruff did not run."""
+    with tempfile.TemporaryDirectory(prefix="uroboros-lint-fix-") as directory:
+        target = Path(directory) / f"{module}.py"
+        target.write_text(source, encoding="utf-8")
+        command = [*bank_lint.RUFF_COMMAND, "check", "--isolated", "--select", bank_lint.RULES, "--fix", "--no-cache", str(target)]
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=bank_lint.TIMEOUT, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return target.read_text(encoding="utf-8") if done.returncode in (0, 1) else None
+
+
+DECOMPOSE_SCRIPT = '''
+import json, os, sys
+plan = json.loads(sys.argv[1])
+os.chdir(plan["root"])
+sys.path.insert(0, plan["root"])
+from Detective.decompose_apply import apply_decomposition
+real_stdout = sys.stdout
+sys.stdout = sys.stderr
+result = apply_decomposition(plan["file"], plan["function"], plan["root"], write=True, deadline_s=plan["deadline"])
+sys.stdout = real_stdout
+print(json.dumps({"applied": len(result.applied), "budget_exhausted": result.budget_exhausted}), flush=True)
+'''
+
+
+def _decompose(source: str, module: str, region: tuple[str, ...], test_source: str, *, deadline: float) -> str | None:
+    """Detective's apply_decomposition with write=True on a temporary project holding the source and the tests, run in a
+    child; the written module, or None when Detective could not be driven."""
+    home = detective_adapter.default_parent()
+    home.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=home) as root:
+        (Path(root) / "tests").mkdir()
+        (Path(root) / f"{module}.py").write_text(source, encoding="utf-8")
+        (Path(root) / detective_adapter.TEST_PATH).write_text(test_source, encoding="utf-8")
+        plan = {"root": root, "file": f"{module}.py", "function": ".".join(region[1:]), "deadline": deadline}
+        try:
+            done = subprocess.run([sys.executable, "-I", "-c", DECOMPOSE_SCRIPT, json.dumps(plan)], cwd=root,
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=2 * deadline, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if done.returncode != 0:
+            return None
+        return (Path(root) / f"{module}.py").read_text(encoding="utf-8")

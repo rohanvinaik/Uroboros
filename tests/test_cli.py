@@ -1,0 +1,697 @@
+"""The command line and the run loop (uroboros/cli.py, uroboros/run.py), driven end to end through main.
+
+The reader, the reviewer, the writer's model, Detective and the banks are fakes, injected through run.Instruments; the checker,
+the planner, the controller, the renderers, the compiler, the observer (a real sandbox over the written module), the transition
+comparator, admission and the report are the real ones. No test calls a real Ollama."""
+
+import dataclasses
+import functools
+import io
+import json
+from pathlib import Path
+
+import pytest
+
+from uroboros import budget, cli, detective_adapter, detective_banks, gse_reader, model_client, observer, record, run, writer
+from uroboros.checker import Entry
+from uroboros.reader import ReaderResult
+from uroboros.review import ReviewResult
+
+MODULE = "calc"
+DECLARATIONS = "def double(n: int) -> int: ...\ndef inc(n: int) -> int: ...\n"
+BRIEF = "double returns twice n. inc returns n plus one."
+DOUBLE = "def double(n: int) -> int:\n    return n * 2\n"
+INC = "def inc(n: int) -> int:\n    return n + 1\n"
+REPLY = model_client.Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={},
+                           error=None)
+REQUIRED = {
+    "double returns twice n.": [("required", "calc.double", "result == n * 2")],
+    "inc returns n plus one.": [("required", "calc.inc", "result == n + 1")],
+}
+OPEN = {"The sign of inc's result is left open.": [("open", "calc.inc", "result > n")]}
+
+
+class Script:
+    """The writer's model: each call returns the next text; the last text repeats when the script runs out."""
+
+    def __init__(self, *texts: str):
+        self.texts = list(texts)
+        self.requests: list[str] = []
+
+    def chat(self, messages, **kwargs):
+        self.requests.append(messages[0]["content"])
+        text = self.texts.pop(0) if len(self.texts) > 1 else self.texts[0]
+        return dataclasses.replace(REPLY, text=text)
+
+
+def fake_propose(entries: dict):
+    def propose(brief, span, *, num_predict, timeout):
+        found = tuple(Entry(span.id, sign, scope, None, "expr", body) for sign, scope, body in entries.get(span.text, ()))
+        return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
+
+    return propose
+
+
+def confirming(brief, span, obligation, *, num_predict, timeout):
+    return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
+
+
+def instruments(script: Script, entries: dict, **overrides) -> run.Instruments:
+    base = dict(
+        propose=fake_propose(entries),
+        review=confirming,
+        read_gse=lambda text, *, timeout: gse_reader.GseResult("unread", (), "no GSE here"),
+        write=functools.partial(writer.write, chat=script.chat),
+        observe=observer.observe,
+        standing=lambda *args, **kwargs: (),
+        grounded=lambda *args, **kwargs: ((), ()),
+        votes=lambda *args, **kwargs: (),
+        lint_fixable=lambda source, module: frozenset(),
+        lint_fix=lambda source, module: None,
+        decompose=lambda *args, **kwargs: None,
+    )
+    base.update(overrides)
+    return run.Instruments(**base)
+
+
+def build(tmp_path: Path, tools: run.Instruments, *, stdin: str = "", brief: str = BRIEF, extra=("--authority", "operator"),
+          ceiling=("--ceiling", "1000"), declarations: str = DECLARATIONS):
+    (tmp_path / "brief.txt").write_text(brief, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(declarations, encoding="utf-8")
+    out = tmp_path / "out"
+    stdout = io.StringIO()
+    argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", MODULE,
+            "--out", str(out), "--model-timeout", "5", "--test-timeout", "5", "--no-detective", *ceiling, *extra]
+    code = cli.main(argv, stdin=io.StringIO(stdin), stdout=stdout, instruments=tools)
+    return code, out, stdout.getvalue()
+
+
+def entries_of(out: Path) -> list[dict]:
+    lines = (out / "record" / "run.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines]
+
+
+def kinds(out: Path) -> list[str]:
+    return [entry["kind"] for entry in entries_of(out)]
+
+
+def moves(out: Path) -> list[str]:
+    return [entry["payload"]["kind"] for entry in entries_of(out) if entry["kind"] == "move" and "mechanism" not in entry["payload"]]
+
+
+# Deliver.
+
+def test_a_two_function_brief_is_delivered_with_the_exact_bytes_and_the_report(tmp_path):
+    script = Script(DOUBLE + "\n" + INC)
+    code, out, stdout = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0 and "delivered" in stdout
+    delivered = (out / "calc.py").read_bytes()
+    assert b"return n * 2" in delivered and b"return n + 1" in delivered
+    assert moves(out) == ["read", "construct", "deliver"]
+    saved = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert saved["outcome"] == "delivered" and saved["reason"] == ""
+    assert "delivered" in (out / "report.txt").read_text(encoding="utf-8")
+    assert not (out / "calc.handed_back.py").exists()
+    assert len(script.requests) == 1
+
+
+def test_the_record_holds_the_ceiling_the_moves_the_request_the_reply_the_compiles_the_observations_and_the_admission(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    assert code == 0
+    found = entries_of(out)
+    assert found[0]["kind"] == "ceiling" and found[0]["payload"] == {"source": "flag", "value": 1000}
+    held = set(kinds(out))
+    assert {"ceiling", "move", "request", "reply", "compile", "observation", "admission"} <= held
+    request = next(e for e in found if e["kind"] == "request")["payload"]
+    assert request["enforcement"]["slots"] == ["calc.double", "calc.inc"] and request["enforcement"]["tests"]
+    assert [e["seq"] for e in found] == list(range(len(found)))
+
+
+def test_the_delivered_file_has_the_digest_of_the_incumbent_the_record_admitted(tmp_path):
+    from uroboros import admission
+
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    admitted = [e["payload"] for e in entries_of(out) if e["kind"] == "admission"][-1]
+    assert code == 0 and admitted["code"] == "admitted"
+    assert admission.digest((out / "calc.py").read_bytes()) == admitted["digest"]
+
+
+# Repair after a contradicted test.
+
+def test_a_contradicted_test_is_repaired_by_naming_the_step_and_the_wrong_def_is_not_asked_for_again(tmp_path):
+    wrong = "def double(n: int) -> int:\n    return n * 3\n"
+    script = Script(wrong + "\n" + INC, DOUBLE)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0
+    assert moves(out) == ["read", "construct", "repair", "deliver"]
+    repair = script.requests[1]
+    assert "What is wrong:" in repair and "n * 3" in repair and "The difference:" in repair
+    assert "Do not write these again:" not in repair
+    assert "return n * 2" in (out / "calc.py").read_text(encoding="utf-8")
+    assert len(script.requests) == 2
+
+
+def test_a_repair_that_stays_on_the_same_rung_is_rejected_and_its_realization_is_excluded_from_the_next_request(tmp_path):
+    first = "def double(n: int) -> int:\n    return n * 3\n"
+    second = "def double(n: int) -> int:\n    return n * 4\n"
+    script = Script(first + "\n" + INC, second, DOUBLE)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0 and moves(out) == ["read", "construct", "repair", "repair", "deliver"]
+    third = script.requests[2]
+    assert "Do not write these again:" in third and "n * 4" in third
+    assert "return n * 3" in third.split("Read-only context")[0]
+
+
+def test_the_repair_opens_only_the_slot_that_owns_the_step(tmp_path):
+    wrong = "def double(n: int) -> int:\n    return n * 3\n"
+    script = Script(wrong + "\n" + INC, DOUBLE)
+    build(tmp_path, instruments(script, REQUIRED))
+    assert "def double(n: int) -> int" in script.requests[1]
+    assert "def inc(n: int) -> int: ..." not in script.requests[1]
+
+
+# Hand back.
+
+def test_a_writer_that_never_gets_it_right_exhausts_construction_and_hands_back_with_the_incumbent(tmp_path):
+    texts = [f"def double(n: int) -> int:\n    return n * {k}\n\n{INC}" for k in (3, 4, 5, 6, 7, 8, 9)]
+    code, out, stdout = build(tmp_path, instruments(Script(*texts), REQUIRED))
+    assert code == 1 and "handed back" in stdout
+    assert moves(out)[-1] == "hand_back"
+    assert (out / "calc.handed_back.py").exists() and not (out / "calc.py").exists()
+    saved = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert saved["outcome"] == "handed_back" and saved["reason"]
+
+
+def test_a_hand_back_without_any_incumbent_writes_no_module(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script("def broken(:\n"), REQUIRED))
+    assert code == 1
+    assert not (out / "calc.py").exists() and not (out / "calc.handed_back.py").exists()
+    assert json.loads((out / "report.json").read_text(encoding="utf-8"))["outcome"] == "handed_back"
+
+
+# A repeated request.
+
+def test_a_request_repeated_with_nothing_changed_is_recorded_and_the_writer_is_not_called_for_it(tmp_path):
+    script = Script("def broken(:\n")
+    entries = {**REQUIRED, "triple returns three times n.": [("required", "calc.triple", "result == n * 3")]}
+    declarations = DECLARATIONS + "def triple(n: int) -> int: ...\n"
+    code, out, _ = build(tmp_path, instruments(script, entries), brief=BRIEF + " triple returns three times n.",
+                         declarations=declarations)
+    assert code == 1
+    requests = [e["payload"] for e in entries_of(out) if e["kind"] == "request"]
+    repeated = [r for r in requests if r.get("repeated")]
+    assert repeated, "an identical request must be detected"
+    sent = [r for r in requests if not r.get("repeated")]
+    assert len(script.requests) == len(sent)
+    assert repeated[0]["request_digest"] in {r["request_digest"] for r in sent}
+    assert moves(out)[-1] == "hand_back"
+
+
+# Questions: an open site asked of the person.
+
+def test_an_open_site_is_asked_and_letter_a_keeps_the_brief_s_reading_with_the_answer_attributed(tmp_path):
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="A\n", brief=brief)
+    assert code == 0
+    assert "Which do you want" in stdout
+    answers = [e["payload"] for e in entries_of(out) if e["kind"] == "answer"]
+    assert answers and all(a["authority"] == "operator" and a["rival_ids"] and a["letter"] == "A" for a in answers)
+    assert "question" in kinds(out) and "ask" in moves(out)
+
+
+def test_the_authority_flag_is_what_an_answer_is_recorded_with(tmp_path):
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="A\n", brief=brief,
+                         extra=("--authority", "person"))
+    assert code == 0
+    assert {e["payload"]["authority"] for e in entries_of(out) if e["kind"] == "answer"} == {"person"}
+
+
+def test_an_invalid_letter_asks_again(tmp_path):
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    code, _, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="Z\n\nA\n", brief=brief)
+    assert code == 0 and "'Z' is not one of" in stdout
+
+
+def test_a_rival_s_letter_is_recorded_for_every_rival_it_covers_and_the_run_still_delivers(tmp_path):
+    """The replacement leaves the site open (the rival's sign is open): no test follows from the answer, so the run delivers as
+    it would have. This is the evidence for the open point on the sign a chosen reading takes."""
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="B\n", brief=brief)
+    answers = [e["payload"] for e in entries_of(out) if e["kind"] == "answer"]
+    assert code == 0 and moves(out) == ["read", "ask", "construct", "deliver"]
+    assert len(answers) == 5 and {a["letter"] for a in answers} == {"B"} and {a["authority"] for a in answers} == {"operator"}
+    assert {a["choice"] for a in answers} == {"chosen"}
+
+
+def test_the_end_of_input_is_a_hand_back_with_no_answer(tmp_path):
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), entries), stdin="", brief=brief)
+    assert code == 1
+    assert json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"] == "no answer"
+
+
+# The refusals to start, and the exit codes.
+
+def test_without_a_ceiling_the_run_is_refused_with_exit_2(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("UROBOROS_CEILING", raising=False)
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + INC), REQUIRED), ceiling=())
+    assert code == 2 and not out.exists()
+    assert "UROBOROS_CEILING" in capsys.readouterr().err
+
+
+def test_the_ceiling_may_come_from_the_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("UROBOROS_CEILING", "500")
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED), ceiling=())
+    assert code == 0
+    assert entries_of(out)[0]["payload"] == {"source": "env", "value": 500}
+
+
+def test_a_missing_brief_file_is_exit_2(tmp_path):
+    out = tmp_path / "out"
+    code = cli.main(["build", "--brief", str(tmp_path / "none.txt"), "--declarations", str(tmp_path / "none.py"), "--module",
+                     MODULE, "--out", str(out), "--ceiling", "10", "--authority", "person"],
+                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=instruments(Script(DOUBLE), REQUIRED))
+    assert code == 2 and not out.exists()
+
+
+def test_declarations_that_do_not_parse_are_exit_2(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED), declarations="def (:\n")
+    assert code == 2 and not out.exists()
+
+
+def test_a_non_empty_out_directory_is_exit_2_and_left_alone(tmp_path):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "out" / "keep.txt").write_text("mine", encoding="utf-8")
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    assert code == 2 and (out / "keep.txt").read_text(encoding="utf-8") == "mine" and not (out / "record").exists()
+
+
+def test_an_empty_out_directory_is_used(tmp_path):
+    (tmp_path / "out").mkdir()
+    code, _, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    assert code == 0
+
+
+def test_a_missing_required_argument_is_exit_2(capsys):
+    assert cli.main(["build", "--module", "calc"]) == 2
+    assert "required" in capsys.readouterr().err
+
+
+def test_an_authority_other_than_person_or_operator_is_exit_2(tmp_path):
+    code, _, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED), extra=("--authority", "brief"))
+    assert code == 2
+
+
+def test_help_is_exit_0(capsys):
+    assert cli.main(["--help"]) == 0
+    assert "build" in capsys.readouterr().out
+
+
+def test_the_package_declares_the_console_script():
+    import tomllib
+
+    root = Path(__file__).resolve().parent.parent
+    scripts = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
+    assert scripts == {"uroboros": "uroboros.cli:main"}
+
+
+# The instruments' faults.
+
+def test_an_unavailable_observer_is_remeasured_once_and_then_the_run_goes_on(tmp_path):
+    calls = {"n": 0}
+
+    def flaky(source, module, tests, brief, *, timeout):
+        calls["n"] += 1
+        found = observer.observe(source, module, tests, brief, timeout=timeout)
+        if calls["n"] == 1:
+            return tuple(dataclasses.replace(o, code=observer.UNAVAILABLE, events=()) for o in found)
+        return found
+
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, observe=flaky))
+    assert code == 0 and "remeasure" in moves(out)
+
+
+def test_an_instrument_still_unavailable_after_a_remeasure_is_a_hand_back_that_names_it(tmp_path):
+    def down(source, module, tests, brief, *, timeout):
+        found = observer.observe(source, module, tests, brief, timeout=timeout)
+        return tuple(dataclasses.replace(o, code=observer.UNAVAILABLE, events=()) for o in found)
+
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, observe=down))
+    assert code == 1
+    assert "still unavailable after a remeasure" in json.loads((out / "report.json").read_text(encoding="utf-8"))["reason"]
+
+
+def test_an_unavailable_writer_is_asked_again_once(tmp_path):
+    script = Script(DOUBLE + "\n" + INC)
+    down = {"left": 1}
+
+    def chat(messages, **kwargs):
+        if down["left"]:
+            down["left"] -= 1
+            return dataclasses.replace(REPLY, code="unavailable", done_reason=None, error="HTTP 500")
+        return script.chat(messages, **kwargs)
+
+    tools = instruments(script, REQUIRED, write=functools.partial(writer.write, chat=chat))
+    code, out, _ = build(tmp_path, tools)
+    assert code == 0 and moves(out) == ["read", "construct", "remeasure", "deliver"]
+
+
+def test_a_reader_that_abstains_everywhere_cannot_deliver(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), {}))
+    assert code == 1
+    assert (out / "report.json").exists()
+
+
+def test_no_detective_means_standing_is_never_called(tmp_path):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("standing was called")
+
+    code, _, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, standing=forbidden))
+    assert code == 0
+
+
+def test_with_detective_standing_runs_on_the_accepted_candidate_and_its_grounded_probes_are_read(tmp_path):
+    seen = {}
+
+    def standing(source, module, test_source, functions, *, deadline):
+        seen.update(source=source, functions=functions, deadline=deadline, tests=test_source)
+        return tuple(detective_adapter.Standing(path, 0, "converged", (), (), "") for path in functions)
+
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, standing=standing)
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     MODULE, "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator",
+                     "--detective-deadline", "7", "--test-timeout", "5"], stdin=io.StringIO(), stdout=io.StringIO(),
+                    instruments=tools)
+    assert code == 0
+    assert seen["deadline"] == 7.0 and seen["functions"] == (("calc", "double"), ("calc", "inc"))
+    assert "def test_0" in seen["tests"]
+    standings = [e["payload"] for e in entries_of(tmp_path / "out") if e["kind"] == "standing"]
+    assert [s["function"] for s in standings] == ["calc.double", "calc.inc"] and standings[0]["exit_meaning"] == "converged"
+
+
+# Form moves: each mechanism, carried out and gated on the observer's tests.
+
+def smell(bank: str, family: str, region=("calc", "double")):
+    return detective_banks.Vote(bank, region, "-1", family, "raw", "a smell")
+
+
+def smelling_until(mark: str, *found):
+    def votes(incumbent, candidate, module, *, behaviour_preserved, timeout):
+        return () if mark in candidate else tuple(found)
+
+    return votes
+
+
+def test_a_lint_finding_the_linter_can_fix_is_fixed_by_the_linter_and_gated_on_the_tests(tmp_path):
+    fixed = []
+
+    def lint_fix(source, module):
+        fixed.append(source)
+        return source + "\n# linted\n"
+
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, lint_fix=lint_fix,
+                        votes=smelling_until("# linted", smell("lint surface", "lint_fix")),
+                        lint_fixable=lambda source, module: frozenset({("calc", "double")}))
+    code, out, _ = build(tmp_path, tools)
+    assert code == 0 and moves(out) == ["read", "construct", "form_move", "deliver"]
+    assert len(fixed) == 1 and "return n * 2" in fixed[0]
+    assert (out / "calc.py").read_text(encoding="utf-8").endswith("# linted\n")
+
+
+def test_a_lint_fix_that_breaks_a_test_is_rejected_repaired_and_the_unfinished_move_is_a_named_residual(tmp_path):
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, lint_fix=lambda source, module: source.replace("n * 2", "n * 5"),
+                        votes=smelling_until("never", smell("lint surface", "lint_fix")),
+                        lint_fixable=lambda source, module: frozenset({("calc", "double")}))
+    code, out, _ = build(tmp_path, tools)
+    assert code == 0 and moves(out) == ["read", "construct", "form_move", "repair", "deliver"]
+    delivered = (out / "calc.py").read_text(encoding="utf-8")
+    assert "return n * 2" in delivered and "n * 5" not in delivered
+    assert "unfinished form move: calc.double lint_fix" in json.loads((out / "report.json").read_text(encoding="utf-8"))["residuals"]
+
+
+def test_a_form_move_that_changes_nothing_is_a_non_progress_move_and_the_form_budget_ends_it(tmp_path):
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, lint_fix=lambda source, module: None,
+                        votes=smelling_until("never", smell("lint surface", "lint_fix")),
+                        lint_fixable=lambda source, module: frozenset({("calc", "double")}))
+    code, out, _ = build(tmp_path, tools)
+    assert code == 0 and moves(out).count("form_move") == 1
+    assert "unfinished form move: calc.double lint_fix" in json.loads((out / "report.json").read_text(encoding="utf-8"))["residuals"]
+
+
+def test_a_two_bank_extract_function_verdict_is_carried_out_by_detectives_transform_with_the_tests_as_pytest(tmp_path):
+    seen = {}
+
+    def decompose(source, module, region, test_source, *, deadline):
+        seen.update(region=region, tests=test_source, deadline=deadline)
+        return source + "\n# decomposed\n"
+
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, decompose=decompose,
+                        votes=smelling_until("# decomposed", smell("complexity", "extract_function"),
+                                             smell("cohesion", "extract_function")))
+    code, out, _ = build(tmp_path, tools, extra=("--authority", "operator", "--detective-deadline", "9"))
+    assert code == 0 and moves(out) == ["read", "construct", "form_move", "deliver"]
+    assert seen["region"] == ("calc", "double") and seen["deadline"] == 9.0 and "def test_0" in seen["tests"]
+
+
+def test_a_rename_is_a_writer_request_that_shows_the_move_and_is_gated_on_the_tests(tmp_path):
+    renamed = "def double(n: int) -> int:\n    # renamed\n    return n * 2\n"
+    script = Script(DOUBLE + "\n" + INC, renamed)
+    tools = instruments(script, REQUIRED, votes=smelling_until("# renamed", smell("naming", "rename")))
+    code, out, _ = build(tmp_path, tools)
+    assert code == 0 and moves(out) == ["read", "construct", "form_move", "deliver"]
+    assert "Move:" in script.requests[1] and "rename" in script.requests[1]
+    assert "# renamed" in (out / "calc.py").read_text(encoding="utf-8")
+
+
+# The loop's own steps, called directly.
+
+def started(tmp_path: Path, tools: run.Instruments, *, brief: str = BRIEF, stdin: str = "") -> run.Run:
+    from uroboros import brief as brief_module
+
+    options = run.Options(MODULE, "operator", budget.Ceiling(1000, "flag"), 5.0, 5.0, 5.0, False)
+    intake = brief_module.read_brief(brief, MODULE, DECLARATIONS)
+    return run.Run(intake, DECLARATIONS, options, tools, record.open_record(tmp_path / "rec"), io.StringIO(stdin), io.StringIO())
+
+
+def written(source_double: str, source_inc: str) -> str:
+    return source_double + "\n\n" + source_inc
+
+
+def settle_incumbent(r: run.Run, source: str, kind: str = "construct"):
+    """The source as the first candidate, observed on the enrolled tests and accepted."""
+    from uroboros import next_move
+    from uroboros.state import Candidate
+
+    current = run.assemble(r)
+    tests = next_move.tests_for(current)
+    seen = observer.observe(source, MODULE, tests, r.brief, timeout=5.0)
+    candidate = Candidate(source, run._digest_of(source), (), run._attempt("admitted", seen), tuple(seen), (), (), ())
+    r.attempt = dataclasses.replace(next_move.next_move(current), kind=kind)
+    r.enforcement = None
+    run._settle(r, candidate)
+    return tests
+
+
+def after_an_edit_that_gained_and_lost(tmp_path: Path, tools: run.Instruments):
+    """A run whose incumbent has double right and inc wrong, and whose candidate has double wrong and inc right."""
+    from uroboros import next_move
+    from uroboros.state import Candidate
+
+    r = started(tmp_path, tools)
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1", "s2")))
+    tests = settle_incumbent(r, written(DOUBLE, "def inc(n: int) -> int:\n    return n + 2\n"))
+    edit = written("def double(n: int) -> int:\n    return n * 9\n", INC)
+    seen = tuple(tools.observe(edit, MODULE, tests, r.brief, timeout=5.0))
+    candidate = Candidate(edit, run._digest_of(edit), (), run._attempt("admitted", seen), seen, (), (), ())
+    r.attempt = next_move.Move("repair", (), None, (), (), (), (), (), (), None, None, ())
+    run._settle(r, candidate)
+    return r, edit
+
+
+def test_isolate_keeps_the_part_of_an_edit_that_gained_and_drops_the_part_that_lost(tmp_path):
+    from uroboros import next_move
+
+    r, _ = after_an_edit_that_gained_and_lost(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    current = run.assemble(r)
+    move = next_move.next_move(current)
+    assert move.kind == "isolate"
+    assert run._EXECUTORS[move.kind](r, current, move) is None
+    assert r.incumbent is not None and "return n + 1" in r.incumbent.source and "return n * 2" in r.incumbent.source
+    assert r.candidate is None and r.transition is None
+
+
+def test_isolate_with_no_experiment_that_gains_without_losing_drops_the_transition_and_excludes_what_the_edit_changed(tmp_path):
+    from uroboros import next_move
+
+    def joint(source, module, tests, brief, *, timeout):
+        found = observer.observe(source, module, tests, brief, timeout=timeout)
+        both = "n * 9" in source and "n + 1" in source
+        code = observer.PASSED if both else observer.CONTRADICTED
+        return tuple(dataclasses.replace(o, code=code) if o.obligation_id == "s2.1" else o for o in found)
+
+    r, edit = after_an_edit_that_gained_and_lost(tmp_path, instruments(Script(DOUBLE), REQUIRED, observe=joint))
+    current = run.assemble(r)
+    move = next_move.next_move(current)
+    assert move.kind == "isolate"
+    assert run._EXECUTORS[move.kind](r, current, move) is None
+    assert r.transition is None and r.candidate is not None and r.candidate.source == edit
+    held = " ".join(text for _key, text in r.excluded)
+    assert "n * 9" in held and "n + 1" in held
+    assert next_move.next_move(run.assemble(r)).kind == "repair"
+
+
+# The answers' replacement.
+
+def test_a_rival_s_letter_replaces_the_target_obligation_with_the_rival_known_and_attributed(tmp_path):
+    from uroboros import next_move
+
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    r = started(tmp_path, instruments(Script(DOUBLE), entries), brief=brief, stdin="B\n")
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1", "s2", "s3")))
+    before = {ob.id: ob for ob in run.assemble(r).obligations}
+    current = run.assemble(r)
+    move = next_move.next_move(current)
+    assert move.kind == "ask" and move.question is not None
+    assert run._ask(r, current, move) is None
+    after = {ob.id: ob for ob in run.assemble(r).obligations}
+    assert after["s3.1"].body != before["s3.1"].body
+    assert after["s3.1"].status == "known" and after["s3.1"].provenance.authority == "operator"
+    assert after["s3.1"].provenance.span == before["s3.1"].provenance.span
+    assert after["s1.1"] == before["s1.1"] and after["s2.1"] == before["s2.1"]
+
+
+def test_a_question_answered_and_asked_again_with_the_same_words_hands_back_naming_it(tmp_path):
+    from uroboros import next_move
+
+    entries = {**REQUIRED, **OPEN}
+    brief = BRIEF + " The sign of inc's result is left open."
+    r = started(tmp_path, instruments(Script(DOUBLE), entries), brief=brief, stdin="A\n")
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1", "s2", "s3")))
+    current = run.assemble(r)
+    move = next_move.next_move(current)
+    assert run._ask(r, current, move) is None
+    again = run._ask(r, current, move)
+    assert again is not None and again.outcome == "handed_back" and "already answered" in again.reason
+
+
+def test_an_ask_with_no_question_prints_its_text_and_hands_back_with_it(tmp_path):
+    from uroboros import next_move
+
+    r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    move = next_move.Move("ask", (), None, (), (), (), (), ("the brief conflicts at f(n=1)",), ("s1",), None, None, ())
+    done = run._ask(r, run.assemble(r), move)
+    assert done is not None and done.reason == "the brief conflicts at f(n=1)"
+    assert "the brief conflicts at f(n=1)" in r.stdout.getvalue()
+
+
+# Tests the incumbent has not run.
+
+def test_the_incumbent_is_observed_on_a_test_enrolled_after_it_was_accepted(tmp_path):
+    from uroboros import next_move
+
+    r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1",)))
+    settle_incumbent(r, written(DOUBLE, "def inc(n: int) -> int:\n    return n\n"))
+    assert r.incumbent is not None and r.incumbent.observations
+    run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s2",)))
+    current = run._ready(r)
+    seen = {o.test_id for o in r.incumbent.observations}
+    assert {t.id for t in next_move.tests_for(current)} <= seen
+    assert any(o.code == observer.CONTRADICTED and o.obligation_id == "s2.1" for o in r.incumbent.observations)
+
+
+# A reply that is incomplete or only partly admitted.
+
+def test_an_incomplete_reply_narrows_the_slot_and_the_slots_still_unwritten_are_asked_for_next(tmp_path):
+    triple = "def triple(n: int) -> int:\n    return n * 3\n"
+    script = Script(DOUBLE, INC + "\n" + triple)
+    calls = []
+
+    def chat(messages, **kwargs):
+        calls.append(messages[0]["content"])
+        if len(calls) == 1:
+            return dataclasses.replace(REPLY, code="reply_incomplete", done_reason="length", text="def dou")
+        return script.chat(messages, **kwargs)
+
+    entries = {**REQUIRED, "triple returns three times n.": [("required", "calc.triple", "result == n * 3")]}
+    declarations = DECLARATIONS + "def triple(n: int) -> int: ...\n"
+    tools = instruments(script, entries, write=functools.partial(writer.write, chat=chat))
+    code, out, _ = build(tmp_path, tools, brief=BRIEF + " triple returns three times n.", declarations=declarations)
+    assert code == 0 and moves(out) == ["read", "construct", "reconstruct", "reconstruct", "deliver"]
+    narrowed = calls[1].split("Checks:")[0]
+    assert "def double(n: int) -> int: ..." in narrowed and "def inc(n: int) -> int: ..." not in narrowed
+    rest = calls[2].split("Checks:")[0]
+    assert "def inc(n: int) -> int: ..." in rest and "def triple(n: int) -> int: ..." in rest
+    assert (out / "calc.py").read_text(encoding="utf-8").count("def ") == 3
+
+
+def test_a_slot_the_compiler_admitted_is_kept_while_the_refused_one_is_asked_for_again(tmp_path):
+    script = Script(DOUBLE, INC)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0 and moves(out) == ["read", "construct", "reconstruct", "deliver"]
+    again = script.requests[1]
+    assert "Refused:" in again and "calc.inc" in again
+    assert "def inc(n: int) -> int: ..." in again.split("Checks:")[0]
+    assert "return n * 2" in again and "Do not write" not in again
+    assert (out / "calc.py").read_text(encoding="utf-8").count("def ") == 2
+
+
+# Detective's grounded probes and residuals.
+
+def test_a_grounded_probe_enrols_a_test_the_accepted_incumbent_is_then_observed_on(tmp_path):
+    from uroboros import separators
+
+    probe = separators.Probe(("calc", "inc"), (("n", 7),), "expression", ())
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=lambda *args, **kwargs: ((probe,), ()))
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
+    out = tmp_path / "out"
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     MODULE, "--out", str(out), "--ceiling", "1000", "--authority", "operator", "--test-timeout", "5"],
+                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=tools)
+    assert code == 0
+    seen = [e["payload"] for e in entries_of(out) if e["kind"] == "observation"]
+    on_inc = [o for o in seen if o["obligation_id"] == "s2.1"]
+    assert len(on_inc) == 3 and any(o["events"][0]["value"] == 8 and o["code"] == "passed" for o in on_inc)
+
+
+def test_a_survivor_where_no_obligation_speaks_is_asked_and_the_run_hands_back_with_it(tmp_path):
+    from uroboros import separators
+
+    probe = separators.Probe(("calc", "inc"), (("n", 7),), "expression", ())
+    residual = detective_adapter.Residual(("calc", "inc"), probe, "8", "9")
+    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, grounded=lambda *args, **kwargs: ((), (residual,)))
+    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
+    code = cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
+                     MODULE, "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator"],
+                    stdin=io.StringIO(), stdout=io.StringIO(), instruments=tools)
+    assert code == 1
+    reason = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))["reason"]
+    assert "no obligation speaks at calc.inc(n=7)" in reason
+
+
+# jsonable.
+
+def test_jsonable_turns_sets_dataclasses_non_finite_floats_and_unknown_objects_into_json():
+    probe = run.separators.Probe(("calc", "f"), (("xs", frozenset({2, 1})),), "expression", ())
+    text = json.dumps(run.jsonable({"p": probe, "f": float("nan"), "o": object, "s": {3, 1}}), sort_keys=True)
+    loaded = json.loads(text)
+    assert loaded["p"]["assignment"] == [["xs", [1, 2]]]
+    assert loaded["f"] == "nan" and loaded["s"] == [1, 3] and loaded["o"].startswith("<class")
+
+
+def test_a_record_refuses_nothing_the_loop_writes(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    assert code == 0
+    for entry in entries_of(out):
+        assert entry["kind"] in record.KINDS

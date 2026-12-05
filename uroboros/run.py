@@ -1,0 +1,754 @@
+"""The run loop: the facts of one build, the State assembled from them, and each move carried out (docs/SEMANTIC_COMPUTER.md,
+The controller's moves and Rival resolution; docs/BUILD_SPEC.md, L7, the cli.py and run.py rows, Lead's decisions and Budgets).
+
+Rohan's words behind it. Prompt 103: each source decides only its own part and the semantic computer composes them; nothing
+here decides success. 2026-12-04: "while Uroboros is written as if driven directly by a human operator, the cheap hack/dirty
+run I'm using right now is to have an LLM like you actually be the "human" driving it. That shouldn't actually change anything
+about Urobros itself": the person is read from a stream, and an answer carries the authority the run was started with.
+"A teacher answer is `known`, with the person, or the operator in their place, as authority" (BUILD_SPEC, Lead's decisions).
+
+Frozen interface (L7, run.py; the lead's brief for the build loop):
+    Instruments(propose, review, read_gse, write, observe, standing, grounded, votes, lint_fixable, lint_fix, decompose): every
+        source the loop calls, as a parameter object. cli.real_instruments() gives the real ones; a test gives fakes.
+    Options(module, authority, ceiling, model_timeout, test_timeout, detective_deadline, detective).
+    Run: the facts accumulated so far, private and mutable. A fresh State is assembled from them on each step.
+    Finish(outcome, reason, state): outcome is "delivered" or "handed_back"; state is the State the last move was chosen on.
+    assemble(run) -> State: pure in the facts. drive(run) -> Finish: assemble, next_move, record, carry out, until deliver or
+        hand_back.
+    jsonable(value): a value as JSON, for a record payload.
+
+What the loop derives (the lead's decisions, not Rohan's rulings):
+    - A span's admitted entries that the reviewer confirmed are known; the others stay proposed. An answer replaces an
+      obligation by the rival's obligation (same id, status known, the answer's authority, the span kept).
+    - Answers that no longer name an open_question rival (the replaced obligation's rivals were regenerated) stay in the record
+      and are not passed to resolvers.resolve, which refuses them.
+    - A rival's state is read per separation in the scope unit of its own target; a fence rival whose test ran on the incumbent is
+      observed, or unreached when that observation was unreached.
+    - Moves that issue a writer request add that move's own exclusions to the held ones when the request is issued; a rejected
+      candidate stays in the state with its transition, so next_move itself names its realization as the one to exclude.
+    - Detective's standing, the banks and the verdicts are read for a candidate that is accepted.
+    - A request identical to an earlier one with the state unchanged is not sent; it is a non-progress attempt of its phase.
+    - The incumbent is observed on every enrolled test it has no observation of before the next move is chosen.
+    - An ask with no question has no letters: it is printed and the run hands back with its text as the reason.
+    - A question already answered in this run, asked again with the same words, hands back instead of asking again.
+
+Standard library and the package's own sources.
+"""
+
+import ast
+import dataclasses
+import json
+import math
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, TextIO
+
+from uroboros import (
+    admission,
+    budget,
+    checker,
+    form_controller,
+    form_moves,
+    form_plan,
+    graft,
+    next_move,
+    observer,
+    op_point,
+    python_compiler,
+    questions,
+    reader,
+    record,
+    render_enforcement,
+    render_request,
+    resolvers,
+    review,
+    rival_state,
+    rivals,
+    separators,
+    state,
+    transition,
+)
+from uroboros.brief import Brief, Span
+from uroboros.budget import Ceiling, Counters
+from uroboros.detective_adapter import Residual
+from uroboros.obligations import Provenance
+from uroboros.python_compiler import Compiled
+from uroboros.record import Record
+from uroboros.render_enforcement import Enforcement
+from uroboros.resolvers import Answer
+from uroboros.state import Candidate, SpanReading, State
+from uroboros.transition import Attempt, Outcome, Transition
+
+DELIVERED = "delivered"
+HANDED_BACK = "handed_back"
+FIRST_LETTER = "A"
+Path = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Instruments:
+    propose: Callable[..., Any]
+    review: Callable[..., Any]
+    read_gse: Callable[..., Any]
+    write: Callable[..., Any]
+    observe: Callable[..., Any]
+    standing: Callable[..., Any]
+    grounded: Callable[..., Any]
+    votes: Callable[..., Any]
+    lint_fixable: Callable[[str, str], frozenset]
+    lint_fix: Callable[[str, str], str | None]
+    decompose: Callable[..., str | None]
+
+
+@dataclass(frozen=True)
+class Options:
+    module: str
+    authority: str
+    ceiling: Ceiling
+    model_timeout: float
+    test_timeout: float
+    detective_deadline: float
+    detective: bool
+
+
+@dataclass(frozen=True)
+class Finish:
+    outcome: str
+    reason: str
+    state: State
+
+
+@dataclass
+class Run:
+    brief: Brief
+    declarations_source: str
+    options: Options
+    instruments: Instruments
+    record: Record
+    stdin: TextIO
+    stdout: TextIO
+    readings: dict[str, SpanReading] = field(default_factory=dict)
+    replaced: dict[str, Any] = field(default_factory=dict)
+    answers: list[Answer] = field(default_factory=list)
+    asked: set[str] = field(default_factory=set)
+    probes: list[separators.Probe] = field(default_factory=list)
+    residuals: list[Residual] = field(default_factory=list)
+    incumbent: Candidate | None = None
+    candidate: Candidate | None = None
+    writer_reply: Any = None
+    transition: Transition | None = None
+    excluded: list[tuple[str, str]] = field(default_factory=list)
+    counters: Counters = field(default_factory=Counters)
+    repeated: bool = False
+    last_move: str | None = None
+    kept: dict[Path, str] = field(default_factory=dict)
+    pending: dict[Path, python_compiler.Slot] = field(default_factory=dict)
+    request: str = ""
+    enforcement: Enforcement | None = None
+    attempt: next_move.Move | None = None
+
+
+# The record.
+
+def jsonable(value: Any) -> Any:
+    """A value as JSON: dataclasses as objects, sets sorted, non-finite floats and anything else as their repr."""
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else repr(value)
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {f.name: jsonable(getattr(value, f.name)) for f in dataclasses.fields(value)}
+    if isinstance(value, dict):
+        return {str(key): jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [jsonable(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted((jsonable(item) for item in value), key=lambda item: json.dumps(item, sort_keys=True))
+    return repr(value)
+
+
+def _log(run: Run, entry_kind: str, /, **payload: Any) -> None:
+    record.append(run.record, entry_kind, jsonable(payload))
+
+
+def _dotted(path: Path) -> str:
+    return ".".join(path)
+
+
+# The facts as a State.
+
+def assemble(run: Run) -> State:
+    obligations = _obligations(run)
+    confirmed = tuple(ob for ob in obligations if ob.status in state.CONFIRMED_STATUSES)
+    generated, plan = _rivals_and_plan(run, obligations, confirmed)
+    states = _rival_states(plan, generated, obligations, run.incumbent)
+    answers = _live_answers(run.answers, states)
+    resolutions = resolvers.resolve(states, answers)
+    kappas = resolvers.kappa(plan, states, resolutions)
+    asked = questions.questions(plan, kappas, resolutions, generated, run.brief, obligations)
+    return State(
+        brief=run.brief,
+        readings=tuple(run.readings[span.id] for span in run.brief.spans if span.id in run.readings),
+        obligations=obligations,
+        generated=generated,
+        plan=plan,
+        rival_states=states,
+        resolutions=resolutions,
+        kappas=kappas,
+        questions=asked,
+        answers=answers,
+        form_plan=form_plan.plan_form(obligations, generated, plan, run.brief, {}),
+        incumbent=run.incumbent,
+        candidate=run.candidate,
+        writer_reply=run.writer_reply,
+        transition=run.transition,
+        excluded=tuple(run.excluded),
+        residuals=tuple(run.residuals),
+        authored=(),
+        measurements=(),
+        counters=run.counters,
+        ceiling=run.options.ceiling,
+        repeated=run.repeated,
+        admission=_admission(run.incumbent),
+        last_move=run.last_move,
+    )
+
+
+def _obligations(run: Run) -> tuple:
+    found = []
+    for span in run.brief.spans:
+        reading = run.readings.get(span.id)
+        if reading is not None:
+            found.extend(_span_obligations(reading))
+    return tuple(run.replaced.get(ob.id, ob) for ob in found)
+
+
+def _span_obligations(reading: SpanReading) -> list:
+    admitted = [checked for checked in reading.checked if checked.code == "admitted"]
+    found = []
+    for index, checked in enumerate(admitted):
+        verdict = reading.reviews[index] if index < len(reading.reviews) else None
+        confirmed = verdict is not None and verdict.source == "reviewer" and verdict.code == "confirmed"
+        obligation: Any = checked.obligation
+        found.append(dataclasses.replace(obligation, status="known") if confirmed else obligation)
+    return found
+
+
+def _rivals_and_plan(run: Run, obligations: tuple, confirmed: tuple):
+    ceiling = run.options.ceiling.value
+    structured = rivals.generate(confirmed, run.brief)
+    first = separators.plan(obligations, structured, run.brief, ceiling)
+    probes = first.cover + tuple(run.probes)
+    points = tuple(entry for entry in op_point.point_rivals(confirmed, probes, run.brief) if entry.code == "generated")
+    generated = structured + points
+    return generated, separators.plan(obligations, generated, run.brief, ceiling)
+
+
+def _rival_states(plan: separators.Plan, generated: tuple, obligations: tuple, incumbent: Candidate | None) -> tuple:
+    by_rival = {entry.rival.id: entry for entry in generated if entry.code == "generated" and entry.rival is not None}
+    by_id = {ob.id: ob for ob in obligations}
+    found = []
+    for separation in plan.separations:
+        entry = by_rival.get(separation.rival_id)
+        if entry is None:
+            raise ValueError(f"no generated rival {separation.rival_id} for its separation")
+        target = by_id.get(entry.obligation_id)
+        if target is None:
+            raise ValueError(f"no obligation {entry.obligation_id} for a rival")
+        seen = _seen_on(incumbent, entry.obligation_id, separation)
+        found.append(rival_state.state_of(separation, target, target.scope.unit, {separation.rival_id: seen} if seen else None))
+    return tuple(found)
+
+
+def _seen_on(incumbent: Candidate | None, target_id: str, separation: separators.Separation) -> str | None:
+    """observed when a fence test of the rival ran on the incumbent, unreached when that observation was unreached."""
+    if incumbent is None or separation.code != "separating" or separation.direction != "fence":
+        return None
+    directions = separation.directions or (separation.direction,) * len(separation.probes)
+    ids = {observer.test_id(target_id, probe) for probe, direction in zip(separation.probes, directions) if direction == "fence"}
+    seen = [o for o in incumbent.observations if o.test_id in ids and o.code != observer.UNAVAILABLE]
+    if not seen:
+        return None
+    return "unreached" if any(o.code == observer.UNREACHED for o in seen) else "observed"
+
+
+def _live_answers(answers: list[Answer], states: tuple) -> tuple[Answer, ...]:
+    open_ids = {s.rival_id for s in states if s.code == "open_question"}
+    latest = {answer.rival_id: answer for answer in answers if answer.rival_id in open_ids}
+    return tuple(latest.values())
+
+
+def _admission(incumbent: Candidate | None):
+    if incumbent is None:
+        return None
+    return admission.admit(incumbent.source.encode("utf-8"), incumbent.digest)
+
+
+def _digest_of(source: str) -> str:
+    return admission.digest(source.encode("utf-8"))
+
+
+def _attempt(compile_code: str, observations: tuple) -> Attempt:
+    return Attempt(compile_code, tuple(Outcome(o.test_id, o.obligation_id, o.code) for o in observations))
+
+
+# The loop.
+
+def drive(run: Run) -> Finish:
+    while True:
+        current = _ready(run)
+        move = next_move.next_move(current)
+        _log(run, "move", kind=move.kind, warrant=move.warrant, slots=[_dotted(s.path) for s in move.slots],
+             spans=move.spans, residuals=move.residuals, exclusions=len(move.exclusions))
+        run.repeated = False
+        done = _EXECUTORS[move.kind](run, current, move)
+        run.last_move = move.kind
+        if done is not None:
+            return done
+
+
+def _ready(run: Run) -> State:
+    """The state, with the incumbent observed on every enrolled test it has no observation of."""
+    current = assemble(run)
+    if run.incumbent is None:
+        return current
+    seen = {o.test_id for o in run.incumbent.observations}
+    missing = tuple(test for test in next_move.tests_for(current) if test.id not in seen)
+    if not missing:
+        return current
+    fresh = run.instruments.observe(run.incumbent.source, run.options.module, missing, run.brief,
+                                    timeout=run.options.test_timeout)
+    _log_observations(run, fresh)
+    run.incumbent = _with_observations(run.incumbent, run.incumbent.observations + tuple(fresh))
+    return assemble(run)
+
+
+def _with_observations(candidate: Candidate, observations: tuple) -> Candidate:
+    return dataclasses.replace(candidate, observations=observations, attempt=_attempt(candidate.attempt.compile_code, observations))
+
+
+def _log_observations(run: Run, observations) -> None:
+    for o in observations:
+        _log(run, "observation", test_id=o.test_id, obligation_id=o.obligation_id, code=o.code, detail=o.detail,
+             events=o.events, memory_capped=o.memory_capped, violated=o.violated)
+
+
+# read.
+
+def _read(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    before = _confirmed_spans(current)
+    spans = {span.id: span for span in run.brief.spans}
+    for span_id in move.spans:
+        _read_span(run, spans[span_id])
+    progressed = _confirmed_spans(assemble(run)) > before
+    run.counters = budget.after_reading(run.counters, progressed)
+    return None
+
+
+def _confirmed_spans(current: State) -> int:
+    settled = {ob.provenance.span for ob in state.confirmed(current)}
+    return sum(1 for span in current.brief.spans if (span.start, span.end) in settled)
+
+
+def _allowance(messages: list[dict]) -> int:
+    return budget.reply_allowance("".join(message["content"] for message in messages))
+
+
+def _read_span(run: Run, span: Span) -> None:
+    opts = run.options
+    proposed = run.instruments.propose(run.brief, span, num_predict=_allowance(reader.reader_messages(run.brief, span)),
+                                       timeout=opts.model_timeout)
+    checked = tuple(checker.check(entry, run.brief, number) for number, entry in enumerate(proposed.entries, start=1))
+    reviews = tuple(
+        run.instruments.review(run.brief, span, c.obligation, timeout=opts.model_timeout,
+                               num_predict=_allowance(review.review_messages(run.brief, span, c.obligation)))
+        for c in checked if c.code == "admitted"
+    )
+    gse = run.instruments.read_gse(span.text, timeout=opts.model_timeout)
+    run.readings[span.id] = SpanReading(span.id, proposed, checked, reviews, gse)
+    _log(run, "reply", source="reader", span=span.id, code=proposed.code, entries=proposed.entries,
+         checked=[(c.code, c.detail) for c in checked], reviews=[(r.source, r.code, r.reason) for r in reviews],
+         gse=(gse.code, gse.detail))
+
+
+# ask.
+
+def _ask(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    if move.question is None:
+        text = "\n".join(move.residuals)
+        print(text, file=run.stdout)
+        return Finish(HANDED_BACK, "; ".join(move.residuals) or "an ask with nothing to ask", current)
+    text = questions.render(move.question)
+    digest = record.digest(text)
+    if digest in run.asked:
+        return Finish(HANDED_BACK, f"a question already answered in this run is open again, with the same words: {text}", current)
+    _log(run, "question", text=text, kappa=move.question.kappa, rival_ids=move.question.rival_ids,
+         letters=move.question.letters)
+    letter = _letter(run, text, move.question)
+    if letter is None:
+        return Finish(HANDED_BACK, "no answer", current)
+    run.asked.add(digest)
+    _take_answers(run, current, move.question, letter)
+    return None
+
+
+def _letter(run: Run, text: str, question: questions.Question) -> str | None:
+    valid = (FIRST_LETTER,) + tuple(letter for letter, _ in question.letters)
+    while True:
+        print(text, file=run.stdout)
+        line = run.stdin.readline()
+        if line == "":
+            return None
+        letter = line.strip().upper()
+        if letter in valid:
+            return letter
+        print(f"{letter!r} is not one of {', '.join(valid)}", file=run.stdout)
+
+
+def _take_answers(run: Run, current: State, question: questions.Question, letter: str) -> None:
+    given = questions.answers_for(question, letter, run.options.authority)
+    for answer in given:
+        _log(run, "answer", authority=answer.authority, rival_ids=[answer.rival_id], choice=answer.choice, letter=letter)
+    run.answers.extend(given)
+    if letter != FIRST_LETTER:
+        _replace_by_letter(run, current, question, letter)
+
+
+def _replace_by_letter(run: Run, current: State, question: questions.Question, letter: str) -> None:
+    by_rival = {e.rival.id: e for e in current.generated if e.code == "generated" and e.rival is not None}
+    by_id = {ob.id: ob for ob in current.obligations}
+    for rival_id in dict(question.letters)[letter]:
+        entry = by_rival[rival_id]
+        target = by_id[entry.obligation_id]
+        if target.id in run.replaced:
+            continue
+        run.replaced[target.id] = dataclasses.replace(
+            entry.rival.rival, id=target.id, status="known",  # type: ignore[union-attr]
+            provenance=Provenance(run.options.authority, target.provenance.span))
+
+
+# The writer: construct, reconstruct, repair, repair_prerequisite and a form move whose mechanism is a request.
+
+def _write(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    _begin_attempt(run, move)
+    enforcement = render_enforcement.enforce(move, run.options.module, run.brief)
+    request = render_request.request(move, run.options.module, run.brief)
+    request_digest, state_digest = record.digest(request), _state_digest(run, current)
+    if record.is_repeated(run.record, request_digest, state_digest):
+        _log(run, "request", request_digest=request_digest, state_digest=state_digest, repeated=True, kind=move.kind)
+        run.repeated = True
+        _count(run, move, False)
+        return None
+    _hold_exclusions(run, move)
+    _log(run, "request", request_digest=request_digest, state_digest=state_digest, request=request, kind=move.kind,
+         enforcement=_enforcement_payload(enforcement))
+    run.request, run.enforcement = request, enforcement
+    return _send(run, move, enforcement, request)
+
+
+def _begin_attempt(run: Run, move: next_move.Move) -> None:
+    run.attempt = move
+    if move.kind != next_move.RECONSTRUCT or not run.pending:
+        run.kept.clear()
+        run.pending = {slot.path: slot for slot in move.slots}
+
+
+def _state_digest(run: Run, current: State) -> str:
+    ids = sorted(ob.id for ob in state.confirmed(current))
+    return record.digest(json.dumps([run.incumbent.digest if run.incumbent else "", ids, len(run.answers)]))
+
+
+def _enforcement_payload(enforcement: Enforcement) -> dict:
+    return {"slots": [_dotted(s.path) for s in enforcement.slots], "excluded": sorted(enforcement.excluded),
+            "tests": [t.id for t in enforcement.tests], "step": enforcement.step, "refusals": enforcement.refusals,
+            "pytest_source": enforcement.pytest_source}
+
+
+def _hold_exclusions(run: Run, move: next_move.Move) -> None:
+    held = {key for key, _text in run.excluded}
+    for text in move.exclusions:
+        key = render_enforcement.realization(text)
+        if key not in held:
+            run.excluded.append((key, text))
+            held.add(key)
+
+
+def _send(run: Run, move: next_move.Move, enforcement: Enforcement, request: str) -> Finish | None:
+    reply = run.instruments.write(request, enforcement.slots, num_predict=budget.reply_allowance(request),
+                                  timeout=run.options.model_timeout)
+    return _take_reply(run, move, enforcement, reply)
+
+
+def _take_reply(run: Run, move: next_move.Move, enforcement: Enforcement, reply) -> Finish | None:
+    run.writer_reply = reply
+    _log(run, "reply", source="writer", code=reply.code, text=reply.text, defs=[path for path, _text in reply.defs],
+         missing=reply.missing)
+    if reply.code != "replied":
+        run.candidate = None
+        if reply.code == "reply_incomplete":
+            _count(run, move, False)
+        return None
+    compiled = _compile(run, reply, enforcement)
+    run.kept.update({c.path: c.source for c in compiled if c.code == "admitted" and c.source is not None})
+    run.pending = {path: slot for path, slot in run.pending.items() if path not in run.kept}
+    if run.pending or any(c.code != "admitted" for c in compiled):
+        return _refused(run, move, enforcement, compiled)
+    source = _module_source(run, run.kept)
+    run.kept.clear()
+    return _observe_and_settle(run, move, enforcement, source, compiled)
+
+
+def _compile(run: Run, reply, enforcement: Enforcement) -> tuple[Compiled, ...]:
+    defs = dict(reply.defs)
+    found = tuple(python_compiler.compile_reply(defs.get(slot.path, ""), slot, enforcement.excluded) for slot in enforcement.slots)
+    for c in found:
+        _log(run, "compile", path=_dotted(c.path), code=c.code, detail=c.detail)
+    return found
+
+
+def _refused(run: Run, move: next_move.Move, enforcement: Enforcement, compiled: tuple[Compiled, ...]) -> None:
+    """Some slot was refused or is still to be written: the candidate holds what was admitted, the refusals, and each slot
+    still unwritten as refused (an empty reply for it)."""
+    asked = {c.path for c in compiled}
+    unwritten = tuple(python_compiler.compile_reply("", slot, enforcement.excluded)
+                      for path, slot in run.pending.items() if path not in asked)
+    held = compiled + unwritten
+    source = _module_source(run, run.kept)
+    refusal = next(c.code for c in held if c.code != "admitted")
+    run.candidate = Candidate(source, _digest_of(source), held, Attempt(refusal, ()), (), (), (), ())
+    run.transition = None
+    _count(run, move, False)
+
+
+def _module_source(run: Run, defs: dict[Path, str]) -> str:
+    base = run.incumbent.source if run.incumbent is not None else run.declarations_source
+    if not defs:
+        return base
+    return graft.graft(base, _defs_module(defs), run.options.module, tuple(defs))
+
+
+def _defs_module(defs: dict[Path, str]) -> str:
+    """The admitted defs as one module: a method inside a class block of its class."""
+    parts: list[str] = []
+    classes: dict[str, list[str]] = {}
+    for path, text in defs.items():
+        if len(path) == 2:
+            parts.append(text)
+        else:
+            classes.setdefault(path[1], []).append(_indented(text))
+    parts.extend(f"class {name}:\n" + "\n".join(texts) for name, texts in classes.items())
+    return "\n\n".join(parts) + "\n"
+
+
+def _indented(text: str) -> str:
+    return "\n".join(f"    {line}" if line else line for line in text.splitlines())
+
+
+# Observe a candidate, compare it, and accept or keep it.
+
+def _observe_and_settle(run: Run, move: next_move.Move, enforcement: Enforcement, source: str,
+                        compiled: tuple[Compiled, ...]) -> None:
+    observations = tuple(run.instruments.observe(source, run.options.module, enforcement.tests, run.brief,
+                                                 timeout=run.options.test_timeout))
+    _log_observations(run, observations)
+    candidate = Candidate(source, _digest_of(source), compiled, _attempt("admitted", observations), observations, (), (), ())
+    _settle(run, candidate)
+
+
+def _settle(run: Run, candidate: Candidate) -> None:
+    move = run.attempt
+    assert move is not None
+    if any(o.code == observer.UNAVAILABLE for o in candidate.observations):
+        run.candidate, run.transition = candidate, None
+        return
+    prior = run.incumbent.attempt if run.incumbent is not None else None
+    changed = transition.compare(prior, candidate.attempt)
+    accepted = next_move.accepts(changed, move.kind)
+    if accepted:
+        _adopt(run, candidate, changed)
+    else:
+        run.candidate, run.transition = candidate, changed
+    if move.kind != next_move.ISOLATE:
+        _count(run, move, _progressed(run, move, changed, accepted))
+
+
+def _progressed(run: Run, move: next_move.Move, changed: Transition, accepted: bool) -> bool:
+    if move.kind == next_move.FORM_MOVE:
+        return accepted and not _still_constructive(run.incumbent, move)
+    return changed.step == "rung_up" or any(code == "gained" for _id, code in changed.changes)
+
+
+def _still_constructive(incumbent: Candidate | None, move: next_move.Move) -> bool:
+    chosen = move.form_move
+    if incumbent is None or chosen is None:
+        return False
+    return any((m.region, m.family) == (chosen.region, chosen.family) for m in incumbent.moves)
+
+
+def _count(run: Run, move: next_move.Move, progressed: bool) -> None:
+    if move.kind == next_move.FORM_MOVE:
+        run.counters = budget.after_form(run.counters, progressed)
+    else:
+        run.counters = budget.after_construction(run.counters, progressed)
+
+
+def _adopt(run: Run, candidate: Candidate, changed: Transition) -> None:
+    """The candidate becomes the incumbent, with Detective's standing, the banks' votes, the verdicts and the form moves."""
+    opts = run.options
+    behaviour_preserved = not any(code == "lost" for _id, code in changed.changes) and not any(
+        o.code == observer.CONTRADICTED for o in candidate.observations)
+    votes = run.instruments.votes(run.incumbent.source if run.incumbent else None, candidate.source, opts.module,
+                                  behaviour_preserved=behaviour_preserved, timeout=opts.test_timeout)
+    verdicts = form_controller.verdicts(votes)
+    moves = form_moves.moves(verdicts, run.instruments.lint_fixable(candidate.source, opts.module))
+    standings = _stand(run, candidate)
+    run.incumbent = dataclasses.replace(candidate, standings=standings, verdicts=verdicts, moves=moves)
+    run.candidate, run.transition = None, None
+    run.kept.clear()
+    run.pending = {}
+    held = _admission(run.incumbent)
+    assert held is not None
+    _log(run, "admission", code=held.code, digest=held.digest, reasons=held.reasons)
+
+
+def _stand(run: Run, candidate: Candidate) -> tuple:
+    opts = run.options
+    if not opts.detective or run.enforcement is None:
+        return ()
+    paths = tuple(c.path for c in run.brief.declarations.callables if c.kind in ("function", "method"))
+    standings = tuple(run.instruments.standing(candidate.source, opts.module, run.enforcement.pytest_source, paths,
+                                               deadline=opts.detective_deadline))
+    for s in standings:
+        _log(run, "standing", function=_dotted(s.function), exit_code=s.exit_code, exit_meaning=s.exit_meaning,
+             causes=s.causes, survivors=len(s.survivors), detail=s.detail)
+    held = tuple(ob for ob in _obligations(run) if ob.status in state.CONFIRMED_STATUSES)
+    probes, residuals = run.instruments.grounded(standings, run.brief, held)
+    run.probes.extend(p for p in probes if p not in run.probes)
+    run.residuals.extend(r for r in residuals if r not in run.residuals)
+    return standings
+
+
+# isolate.
+
+def _isolate(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    assert run.incumbent is not None and run.candidate is not None and current.transition is not None
+    run.attempt = move
+    opts = run.options
+    tried = run.candidate
+    for paths, source in graft.experiments(run.incumbent.source, tried.source, opts.module):
+        observations = tuple(run.instruments.observe(source, opts.module, move.tests, run.brief, timeout=opts.test_timeout))
+        _log_observations(run, observations)
+        changed = transition.compare(run.incumbent.attempt, _attempt("admitted", observations))
+        codes_seen = {code for _id, code in changed.changes}
+        if "gained" in codes_seen and "lost" not in codes_seen:
+            run.enforcement = render_enforcement.enforce(move, opts.module, run.brief)
+            _settle(run, Candidate(source, _digest_of(source), (), _attempt("admitted", observations), observations, (), (), ()))
+            return None
+    _exclude_changed(run, run.incumbent.source, tried.source)
+    run.transition = None
+    return None
+
+
+def _exclude_changed(run: Run, incumbent: str, candidate: str) -> None:
+    held = {key for key, _text in run.excluded}
+    module = run.options.module
+    nodes = graft.procedures(candidate, module)
+    for path in graft.changed(incumbent, candidate, module):
+        text = ast.get_source_segment(candidate, nodes[path])
+        key = python_compiler.realization_key(nodes[path])
+        if text is not None and key not in held:
+            run.excluded.append((key, text))
+            held.add(key)
+
+
+# form moves with a mechanism of their own.
+
+def _form_move(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    assert move.form_move is not None
+    mechanism = move.form_move.mechanism
+    if mechanism == form_moves.WRITER_REQUEST:
+        return _write(run, current, move)
+    run.attempt = move
+    enforcement = render_enforcement.enforce(move, run.options.module, run.brief)
+    run.enforcement = enforcement
+    assert run.incumbent is not None
+    source = _transformed(run, move, enforcement, run.incumbent.source)
+    _log(run, "move", kind=move.kind, mechanism=mechanism, region=move.form_move.region, changed=source is not None
+         and source != run.incumbent.source)
+    if source is None or source == run.incumbent.source:
+        _count(run, move, False)
+        return None
+    _observe_and_settle(run, move, enforcement, source, ())
+    return None
+
+
+def _transformed(run: Run, move: next_move.Move, enforcement: Enforcement, source: str) -> str | None:
+    chosen = move.form_move
+    assert chosen is not None
+    if chosen.mechanism == form_moves.LINTER_FIX:
+        return run.instruments.lint_fix(source, run.options.module)
+    if chosen.mechanism == form_moves.DETECTIVE_TRANSFORM:
+        return run.instruments.decompose(source, run.options.module, chosen.region, enforcement.pytest_source,
+                                         deadline=run.options.detective_deadline)
+    raise ValueError(f"no mechanism {chosen.mechanism}")
+
+
+# remeasure.
+
+def _remeasure(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    if run.last_move == next_move.REMEASURE:
+        named = ", ".join(f"{source} {code}" for source, code in move.warrant)
+        return Finish(HANDED_BACK, f"an instrument is still unavailable after a remeasure: {named}", current)
+    for span in (s for s in run.brief.spans if s.id in move.spans):
+        _read_span(run, span)
+    if run.writer_reply is not None and run.writer_reply.code == "unavailable" and run.enforcement is not None \
+            and run.attempt is not None:
+        return _send(run, run.attempt, run.enforcement, run.request)
+    _reobserve(run, move)
+    return None
+
+
+def _reobserve(run: Run, move: next_move.Move) -> None:
+    target = run.candidate if run.candidate is not None else run.incumbent
+    if target is None:
+        return
+    unavailable = {o.test_id for o in target.observations if o.code == observer.UNAVAILABLE}
+    tests = tuple(test for test in move.tests if test.id in unavailable)
+    if not tests:
+        return
+    fresh = {o.test_id: o for o in run.instruments.observe(target.source, run.options.module, tests, run.brief,
+                                                           timeout=run.options.test_timeout)}
+    _log_observations(run, tuple(fresh.values()))
+    merged = tuple(fresh.get(o.test_id, o) if o.test_id in unavailable else o for o in target.observations)
+    updated = _with_observations(target, merged)
+    if target is run.incumbent:
+        run.incumbent = updated
+        return
+    run.candidate = None
+    _settle(run, updated)
+
+
+# deliver and hand_back.
+
+def _deliver(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    return Finish(DELIVERED, "", current)
+
+
+def _hand_back(run: Run, current: State, move: next_move.Move) -> Finish | None:
+    reason = "; ".join(move.residuals) or "; ".join(f"{source} {code}" for source, code in move.warrant) or "no move is eligible"
+    return Finish(HANDED_BACK, reason, current)
+
+
+_EXECUTORS: dict[str, Callable[[Run, State, next_move.Move], Finish | None]] = {
+    next_move.READ: _read,
+    next_move.ASK: _ask,
+    next_move.CONSTRUCT: _write,
+    next_move.RECONSTRUCT: _write,
+    next_move.REPAIR: _write,
+    next_move.REPAIR_PREREQUISITE: _write,
+    next_move.ISOLATE: _isolate,
+    next_move.REMEASURE: _remeasure,
+    next_move.FORM_MOVE: _form_move,
+    next_move.DELIVER: _deliver,
+    next_move.HAND_BACK: _hand_back,
+}
