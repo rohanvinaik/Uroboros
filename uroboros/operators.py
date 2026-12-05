@@ -1,0 +1,263 @@
+"""The operator universe: shared types and helpers (docs/SEMANTIC_OPERATORS.md, Realization; docs/BUILD_SPEC.md, L3).
+
+Frozen interface (L3, unit 2):
+    CHANNELS = ("return", "raise", "later_read"): the observation channels of this phase, from histories.CHANNELS.
+    REGISTRY_VERSION = "1".
+    Rival(id, operator, family, obligation_id, site, rival, footprint, description): frozen dataclass. id is
+        f"{operator}:{obligation_id}:{site}:{n}". site is a printable address: "body/0/1" for a term path,
+        "applicability/..." likewise, "expect/2" for a history expectation (with "/path" into its term). rival is the
+        varied copy (an Obligation or HistoryObligation whose id is f"{obligation_id}~{n}"), which changes only at its
+        site. footprint: the channels it can move. description: one line.
+    Generated(code, operator, obligation_id, rival, detail): frozen dataclass. code is one of
+        codes.codes_of("operator_generator"): generated (rival set), inapplicable, unsupported (detail: the reason),
+        bounded. rival is None unless generated.
+    Operator(name, family, footprint, apply): frozen dataclass. apply(obligation, roles) -> tuple[Generated, ...],
+        where roles is role_table(obligation, brief).
+    role_table(obligation, brief) -> dict[str, str]: role name -> sort. For an Obligation: the callable's roles
+        (brief.roles_for) for a function, method or export unit, {} otherwise. For a HistoryObligation: its params, plus
+        every result role bound in its history with the sort of the declared return of its call. A role with no sort
+        (an unannotated parameter, an undeclared return) is omitted.
+    term_sites(term) -> tuple[(path, subterm), ...]: every subterm, pre-order. A path is a tuple of child indices:
+        Op and Apply arguments by index, a Quant body as (0,), an ifelse as its args (condition, then, else).
+    term_at(term, path) -> term. replace_at(term, path, new) -> term: the term with the subterm at path replaced.
+    static_sort(term, roles) -> str | None: a Role takes roles[name] (else its own sort); a Lit its values.sort_of;
+        comparisons (eq ne lt le gt ge in not_in), and, or, not are "bool"; len is "int"; anything else None.
+    vary_terms(ob, fn, skipped=None) -> tuple[(site, description, varied obligation), ...]: for each term slot of the
+        obligation (an Obligation's body and applicability; a HistoryObligation's assert and return terms), each
+        subterm site, and each replacement fn(term, path, subterm) gives: a varied obligation. A replacement that makes
+        the obligation fail its own validation (ValueError) is left out and its message appended to skipped.
+    results(operator, family, footprint, ob, variants, skipped=()) -> tuple[Generated, ...]: no variant gives one
+        inapplicable (its detail names any skipped variants); else one generated per variant, with a Rival.
+    unsupported(operator, ob, reason) -> tuple[Generated, ...]: one unsupported with the reason as its detail.
+
+Standard library only.
+"""
+
+import dataclasses
+from dataclasses import dataclass
+from typing import Callable
+
+from uroboros import brief as brief_mod
+from uroboros import histories, obligations, values
+from uroboros.brief import Declarations, roles_for
+from uroboros.proposal_expr import render_term
+from uroboros.terms import Apply, Lit, Op, Quant, Role, Term
+
+CHANNELS: tuple[str, ...] = tuple(channel for channel in histories.CHANNELS if channel != "emitted_output")
+REGISTRY_VERSION = "1"
+
+Ob = obligations.Obligation | obligations.HistoryObligation
+
+_COMPARISONS = frozenset({"eq", "ne", "lt", "le", "gt", "ge", "in", "not_in"})
+_BOOLEAN = frozenset({"and", "or", "not"})
+
+
+@dataclass(frozen=True)
+class Rival:
+    id: str
+    operator: str
+    family: str
+    obligation_id: str
+    site: str
+    rival: object
+    footprint: tuple[str, ...]
+    description: str
+
+
+@dataclass(frozen=True)
+class Generated:
+    code: str
+    operator: str
+    obligation_id: str
+    rival: Rival | None
+    detail: str
+
+
+@dataclass(frozen=True)
+class Operator:
+    name: str
+    family: str
+    footprint: tuple[str, ...]
+    apply: Callable[[object, dict[str, str]], tuple[Generated, ...]]
+
+
+def role_table(obligation: Ob, brief: brief_mod.Brief) -> dict[str, str]:
+    """Role name -> sort, for the roles an operator may substitute between (see the module docstring)."""
+    if isinstance(obligation, obligations.HistoryObligation):
+        return _clean(_history_sorts(obligation, brief.declarations))
+    unit = obligation.scope.unit
+    if unit.kind not in ("function", "method", "export"):
+        return {}
+    return _clean(roles_for(brief.declarations, unit.path))
+
+
+def _clean(sorts: dict[str, str]) -> dict[str, str]:
+    return {name: sort for name, sort in sorts.items() if sort}
+
+
+def _history_sorts(ob: obligations.HistoryObligation, declarations: Declarations) -> dict[str, str]:
+    sorts = dict(ob.params)
+    for call in ob.history.calls:
+        if call.result is not None:
+            sorts[call.result] = _call_return(declarations, call, sorts)
+    return sorts
+
+
+def _call_return(declarations: Declarations, call: histories.Call, sorts: dict[str, str]) -> str:
+    """The declared return sort of a call: a function or constructor when it has no receiver, else the method of the
+    receiver's sort. An undeclared call has no sort."""
+    if call.receiver is None:
+        matches = [c for c in declarations.callables if c.kind in ("function", "class") and c.path[-1] == call.name]
+    else:
+        receiver_sort = sorts.get(call.receiver, "")
+        matches = [
+            c
+            for c in declarations.callables
+            if c.kind == "method" and c.path[1] == receiver_sort and c.path[2] == call.name
+        ]
+    return matches[0].returns if matches else ""
+
+
+def _children(term: Term) -> tuple[Term, ...]:
+    if isinstance(term, (Op, Apply)):
+        return term.args
+    if isinstance(term, Quant):
+        return (term.body,)
+    return ()
+
+
+def term_sites(term: Term) -> tuple[tuple[tuple[int, ...], Term], ...]:
+    """Every subterm with its path, the root first, then each child's subtree in order."""
+    sites: list[tuple[tuple[int, ...], Term]] = [((), term)]
+    for index, child in enumerate(_children(term)):
+        sites.extend(((index,) + path, sub) for path, sub in term_sites(child))
+    return tuple(sites)
+
+
+def term_at(term: Term, path: tuple[int, ...]) -> Term:
+    for index in path:
+        term = _children(term)[index]
+    return term
+
+
+def replace_at(term: Term, path: tuple[int, ...], new: Term) -> Term:
+    """The term with the subterm at path replaced by new. A path that leaves the term is a ValueError."""
+    if not path:
+        return new
+    index, rest = path[0], path[1:]
+    if isinstance(term, Op):
+        args = list(term.args)
+        args[index] = replace_at(args[index], rest, new)
+        return Op(term.name, tuple(args))
+    if isinstance(term, Apply):
+        args = list(term.args)
+        args[index] = replace_at(args[index], rest, new)
+        return Apply(term.relation, tuple(args))
+    if isinstance(term, Quant) and index == 0:
+        return dataclasses.replace(term, body=replace_at(term.body, rest, new))
+    raise ValueError(f"path {path} leaves the term")
+
+
+def static_sort(term: Term, roles: dict[str, str]) -> str | None:
+    """The sort a term has from its shape and roles, or None when it is not settled by them (see the docstring)."""
+    if isinstance(term, Role):
+        return roles.get(term.name) or term.sort or None
+    if isinstance(term, Lit):
+        try:
+            return values.sort_of(term.value)
+        except ValueError:
+            return None
+    if isinstance(term, Op):
+        if term.name in _COMPARISONS or term.name in _BOOLEAN:
+            return "bool"
+        if term.name == "len":
+            return "int"
+    return None
+
+
+def vary_terms(
+    ob: Ob,
+    fn: Callable[[Term, tuple[int, ...], Term], tuple[Term, ...]],
+    skipped: list[str] | None = None,
+) -> tuple[tuple[str, str, Ob], ...]:
+    """Each replacement fn gives at each subterm site of each term slot, as (site, description, varied obligation)."""
+    variants: list[tuple[str, str, Ob]] = []
+    for label, term, rebuild in _term_slots(ob):
+        for path, sub in term_sites(term):
+            site = _address(label, path)
+            for new in fn(term, path, sub):
+                try:
+                    varied = rebuild(replace_at(term, path, new))
+                except ValueError as exc:
+                    if skipped is not None:
+                        skipped.append(f"{site}: {exc}")
+                    continue
+                variants.append((site, f"{site}: {_show(sub)} -> {_show(new)}", varied))
+    return tuple(variants)
+
+
+def _term_slots(ob: Ob):
+    """(label, term, rebuild) for each term slot of the obligation; rebuild(new_term) is the obligation with that slot."""
+    if isinstance(ob, obligations.HistoryObligation):
+        for index, expect in enumerate(ob.history.expects):
+            if expect.term is not None:
+                yield f"expect/{index}", expect.term, _expect_rebuild(ob, index)
+        return
+    yield "body", ob.body, lambda term: dataclasses.replace(ob, body=term)
+    yield "applicability", ob.applicability, lambda term: dataclasses.replace(ob, applicability=term)
+
+
+def _expect_rebuild(ob: obligations.HistoryObligation, index: int) -> Callable[[Term], Ob]:
+    def rebuild(term: Term) -> Ob:
+        expects = list(ob.history.expects)
+        expects[index] = dataclasses.replace(expects[index], term=term)
+        return dataclasses.replace(ob, history=dataclasses.replace(ob.history, expects=tuple(expects)))
+
+    return rebuild
+
+
+def _address(label: str, path: tuple[int, ...]) -> str:
+    return "/".join((label,) + tuple(str(index) for index in path))
+
+
+def _show(term: Term) -> str:
+    try:
+        return render_term(term)
+    except ValueError:
+        return repr(term)
+
+
+def results(
+    operator: str,
+    family: str,
+    footprint: tuple[str, ...],
+    ob: Ob,
+    variants: tuple[tuple[str, str, Ob], ...],
+    skipped: tuple[str, ...] | list[str] = (),
+) -> tuple[Generated, ...]:
+    """Inapplicable when there are no variants (the detail names any skipped ones); else one generated per variant."""
+    obligation_id = ob.id
+    if not variants:
+        detail = "no applicable site"
+        if skipped:
+            detail += "; variants failed validation: " + "; ".join(skipped)
+        return (Generated("inapplicable", operator, obligation_id, None, detail),)
+    out: list[Generated] = []
+    for number, (site, description, varied) in enumerate(variants, start=1):
+        rival_ob = dataclasses.replace(varied, id=f"{obligation_id}~{number}")
+        rival = Rival(
+            id=f"{operator}:{obligation_id}:{site}:{number}",
+            operator=operator,
+            family=family,
+            obligation_id=obligation_id,
+            site=site,
+            rival=rival_ob,
+            footprint=footprint,
+            description=description,
+        )
+        out.append(Generated("generated", operator, obligation_id, rival, description))
+    return tuple(out)
+
+
+def unsupported(operator: str, ob: Ob, reason: str) -> tuple[Generated, ...]:
+    return (Generated("unsupported", operator, ob.id, None, reason),)
