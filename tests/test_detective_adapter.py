@@ -1,0 +1,178 @@
+"""Tests for uroboros/detective_adapter.py: Detective as a source (L5, part 2, unit 2). The parsing and the mapping run
+against canned Detective JSON through a fake runner; one live test runs the real Detective and is skipped unless
+UROBOROS_LIVE_DETECTIVE is set."""
+
+import json
+import os
+import subprocess
+
+import pytest
+
+from uroboros import detective_adapter, separators
+from uroboros.brief import read_brief
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit, Op, Role
+
+MODULE = "store"
+DECLARATIONS = '''
+class Store:
+    def __init__(self) -> None: ...
+    def put(self, key: str, value: int) -> None: ...
+def double(n: int) -> int: ...
+def pick(xs: list) -> int: ...
+'''
+DOUBLE = (MODULE, "double")
+PUT = (MODULE, "Store", "put")
+PICK = (MODULE, "pick")
+
+
+def brief():
+    return read_brief("Numbers and a store.", MODULE, DECLARATIONS)
+
+
+class Fake:
+    """A runner that returns canned output and records the argv and keywords it was called with."""
+
+    def __init__(self, stdout="", returncode=0, stderr="", timeout=False):
+        self.stdout, self.returncode, self.stderr, self.timeout = stdout, returncode, stderr, timeout
+        self.calls = []
+
+    def __call__(self, argv, **kwargs):
+        self.calls.append((argv, kwargs))
+        if self.timeout:
+            raise subprocess.TimeoutExpired(argv, kwargs.get("timeout"))
+        return subprocess.CompletedProcess(argv, self.returncode, self.stdout, self.stderr)
+
+
+def report(verdicts=(), exit_code=1, exit_causes=("a_cause",), unclassified=()):
+    return json.dumps({
+        "exit_code": exit_code,
+        "exit_meaning": "gap_or_refusal",
+        "exit_causes": list(exit_causes),
+        "decision": {"verb": "converge"},
+        "survivor_report": {"verdicts": list(verdicts), "unclassified": list(unclassified)},
+    })
+
+
+def verdict(mutant_id, killable, args=None, original="1", mutant="2"):
+    witness = None if not killable else {"args": args, "original": original, "mutant": mutant, "original_value": None}
+    return {"mutant_id": mutant_id, "category": "arithmetic", "diff_summary": f"change {mutant_id}",
+            "killable": killable, "witness": witness, "searched": 3}
+
+
+def stand(fake, function=DOUBLE, deadline=30.0):
+    return detective_adapter.standing("def double(n):\n    return n\n", MODULE, "def test(): pass\n", (function,),
+                                      deadline=deadline, run=fake)[0]
+
+
+def test_the_exit_code_and_causes_are_carried_unchanged():
+    fake = Fake(stdout=report(exit_code=2, exit_causes=("needs_two_sign", "some_other")))
+    result = stand(fake)
+    assert result.function == DOUBLE
+    assert result.exit_code == 2
+    assert result.exit_meaning == "gap_or_refusal"
+    assert result.causes == ("needs_two_sign", "some_other")
+
+
+def test_a_method_is_addressed_as_class_dot_method_with_the_deadline_and_json():
+    fake = Fake(stdout=report())
+    stand(fake, function=PUT, deadline=12.5)
+    argv, kwargs = fake.calls[0]
+    assert argv[1:4] == ["-m", "Detective", "converge"]
+    assert argv[4] == "store.py::Store.put"
+    assert "--json" in argv and argv[argv.index("--deadline") + 1] == "12.5"
+    assert argv[argv.index("--project-root") + 1]
+    assert kwargs["timeout"] == 12.5
+
+
+def test_unparseable_output_keeps_the_process_code_and_names_the_output():
+    result = stand(Fake(stdout="not json at all", returncode=3))
+    assert result.exit_code == 3
+    assert result.survivors == ()
+    assert "not a JSON object" in result.detail
+
+
+def test_a_run_that_exceeds_its_limit_has_no_exit_code():
+    result = stand(Fake(timeout=True), deadline=5.0)
+    assert result.exit_code is None
+    assert result.survivors == ()
+    assert "did not finish within 5.0 s" in result.detail
+
+
+def test_a_killable_survivor_carries_its_witness_and_an_unkillable_one_does_not():
+    fake = Fake(stdout=report(verdicts=[verdict("m1", True, args=[3], original="6", mutant="9"), verdict("m2", False)]))
+    survivors = stand(fake).survivors
+    assert survivors[0].mutant_id == "m1"
+    assert survivors[0].witness_args == (3,)
+    assert (survivors[0].original, survivors[0].mutant) == ("6", "9")
+    assert survivors[1].witness_args is None and survivors[1].original is None
+
+
+def test_unclassified_survivors_are_named_in_the_detail():
+    result = stand(Fake(stdout=report(unclassified=["m9 (write refused)"])))
+    assert result.detail == "1 survivor(s) with no verdict"
+
+
+def test_grounding_puts_a_survivor_under_a_speaking_obligation_as_a_probe():
+    obligation = Obligation("o1", "required", Op("eq", (Role("result", "int"), Lit(2))),
+                            Scope(Unit("function", DOUBLE)), "known", Provenance("brief", (0, 5)))
+    standing_value = _standing_with(DOUBLE, [(3,)])
+    probes, residuals = detective_adapter.grounded((standing_value,), brief(), (obligation,))
+    assert residuals == ()
+    assert probes == (separators.Probe(DOUBLE, (("n", 3),), "expression", ()),)
+
+
+def test_grounding_with_no_speaking_obligation_is_a_residual():
+    standing_value = _standing_with(DOUBLE, [(3,)], original="6", mutant="9")
+    probes, residuals = detective_adapter.grounded((standing_value,), brief(), ())
+    assert probes == ()
+    assert residuals == (detective_adapter.Residual(DOUBLE, separators.Probe(DOUBLE, (("n", 3),), "expression", ()), "6", "9"),)
+
+
+def test_a_history_obligation_speaks_for_nothing_here():
+    history = HistoryObligation("h1", "required", _empty_history(), (), (), Scope(Unit("function", DOUBLE)), "known",
+                                Provenance("brief", (0, 5)))
+    _probes, residuals = detective_adapter.grounded((_standing_with(DOUBLE, [(3,)]),), brief(), (history,))
+    assert len(residuals) == 1
+
+
+def test_an_arity_mismatch_or_a_container_argument_is_not_grounded_and_stays_in_the_standing():
+    arity = _standing_with(DOUBLE, [(3, 4)])
+    container = _standing_with(PICK, [([1, 2],)])
+    assert detective_adapter.grounded((arity, container), brief(), ()) == ((), ())
+
+
+def test_a_float_argument_does_not_ground_an_int_parameter():
+    standing_value = _standing_with(DOUBLE, [(3.0,)])
+    assert detective_adapter.grounded((standing_value,), brief(), ()) == ((), ())
+
+
+def test_a_callable_outside_the_module_is_refused():
+    with pytest.raises(ValueError):
+        detective_adapter.standing("", MODULE, "", (("other", "f"),), deadline=1, run=Fake())
+
+
+@pytest.mark.skipif(not os.environ.get("UROBOROS_LIVE_DETECTIVE"), reason="runs the real Detective; set UROBOROS_LIVE_DETECTIVE")
+def test_the_real_detective_is_parsed_into_a_standing():
+    source = "def double(n):\n    return 2 * n\n"
+    test_source = "from store import double\n\n\ndef test_double():\n    assert double(0) == 0\n"
+    (result,) = detective_adapter.standing(source, MODULE, test_source, (DOUBLE,), deadline=60,
+                                           parent=os.path.expanduser("~"))
+    assert result.exit_code in (0, 1, 2, 3)
+    assert result.exit_meaning
+    assert isinstance(result.causes, tuple)
+
+
+def _standing_with(path, witnesses, original="6", mutant="9"):
+    verdicts = [verdict(f"m{i}", True, args=list(args), original=original, mutant=mutant) for i, args in enumerate(witnesses)]
+    survivors = tuple(
+        detective_adapter.Survivor(v["mutant_id"], "arithmetic", "", tuple(v["witness"]["args"]), original, mutant)
+        for v in verdicts
+    )
+    return detective_adapter.Standing(path, 1, "gap_or_refusal", ("a_cause",), survivors, "")
+
+
+def _empty_history():
+    from uroboros.histories import History
+    return History(())

@@ -291,7 +291,7 @@ See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 |---|---|---|---|
 | `python_compiler.py` | the writer reply's AST checks: slot, scope, declarations, excluded realizations | Haiku | built |
 | `observer.py` | sandbox execution over histories | Haiku | built |
-| `detective_adapter.py` | Detective and Wesker as a source | Haiku |  |
+| `detective_adapter.py` | Detective and Wesker as a source | Haiku | built |
 | `transition.py` | the transition comparator | Haiku | built |
 | `admission.py` | admission | Haiku | built |
 | `graft.py` | the `isolate` graft: a subset of the candidate's changed procedure bodies onto the incumbent; deterministic, no writer | Haiku | built |
