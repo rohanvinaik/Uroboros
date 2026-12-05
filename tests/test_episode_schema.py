@@ -136,3 +136,25 @@ def test_the_validator_rejects_an_entry_that_lacks_a_field_names_an_unknown_one_
 
 def test_the_schema_is_json_that_names_its_five_kinds():
     assert {option["$ref"].rsplit("/", 1)[1] for option in SCHEMA["oneOf"]} == {"header", "step", "call", "consequence", "outcome"}
+
+
+def test_every_reference_in_real_episodes_is_a_digest_with_its_kind_and_names_an_existing_object(tmp_path):
+    def references(data):
+        if isinstance(data, dict):
+            if "object" in data and "type" not in data:
+                yield data
+            else:
+                for item in data.values():
+                    yield from references(item)
+        elif isinstance(data, list):
+            for item in data:
+                yield from references(item)
+
+    found = 0
+    for out in episodes_to_check(tmp_path):
+        for entry in entries_of(out):
+            for reference in references({name: item for name, item in entry.items() if name != "report"}):
+                assert check(reference, {"$ref": "#/$defs/reference"}) == []
+                assert (out / "episode" / "objects" / reference["object"]).is_file()
+                found += 1
+    assert found > 10

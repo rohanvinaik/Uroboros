@@ -5,6 +5,7 @@
 import io
 import json
 import math
+from typing import Any
 
 import pytest
 
@@ -192,10 +193,11 @@ def object_bytes(out: Path, digest: str) -> bytes:
     return data
 
 
-def resolved(out: Path, data):
+def resolved(out: Path, data) -> Any:
     """An inline value, or the JSON an {"object": digest} reference names."""
-    if isinstance(data, dict) and set(data) == {"object"}:
-        return json.loads(object_bytes(out, data["object"]))
+    if isinstance(data, dict) and set(data) == {"object", "kind"}:
+        raw = object_bytes(out, data["object"])
+        return raw.decode("utf-8") if data["kind"] == "text" else json.loads(raw)
     return data
 
 
@@ -207,7 +209,7 @@ def references(data) -> list[str]:
     """Every object digest an entry names: a {"object": digest} reference, and the plain digest fields."""
     found: list[str] = []
     if isinstance(data, dict):
-        if set(data) == {"object"}:
+        if set(data) == {"object", "kind"}:
             found.append(data["object"])
         for key, item in data.items():
             if key in ("state", "state_after", "brief", "declarations") and isinstance(item, str):
@@ -465,9 +467,10 @@ def test_a_short_text_stands_for_itself_and_a_long_one_or_a_large_value_is_a_ref
     assert episode.ref(kept, "short") == "short" and episode.ref(kept, None) is None
     long = "x" * 500
     pointer = episode.ref(kept, long)
-    assert set(pointer) == {"object"} and (tmp_path / "e" / "objects" / pointer["object"]).read_text() == long
+    assert set(pointer) == {"object", "kind"} and pointer["kind"] == "text"
+    assert (tmp_path / "e" / "objects" / pointer["object"]).read_text() == long
     big = episode.ref(kept, tuple(range(300)))
-    assert set(big) == {"object"} and episode.decode(json.loads((tmp_path / "e" / "objects" / big["object"]).read_text())) == tuple(range(300))
+    assert set(big) == {"object", "kind"} and big["kind"] == "json" and episode.decode(json.loads((tmp_path / "e" / "objects" / big["object"]).read_text())) == tuple(range(300))
     assert episode.ref(kept, (1, 2)) == {"type": "tuple", "items": [1, 2]}
 
 
@@ -583,7 +586,7 @@ def test_a_request_that_was_not_sent_because_it_repeated_is_on_its_step(tmp_path
     assert len(unsent) == 1
     held = unsent[0]["unsent_request"]
     assert set(held) == {"request", "request_digest", "state_digest", "kind"}
-    assert object_bytes(out, held["request"]["object"]).decode() in script.requests
+    assert held["request"]["kind"] == "text" and resolved(out, held["request"]) in script.requests
     others = [e for e in entries_of(out) if e["kind"] == "consequence" and e["unsent_request"] is None]
     assert others
 
@@ -616,3 +619,26 @@ def test_a_model_call_records_the_reply_as_it_came_back_thinking_timings_and_con
     reply = episode.decode(resolved(out, reader["outputs"]["reply"]))
     assert code == 0 and reply["content"] == "raw" and reply["thinking"] == "ponder" and reply["timings"] == {"eval_duration": 3}
     assert reply["done_reason"] == "stop" and reply["code"] == "replied"
+
+
+def test_read_gives_back_what_a_reference_points_at_by_its_kind_and_decodes_what_is_inline(tmp_path):
+    kept = episode.open_episode(tmp_path / "e")
+    long, big = "y" * 500, tuple(range(300))
+    assert episode.read(kept.directory, episode.ref(kept, long)) == long
+    assert episode.read(kept.directory, episode.ref(kept, big)) == big
+    assert episode.read(kept.directory, episode.ref(kept, "short")) == "short"
+    assert episode.read(kept.directory, episode.ref(kept, (1, None))) == (1, None)
+    assert episode.read(kept.directory, None) is None
+    with pytest.raises(ValueError):
+        episode.read(kept.directory, {"object": "0" * 64, "kind": "other"})
+
+
+def test_one_value_has_one_route_to_its_bytes_so_one_digest(tmp_path):
+    out = delivered(tmp_path)
+    entries = entries_of(out)
+    first = next(e for e in entries if e["kind"] == "step")
+    data = episode.encode(state_at(out, first["state"]))
+    assert episode.digest_of(data) == first["state"]
+    kept = episode.open_episode(tmp_path / "again")
+    assert episode.put_value(kept, state_at(out, first["state"])) == first["state"]
+    assert episode.put_text(kept, episode.dumps(data)) == first["state"]

@@ -32,7 +32,10 @@ The second part: the record on disk (<out>/episode/).
         canonical text of encode(value).
     ref(episode, value): a str of at most INLINE_TEXT characters, or a value whose canonical encoding is at most INLINE_JSON
         characters, stands for itself (the encoding, for a value); anything larger is {"object": digest} of its text or of its
-        canonical encoding. Only a reference is a JSON object with the one key "object"; an encoded value always has "type".
+        canonical encoding, with the kind of what it names: {"object": digest, "kind": "text"} (the UTF-8 text itself) or
+        {"object": digest, "kind": "json"} (the canonical JSON of an encoding). Only a reference is a JSON object with the keys
+        "object" and "kind"; an encoded value always has "type". read(directory, value) gives back what a ref stands for. The plain
+        digest fields (header brief and declarations: text; step state, state_after: json) name their kind by their field.
     Entries, each {"seq", "kind", ...} appended to episode.jsonl as one canonical line, kinds fixed (docs/EPISODE.schema.json):
         header(...): first. begin_step(episode, state, move, trace): "step", written when the move is chosen, with the digest of
         the encoded State the controller read, the Move as encoded and the eligibility of every rule. call(episode, instrument,
@@ -240,6 +243,8 @@ FILE_NAME = "episode.jsonl"
 OBJECTS = "objects"
 INLINE_TEXT = 200
 INLINE_JSON = 400
+TEXT = "text"
+JSON = "json"
 KINDS = ("header", "step", "call", "consequence", "outcome")
 
 
@@ -285,13 +290,24 @@ def put_value(episode: Episode, value: Any) -> str:
 
 def ref(episode: Episode, value: Any) -> Any:
     if type(value) is str:
-        return value if len(value) <= INLINE_TEXT else {"object": put_text(episode, value)}
+        return value if len(value) <= INLINE_TEXT else {"object": put_text(episode, value), "kind": TEXT}
     return ref_encoded(episode, encode(value))
 
 
 def ref_encoded(episode: Episode, data: Any) -> Any:
     text = dumps(data)
-    return data if len(text) <= INLINE_JSON else {"object": put_text(episode, text)}
+    return data if len(text) <= INLINE_JSON else {"object": put_text(episode, text), "kind": JSON}
+
+
+def read(directory: Path, value: Any) -> Any:
+    """What a ref stands for: the text or the decoded value of the object a reference names (by its kind), else the inline value
+    decoded. A reference of any other kind is a ValueError."""
+    if isinstance(value, dict) and set(value) == {"object", "kind"}:
+        if value["kind"] not in (TEXT, JSON):
+            raise ValueError(f"an object of kind {value['kind']!r}: a reference is text or json")
+        raw = (directory / OBJECTS / value["object"]).read_bytes()
+        return raw.decode("utf-8") if value["kind"] == TEXT else decode(json.loads(raw))
+    return decode(value)
 
 
 def _append(episode: Episode, kind: str, fields: dict) -> dict:
