@@ -15,7 +15,7 @@ from uroboros.gse_code_tokens import Frame
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 
-PINNED_ROOT = "ba751bb1c21f78b874b315d617c9ab255362f5bada34e138c4de9bab7cb0ff46"
+PINNED_ROOT = "79ae13f3de18edc9feaa1c4ab48ab4cb3ad9f57aa46b5bc4b2ccaba47262ad0c"
 
 AGE = terms.Role("age", "int")
 RESULT = terms.Role("result", "str")
@@ -79,17 +79,17 @@ COMPARATORS = [
     ("at least", "ge"), ("at or above", "ge"), ("at or over", "ge"), ("no less than", "ge"), ("no fewer than", "ge"),
     ("no lower than", "ge"), ("at most", "le"), ("at or below", "le"), ("at or under", "le"), ("no more than", "le"),
     ("no greater than", "le"), ("no higher than", "le"), ("up to", "le"), ("up to and including", "le"), ("less than", "lt"),
-    ("fewer than", "lt"), ("lower than", "lt"), ("below", "lt"), ("under", "lt"), ("up to but not including", "lt"),
-    ("up to but excluding", "lt"), ("more than", "gt"), ("greater than", "gt"), ("higher than", "gt"), ("above", "gt"),
+    ("fewer than", "lt"), ("lower than", "lt"), ("smaller than", "lt"), ("below", "lt"), ("under", "lt"), ("up to but not including", "lt"),
+    ("up to but excluding", "lt"), ("more than", "gt"), ("greater than", "gt"), ("higher than", "gt"), ("larger than", "gt"), ("above", "gt"),
     ("over", "gt"), ("exactly", "eq"), ("equal to", "eq"), ("other than", "ne"), ("not equal to", "ne"), ("different from", "ne"),
 ]
 for _form, _name in COMPARATORS:
     _row(_form, f"If age is {_form} 13, the result is 'a'.", (REQ, _is("a"), _cmp(_name, 13)))
 
-# Postfix bounds, after their constant: "13 or more". The ten neutral forms (Rule 3); "or older" and "or younger" are not entered.
+# Postfix bounds, after their constant: "13 or more". The neutral forms (Rule 3), with "or larger" and "or smaller" (Rohan's lead, 2026-12-06); "or older" and "or younger" are not entered.
 POSTFIX = [
-    ("or more", "ge"), ("or greater", "ge"), ("or higher", "ge"), ("or above", "ge"), ("or over", "ge"),
-    ("or less", "le"), ("or fewer", "le"), ("or lower", "le"), ("or below", "le"), ("or under", "le"),
+    ("or more", "ge"), ("or greater", "ge"), ("or higher", "ge"), ("or larger", "ge"), ("or above", "ge"), ("or over", "ge"),
+    ("or less", "le"), ("or fewer", "le"), ("or lower", "le"), ("or smaller", "le"), ("or below", "le"), ("or under", "le"),
 ]
 for _form, _name in POSTFIX:
     _row(_form, f"If age is 13 {_form}, the result is 'a'.", (REQ, _is("a"), _cmp(_name, 13)))
@@ -186,7 +186,6 @@ NOT_ENTERED = [
     ("is rejected with", "A negative age is rejected with ValueError."),
     ("older", "If age is 65 or older, the result is 'a'."),
     ("younger", "If age is 65 or younger, the result is 'a'."),
-    ("larger", "If age is larger than 13, the result is 'a'."),
     ("<", "If age < 13, the result is 'a'."),
     ("==", "If age == 13, the result is 'a'."),
     ("!=", "If age != 13, the result is 'a'."),

@@ -30,15 +30,15 @@ def _comparators(words: str, signs: str, position: str, role: str) -> list[Entry
 COMPARATORS: list[Entry] = [
     *_comparators("at least, at or above, at or over, no less than, no fewer than, no lower than", "ge", "prefix", "comparator"),
     *_comparators("at most, at or below, at or under, no more than, no greater than, no higher than, up to, up to and including", "le", "prefix", "comparator"),
-    *_comparators("less than, fewer than, lower than, below, under, up to but not including, up to but excluding", "lt", "prefix", "comparator"),
-    *_comparators("more than, greater than, higher than, above, over", "gt", "prefix", "comparator"),
+    *_comparators("less than, fewer than, lower than, smaller than, below, under, up to but not including, up to but excluding", "lt", "prefix", "comparator"),
+    *_comparators("more than, greater than, higher than, larger than, above, over", "gt", "prefix", "comparator"),
     *_comparators("exactly, equal to", "eq", "prefix", "comparator"),
     *_comparators("other than, not equal to, different from", "ne", "prefix", "comparator"),
 ]
 
 POSTFIX_BOUNDS: list[Entry] = [
-    *_comparators("or more, or greater, or higher, or above, or over", "ge", "postfix", "postfix_bound"),
-    *_comparators("or less, or fewer, or lower, or below, or under", "le", "postfix", "postfix_bound"),
+    *_comparators("or more, or greater, or higher, or larger, or above, or over", "ge", "postfix", "postfix_bound"),
+    *_comparators("or less, or fewer, or lower, or smaller, or below, or under", "le", "postfix", "postfix_bound"),
 ]
 
 SIGNS: list[Entry] = [
