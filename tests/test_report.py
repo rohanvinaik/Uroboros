@@ -9,10 +9,10 @@ import pytest
 from uroboros import report
 from uroboros.bank_budget import AuthoredBound
 from uroboros.budget import Ceiling, Counters
-from uroboros.detective_adapter import Residual
+from uroboros.detective_adapter import Fate, Residual, Standing
 from uroboros.form_controller import Verdict
 from uroboros.operators import Generated
-from uroboros.partition import Partition
+from uroboros.partition import Partition, Region
 from uroboros.questions import Question, Reading
 from uroboros.resolvers import Answer, Resolution
 from uroboros.rival_state import RivalState
@@ -223,3 +223,79 @@ def test_every_answer_in_the_log_is_listed_under_settled_by_teacher_and_a_resolu
     assert "calc.inc(n=1) | rivals r1, r2 | letter A | choice target | operator" in section
     assert "r9: person" in section and "r1: operator" not in section
     assert json.loads(report.as_json(got))["answers"] == [["calc.inc(n=1)", ["r1", "r2"], "A", "target", "operator"]]
+
+
+# The two-sign counts (Phase 2S, unit 9): regions per unit and code, survivors by sign and fate, and the two-sign residuals.
+
+
+def region(unit, code, n=0):
+    probe = Probe(unit, (("n", 0),), "expression", ())
+    return [Region(probe, code, (), (), (), (), (), "d") for _ in range(n)]
+
+
+def partitioned(*blocks):
+    regions = tuple(r for block in blocks for r in block)
+    return Partition(regions, ())
+
+
+def fate(category, fate_name, mutant="m1"):
+    return Fate(("m", "f"), mutant, category, None, fate_name, None)
+
+
+def test_regions_are_not_read_before_any_reading():
+    assert delivered(readings=()).regions == "not read"
+
+
+def test_regions_count_each_partition_code_per_unit_and_keep_zero_rows():
+    got = report.report(state(partition=partitioned(region(("m", "f"), "dof_plus", 3), region(("m", "f"), "collision", 1))),
+                        report.DELIVERED, "")
+    assert got.regions == (
+        ("m.f", "dof_plus", 3), ("m.f", "dof_minus", 0), ("m.f", "open", 0),
+        ("m.f", "dof_zero", 0), ("m.f", "collision", 1), ("m.f", "bounded", 0),
+    )
+
+
+def test_two_units_give_two_blocks_in_order_of_first_appearance():
+    got = report.report(state(partition=partitioned(region(("m", "g"), "open", 1), region(("m", "f"), "dof_plus", 1))),
+                        report.DELIVERED, "")
+    assert not isinstance(got.regions, str)
+    units = [row[0] for row in got.regions]
+    assert units == ["m.g"] * 6 + ["m.f"] * 6
+    assert ("m.g", "open", 1) in got.regions and ("m.f", "dof_plus", 1) in got.regions
+
+
+def test_survivors_by_sign_and_fate_count_negative_for_output_and_order_by_sign_then_fate():
+    got = delivered(survivors=(fate("VALUE", "grounded_probe"), fate("OUTPUT", "question", "m2"),
+                               fate("OUTPUT", "acknowledged_free", "m3")))
+    assert got.survivor_signs == (("positive", "grounded_probe", 1), ("negative", "question", 1),
+                                  ("negative", "acknowledged_free", 1))
+
+
+def test_no_survivors_give_no_survivor_signs():
+    assert delivered().survivor_signs == ()
+
+
+def test_a_bounded_region_is_a_residual_and_an_unbuilt_row_repeated_by_two_standings_is_named_once():
+    bounded = region(("m", "f"), "bounded", 1)
+    bounded = [Region(r.probe, "bounded", (), (), (), (), (), "two premises name outcomes") for r in bounded]
+    standing = Standing(("m", "f"), 0, "ok", (), (), "", (("stale", "partial: x"),))
+    incumbent = Candidate("incumbent", "d", (), cast(Attempt, None), (), (standing, standing), (), ())
+    got = delivered(partition=partitioned(bounded), incumbent=incumbent)
+    assert "partition: bounded at m.f(n=0) (two premises name outcomes)" in got.residuals
+    assert got.residuals.count("two-sign: mu-minus operator stale is partial: x") == 1
+
+
+def test_the_render_has_the_two_sign_lines_after_reason_and_the_survivors_by_sign_section():
+    got = delivered(partition=partitioned(region(("m", "f"), "dof_plus", 3), region(("m", "f"), "collision", 1)),
+                    survivors=(fate("OUTPUT", "question"),))
+    lines = report.render(got).split("\n")
+    at = lines.index("reason: none")
+    assert lines[at + 1] == ("two-sign regions of m.f: dof_plus 3, dof_minus 0, open 0, dof_zero 0, collision 1, "
+                             "bounded 0")
+    assert "survivors by sign and fate:" in lines
+    assert lines[lines.index("survivors by sign and fate:") + 1] == "  negative question: 1"
+
+
+def test_the_render_says_not_read_for_the_two_sign_regions_before_any_reading():
+    lines = report.render(report.report(state(readings=()), report.HANDED_BACK, "stopped")).split("\n")
+    assert lines[lines.index("reason: stopped") + 1] == "two-sign regions: not read"

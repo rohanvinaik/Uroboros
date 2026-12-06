@@ -44,7 +44,7 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
 import json
 from dataclasses import asdict, dataclass
 
-from uroboros import questions
+from uroboros import codes, detective_adapter, questions
 from uroboros.state import State, pending_questions
 
 DELIVERED = "delivered"
@@ -80,6 +80,8 @@ class Report:
     reason: str
     survivors: tuple[tuple[str, str, str, str, str], ...] = ()
     answers: tuple[tuple[str, tuple[str, ...], str, str, str], ...] = ()
+    regions: tuple[tuple[str, str, int], ...] | str = NOT_READ
+    survivor_signs: tuple[tuple[str, str, int], ...] = ()
 
 
 def report(state: State, outcome: str, reason: str) -> Report:
@@ -100,7 +102,37 @@ def report(state: State, outcome: str, reason: str) -> Report:
         reason=reason,
         survivors=_survivors(state),
         answers=state.answer_log,
+        regions=_regions(state) if state.readings else NOT_READ,
+        survivor_signs=_survivor_signs(state),
     )
+
+
+def _regions(state: State) -> tuple[tuple[str, str, int], ...]:
+    """(unit, code, n) for each unit with a partition region, in order of first appearance, each partition code in table
+    order; zero rows are kept, since absence is not emptiness (Phase 2S, unit 9)."""
+    units: dict[tuple[str, ...], list] = {}
+    for region in state.partition.regions:
+        units.setdefault(region.probe.unit, []).append(region)
+    return tuple(
+        (".".join(unit), code, sum(1 for region in members if region.code == code))
+        for unit, members in units.items()
+        for code in codes.codes_of("partition")
+    )
+
+
+def _survivor_signs(state: State) -> tuple[tuple[str, str, int], ...]:
+    """(sign, fate, n) for each distinct pair over the survivors: positive before negative, and within a sign by the order of
+    detective_adapter.FATES; only pairs with n > 0 (Phase 2S, unit 9)."""
+    pairs = [(detective_adapter.sign_of(s.category), s.fate) for s in state.survivors]
+    signs = ("positive", "negative")
+    ordered = sorted(set(pairs), key=lambda pair: (signs.index(pair[0]), detective_adapter.FATES.index(pair[1])))
+    return tuple((sign, fate, pairs.count((sign, fate))) for sign, fate in ordered)
+
+
+def _probe_text(probe) -> str:
+    """The probe as the unit and its assignment: m.f(n=0). A probe is named this way only in this module (lead's
+    choice, Phase 2S unit 9; the spec does not give the text)."""
+    return f"{'.'.join(probe.unit)}({', '.join(f'{name}={value!r}' for name, value in probe.assignment)})"
 
 
 def _check_outcome(outcome: str, reason: str) -> None:
@@ -165,7 +197,18 @@ def _residuals(state: State) -> tuple[str, ...]:
         + tuple(_operator_text(entry) for entry in state.generated if entry.code in _RESIDUAL_GENERATED)
         + tuple(f"unsupported_query: {obligation_id}" for obligation_id in state.unsupported)
         + tuple(_resolved_text(s) for s in state.survivors if s.fate == "resolved_by_person")
+        + tuple(f"partition: bounded at {_probe_text(r.probe)} ({r.detail})"
+                for r in state.partition.regions if r.code == "bounded")
+        + _two_sign_unbuilt_texts(state)
     )
+
+
+def _two_sign_unbuilt_texts(state: State) -> tuple[str, ...]:
+    """Each mu-minus operator the incumbent's standings leave unbuilt, once each (Phase 2S, unit 9)."""
+    if state.incumbent is None:
+        return ()
+    rows = dict.fromkeys(row for standing in state.incumbent.standings for row in standing.unbuilt)
+    return tuple(f"two-sign: mu-minus operator {key} is {text}" for key, text in rows)
 
 
 def _intent_text(residual) -> str:
@@ -230,6 +273,7 @@ def render(report: Report) -> str:
         f"outcome: {report.outcome}",
         f"reason: {report.reason or 'none'}",
     ]
+    lines += _two_sign_region_lines(report.regions)
     lines += [f"H* (still open): {NOT_READ}"] if isinstance(report.h_star, str) else _section("H* (still open)", report.h_star)
     lines += _section("out_of_scope (kept for L8)", report.out_of_scope)
     lines += _section("teacher's queue (I_ext), by kappa", [f"kappa {k}:\n{text}" for text, k in report.i_ext])
@@ -239,7 +283,18 @@ def render(report: Report) -> str:
     lines += _section("coverage", [_coverage_text(row) for row in report.coverage])
     lines += _section("residuals", report.residuals)
     lines += _section("survivors (Detective), by fate", [_survivor_text(row) for row in report.survivors])
+    lines += _section("survivors by sign and fate", [f"{sign} {fate}: {n}" for sign, fate, n in report.survivor_signs])
     return "\n".join(lines)
+
+
+def _two_sign_region_lines(regions) -> list[str]:
+    """One line per unit: its regions by code, zeros included; or "not read" before any reading (Phase 2S, unit 9)."""
+    if isinstance(regions, str):
+        return [f"two-sign regions: {regions}"]
+    units: dict[str, list[str]] = {}
+    for unit, code, n in regions:
+        units.setdefault(unit, []).append(f"{code} {n}")
+    return [f"two-sign regions of {unit}: {', '.join(parts)}" for unit, parts in units.items()]
 
 
 def _survivors(state: State) -> tuple[tuple[str, str, str, str, str], ...]:

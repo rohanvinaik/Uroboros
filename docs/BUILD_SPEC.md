@@ -636,7 +636,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 | `next_move.py` | a collision is asked or handed back; DOF⁰ is never asked; a negative residual is triaged | Haiku | built |
 | `detective_adapter.py` | the two-sign standing, the perturbation key on each survivor, Wesker's μ⁻ catalog | Sonnet built |
 | `run.py` | the answers to both questions; acceptance checks 1 and 2 | Haiku | built |
-| `report.py` | the two-sign counts per unit; survivors by sign | Haiku | |
+| `report.py` | the two-sign counts per unit; survivors by sign | Haiku | built |
 | `cli.py`, `run.py`, `episode.py` | `build --from`; acceptance checks 3 and 5 | Haiku | |
 | the corpus's RUN.md and MANIFEST.json | the levels chained | Haiku | |
 | the documents | THESIS, SEMANTIC_COMPUTER, SEMANTIC_OPERATORS and these rows | Haiku | built |
