@@ -1554,7 +1554,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_sentence.py` | L3: statements and linkers | Sonnet | built |
 | `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | built |
 | `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | built |
-| `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | not built |
+| `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | built |
 | `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | not built |
 | `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | not built |
 | `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | not built |
@@ -2591,6 +2591,10 @@ Tests that must fail before the unit exists:
 | a refused statement before `otherwise` in its sentence | `complement_of_unread` |
 | `If age is under 13, the result is 'c'; if age is at least 13, the result is 'a'; otherwise, the result is 'x'.` | `complement_empty` (the two conditions cover every int) |
 | a statement after `otherwise, ...` in the sentence | `after_complement` |
+
+Decisions made in the build (the lead, 2026-12-06): an OTHERWISE claim is the one unit 12 leaves `unresolved` `consequent_unattached` with its outcome set over the span of an OTHERWISE linker of a tree; its sentence is the tree that holds it (one per sentence). When more than one name applies the order of the checks is `complement_scope`, `complement_of_unread`, `after_complement`, `complement_empty`. A forbidden rule's condition counts like any rule's (a prohibition under `Lit(True)` makes the complement empty); a heading is not a statement. `complement_empty` is decided over the integers only for conditions that compare one int role with number literals, or are a bool literal (evaluated at each literal's floor plus -1, 0, 1 and 2); any other condition is never decided empty. `complement_of_unread` cannot come from the built parser (a refused statement refuses its whole sentence), so its test builds the tree by hand with a comparison the operators refuse.
+
+Built: `uroboros/gse_code_complement.py`, `tests/test_gse_code_complement.py` (14 rows).
 
 #### 2C unit 14: `gse_code_emit.py`, L6 of the reader
 
