@@ -19,6 +19,7 @@ from uroboros.terms import (
     substitute,
     substitute_role,
 )
+from uroboros.values import Raised
 
 
 def test_op_rejects_unknown_name():
@@ -193,3 +194,11 @@ def test_substitute_role_replaces_one_role_as_substitute_does():
 def test_substitute_role_at_event_of_that_role_needs_a_role_replacement():
     with pytest.raises(ValueError):
         substitute_role(AtEvent("r", "e1"), "r", Lit(7))
+
+
+def test_lit_of_a_raise_is_equal_by_its_exception():
+    assert Lit(Raised("E")) == Lit(Raised("E"))
+    assert Lit(Raised("E")) != Lit(Raised("K"))
+    assert Lit(Raised("E")) != Lit(1)
+    assert hash(Lit(Raised("E"))) == hash(Lit(Raised("E")))
+    assert hash(Lit(Raised("E"))) == hash(("Raised", "E"))

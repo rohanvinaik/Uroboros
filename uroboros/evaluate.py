@@ -11,6 +11,10 @@ Frozen interface (L1, unit 7):
         that is not a bool; and and or are Kleene (and: False if any operand is False, else Undefined if any is, else True; or the dual; a non-bool
         operand counts as Undefined), all and any over a domain likewise, a set or frozenset domain taken in order of
         (type name, repr); and ifelse evaluates only the chosen branch, Undefined on an Undefined condition.
+        A Raised (values.Raised, S15) is a value a term may end in, and is compared by values.same under eq, ne, in and
+        not_in (also as an element of a literal container). Every other operator with a Raised argument, or a Raised as
+        the container of in or not_in, is Undefined("raised"), and so is a Raised operand of and, or, not, ifelse or a
+        quantifier (S16). A Raised is not UNLISTED: a term may end in it.
         UNLISTED is the extra member of an open solver domain (solver.Domain): a value no assertion names. It differs
         from every named value (eq False, ne True, in False, not_in True, either argument order) and is Undefined
         against another UNLISTED (eq, ne), as the container of in and not_in, and as the item of a substring test. Every other operator touching it, a
@@ -118,6 +122,8 @@ def _quant(term: Quant, env: dict, relations: dict, local: dict):
         value = _defined(_eval(term.body, env, relations, {**local, term.binder: item}))
         if isinstance(value, Undefined):
             unresolved = unresolved or value
+        elif values.is_raised(value):
+            unresolved = unresolved or Undefined("raised")
         elif not isinstance(value, bool):
             unresolved = unresolved or Undefined(f"not boolean: {term.kind}")
         elif value is decisive:
@@ -140,6 +146,8 @@ def _op(term: Op, env: dict, relations: dict, local: dict):
         cond = _defined(_eval(term.args[0], env, relations, local))
         if isinstance(cond, Undefined):
             return cond
+        if values.is_raised(cond):
+            return Undefined("raised")
         if not isinstance(cond, bool):
             return Undefined("not boolean: ifelse")
         return _eval(term.args[1] if cond else term.args[2], env, relations, local)
@@ -151,10 +159,25 @@ def _op(term: Op, env: dict, relations: dict, local: dict):
         args.append(value)
     if any(arg is UNLISTED for arg in args):
         return _unlisted_op(name, args)
+    if _raised_undefined(name, args):
+        return Undefined("raised")
     try:
         return _apply_op(name, args)
     except Exception as exc:  # any Python failure inside an operator is an undefined value, with its name
         return Undefined(f"{name}: {type(exc).__name__}")
+
+
+_RAISED_OPERATORS = frozenset({"eq", "ne", "in", "not_in"})
+
+
+def _raised_undefined(name: str, args: list) -> bool:
+    """A Raised argument makes an operator Undefined, except that eq, ne, in and not_in take a Raised as an element;
+    in and not_in with a Raised container are Undefined too."""
+    if not any(values.is_raised(arg) for arg in args):
+        return False
+    if name not in _RAISED_OPERATORS:
+        return True
+    return name in ("in", "not_in") and values.is_raised(args[1])
 
 
 def _logic(term: Op, env: dict, relations: dict, local: dict):
@@ -166,6 +189,8 @@ def _logic(term: Op, env: dict, relations: dict, local: dict):
         value = _defined(_eval(arg, env, relations, local))
         if isinstance(value, Undefined):
             unresolved = unresolved or value
+        elif values.is_raised(value):
+            unresolved = unresolved or Undefined("raised")
         elif not isinstance(value, bool):
             unresolved = unresolved or Undefined(f"not boolean: {term.name}")
         elif value is decisive:

@@ -7,11 +7,17 @@ Frozen interface (L1, unit 1):
     same(a, b) -> bool: exact-typed and recursive. 1 is not True; 1 is not 1.0; [1] is not (1,). Sets, frozensets and
         dict items (key and value together) match one-to-one: each element of one side is used at most once, so {nan, nan} is not {nan, 1.0}.
     has_property(sort, prop) -> bool: ValueError for a sort not in SORTS.
+    Raised(exception): frozen dataclass; the outcome "the call raised an exception of this class" (S15). Not a sort:
+        sort_of(Raised) is ValueError. ValueError also for an exception name that is not a Python identifier.
+        same(a, b) on a Raised: equal only to a Raised of the same exception, and to nothing else (S16).
+    is_raised(value) -> bool.
 
 Standard library only.
 """
 
 import math
+from dataclasses import dataclass
+from typing import TypeGuard
 
 SORTS: tuple[str, ...] = ("int", "bool", "float", "str", "none", "list", "tuple", "dict", "set", "frozenset")
 
@@ -42,6 +48,22 @@ _SORT_BY_TYPE: dict[type, str] = {
 }
 
 
+@dataclass(frozen=True)
+class Raised:
+    """The outcome of a call that raised an exception of this class (docs/BUILD_SPEC.md, Phase 2C, S15)."""
+
+    exception: str
+
+    def __post_init__(self):
+        if not self.exception.isidentifier():
+            raise ValueError(f"not an exception name: {self.exception!r}")
+
+
+def is_raised(value: object) -> TypeGuard[Raised]:
+    """Whether a value is a raise."""
+    return isinstance(value, Raised)
+
+
 def sort_of(value: object) -> str:
     """The exact sort of a value. ValueError for a type outside SORTS (subclasses included)."""
     try:
@@ -51,7 +73,9 @@ def sort_of(value: object) -> str:
 
 
 def same(a: object, b: object) -> bool:
-    """Exact-typed, recursive equality."""
+    """Exact-typed, recursive equality. A Raised is equal only to a Raised of the same exception (S16)."""
+    if is_raised(a) or is_raised(b):
+        return is_raised(a) and is_raised(b) and a.exception == b.exception
     sort = sort_of(a)
     if type(a) is not type(b):
         return False

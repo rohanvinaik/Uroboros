@@ -6,6 +6,7 @@ import pytest
 
 from uroboros import codes, obligations, separators
 from uroboros.evaluate import UNLISTED, evaluate
+from uroboros.values import Raised
 from uroboros.histories import Call, History
 from uroboros.obligations import (
     HistoryObligation,
@@ -340,3 +341,38 @@ def test_no_nearest_value_when_the_bound_reads_the_result():
     c = _region(A1, _prem("a2", Op("gt", (NRES, Op("add", (NRES, Lit(0)))))))
     assert c is not None
     assert c.nearest is None
+
+
+RAISE_RESULT = Role("result", "int")
+RAISE_AGE = Role("age", "int")
+RAISE_E = Lit(Raised("E"))
+RAISE_DOMAIN = (0, 1, Raised("E"), UNLISTED)
+
+
+def test_a_conditional_raise_is_positive_where_it_is_the_one_allowed_outcome():
+    ob = _ob(sign="required", applicability=Op("lt", (RAISE_AGE, Lit(0))), body=Op("eq", (RAISE_RESULT, RAISE_E)))
+    assert obligations.sign_at(ob, None, RAISE_DOMAIN, {"age": -1}) == "positive"
+    assert obligations.sign_at(ob, None, RAISE_DOMAIN, {"age": 5}) == "silent"
+
+
+def test_a_value_claim_is_silent_over_a_raise_and_unlisted():
+    ob = _ob(sign="required", body=Op("ge", (RAISE_RESULT, Lit(0))))
+    assert obligations.sign_at(ob, None, RAISE_DOMAIN, {}) == "silent"
+
+
+def test_a_forbidden_raise_is_negative_over_the_domain():
+    ob = _ob(sign="forbidden", body=Op("eq", (RAISE_RESULT, RAISE_E)))
+    assert obligations.sign_at(ob, None, RAISE_DOMAIN, {}) == "negative"
+
+
+def test_a_pin_to_a_raise_collides_with_a_value_bound_with_no_nearest():
+    pin = _ob(id="p", sign="required", applicability=Op("lt", (RAISE_AGE, Lit(0))), body=Op("eq", (RAISE_RESULT, RAISE_E)))
+    other = _ob(id="o", sign="required", applicability=Op("lt", (RAISE_AGE, Lit(0))), body=Op("eq", (RAISE_RESULT, Lit(0))))
+    found = collision_region((pin, other), ("age",), RAISE_RESULT, {"age": -1})
+    assert found is not None
+    assert found.nearest is None
+
+
+def test_a_raise_body_is_never_a_precondition():
+    ob = _ob(sign="required", body=Op("eq", (RAISE_RESULT, RAISE_E)))
+    assert is_precondition(ob, ("age",)) is False

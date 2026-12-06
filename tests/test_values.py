@@ -3,6 +3,7 @@
 import pytest
 
 from uroboros import values
+from uroboros.values import Raised
 
 
 def test_sort_of_is_exact_type():
@@ -106,3 +107,33 @@ def test_dict_items_match_one_to_one_over_key_and_value_together():
     assert values.same({nan1: 1, nan2: 2}, {float("nan"): 2, float("nan"): 1})
     assert values.same({nan1: 2, nan2: 1}, {float("nan"): 1, float("nan"): 2})
     assert not values.same({nan1: 1, nan2: 2}, {float("nan"): 1, float("nan"): 3})
+
+
+def test_raised_is_the_same_as_the_same_exception_only():
+    assert values.same(Raised("E"), Raised("E"))
+    assert not values.same(Raised("E"), Raised("K"))
+    assert not values.same(Raised("E"), 1)
+    assert not values.same(1, Raised("E"))
+
+
+def test_raised_inside_containers_compares_by_same():
+    assert values.same([Raised("E")], [Raised("E")])
+    assert not values.same([Raised("E")], [Raised("K")])
+
+
+def test_a_raise_is_no_sort_and_sorts_keeps_its_ten():
+    with pytest.raises(ValueError):
+        values.sort_of(Raised("E"))
+    assert len(values.SORTS) == 10
+
+
+def test_raised_needs_a_python_identifier():
+    with pytest.raises(ValueError):
+        Raised("not valid")
+    assert Raised("E").exception == "E"
+
+
+def test_is_raised():
+    assert values.is_raised(Raised("E"))
+    assert not values.is_raised(1)
+    assert not values.is_raised("E")

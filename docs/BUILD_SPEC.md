@@ -1525,7 +1525,7 @@ codes because their remedies differ: which spans are read again is in the table 
 
 | Module | Concern | Tier | Built |
 |---|---|---|---|
-| `values.py`, `evaluate.py`, `terms.py`, `obligations.py`, `proposal_expr.py` | 0a: `Raised`, its evaluation, its hash and display, its sign and its collision (S15, S16) | Haiku | not built |
+| `values.py`, `evaluate.py`, `terms.py`, `obligations.py`, `proposal_expr.py` | 0a: `Raised`, its evaluation, its hash and display, its sign and its collision (S15, S16) | Haiku | built |
 | `solver.py` | 0b: a raise among the named values of a role (S17) | Sonnet | not built |
 | `separators.py`, `partition.py`, `questions.py`, `episode.py` | 0c: the outcome domain, the predictions, the regions and the question text with a raise; the episode encoding | Sonnet | not built |
 | `op_outcome.py`, `op_point.py`, `operators.py` | 0d: `return_or_raise` and `exception_class` on a raise obligation; every other operator leaves it alone | Haiku | not built |

@@ -93,6 +93,8 @@ class Lit:
     def __hash__(self) -> int:
         """Consistent with __eq__: the type name, and for a scalar its repr. A container hashes by type name alone,
         since equal containers can differ in iteration order."""
+        if values.is_raised(self.value):
+            return hash(("Raised", self.value.exception))
         name = type(self.value).__name__
         if isinstance(self.value, (bool, int, float, str, type(None))):
             return hash((name, repr(self.value)))

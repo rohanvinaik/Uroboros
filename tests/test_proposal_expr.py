@@ -5,6 +5,7 @@ import pytest
 from uroboros import codes
 from uroboros.proposal_expr import parse_expr, render_term
 from uroboros.terms import Lit, Op, Quant, Role, Var
+from uroboros.values import Raised
 
 ROLES = {"n": "int", "x": "int", "f": "float", "s": "str", "xs": "list", "d": "dict", "b": "bool", "result": "int"}
 
@@ -264,3 +265,12 @@ def test_render_term_shows_internal_operators_as_calls():
     assert render_term(Op("distinct", (Role("xs", "list"),))) == "distinct(xs)"
     assert render_term(Op("fmod", (Role("a", "int"), Lit(3)))) == "fmod(a, 3)"
     assert render_term(Op("round_half_up", (Role("x", "float"),))) == "round_half_up(x)"
+
+
+def test_render_term_shows_a_raise_as_raises():
+    assert render_term(Lit(Raised("E"))) == "raises(E)"
+    assert render_term(Op("eq", (Role("result", "int"), Lit(Raised("E"))))) == "(result == raises(E))"
+
+
+def test_parse_expr_does_not_read_raises():
+    assert _refused("raises(E)")[0] == "undeclared_call"

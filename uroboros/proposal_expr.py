@@ -295,6 +295,8 @@ _INFIX: dict[str, str] = {
 def render_term(term: terms.Term) -> str:
     """The Python text of a term in the approved subset; parse_expr of it gives the term back."""
     if isinstance(term, terms.Lit):
+        if values.is_raised(term.value):
+            return f"raises({term.value.exception})"
         return repr(term.value)
     if isinstance(term, (terms.Role, terms.Var)):
         return term.name

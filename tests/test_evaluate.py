@@ -5,6 +5,7 @@ import pytest
 from uroboros.evaluate import UNLISTED, Undefined, evaluate
 from uroboros.relations import Relation
 from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Var
+from uroboros.values import Raised
 
 
 def _ev(term, **env):
@@ -307,3 +308,44 @@ def test_round_half_up_is_exact_for_large_ints_and_floats_near_half():
     assert evaluate(Op("round_half_up", (Lit(0.49999999999999994),)), {}) == 0
     assert evaluate(Op("round_half_up", (Lit(2.5),)), {}) == 3
     assert evaluate(Op("round_half_up", (Lit(-2.5),)), {}) == -2
+
+
+RESULT = Role("result", "int")
+AGE = Role("age", "int")
+RAISE_E = Lit(Raised("E"))
+
+
+def test_eq_and_ne_compare_a_raise_by_same():
+    eq_term = Op("eq", (RESULT, RAISE_E))
+    ne_term = Op("ne", (RESULT, RAISE_E))
+    assert evaluate(eq_term, {"result": Raised("E")}) is True
+    assert evaluate(eq_term, {"result": Raised("K")}) is False
+    assert evaluate(eq_term, {"result": 5}) is False
+    assert evaluate(eq_term, {"result": UNLISTED}) is False
+    assert evaluate(ne_term, {"result": Raised("E")}) is False
+    assert evaluate(ne_term, {"result": Raised("K")}) is True
+    assert evaluate(ne_term, {"result": 5}) is True
+    assert evaluate(ne_term, {"result": UNLISTED}) is True
+
+
+def test_in_takes_a_raise_as_an_element_of_a_literal_container():
+    term = Op("in", (RESULT, Lit((Raised("E"), 5))))
+    assert evaluate(term, {"result": Raised("E")}) is True
+    assert evaluate(term, {"result": 5}) is True
+    assert evaluate(term, {"result": 6}) is False
+
+
+def test_other_operators_on_a_raise_are_undefined_raised():
+    assert evaluate(Op("ge", (RESULT, Lit(0))), {"result": Raised("E")}) == Undefined("raised")
+    assert evaluate(Op("add", (RESULT, Lit(1))), {"result": Raised("E")}) == Undefined("raised")
+    assert evaluate(Op("abs", (RESULT,)), {"result": Raised("E")}) == Undefined("raised")
+
+
+def test_kleene_or_takes_the_true_left_over_a_raise():
+    term = Op("or", (Op("not", (Op("ge", (AGE, Lit(0))),)), Op("ge", (RESULT, Lit(0)))))
+    assert evaluate(term, {"age": -1, "result": Raised("E")}) is True
+
+
+def test_kleene_and_over_a_raise_is_undefined_raised():
+    term = Op("and", (Op("ge", (AGE, Lit(0))), Op("ge", (RESULT, Lit(0)))))
+    assert evaluate(term, {"age": 1, "result": Raised("E")}) == Undefined("raised")
