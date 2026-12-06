@@ -50,6 +50,7 @@ Standard library only.
 """
 
 import dataclasses
+import re
 from dataclasses import dataclass
 
 from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, review, separators, terms, values
@@ -240,7 +241,7 @@ def _evaluated_or_rendered(term: terms.Term, env: dict[str, object], result: str
                 value = evaluate.evaluate(other, {})
                 if not isinstance(value, evaluate.Undefined):
                     return f"{role.name} == {_value_text(value)}"
-    return render_term(_person_term(substituted))
+    return _shown(substituted)
 
 
 def _closed(term: terms.Term) -> bool:
@@ -250,7 +251,7 @@ def _closed(term: terms.Term) -> bool:
 def _expect_text(expect: histories.Expect) -> str:
     if expect.kind == "raise":
         return f"raises {expect.exception} at {expect.event}"
-    return f"{expect.event} returns {render_term(_person_term(_term(expect)))}"
+    return f"{expect.event} returns {_shown(_term(expect))}"
 
 
 def _term(expect: histories.Expect) -> terms.Term:
@@ -309,7 +310,16 @@ def _premise_text(ob: Obligation, brief: Brief) -> str:
 
 def _claim_text(ob: Obligation) -> str:
     """The claim as the person reads it (the lead's decision, 2026-12-05)."""
-    return render_term(_person_term(claim(ob)))
+    return _shown(claim(ob))
+
+
+_RAISE_DISPLAY = re.compile(r"raises\(([A-Za-z_][A-Za-z_0-9]*)\)")
+
+
+def _shown(term: terms.Term) -> str:
+    """The term as the person reads it: render_term of _person_term, with a raise written `raises E`, as an outcome is
+    (render_term keeps `raises(E)`, a display that is not Python, for every other use)."""
+    return _RAISE_DISPLAY.sub(rf"{RAISES_TEXT} \1", render_term(_person_term(term)))
 
 
 def _person_term(term: terms.Term) -> terms.Term:
@@ -329,7 +339,7 @@ def _repair_outcome(repair: op_repair.Repair, index: int, by_id: dict, brief: Br
     """The reading of one repair rival, by its operator. The prediction is predictions[1 + index]."""
     rival = _repair_rival(repair.rivals[index])
     prediction = repair.predictions[1 + index]
-    region = render_term(_person_term(repair.region))
+    region = _shown(repair.region)
     if rival.operator == op_repair.YIELD:
         many = prediction.kind == "allows" and len(prediction.allowed) > 1
         outcome = _ANY_VALUE if many else _prediction_text(prediction)
@@ -338,7 +348,7 @@ def _repair_outcome(repair: op_repair.Repair, index: int, by_id: dict, brief: Br
         return (f"{_premise_text(by_id[rival.obligation_id], brief)} gives way to the nearest value the other sentences "
                 f"allow where {region}; {_prediction_text(prediction)}")
     if rival.operator == op_repair.EXCLUDE:
-        return f"{render_term(_person_term(repair.requirement))} always holds, so these calls are never made"
+        return f"{_shown(repair.requirement)} always holds, so these calls are never made"
     raise ValueError(f"unknown repair operator: {rival.operator}")
 
 
@@ -447,7 +457,7 @@ def _called_text(prediction: separators.Prediction, body: terms.Term, sign: str 
     """"yes" where the reading allows the call, "no" where it never calls there, with the reading in brackets and its
     sign when it is not required: forbidden "(not (low <= high))", permitted "(low <= high may or may not hold)"."""
     answer = "yes" if prediction.kind == "allows" else "no"
-    return f"{answer} {_signed(_bracketed(render_term(_person_term(body))), sign)}"
+    return f"{answer} {_signed(_bracketed(_shown(body)), sign)}"
 
 
 def _signed(bracketed: str, sign: str) -> str:

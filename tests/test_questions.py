@@ -592,3 +592,14 @@ def test_an_observed_raise_is_shown_as_raises_e_in_the_calls_results():
     separation = separators.Separation("a", "separating", "narrowing", (probe,), (prediction(allowed=(1,)),),
                                        (prediction(allowed=(2,)),), ((("n", 3), ("other", Raised("E"))),), "")
     assert questions.observed_text(separation, 0) == "other = raises E"
+
+
+def test_a_claim_shown_to_the_person_says_raises_e_while_render_term_keeps_raises_parenthesised():
+    brief = read_brief(REPAIR_TEXT, "m", REPAIR_DECLARATIONS)
+    scope = Scope(Unit("function", ("m", "f")))
+    body = Op("eq", (Role("result", "int"), Lit(Raised("ValueError"))))
+    required = Obligation("a3", "required", body, scope, "interpolated", Provenance("person", None), Op("gt", (Role("n", "int"), Lit(3))))
+    assert render_term(body) == "(result == raises(ValueError))"
+    assert questions._premise_text(required, brief) == "((not (n > 3)) or (result == raises ValueError)) [a3]"
+    plain = dataclasses.replace(required, applicability=Lit(True))
+    assert questions._premise_text(plain, brief) == "(result == raises ValueError) [a3]"
