@@ -35,6 +35,7 @@ Standard library only.
 """
 
 import ast
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from uroboros import terms, values
@@ -292,25 +293,57 @@ _INFIX: dict[str, str] = {
 }
 
 
-def render_term(term: terms.Term) -> str:
-    """The Python text of a term in the approved subset; parse_expr of it gives the term back."""
+def _raise_text(exception: str) -> str:
+    return f"raises({exception})"
+
+
+def _holds_raise(value: object) -> bool:
+    if values.is_raised(value):
+        return True
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(_holds_raise(element) for element in value)
+    if isinstance(value, dict):
+        return any(_holds_raise(key) or _holds_raise(item) for key, item in value.items())
+    return False
+
+
+def _literal_text(value: object, raised: Callable[[str], str]) -> str:
+    """repr of the value, a Raised in it (or in a container it holds) shown by `raised`."""
+    if values.is_raised(value):
+        return raised(value.exception)
+    if not _holds_raise(value):
+        return repr(value)
+    if isinstance(value, (list, tuple, set, frozenset)):
+        items = sorted(value, key=repr) if isinstance(value, (set, frozenset)) else list(value)
+        inner = ", ".join(_literal_text(item, raised) for item in items)
+        if isinstance(value, list):
+            return f"[{inner}]"
+        if isinstance(value, tuple):
+            return f"({inner},)" if len(items) == 1 else f"({inner})"
+        return "{" + inner + "}"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{_literal_text(k, raised)}: {_literal_text(v, raised)}" for k, v in value.items()) + "}"
+    return repr(value)
+
+
+def render_term(term: terms.Term, raised: Callable[[str], str] = _raise_text) -> str:
+    """The Python text of a term in the approved subset; parse_expr of it gives the term back. A Raised literal is shown by
+    `raised` (default `raises(E)`, display only, not Python); a renderer for the person passes its own, so the walk is one."""
     if isinstance(term, terms.Lit):
-        if values.is_raised(term.value):
-            return f"raises({term.value.exception})"
-        return repr(term.value)
+        return _literal_text(term.value, raised)
     if isinstance(term, (terms.Role, terms.Var)):
         return term.name
     if isinstance(term, terms.AtEvent):
         return f"{term.role}@{term.event}"
     if isinstance(term, terms.Quant):
-        return f"{term.kind}({render_term(term.body)} for {term.binder} in {term.domain})"
+        return f"{term.kind}({render_term(term.body, raised)} for {term.binder} in {term.domain})"
     if isinstance(term, terms.Op):
-        return _render_op(term)
+        return _render_op(term, raised)
     raise ValueError(f"{type(term).__name__} has no Python form in the expression subset")
 
 
-def _render_op(op: terms.Op) -> str:
-    args = [render_term(arg) for arg in op.args]
+def _render_op(op: terms.Op, raised: Callable[[str], str]) -> str:
+    args = [render_term(arg, raised) for arg in op.args]
     if op.name in _INFIX:
         return f"({args[0]} {_INFIX[op.name]} {args[1]})"
     if op.name == "neg":
@@ -325,12 +358,12 @@ def _render_op(op: terms.Op) -> str:
     if op.name == "getitem":
         return f"{args[0]}[{args[1]}]"
     if op.name in _ORDER_FREE:
-        args = [_as_set(arg_term, text) for arg_term, text in zip(op.args, args)]
+        args = [_as_set(arg_term, text, raised) for arg_term, text in zip(op.args, args)]
     return f"{op.name}({', '.join(args)})"
 
 
-def _as_set(term: terms.Term, text: str) -> str:
+def _as_set(term: terms.Term, text: str, raised: Callable[[str], str]) -> str:
     """distinct(t) as set(t), only as the argument of an order-free call, where set(t) parses back to distinct(t)."""
     if isinstance(term, terms.Op) and term.name == "distinct" and len(term.args) == 1:
-        return f"set({render_term(term.args[0])})"
+        return f"set({render_term(term.args[0], raised)})"
     return text

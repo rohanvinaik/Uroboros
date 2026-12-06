@@ -50,7 +50,6 @@ Standard library only.
 """
 
 import dataclasses
-import re
 from dataclasses import dataclass
 
 from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, review, separators, terms, values
@@ -313,13 +312,14 @@ def _claim_text(ob: Obligation) -> str:
     return _shown(claim(ob))
 
 
-_RAISE_DISPLAY = re.compile(r"raises\(([A-Za-z_][A-Za-z_0-9]*)\)")
+def _raises_for_the_person(exception: str) -> str:
+    return f"{RAISES_TEXT} {exception}"
 
 
 def _shown(term: terms.Term) -> str:
-    """The term as the person reads it: render_term of _person_term, with a raise written `raises E`, as an outcome is
-    (render_term keeps `raises(E)`, a display that is not Python, for every other use)."""
-    return _RAISE_DISPLAY.sub(rf"{RAISES_TEXT} \1", render_term(_person_term(term)))
+    """The term as the person reads it: render_term of _person_term, one walk, with a raise written `raises E` as an
+    outcome is (render_term keeps `raises(E)`, a display that is not Python, by default)."""
+    return render_term(_person_term(term), _raises_for_the_person)
 
 
 def _person_term(term: terms.Term) -> terms.Term:

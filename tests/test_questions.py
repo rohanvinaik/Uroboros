@@ -603,3 +603,19 @@ def test_a_claim_shown_to_the_person_says_raises_e_while_render_term_keeps_raise
     assert questions._premise_text(required, brief) == "((not (n > 3)) or (result == raises ValueError)) [a3]"
     plain = dataclasses.replace(required, applicability=Lit(True))
     assert questions._premise_text(plain, brief) == "(result == raises ValueError) [a3]"
+
+
+def _premise_of(body):
+    brief = read_brief(REPAIR_TEXT, "m", REPAIR_DECLARATIONS)
+    scope = Scope(Unit("function", ("m", "f")))
+    return questions._premise_text(Obligation("a3", "required", body, scope, "interpolated", Provenance("person", None)), brief)
+
+
+def test_a_string_literal_that_reads_like_a_raise_is_left_unchanged():
+    assert _premise_of(Op("eq", (Role("name", "str"), Lit("raises(X)")))) == "(name == 'raises(X)') [a3]"
+
+
+def test_a_raise_inside_a_container_literal_reads_raises_e_and_never_by_repr():
+    text = _premise_of(Op("in", (Role("result", "int"), Lit((Raised("E"), 5)))))
+    assert text == "(result in (raises E, 5)) [a3]"
+    assert render_term(Lit((Raised("E"), 5))) == "(raises(E), 5)"
