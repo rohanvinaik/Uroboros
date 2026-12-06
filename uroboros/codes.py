@@ -44,6 +44,7 @@ SOURCES: tuple[str, ...] = (
     'admission',
     'sign',
     'partition',
+    'example_compiler',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -663,6 +664,36 @@ TABLE: dict[tuple[str, str], Row] = {
         'bounded',
         'the item stays open and is never treated as settled; carried as a named residual',
         'report.py, deliver, hand_back',
+    ),
+    ('example_compiler', 'compiled'): Row(
+        'example_compiler',
+        'compiled',
+        'the example is a known obligation (a point obligation or a history); no model call',
+        'state.py',
+    ),
+    ('example_compiler', 'syntax'): Row(
+        'example_compiler',
+        'syntax',
+        'refuse to start, naming the line; the person revises the example',
+        'cli.py',
+    ),
+    ('example_compiler', 'undeclared_call'): Row(
+        'example_compiler',
+        'undeclared_call',
+        'refuse to start, naming the line',
+        'cli.py',
+    ),
+    ('example_compiler', 'type_mismatch'): Row(
+        'example_compiler',
+        'type_mismatch',
+        'refuse to start, naming the line',
+        'cli.py',
+    ),
+    ('example_compiler', 'contradiction'): Row(
+        'example_compiler',
+        'contradiction',
+        "refuse to start, naming both examples' lines",
+        'cli.py',
     ),
 }
 

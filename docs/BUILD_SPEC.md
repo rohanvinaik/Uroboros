@@ -151,6 +151,11 @@ table and the source table there.
 | Partition | dof_zero | every outcome is admissible: the writer chooses and the person is never asked | `report.py` |
 | Partition | collision | no outcome is allowed: a repair question, else hand back | `ask`, `hand_back` |
 | Partition | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
+| Example compiler | compiled | the example is a known obligation (a point obligation or a history); no model call | `state.py` |
+| Example compiler | syntax | refuse to start, naming the line; the person revises the example | `cli.py` |
+| Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
+| Example compiler | type_mismatch | refuse to start, naming the line | `cli.py` |
+| Example compiler | contradiction | refuse to start, naming both examples' lines | `cli.py` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1533,7 +1538,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `checker.py`, `reader.py`, `review.py` | 0f: the proposal's `raises` field (S18) | Haiku | built |
 | `brief.py` | `ExampleBlock`, `Brief.examples`, the prose spans cut around the blocks | Haiku | built |
 | `lifting.py` | `check_literals`: the types of a history's literals, with no lifting | Haiku | built |
-| `example_compiler.py` | a doctest block to a known point `Obligation` (a single call of a declared function with a declared return, a Traceback included) or a known `HistoryObligation` test (every other block), or a refusal with its line | Haiku | not built |
+| `example_compiler.py` | a doctest block to a known point `Obligation` (a single call of a declared function with a declared return, a Traceback included) or a known `HistoryObligation` test (every other block), or a refusal with its line | Haiku | built |
 | `example_conflicts.py` | two examples with the same calls and different expected results | Haiku | not built |
 | `cli.py`, `run.py`, `record.py` | the examples compiled at the start; a refusal is exit 2; the `examples` entry | Haiku | not built |
 | `example_check.py` | a reading checked against the examples: `contradicts_example`, `bounded`, `unsupported_query` | Sonnet | not built |
