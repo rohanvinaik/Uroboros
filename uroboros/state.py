@@ -11,7 +11,7 @@ are pure and read the state only.
         (the reader's at rung reader, the clauses' at rung clauses, the refused one beneath rung formula); clauses is the 4B's clauses
         result; reader, checked, reviews and gse are the formula rung's. A span whose reader is not None is formula-sourced.
     Confirmation(unit, digest, result, spans): one verdict on a unit's restatement at its digest (2C unit 20). result is a
-        confirm.ConfirmResult: the confirmer's verdict, a writer fault of the confirmer (source "writer"), or, in the lead's reading,
+        confirm.ConfirmResult: the confirmer's verdict, a writer fault of the confirmer (source "writer"), or, in the worker's reading (not yet ruled on),
         a finding of the example check that kept the confirmer from being called (source "example_check", the code the finding's);
         spans are the spans that verdict marked to be read again.
     RUNGS, next_rung(rung): reader to clauses, clauses to formula, formula to formula.

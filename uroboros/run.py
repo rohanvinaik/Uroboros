@@ -1120,7 +1120,7 @@ def _settle_reading(run: Run, current: State, question: questions.Question, lett
 def _replace(run: Run, obligation_id: str, replacement: Any) -> None:
     """A teacher's answer replaces a reading with its own (known, the answer's authority). The unit's restatement no longer holds
     that reading, so its digest changes; the unit's other readings were confirmed and the answer does not unconfirm them, so each
-    confirmation of the unit at the old digest is carried to the new one, in the record (the lead's reading; it is what keeps
+    confirmation of the unit at the old digest is carried to the new one, in the record (the worker's reading, not yet ruled on; it is what keeps
     an answer from sending the unit back to its confirmer)."""
     before = _unit_digests(run)
     run.replaced[obligation_id] = replacement
