@@ -9,7 +9,9 @@ SOURCE = "curated:fixture"
 def _entry(form: str, role: str | None, label: str | None, arity: int, signs, position: str | None) -> Entry:
     if signs is not None:
         signs = frozenset(signs)
-    operator = Operator(label, arity, signs, position, role)
+    # A copula or type word has no operator at all: absence is None, never an Operator of Nones.
+    bare = role in (None, "type") and label is None and signs is None and position is None
+    operator = None if bare else Operator(label, arity, signs, position, role)
     return Entry(tuple(form.split()), operator, (SOURCE,))
 
 

@@ -137,10 +137,13 @@ def test_the_root_of_the_empty_lexicon_is_the_hash_of_the_empty_string():
 def test_every_fixture_entry_round_trips_through_canonical():
     for entry in FIXTURE_ENTRIES:
         data = json.loads(canonical(entry))
-        operator = _op(entry)
         assert data["form"] == list(entry.form)
         assert data["register"] == entry.register
         assert data["sources"] == list(entry.sources)
+        if entry.operator is None:
+            assert data["operator"] is None
+            continue
+        operator = _op(entry)
         assert data["operator"]["label"] == operator.label
         assert data["operator"]["arity"] == operator.arity
         assert data["operator"]["position"] == operator.position
@@ -155,6 +158,13 @@ def test_canonical_is_sorted_key_json_with_sign_sets_as_sorted_lists():
     text = canonical(_one(signs=frozenset({1, -1, 0})))
     assert text == json.dumps(json.loads(text), sort_keys=True, separators=(",", ":"))
     assert json.loads(text)["operator"]["signs"] == [-1, 0, 1]
+
+
+def test_a_copula_or_type_word_has_no_operator_and_absence_is_none():
+    by_form = {entry.form: entry for entry in FIXTURE_ENTRIES}
+    for form in (("is",), ("are",), ("integer",), ("an", "integer")):
+        assert by_form[form].operator is None
+    assert canonical(by_form[("is",)]).count('"operator":null') == 1
 
 
 def test_the_seed_is_empty_until_unit_15a_fills_it():
