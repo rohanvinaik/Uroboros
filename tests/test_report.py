@@ -7,6 +7,9 @@ from typing import Any, cast
 import pytest
 
 from uroboros import report
+from uroboros.brief import Brief, Declarations, Span
+from uroboros.reader import ReaderResult
+from uroboros.review import ReviewResult
 from uroboros.bank_budget import AuthoredBound
 from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Fate, Residual, Standing
@@ -299,3 +302,24 @@ def test_the_render_has_the_two_sign_lines_after_reason_and_the_survivors_by_sig
 def test_the_render_says_not_read_for_the_two_sign_regions_before_any_reading():
     lines = report.render(report.report(state(readings=()), report.HANDED_BACK, "stopped")).split("\n")
     assert lines[lines.index("reason: stopped") + 1] == "two-sign regions: not read"
+
+
+def _abstained_reading(span_id: str, source: str, code: str, reason: str) -> SpanReading:
+    return SpanReading(span_id, ReaderResult("reader", "abstained", (), cast(Any, None)), (), (), None,
+                       ReviewResult(source, code, reason, cast(Any, None)))
+
+
+def test_a_span_whose_abstention_the_reviewer_confirmed_is_reported_settled_with_its_sentence_and_the_verdict_reason():
+    brief = Brief("One. Two.", (Span("s1", 0, 4, "One."), Span("s2", 5, 9, "Two.")), Declarations("m", ()))
+    got = delivered(brief=brief, readings=(_abstained_reading("s1", "reviewer", "confirmed", "It states nothing the code must do."),
+                                           _abstained_reading("s2", "reviewer", "dissent", "It states a requirement.")))
+    assert got.settled_spans == (("s1", "One.", "It states nothing the code must do."),)
+    lines = report.render(got).split("\n")
+    assert "settled: states no requirement:" in lines
+    assert lines[lines.index("settled: states no requirement:") + 1] == (
+        '  s1: "One." | reviewer confirmed: It states nothing the code must do.')
+
+
+def test_no_settled_span_renders_none():
+    assert delivered().settled_spans == ()
+    assert "settled: states no requirement: none" in report.render(delivered()).split("\n")

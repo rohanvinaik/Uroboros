@@ -3,12 +3,15 @@ docs/SEMANTIC_COMPUTER.md, The controller: "Its inputs are the outputs of every 
 
 Frozen interface (L7, unit 4). State is a frozen value: every field is set by the caller, with no defaults. The helpers
 are pure and read the state only.
-    SpanReading(span_id, reader, checked, reviews, gse).
+    SpanReading(span_id, reader, checked, reviews, gse, abstention). abstention is the reviewer's verdict on a reader's abstention
+        (the proposal "this sentence states no requirement on the code"), None when the reader did not abstain or the abstention
+        has not been judged (the lead's decision; Rohan, 2026-12-05: "anything that the small agent does should be checked").
     Candidate(source, digest, compiled, attempt, observations, standings, verdicts, moves): an attempt at the candidate
         bytes, with its digest (admission.digest of its bytes).
     State(...): the fields are those of the L7 interface, in order.
     confirmed(state) -> tuple: obligations with status known or interpolated.
-    unconfirmed_spans(state) -> tuple[str, ...]: span ids with no confirmed obligation and no reader abstention.
+    unconfirmed_spans(state) -> tuple[str, ...]: span ids with no confirmed obligation and no confirmed abstention.
+    abstention_settled(reading) -> bool: the reader abstained and the reviewer confirmed that the sentence states no requirement.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
@@ -30,7 +33,8 @@ partition: the partition of each unit's outcomes at each probe (partition.Partit
 Derivations and the lead's decisions (not rulings of Rohan's):
     - A confirmed obligation confirms the span whose (start, end) equals its provenance span (checker.py sets
       Provenance("brief", (span.start, span.end))). An obligation with no span confirms none.
-    - A span with no SpanReading at all is unconfirmed, as is one read with an abstained reader.
+    - A span with no SpanReading at all is unconfirmed, as is one read with an abstained reader whose abstention the reviewer did
+      not confirm (a dissent, an abstention of the reviewer, an instrument fault, or no verdict yet).
     - "κ order" is descending κ, the highest-κ question first; ties in the order resolvers.kappa returns (lead's decision,
       2026-12-05).
 
@@ -80,6 +84,7 @@ class SpanReading:
     checked: tuple[Checked, ...]
     reviews: tuple[ReviewResult, ...]
     gse: GseResult | None
+    abstention: ReviewResult | None = None
 
 
 @dataclass(frozen=True)
@@ -132,13 +137,15 @@ def confirmed(state: State) -> tuple:
     return tuple(ob for ob in state.obligations if ob.status in CONFIRMED_STATUSES)
 
 
+def abstention_settled(reading: SpanReading) -> bool:
+    """The reader abstained and the reviewer confirmed the abstention: the sentence states no requirement on the code."""
+    return (reading.reader is not None and reading.reader.code == _ABSTAINED and reading.abstention is not None
+            and (reading.abstention.source, reading.abstention.code) == ("reviewer", "confirmed"))
+
+
 def unconfirmed_spans(state: State) -> tuple[str, ...]:
     settled = {ob.provenance.span for ob in confirmed(state)}
-    abstained = {
-        reading.span_id
-        for reading in state.readings
-        if reading.reader is not None and reading.reader.code == _ABSTAINED
-    }
+    abstained = {reading.span_id for reading in state.readings if abstention_settled(reading)}
     return tuple(
         span.id
         for span in state.brief.spans

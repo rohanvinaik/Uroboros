@@ -38,7 +38,7 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
     - remeasure: any observation unavailable, the writer reply unavailable, or a span's latest reader or reviewer result
       with source "writer" and code unavailable.
     - read: a span whose obligation's rivals were void for unsupported_query at every probe (state.unsupported), and, after the
-      reading budget, the named residual "unsupported_query: <obligation id>"; a span not confirmed that has no reader result, whose reader abstained, whose latest review is dissent, or
+      reading budget, the named residual "unsupported_query: <obligation id>"; a span not confirmed that has no reader result, whose reader abstained and whose abstention the reviewer did not confirm (a dissent from it is a reviewer dissent; a reviewer that abstained on it goes to ask; a confirmed one settles the span: Rohan, 2026-12-05, "anything that the small agent does should be checked"), whose latest review is dissent, or
       whose reader result is a writer-source reply_incomplete (lead's
       decision, 2026-12-05: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
       budget.reading_exhausted, when those spans go to ask.
@@ -413,7 +413,7 @@ def _unavailable_spans(state: State) -> tuple[str, ...]:
     found = []
     for reading in state.readings:
         latest_review = reading.reviews[-1] if reading.reviews else None
-        if _writer_down(reading.reader) or _writer_down(latest_review):
+        if _writer_down(reading.reader) or _writer_down(latest_review) or _writer_down(reading.abstention):
             found.append(reading.span_id)
     return tuple(found)
 
@@ -443,13 +443,23 @@ def _reading_need(reading) -> tuple[Pair, ...] | None:
         return ()
     pairs: list[Pair] = []
     if reading.reader.source == "reader" and reading.reader.code == "abstained":
-        pairs.append(("reader", "abstained"))
+        pairs.extend(_abstention_need(reading))
     if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "dissent":
         pairs.append(("reviewer", "dissent"))
     if reading.reader.source == "writer" and reading.reader.code == "reply_incomplete":
         pairs.append(("writer", "reply_incomplete"))
     pairs.extend(("checker", checked.code) for checked in reading.checked if checked.code in _REFUSALS)
     return _distinct(pairs) if pairs else None
+
+
+def _abstention_need(reading) -> list[Pair]:
+    """A reader's abstention is a proposal the reviewer checks: confirmed settles the span (no need), a dissent reads it again as a
+    dissent, a reviewer that abstained goes to ask (no need to read), and an abstention not checked (no verdict, or an instrument
+    fault) is an abstained reader as before."""
+    verdict = reading.abstention
+    if verdict is None or verdict.source != "reviewer":
+        return [("reader", "abstained")]
+    return [("reviewer", "dissent")] if verdict.code == "dissent" else []
 
 
 def _reading_exhausted(state: State) -> bool:
@@ -578,16 +588,26 @@ def _ask_unread(state: State) -> Verdict:
 def _ask_abstained(state: State) -> Verdict:
     settled = {ob.provenance.span for ob in confirmed(state)}
     spans = {span.id: (span.start, span.end) for span in state.brief.spans}
-    found = tuple(
-        reading.span_id
-        for reading in state.readings
-        if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "abstained"
-        and spans.get(reading.span_id) not in settled
-    )
+    found: list[str] = []
+    texts: list[str] = []
+    for reading in state.readings:
+        if spans.get(reading.span_id) in settled:
+            continue
+        if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "abstained":
+            found.append(reading.span_id)
+            texts.append(f"span {reading.span_id}: the reviewer abstained; the proposal stays proposed")
+        elif _abstention_undecided(reading):
+            found.append(reading.span_id)
+            texts.append(f"span {reading.span_id}: the reviewer abstained on the reader's abstention; the span stays unsettled")
     if not found:
         return _no("no reviewer abstained on an unconfirmed span")
-    texts = tuple(f"span {span_id}: the reviewer abstained; the proposal stays proposed" for span_id in found)
-    return _yes(_move(ASK, (("reviewer", "abstained"),), residuals=texts, spans=found))
+    return _yes(_move(ASK, (("reviewer", "abstained"),), residuals=tuple(texts), spans=tuple(found)))
+
+
+def _abstention_undecided(reading) -> bool:
+    verdict = reading.abstention
+    return (reading.reader is not None and reading.reader.code == "abstained" and verdict is not None
+            and (verdict.source, verdict.code) == ("reviewer", "abstained"))
 
 
 def _ask_question(state: State) -> Verdict:

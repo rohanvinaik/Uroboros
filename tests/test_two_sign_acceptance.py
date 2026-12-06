@@ -33,7 +33,8 @@ DISCOUNT_WRITE = ("def price_after(price: int, percent_off: int, coupon: int) ->
 
 
 def build(tmp_path: Path, *, module: str, brief: str, declarations: str, readings: dict, writes: list[str], stdin: str = "",
-          ceiling: int = 20000, detective: bool = False, extra: tuple[str, ...] = (), **instruments) -> Built:
+          ceiling: int = 20000, detective: bool = False, extra: tuple[str, ...] = (),
+          **instruments) -> Built:
     """test_acceptance.build with the ceiling given (check 1 needs 40: the brief takes over twenty minutes at 20000)."""
     (tmp_path / "brief.txt").write_text(brief, encoding="utf-8")
     (tmp_path / "decls.py").write_text(declarations, encoding="utf-8")
@@ -45,6 +46,9 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
         found = tuple(Entry(span.id, sign, scope, None, form, body, when) for sign, scope, form, body, when in readings.get(span.text, ()))
         return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
 
+    def dissent(brief_, span, *, num_predict, timeout):
+        return ReviewResult("reviewer", "dissent", "supplied", REPLY)
+
     def confirm(brief_, span, obligation, *, num_predict, timeout, gse=None):
         return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
 
@@ -54,8 +58,8 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
         return writer._extract(model_client.Reply("replied", f"```python\n{text}```", "stop", None, None, {}, None), slots)
 
     base = cli.real_instruments()
-    tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "write": write,
-                               "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
+    tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "review_abstention": dissent,
+                               "write": write, "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
                                **silent_banks(), **instruments})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
             "--out", str(out), "--ceiling", str(ceiling), "--authority", "operator", "--test-timeout", "5", *extra]
@@ -92,14 +96,34 @@ def test_check_1_a_collision_reaches_a_repair_question_and_e_makes_r_never_occur
     assert "p1.1" in episode_text(built)
 
 
-@pytest.mark.xfail(strict=True, reason="spec gap: spans 1 and 4 abstain, and next_move._ask_unread hands back once the reading "
-                                       "budget is spent, so the run does not construct and deliver after E (see the phase report)")
+def abstentions(confirmed: tuple[str, ...], dissented_once: tuple[str, ...]):
+    """The reviewer's verdicts on abstentions, scripted: the sentences confirmed at once, and those dissented from the first time and
+    confirmed after (the reader having been shown that the sentence does state a requirement)."""
+    seen: list[str] = []
+
+    def verdict(brief_, span, *, num_predict, timeout):
+        first = span.text not in seen
+        seen.append(span.text)
+        if span.text in confirmed or (span.text in dissented_once and not first):
+            return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
+        return ReviewResult("reviewer", "dissent", "supplied", REPLY)
+
+    return verdict
+
+
+SPAN_1 = "Prices and coupons are whole cents."
+SPAN_4 = "The amount taken off by the percentage is rounded down to a whole cent."
+
+
 def test_check_1_after_e_the_run_constructs_and_delivers(tmp_path):
+    """E for the collision; then A for each of the five call questions that follow (A is the answer that keeps percent_off within 0 to
+    100, the brief's second sentence; the questions were behind the abstentions' hand-back, which hid them). The two abstaining
+    sentences: span 1's abstention is confirmed, span 4's is dissented from and then confirmed on the re-read."""
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
     built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
-                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40)
-    assert built.code == 0
+                  writes=[DISCOUNT_WRITE], stdin="E\n" + "A\n" * 5, ceiling=40, review_abstention=abstentions((SPAN_1,), (SPAN_4,)))
+    assert built.code == 0, built.stdout
     assert "price - price * percent_off // 100 - coupon" in built.delivered("discount_price")
 
 

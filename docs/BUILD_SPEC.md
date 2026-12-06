@@ -1168,6 +1168,38 @@ spec"): the full yield leaves the other premises' own allowed set, and the minim
 person means is the person's answer; neither is chosen by the system. Whether the writer given the full yield on a bound such as
 "never below zero" then writes the clamp is what the rivals are for testing; no clamp is specified beyond the minimal yield.
 
+#### Checking every output of the small model
+
+Rohan, 2026-12-05: "Exactly, anything that the small agent does should be checked. LLMs are agents of hallucination and fluid
+proposal/generation, not statements of truth. What they propose needs to be checked to ensure it does not violate a requirement that
+has been established". Also, 2026-12-05: "the reviewer stays a fresh call"; the reviewer's dissent reaches the reader only as a fact. An
+audit found two outputs of the small model that nothing checked. Everything below is the lead's decision, from those words; each can
+be overruled by a ruling. Built, in two commits.
+
+**A reader's abstention is a proposal the reviewer checks (built).**
+
+- A reader reply that abstains (no entries; `reader.propose` already keeps the entries of a reply that sets `abstain` true with
+  entries, as proposals) is the proposal "this sentence states no requirement on the code". `review.review_abstention(brief, span, *,
+  num_predict, timeout, chat) -> ReviewResult` sends it to a fresh reviewer call: the system message of `review` plus one rule sentence
+  (`review.ABSTENTION_RULE`), the same two example pairs (no example of an abstention: prompt examples change only after a held-out
+  evaluation), and a user message of the sentence, the declarations and "Proposed reading: this sentence states no requirement on the
+  code (nothing to check)." (`review.ABSTENTION_LINE`). `run.Instruments` gains `review_abstention`.
+- Confirmed: the span is settled with no obligation. `state.SpanReading` gains `abstention` (the verdict, default `None`);
+  `state.abstention_settled(reading)` is true for a reader that abstained with a confirmed verdict; `state.unconfirmed_spans` no longer
+  lists such a span, and lists an abstained span whose abstention was not confirmed (before, every abstained span was left out, whatever
+  became of it). `next_move` does not read it again. The report carries `settled_spans` (span id, the sentence, the reviewer's
+  reason) and renders it under "settled: states no requirement"; the run record's `reply` entry carries the abstention verdict; the
+  episode holds it in the State (`SpanReading.abstention`) and as a `reviewer` call whose `obligation` is null.
+- Dissent: the span is read again, within the reading budget as now, warrant `("reviewer", "dissent")`; the reader is shown "an
+  independent check found that this sentence does state a requirement" and never the reviewer's reason. Abstained: `ask` as a
+  reviewer's abstention on a proposal, warrant `("reviewer", "abstained")`. An instrument fault (a writer-source verdict) leaves the span
+  as an unchecked abstention (read again, warrant `("reader", "abstained")`); an unavailable one is a `remeasure` of the reviewer.
+- Check 1 of the phase's acceptance (`tests/test_two_sign_acceptance.py`, "after E the run constructs and delivers") no longer fails
+  at the hand-back of spans 1 and 4: its reviewer confirms span 1's abstention, dissents once from span 4's and confirms it on the
+  re-read. Behind that hand-back were five call questions that the run now reaches; the test answers E, then A to each (A keeps
+  `percent_off` within 0 to 100, the brief's second sentence). The strict xfail is removed. Check 1's text above (stdin `E\n`) is
+  that of the run before the abstentions were checked.
+
 ### L8 composition
 
 After the single-module core works. The same obligations, scoped to the export and the unit.

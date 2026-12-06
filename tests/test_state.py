@@ -12,6 +12,7 @@ from uroboros.obligations import Obligation, Provenance
 from uroboros.partition import Partition
 from uroboros.questions import Question
 from uroboros.reader import ReaderResult
+from uroboros.review import ReviewResult
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Probe
 from uroboros.state import Candidate, SpanReading, State
@@ -113,10 +114,33 @@ def test_a_proposed_obligation_does_not_confirm_its_span():
     assert state.unconfirmed_spans(_state(brief=brief, obligations=(_ob("a", "proposed", (0, 5)),))) == ("s1",)
 
 
-def test_a_reader_abstention_takes_its_span_out_of_the_unconfirmed():
+def _abstention(span_id: str, source: str, code: str) -> SpanReading:
+    reading = _reader(span_id, "abstained")
+    assert reading.reader is not None
+    return dataclasses.replace(reading, abstention=ReviewResult(source, code, "why", reading.reader.reply))
+
+
+def test_a_reader_abstention_the_reviewer_confirmed_takes_its_span_out_of_the_unconfirmed():
     brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
-    abstained = _state(brief=brief, readings=(_reader("s1", "abstained"),))
-    assert state.unconfirmed_spans(abstained) == ("s2",)
+    confirmed = _state(brief=brief, readings=(_abstention("s1", "reviewer", "confirmed"),))
+    assert state.unconfirmed_spans(confirmed) == ("s2",)
+    assert state.abstention_settled(confirmed.readings[0])
+
+
+def test_a_reader_abstention_is_a_proposal_and_stays_unconfirmed_until_the_reviewer_confirms_it():
+    brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
+    for reading in (_reader("s1", "abstained"), _abstention("s1", "reviewer", "dissent"),
+                    _abstention("s1", "reviewer", "abstained"), _abstention("s1", "writer", "unavailable")):
+        assert state.unconfirmed_spans(_state(brief=brief, readings=(reading,))) == ("s1", "s2")
+        assert not state.abstention_settled(reading)
+
+
+def test_a_confirmation_of_a_review_of_something_else_does_not_settle_an_abstention_that_was_not_made():
+    brief = _brief(Span("s1", 0, 5, "one."))
+    unread = _reader("s1", "proposed")
+    assert unread.reader is not None
+    proposed = dataclasses.replace(unread, abstention=ReviewResult("reviewer", "confirmed", "", unread.reader.reply))
+    assert state.unconfirmed_spans(_state(brief=brief, readings=(proposed,))) == ("s1",)
 
 
 def test_a_proposed_reading_is_still_unconfirmed():

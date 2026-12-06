@@ -219,6 +219,37 @@ def test_a_detective_residual_is_ask_carrying_detectives_own_meaning():
     assert move.kind == "ask" and move.warrant == (("detective", "survivors"),) and "docs.f(n=0)" in move.residuals[0]
 
 
+def abstained_reading(code=None, source="reviewer"):
+    """A span whose reader abstained, and whose abstention the reviewer judged as code (None: not yet judged)."""
+    made = reading(reader_code="abstained")
+    return made if code is None else dataclasses.replace(made, abstention=review(code, source))
+
+
+def test_an_abstention_the_reviewer_confirmed_settles_its_span_and_is_not_read_again():
+    settled = unconfirmed(readings=(abstained_reading("confirmed"),))
+    assert next_move_module._spans_needing_reading(settled) == {}
+    assert next_move(settled).kind not in ("read", "ask")
+
+
+def test_an_abstention_the_reviewer_dissented_from_is_read_again_as_a_dissent():
+    move = next_move(unconfirmed(readings=(abstained_reading("dissent"),)))
+    assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), (("reviewer", "dissent"),))
+    spent = next_move(unconfirmed(readings=(abstained_reading("dissent"),), counters=Counters(reading=1)))
+    assert spent.kind == "ask" and spent.warrant == (("reviewer", "dissent"),)
+
+
+def test_an_abstention_the_reviewer_could_not_check_is_read_again_as_an_abstained_reader():
+    unchecked = unconfirmed(readings=(abstained_reading("unavailable", "writer"),))
+    assert next_move_module._spans_needing_reading(unchecked) == {"s1": (("reader", "abstained"),)}
+    assert next_move(unchecked).kind == "remeasure"
+
+
+def test_a_reviewer_abstaining_on_an_abstention_is_ask_and_the_span_stays_unsettled():
+    move = next_move(unconfirmed(readings=(abstained_reading("abstained"),)))
+    assert (move.kind, move.warrant, move.spans) == ("ask", (("reviewer", "abstained"),), ("s1",))
+    assert "abstention" in move.residuals[0]
+
+
 def test_a_reviewer_abstention_is_ask():
     move = next_move(unconfirmed(readings=(reading(reviews=(review("abstained"),)),)))
     assert (move.kind, move.warrant, move.spans) == ("ask", (("reviewer", "abstained"),), ("s1",))

@@ -8,7 +8,7 @@ about Urobros itself": the person is read from a stream, and an answer carries t
 "A teacher answer is `known`, with the person, or the operator in their place, as authority" (BUILD_SPEC, Lead's decisions).
 
 Frozen interface (L7, run.py; the lead's brief for the build loop):
-    Instruments(propose, review, read_gse, write, observe, standing, grounded, votes, measure, lint_fixable, lint_fix, decompose): every
+    Instruments(propose, review, review_abstention, read_gse, write, observe, standing, grounded, votes, measure, lint_fixable, lint_fix, decompose): every
         source the loop calls, as a parameter object. cli.real_instruments() gives the real ones; a test gives fakes.
     Options(module, authority, ceiling, model_timeout, test_timeout, detective_deadline, detective).
     Run: the facts accumulated so far, private and mutable. A fresh State is assembled from them on each step.
@@ -116,6 +116,7 @@ Path = tuple[str, ...]
 class Instruments:
     propose: Callable[..., Any]
     review: Callable[..., Any]
+    review_abstention: Callable[..., Any]
     read_gse: Callable[..., Any]
     write: Callable[..., Any]
     observe: Callable[..., Any]
@@ -520,7 +521,8 @@ def _read(run: Run, current: State, move: next_move.Move) -> Finish | None:
 
 def _confirmed_spans(current: State) -> int:
     settled = {ob.provenance.span for ob in state.confirmed(current)}
-    return sum(1 for span in current.brief.spans if (span.start, span.end) in settled)
+    abstained = {reading.span_id for reading in current.readings if state.abstention_settled(reading)}
+    return sum(1 for span in current.brief.spans if (span.start, span.end) in settled or span.id in abstained)
 
 
 def _allowance(messages: list[dict]) -> int:
@@ -547,9 +549,27 @@ def _read_span(run: Run, span: Span) -> None:
         if c.code == "admitted":
             held.append(_review_one(run, span, c, gse, proposed, checked, tuple(held)))
     reviews = tuple(held)
+    abstained = (proposed.source, proposed.code) == ("reader", "abstained")
+    abstention = _review_abstention(run, span, proposed, checked, gse) if abstained else None
     _log(run, "reply", source="reader", span=span.id, code=proposed.code, entries=proposed.entries,
          checked=[(c.code, c.detail) for c in checked], reviews=[(r.source, r.code, r.reason) for r in reviews],
+         abstention=None if abstention is None else (abstention.source, abstention.code, abstention.reason),
          gse=(gse.code, gse.detail))
+
+
+def _review_abstention(run: Run, span: Span, proposed: Any, checked: tuple, gse: Any) -> Any:
+    """A reader's abstention is the proposal "this sentence states no requirement on the code"; a fresh reviewer call checks it
+    (Rohan, 2026-12-05: "anything that the small agent does should be checked"; the lead's decision). Its verdict joins the span's
+    reading the moment it is returned."""
+    opts = run.options
+    asked = review.abstention_messages(run.brief, span)
+    verdict = run.instruments.review_abstention(run.brief, span, timeout=opts.model_timeout, num_predict=_allowance(asked))
+    run.readings[span.id] = SpanReading(span.id, proposed, checked, (), gse, verdict)
+    _took(run, "reviewer", {"span": span.id, "obligation": None, "proposal": review.ABSTENTION_LINE,
+                            "num_predict": _allowance(asked), "timeout": opts.model_timeout,
+                            "messages": _messages(verdict.reply), "temperature": _temperature(verdict.reply)},
+          {"result": verdict, "reply": _reply_record(verdict.reply)})
+    return verdict
 
 
 def _review_one(run: Run, span: Span, c: Any, gse: Any, proposed: Any, checked: tuple, held: tuple) -> Any:
@@ -566,6 +586,9 @@ def _review_one(run: Run, span: Span, c: Any, gse: Any, proposed: Any, checked: 
     return verdict
 
 
+_ABSTENTION_FACT = "an independent check found that this sentence does state a requirement"
+
+
 def _previous_lines(reading: SpanReading | None) -> tuple[str, ...]:
     """The last proposal's refusals and dissents, one line each, for the re-read (lead's decision on Rohan's ruling of
     2026-12-05). A checker refusal is shown in full; a reviewer's dissent only as a fact, never with its reason."""
@@ -576,13 +599,15 @@ def _previous_lines(reading: SpanReading | None) -> tuple[str, ...]:
         for entry, checked in zip(reading.reader.entries, reading.checked) if checked.code != "admitted"
     ]
     admitted = [checked for checked in reading.checked if checked.code == "admitted"]
+    abstention_dissent = ([_ABSTENTION_FACT] if reading.abstention is not None
+               and (reading.abstention.source, reading.abstention.code) == ("reviewer", "dissent") else [])
     dissented = [
         f"{_proposal_text(checked.obligation)} — an independent check found that this does not say "
         "what the sentence says"
         for checked, verdict in zip(admitted, reading.reviews)
         if (verdict.source, verdict.code) == ("reviewer", "dissent")
     ]
-    return tuple(refused + dissented)
+    return tuple(refused + dissented + abstention_dissent)
 
 
 def _one_line(text: str) -> str:
@@ -1193,6 +1218,8 @@ def _faulted(run: Run, move: next_move.Move) -> tuple[str, ...]:
         if reading is not None and reading.reader is not None and (reading.reader.source, reading.reader.code) == ("writer", "unavailable"):
             found.append("reader")
         elif reading is not None and reading.reviews and (reading.reviews[-1].source, reading.reviews[-1].code) == ("writer", "unavailable"):
+            found.append("reviewer")
+        elif reading is not None and reading.abstention is not None and (reading.abstention.source, reading.abstention.code) == ("writer", "unavailable"):
             found.append("reviewer")
     return tuple(dict.fromkeys(found))
 

@@ -9,7 +9,9 @@ from uroboros.gse_reader import GseResult
 from uroboros.brief import read_brief
 from uroboros.checker import Entry, check
 from uroboros.obligations import HistoryObligation, Obligation
-from uroboros.review import VERDICTS, input_names, render_proposal, review, review_messages, review_schema
+from uroboros import review as review_module
+from uroboros.review import (
+    VERDICTS, abstention_messages, input_names, render_proposal, review, review_abstention, review_messages, review_schema)
 from uroboros.terms import Lit, Op, Role
 
 SOURCE = '''
@@ -255,3 +257,33 @@ def test_a_second_pair_a_dissent_over_remaining_follows_the_area_pair_and_holds_
     assert json.loads(messages[4]["content"]) == {
         "verdict": "dissent", "reason": "The sentence says total minus used; the proposal subtracts in the other order."}
     assert messages[1:5] == review_messages(brief, brief.spans[1], _obligation())[1:5]
+
+
+# A reader's abstention is a proposal, checked by a fresh reviewer call (the lead's decision; Rohan, 2026-12-05).
+
+def test_the_abstention_messages_are_the_review_system_message_plus_one_rule_sentence_the_same_examples_and_the_sentence():
+    brief = _brief()
+    messages = abstention_messages(brief, brief.spans[0])
+    plain = review_messages(brief, brief.spans[0], _obligation())
+    assert messages[0]["content"] == plain[0]["content"] + " " + review_module.ABSTENTION_RULE
+    assert messages[1:5] == plain[1:5]
+    assert len(messages) == 6 and messages[-1]["role"] == "user"
+    assert messages[-1]["content"] == (
+        "Sentence:\nThe store keeps each key.\n\nDeclarations:\n```python\n"
+        f"{review_module.declaration_headers(brief.declarations)}\n```\n\n"
+        "Proposed reading: this sentence states no requirement on the code (nothing to check).")
+
+
+def test_an_abstention_is_confirmed_dissented_or_abstained_by_the_reviewer_and_a_fault_is_the_writers():
+    brief = _brief()
+    for verdict in VERDICTS:
+        chat = _Chat(_reply("replied", _verdict(verdict, "One sentence.")))
+        result = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=chat)
+        assert (result.source, result.code, result.reason) == ("reviewer", verdict, "One sentence.")
+        call = chat.calls[0]
+        assert call["think"] is False and call["format"] == review_schema() and call["num_predict"] == 200
+    for code in ("reply_incomplete", "unavailable"):
+        fault = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=_Chat(_reply(code)))
+        assert (fault.source, fault.code, fault.reason) == ("writer", code, "")
+    malformed = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=_Chat(_reply("replied", "{oops")))
+    assert (malformed.source, malformed.code) == ("writer", "unavailable")

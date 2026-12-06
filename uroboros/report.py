@@ -45,7 +45,7 @@ import json
 from dataclasses import asdict, dataclass
 
 from uroboros import codes, detective_adapter, questions
-from uroboros.state import State, pending_questions
+from uroboros.state import State, abstention_settled, pending_questions
 
 DELIVERED = "delivered"
 HANDED_BACK = "handed_back"
@@ -82,6 +82,7 @@ class Report:
     answers: tuple[tuple[str, tuple[str, ...], str, str, str], ...] = ()
     regions: tuple[tuple[str, str, int], ...] | str = NOT_READ
     survivor_signs: tuple[tuple[str, str, int], ...] = ()
+    settled_spans: tuple[tuple[str, str, str], ...] = ()
 
 
 def report(state: State, outcome: str, reason: str) -> Report:
@@ -104,7 +105,17 @@ def report(state: State, outcome: str, reason: str) -> Report:
         answers=state.answer_log,
         regions=_regions(state) if state.readings else NOT_READ,
         survivor_signs=_survivor_signs(state),
+        settled_spans=_settled_spans(state),
     )
+
+
+def _settled_spans(state: State) -> tuple[tuple[str, str, str], ...]:
+    """(span id, the sentence, the reviewer's reason) for each span whose reader abstained and whose abstention the reviewer
+    confirmed: settled with no obligation, the sentence states no requirement on the code (the lead's decision; Rohan, 2026-12-05:
+    "anything that the small agent does should be checked")."""
+    texts = {} if state.brief is None else {span.id: span.text for span in state.brief.spans}
+    return tuple((reading.span_id, texts.get(reading.span_id, ""), reading.abstention.reason)
+                 for reading in state.readings if reading.abstention is not None and abstention_settled(reading))
 
 
 def _regions(state: State) -> tuple[tuple[str, str, int], ...]:
@@ -284,6 +295,8 @@ def render(report: Report) -> str:
     lines += _section("residuals", report.residuals)
     lines += _section("survivors (Detective), by fate", [_survivor_text(row) for row in report.survivors])
     lines += _section("survivors by sign and fate", [f"{sign} {fate}: {n}" for sign, fate, n in report.survivor_signs])
+    lines += _section("settled: states no requirement",
+                      [f'{span_id}: "{text}" | reviewer confirmed: {reason}' for span_id, text, reason in report.settled_spans])
     return "\n".join(lines)
 
 

@@ -93,13 +93,17 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
     def confirm(brief_, span, obligation, *, num_predict, timeout, gse=None):
         return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
 
+    def dissent(brief_, span, *, num_predict, timeout):
+        return ReviewResult("reviewer", "dissent", "supplied", REPLY)  # an abstention is not believed, as before it was checked
+
     def write(request, slots, *, num_predict, timeout):
         requests.append(request)
         text = replies.pop(0) if len(replies) > 1 else replies[0]
         return writer._extract(model_client.Reply("replied", f"```python\n{text}```", "stop", None, None, {}, None), slots)
 
     base = cli.real_instruments()
-    tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "write": write,
+    tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "review_abstention": dissent,
+                               "write": write,
                                "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
                                **silent_banks(), **instruments})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,

@@ -240,6 +240,7 @@ def real_instruments() -> run.Instruments:
     return run.Instruments(
         propose=reader.propose,
         review=review.review,
+        review_abstention=review.review_abstention,
         read_gse=gse_reader.read_span,
         write=writer.write,
         observe=observer.observe,

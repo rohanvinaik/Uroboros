@@ -24,6 +24,14 @@ Frozen interface (L2, part 2):
         condition in this sentence; the proposal states none." Nothing else is a disagreement: a result with no Conditional
         is not evidence of no condition, and unread and partial carry no evidence (the lead's decision).
     review_schema() -> dict: the JSON schema for the Ollama format field, required "verdict" and "reason".
+    abstention_messages(brief, span) -> list[dict]: a fresh conversation for a reader's abstention, which is itself a proposal
+        ("this sentence states no requirement on the code") and is checked like any other (Rohan, 2026-12-05: "anything that the
+        small agent does should be checked"; the lead's decision). The system message of review plus one rule sentence
+        (ABSTENTION_RULE), the same example pairs (no example of an abstention: prompt examples change only after a held-out
+        evaluation), then the user message: the sentence, the declarations and "Proposed reading: this sentence states no
+        requirement on the code (nothing to check)." The verdicts are the same: confirmed means the sentence states nothing the
+        code must do.
+    review_abstention(brief, span, *, num_predict, timeout, chat=model_client.chat) -> ReviewResult, as review for that message.
     review(brief, span, obligation, *, num_predict, timeout, gse=None, chat=model_client.chat) -> ReviewResult. A reply that is
         not "replied" is a writer fault. A reply that is not valid JSON of the schema's shape is an instrument fault:
         source "writer", code "unavailable".
@@ -54,6 +62,12 @@ _SYSTEM = (
     "Answer abstained if you cannot decide. "
     "Name the line that decides the verdict in one sentence of reason."
 )
+
+ABSTENTION_RULE = (
+    "When the proposed reading is that the sentence states no requirement on the code, answer confirmed only if the sentence "
+    "states nothing the code must do, and dissent if it states anything the code must do."
+)
+ABSTENTION_LINE = "Proposed reading: this sentence states no requirement on the code (nothing to check)."
 
 
 @dataclass(frozen=True)
@@ -141,6 +155,19 @@ def review_messages(brief: Brief, span: Span, obligation, gse: GseResult | None 
             {"role": "user", "content": _user_message(brief, span, obligation, gse)}]
 
 
+def abstention_messages(brief: Brief, span: Span) -> list[dict]:
+    return [{"role": "system", "content": f"{_SYSTEM} {ABSTENTION_RULE}"}, *example_turns(),
+            {"role": "user", "content": _abstention_user_message(brief, span)}]
+
+
+def _abstention_user_message(brief: Brief, span: Span) -> str:
+    return "\n\n".join([
+        f"Sentence:\n{span.text}",
+        f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
+        ABSTENTION_LINE,
+    ])
+
+
 def _user_message(brief: Brief, span: Span, obligation, gse: GseResult | None) -> str:
     parts = [
         f"Sentence:\n{span.text}",
@@ -165,8 +192,16 @@ def review_schema() -> dict:
 
 def review(brief: Brief, span: Span, obligation, *, num_predict: int, timeout: float, gse: GseResult | None = None,
            chat=model_client.chat) -> ReviewResult:
-    reply = chat(review_messages(brief, span, obligation, gse), num_predict=num_predict, timeout=timeout,
-                 format=review_schema(), think=False)
+    return _verdict(chat(review_messages(brief, span, obligation, gse), num_predict=num_predict, timeout=timeout,
+                         format=review_schema(), think=False))
+
+
+def review_abstention(brief: Brief, span: Span, *, num_predict: int, timeout: float, chat=model_client.chat) -> ReviewResult:
+    return _verdict(chat(abstention_messages(brief, span), num_predict=num_predict, timeout=timeout,
+                         format=review_schema(), think=False))
+
+
+def _verdict(reply: model_client.Reply) -> ReviewResult:
     if reply.code != "replied":
         return ReviewResult("writer", reply.code, "", reply)
     verdict = _parse_reply(reply.text)

@@ -70,10 +70,17 @@ def confirming(brief, span, obligation, *, num_predict, timeout, gse=None):
     return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
 
 
+def unchecked_abstention(brief, span, *, num_predict, timeout):
+    """A reviewer that dissents from every abstention: a reader that abstains is not believed, as before the abstention was
+    checked (the re-read, then the hand-back, are unchanged for the tests that do not mean to settle a span)."""
+    return ReviewResult("reviewer", "dissent", "it states something", REPLY)
+
+
 def instruments(script: Script, entries: dict, **overrides) -> run.Instruments:
     base: dict[str, Any] = dict(
         propose=fake_propose(entries),
         review=confirming,
+        review_abstention=unchecked_abstention,
         read_gse=lambda text, *, timeout: gse_reader.GseResult("unread", (), "no GSE here"),
         write=functools.partial(writer.write, chat=script.chat),
         observe=observer.observe,
@@ -1253,3 +1260,60 @@ def test_the_header_start_from_is_null_without_from(tmp_path):
     header = json.loads((out / "episode" / "episode.jsonl").read_text(encoding="utf-8").splitlines()[0])
     assert header["start_from"] is None
     assert not [e for e in entries_of(out) if e["kind"] == "start_from"]
+
+
+# A reader's abstention is a proposal the reviewer checks (the lead's decision; Rohan, 2026-12-05: "anything that the small agent
+# does should be checked").
+
+DESCRIPTIVE = BRIEF + " Both are plain functions."
+DESCRIPTIVE_SENTENCE = "Both are plain functions."
+SENTINEL = "ABSTENTION-REASON-SENTINEL: this sentence says the functions must be pure"
+FACT = "an independent check found that this sentence does state a requirement"
+
+
+def test_a_confirmed_abstention_settles_its_span_and_a_descriptive_sentence_does_not_stop_the_build(tmp_path):
+    asked: list[str] = []
+
+    def confirm(brief, span, *, num_predict, timeout):
+        asked.append(span.text)
+        return ReviewResult("reviewer", "confirmed", "It states nothing the code must do.", REPLY)
+
+    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, review_abstention=confirm),
+                              brief=DESCRIPTIVE)
+    assert code == 0 and "delivered" in stdout
+    assert asked == [DESCRIPTIVE_SENTENCE]
+    report = (out / "report.txt").read_text(encoding="utf-8")
+    assert "settled: states no requirement" in report
+    assert DESCRIPTIVE_SENTENCE in report and "It states nothing the code must do." in report
+    saved = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert saved["settled_spans"] == [["s3", DESCRIPTIVE_SENTENCE, "It states nothing the code must do."]]
+    reply = next(e for e in entries_of(out) if e["kind"] == "reply" and e["payload"]["span"] == "s3")
+    assert reply["payload"]["abstention"] == ["reviewer", "confirmed", "It states nothing the code must do."]
+
+
+def test_a_dissent_from_an_abstention_reads_the_span_again_shown_the_fact_and_never_the_reason(tmp_path):
+    passed: list[tuple[str, ...]] = []
+    verdicts = iter([ReviewResult("reviewer", "dissent", SENTINEL, REPLY), ReviewResult("reviewer", "confirmed", "", REPLY)])
+
+    def propose(brief, span, *, num_predict, timeout, previous=()):
+        if span.text == DESCRIPTIVE_SENTENCE:
+            passed.append(previous)
+        found = tuple(Entry(span.id, sign, scope, None, "expr", body, None) for sign, scope, body in REQUIRED.get(span.text, ()))
+        return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
+
+    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), {}, propose=propose,
+                                                    review_abstention=lambda brief, span, *, num_predict, timeout: next(verdicts)),
+                              brief=DESCRIPTIVE)
+    assert code == 0, stdout
+    assert passed == [(), (FACT,)]
+    assert SENTINEL not in "\n".join(line for previous in passed for line in previous)
+
+
+def test_the_re_read_of_a_dissented_abstention_is_shown_the_fact_alone():
+    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
+    abstained = SpanReading(brief.spans[0].id, ReaderResult("reader", "abstained", (), REPLY), (), (), None,
+                            ReviewResult("reviewer", "dissent", SENTINEL, REPLY))
+    assert run._previous_lines(abstained) == (FACT,)
+    for code in ("confirmed", "abstained"):
+        quiet = dataclasses.replace(abstained, abstention=ReviewResult("reviewer", code, SENTINEL, REPLY))
+        assert run._previous_lines(quiet) == ()
