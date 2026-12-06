@@ -245,3 +245,27 @@ def test_attested_is_a_frozen_value_of_spans_examples_and_lines():
     attested = check_quotes(Dissent("omission", "never below zero", None, "r"), brief, restatement)
     assert isinstance(attested, Attested)
     assert attested.lines == ()
+
+
+def test_a_quote_on_every_numbered_line_is_broad_and_names_those_lines():
+    restatement = _restatement(("Percent off is at most 100.", "Percent off is never negative."))
+    result = _confirm(restatement, _verdict("dissent", "addition", restatement_quote="Percent off"))
+    assert result.code == "addition"
+    assert result.attested is not None
+    assert result.attested.broad == ("L1", "L2")
+
+
+def test_a_quote_on_some_numbered_lines_is_not_broad_and_names_none():
+    restatement = _restatement(("Percent off is at most 100.", "Price is never negative."))
+    result = _confirm(restatement, _verdict("dissent", "addition", restatement_quote="at most 100"))
+    assert result.code == "addition"
+    assert result.attested is not None
+    assert result.attested.broad == ()
+
+
+def test_a_dissent_with_no_restatement_quote_names_no_broad_line():
+    result = _confirm(_restatement(("Percent off is at most 100.",)),
+                      _verdict("dissent", "omission", brief_quote="never below zero"))
+    assert result.code == "omission"
+    assert result.attested is not None
+    assert result.attested.broad == ()

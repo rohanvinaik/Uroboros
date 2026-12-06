@@ -8,7 +8,7 @@ Frozen interface (pure, 2C unit 17):
     Line(id, obligation_ids, start, end): frozen; id "L1", "L2", ...; the offsets of the numbered line in Restatement.text.
     Restatement(unit, text, lines, digest): frozen; digest is the sha256 hex of text.
     unit_key(obligation) -> str: the scope path cut to its first two names, dotted (a module-scope obligation: the module).
-    words(term) -> str: a term in English.
+    words(term, result=None) -> str: a term in English; result is the callable's result role (None when there is none).
     restate(unit, obligations, brief) -> Restatement.
 """
 
@@ -19,8 +19,8 @@ import json
 import re
 from dataclasses import dataclass
 
-from uroboros import histories, obligations, proposal_expr, review, terms, values
-from uroboros.brief import Brief, Declarations
+from uroboros import histories, obligations, op_outcome, proposal_expr, review, terms, values
+from uroboros.brief import Brief, Declarations, roles_for
 from uroboros.reader import declaration_headers
 
 GLOSSARY: tuple[str, ...] = (
@@ -74,12 +74,14 @@ def unit_key(obligation) -> str:
     return ".".join(obligation.scope.unit.path[:2])
 
 
-def words(term: terms.Term) -> str:
-    """The term in English. The outermost parentheses are not written; each nested binary, comparison or boolean sub-term is."""
-    return _words(term, nested=False)
+def words(term: terms.Term, result: str | None = None) -> str:
+    """The term in English. The outermost parentheses are not written; each nested binary, comparison or boolean sub-term is.
+    A comparison of `result` with a Raised literal reads as a raise (either order); a Raised literal compared with any other
+    role reads as a raise of its class (the same rule as op_outcome: the result role is the callable's last role)."""
+    return _words(term, nested=False, result=result)
 
 
-def _words(term: terms.Term, nested: bool) -> str:
+def _words(term: terms.Term, nested: bool, result: str | None) -> str:
     if isinstance(term, terms.Lit):
         if values.is_raised(term.value):
             return f"a raise of {term.value.exception}"
@@ -92,51 +94,54 @@ def _words(term: terms.Term, nested: bool) -> str:
         return f"{term.role} as of {term.event}"
     if isinstance(term, terms.Quant):
         word = "every" if term.kind == "all" else "some"
-        return f"{word} {term.binder} in {term.domain}: {_words(term.body, nested=False)}"
+        return f"{word} {term.binder} in {term.domain}: {_words(term.body, nested=False, result=result)}"
     if isinstance(term, terms.Apply):
-        raise ValueError(f"no words for the relation {term.relation}")
-    text = _op_words(term)
+        return f"{term.relation}({', '.join(_words(arg, nested=False, result=result) for arg in term.args)})"
+    text = _op_words(term, result)
     if nested and (term.name in _INFIX or term.name in ("eq", "ne")):
         return f"({text})"
     return text
 
 
-def _op_words(term: terms.Op) -> str:
+def _op_words(term: terms.Op, result: str | None) -> str:
     name, args = term.name, term.args
     if name in ("eq", "ne") and len(args) == 2:
-        raised = _raise_comparison(name, args)
+        raised = _raise_comparison(name, args, result)
         if raised is not None:
             return raised
     if name in ("and", "or"):
-        return f" {_INFIX[name]} ".join(_words(arg, nested=True) for arg in args)
+        return f" {_INFIX[name]} ".join(_words(arg, nested=True, result=result) for arg in args)
     if name in _INFIX:
-        left, right = (_words(arg, nested=True) for arg in args)
+        left, right = (_words(arg, nested=True, result=result) for arg in args)
         return f"{left} {_INFIX[name]} {right}"
     if name == "neg":
-        return f"minus {_words(args[0], nested=True)}"
+        return f"minus {_words(args[0], nested=True, result=result)}"
     if name == "not":
-        return f"not {_words(args[0], nested=True)}"
+        return f"not {_words(args[0], nested=True, result=result)}"
     if name == "ifelse":
-        test, then, other = (_words(arg, nested=True) for arg in args)
+        test, then, other = (_words(arg, nested=True, result=result) for arg in args)
         return f"if {test} then {then} otherwise {other}"
     if name == "getitem":
-        return f"element {_words(args[1], nested=True)} of {_words(args[0], nested=True)}"
+        return f"element {_words(args[1], nested=True, result=result)} of {_words(args[0], nested=True, result=result)}"
     if name in _CALLS:
-        return _CALLS[name].format(_words(args[0], nested=True))
+        return _CALLS[name].format(_words(args[0], nested=True, result=result))
     if name == "min":
-        return "the smallest of " + ", ".join(_words(arg, nested=True) for arg in args)
+        return "the smallest of " + ", ".join(_words(arg, nested=True, result=result) for arg in args)
     if name == "max":
-        return "the largest of " + ", ".join(_words(arg, nested=True) for arg in args)
+        return "the largest of " + ", ".join(_words(arg, nested=True, result=result) for arg in args)
     if name == "round":
-        head = f"{_words(args[0], nested=True)} rounded"
-        return head if len(args) == 1 else f"{head} (to {_words(args[1], nested=True)} places)"
+        head = f"{_words(args[0], nested=True, result=result)} rounded"
+        return head if len(args) == 1 else f"{head} (to {_words(args[1], nested=True, result=result)} places)"
     raise ValueError(f"no words for the operator {name}")
 
 
-def _raise_comparison(name: str, args: tuple) -> str | None:
-    """`the call raises E` (eq) and `the call does not raise E` (ne) for a role compared with a Raised literal, either order."""
+def _raise_comparison(name: str, args: tuple, result: str | None) -> str | None:
+    """`the call raises E` (eq) and `the call does not raise E` (ne) for the result role compared with a Raised literal, either
+    order. Any other role compared with a Raised literal reads through the generic rules (a raise of E)."""
+    if result is None:
+        return None
     for role, literal in (args, args[::-1]):
-        if isinstance(role, terms.Role) and isinstance(literal, terms.Lit) and values.is_raised(literal.value):
+        if isinstance(role, terms.Role) and role.name == result and isinstance(literal, terms.Lit) and values.is_raised(literal.value):
             exception = literal.value.exception
             return f"the call raises {exception}" if name == "eq" else f"the call does not raise {exception}"
     return None
@@ -177,16 +182,25 @@ def _clause(brief: Brief, ob) -> str:
     return json.dumps(re.sub(r"\s+", " ", brief.text[start:end]), ensure_ascii=False)
 
 
+def result_role_of_scope(brief: Brief, path: tuple[str, ...]) -> str | None:
+    """The result role of the declared callable at this path (op_outcome's rule), or None when it is not a declared callable
+    or has no declared return (a module-scope or a class-scope obligation)."""
+    if not any(c.path == path for c in brief.declarations.callables):
+        return None
+    return op_outcome.result_role_of(roles_for(brief.declarations, path))
+
+
 def _statement(ob, brief: Brief) -> str | None:
     if ob.provenance.authority != "brief" or ob.provenance.span is None:
         return None
     scope = ".".join(ob.scope.unit.path)
+    result = result_role_of_scope(brief, tuple(ob.scope.unit.path))
     if isinstance(ob, obligations.HistoryObligation):
-        return _history(ob, scope)
+        return _history(ob, scope, result)
     if obligations.is_precondition(ob, review.input_names(brief, ob)):
-        return _precondition(ob, scope)
-    where = _where(ob)
-    body = words(ob.body)
+        return _precondition(ob, scope, result)
+    where = _where(ob, result)
+    body = words(ob.body, result)
     if ob.sign == "required":
         return f"For {scope}, {where}it must hold that {body}."
     if ob.sign == "forbidden":
@@ -196,26 +210,38 @@ def _statement(ob, brief: Brief) -> str | None:
     return f"For {scope}, {where}this is left undecided: {body}. This requires nothing."
 
 
-def _where(ob) -> str:
+def _where(ob, result: str | None) -> str:
     if ob.applicability == terms.Lit(True):
         return ""
-    return f"where {words(ob.applicability)}, "
+    return f"where {words(ob.applicability, result)}, "
 
 
-def _precondition(ob, scope: str) -> str:
-    assumed = words(ob.body) if ob.sign == "required" else f"not {words(ob.body)}"
-    return f"For {scope}, {_where(ob)}assumes {assumed}. Calls outside it are not decided."
+def _precondition(ob, scope: str, result: str | None) -> str:
+    assumed = words(ob.body, result) if ob.sign == "required" else f"not {words(ob.body, result)}"
+    return f"For {scope}, {_where(ob, result)}assumes {assumed}. Calls outside it are not decided."
 
 
-def _history(ob: obligations.HistoryObligation, scope: str) -> str:
+# The modal of a history, by its sign: the history statement carries its sign as the other statements do (Rohan's negative
+# specification: a forbidden history must not read as a plain statement).
+_HISTORY_MODAL = {
+    "required": "must happen",
+    "forbidden": "must never happen",
+    "permitted": "may happen",
+    "open": "is left undecided",
+}
+
+
+def _history(ob: obligations.HistoryObligation, scope: str, result: str | None) -> str:
     witness = ""
     if ob.params:
         names = ", ".join(f"{name} ({sort})" for name, sort in ob.params)
         shown = ", ".join(f"{name} = {value!r}" for name, value in ob.grounding)
         witness = f"for any {names} (the brief's example used {shown}), "
     calls = "; ".join(f"{call.event}: {_call_text(call)}" for call in ob.history.calls)
-    expects = "; ".join(_expect_text(e) for e in ob.history.expects)
-    return f"For {scope}, {witness}the calls in order {calls} give: {expects}."
+    expects = "; ".join(_expect_text(e, result) for e in ob.history.expects)
+    modal = _HISTORY_MODAL[ob.sign]
+    tail = " This requires nothing." if ob.sign in ("permitted", "open") else ""
+    return f"For {scope}, {witness}{modal}: the calls in order {calls} give: {expects}.{tail}"
 
 
 def _call_text(call: histories.Call) -> str:
@@ -226,11 +252,11 @@ def _call_text(call: histories.Call) -> str:
     return text if call.result is None else f"{call.result} = {text}"
 
 
-def _expect_text(expect: histories.Expect) -> str:
+def _expect_text(expect: histories.Expect, result: str | None) -> str:
     if expect.kind == "raise":
         return f"{expect.event} raises {expect.exception}"
     if expect.term is None:  # Expect's own check: a return or an assert has a term
         raise ValueError(f"the expectation at {expect.event} has no term")
     if expect.kind == "return":
-        return f"{expect.event} returns {words(expect.term)}"
-    return f"after {expect.event}, {words(expect.term)}"
+        return f"{expect.event} returns {words(expect.term, result)}"
+    return f"after {expect.event}, {words(expect.term, result)}"

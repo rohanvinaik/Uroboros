@@ -94,9 +94,27 @@ def test_an_l3_internal_operator_is_a_value_error_naming_it(name):
 
 
 def test_a_raise_equal_to_the_result_role_reads_as_the_call_raises_and_its_negation_does_not():
-    assert words(OP("eq", (RESULT_STR, LIT(values.Raised("ValueError"))))) == "the call raises ValueError"
-    assert words(OP("eq", (LIT(values.Raised("ValueError")), RESULT_STR))) == "the call raises ValueError"
-    assert words(OP("ne", (RESULT_STR, LIT(values.Raised("ValueError"))))) == "the call does not raise ValueError"
+    assert words(OP("eq", (RESULT_STR, LIT(values.Raised("ValueError")))), "result") == "the call raises ValueError"
+    assert words(OP("eq", (LIT(values.Raised("ValueError")), RESULT_STR)), "result") == "the call raises ValueError"
+    assert words(OP("ne", (RESULT_STR, LIT(values.Raised("ValueError")))), "result") == "the call does not raise ValueError"
+
+
+def test_a_parameter_compared_with_a_raise_reads_as_a_raise_of_its_class_not_as_the_call_raising():
+    body = OP("eq", (AGE, LIT(values.Raised("ValueError"))))
+    assert words(body, "result") == "age equals a raise of ValueError"
+    assert words(body, None) == "age equals a raise of ValueError"
+
+
+def test_an_apply_reads_as_the_relation_and_its_arguments_in_words():
+    assert words(terms.Apply("ok", (PRICE, LIT(5)))) == "ok(price, 5)"
+
+
+def test_a_parameter_raise_obligation_is_worded_by_the_restatement_as_a_raise_of_its_class():
+    brief = _brief()
+    span = _span_of(brief, "The function raises ValueError when age is negative.")
+    ob = _ob("s1.1", "required", OP("eq", (AGE, LIT(values.Raised("ValueError")))), ("m", "age_group"), span=span)
+    # a body that names only the inputs is a precondition (an assumption), worded by the same rule
+    assert "assumes age equals a raise of ValueError. Calls outside it are not decided." in restate("m.age_group", (ob,), brief).text
 
 
 def test_a_raised_literal_anywhere_else_reads_as_a_raise_of_it():
@@ -160,8 +178,34 @@ def test_a_history_obligation_states_its_calls_in_order_its_witness_and_its_expe
     ob = HistoryObligation("s3.1", "required", history, (("age", "int"),), (("age", 3),), Scope(Unit("function", ("m", "age_group"))),
                            "proposed", Provenance("brief", span))
     text = restate("m.age_group", (ob,), brief).text
-    assert ("1. [s3.1] For m.age_group, for any age (int) (the brief's example used age = 3), the calls in order "
+    assert ("1. [s3.1] For m.age_group, for any age (int) (the brief's example used age = 3), must happen: the calls in order "
             "e1: r = age_group(-1) give: e1 raises ValueError. The brief: \"The function raises ValueError when age is negative.\"") in text
+
+
+def _history_obligation(sign: str, span):
+    history = histories.History((histories.Call("e1", None, "age_group", args=(LIT(-1),), result="r"),),
+                                (histories.Expect("e1", "raise", exception="ValueError"),))
+    return HistoryObligation("s3.1", sign, history, (), (), Scope(Unit("function", ("m", "age_group"))), "proposed",
+                             Provenance("brief", span))
+
+
+@pytest.mark.parametrize("sign, phrase, tail", [
+    ("forbidden", "must never happen", ""),
+    ("permitted", "may happen", " This requires nothing."),
+    ("open", "is left undecided", " This requires nothing."),
+])
+def test_a_history_states_its_sign_as_the_other_statements_do(sign, phrase, tail):
+    brief = _brief()
+    span = _span_of(brief, "The function raises ValueError when age is negative.")
+    text = restate("m.age_group", (_history_obligation(sign, span),), brief).text
+    assert f"For m.age_group, {phrase}: the calls in order e1: r = age_group(-1) give: e1 raises ValueError.{tail}" in text
+
+
+def test_a_forbidden_history_never_reads_as_a_plain_statement():
+    brief = _brief()
+    span = _span_of(brief, "The function raises ValueError when age is negative.")
+    text = restate("m.age_group", (_history_obligation("forbidden", span),), brief).text
+    assert "For m.age_group, must happen" not in text
 
 
 def test_a_raise_obligation_with_a_negative_applicability_is_the_call_raises_row():

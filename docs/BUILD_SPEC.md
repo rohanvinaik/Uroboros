@@ -2852,7 +2852,7 @@ GLOSSARY: tuple[str, ...]          # the fixed glossary lines, below
 Line(id: str, obligation_ids: tuple[str, ...], start: int, end: int)      # frozen: id "L1", "L2", ...; offsets of the line in Restatement.text
 Restatement(unit: str, text: str, lines: tuple[Line, ...], digest: str)   # frozen; digest is the sha256 hex of text
 unit_key(obligation) -> str        # the scope path cut to its first two names, dotted; a module-scope obligation: the module
-words(term: Term) -> str           # a term in English, below
+words(term: Term, result: str | None = None) -> str           # a term in English, below; result is the callable's result role (the last role, op_outcome's rule), None when there is none
 restate(unit: str, obligations: tuple, brief: Brief) -> Restatement
 ```
 
@@ -2878,6 +2878,8 @@ Every nested binary, comparison and boolean sub-term stays parenthesized. A role
 | Quant all, any | `every x in D: B`, `some x in D: B` |
 | `eq` or `ne` of the result role with a `Raised` literal (either order) | `the call raises E`, `the call does not raise E` (S15) |
 | a `Raised` literal anywhere else | `a raise of E` |
+| `Apply` of a relation | `<relation>(<args in words>)`, the arguments comma-separated (added 2026-12-06, the lead's ruling) |
+| `eq` or `ne` of a role that is not the result role with a `Raised` literal | the generic rules: `<role> equals a raise of E` (a parameter is not the outcome) |
 | any other op (the L3-internal ones) | ValueError naming it, as `render_term` does |
 
 The text of a restatement, in this order. Lines are separated by "\n".
@@ -2908,7 +2910,7 @@ its body:
 | forbidden | `For S, where A, it must never hold that B.` |
 | permitted | `For S, where A, it may hold that B. This requires nothing.` |
 | open | `For S, where A, this is left undecided: B. This requires nothing.` |
-| a `HistoryObligation` | `For S, for any <role (sort), ...> (the brief's example used <role = witness>, ...), the calls in order <e1: call; e2: call; ...> give: <e2 returns X; e3 raises E; after e2, <words(term)>>.` Each call is written as Python, `receiver.name(args)` with its result role as `role = ` when it has one. |
+| a `HistoryObligation` | `For S, <witness>MODAL: the calls in order <e1: call; e2: call; ...> give: <e2 returns X; e3 raises E; after e2, <words(term)>>.` where `<witness>` is `for any <role (sort), ...> (the brief's example used <role = witness>, ...), ` (omitted with no params) and MODAL is by sign (ruling of 2026-12-06): required `must happen`; forbidden `must never happen`; permitted `may happen`, with ` This requires nothing.` after the period; open `is left undecided`, with ` This requires nothing.` after the period. Each call is written as Python, `receiver.name(args)` with its result role as `role = ` when it has one.
 
 `<clause>` is the brief text of the obligation's provenance span with every run of whitespace made one space, quoted with `json.dumps(...,
 ensure_ascii=False)`. An obligation with no span, or whose authority is not `brief`, has no statement: a restatement is of the brief's own
@@ -2937,7 +2939,7 @@ Tests that must fail before the unit exists:
 | `unit_key` of scope paths `("m","f")`, `("m","C","push")`, `("m",)` | `m.f`, `m.C`, `m` |
 | every `Line` | `text[line.start:line.end]` starts with its number |
 
-Built: `uroboros/restatement.py`, `tests/test_restatement.py` (53 rows, with the parametrized operators). The history statement follows the template as written, with no sign (open question for the lead: see the report). Where a unit's header is several callables, `Declared:` is on its own line and the headers follow, one per line.
+Built: `uroboros/restatement.py`, `tests/test_restatement.py` (60 rows, with the parametrized operators). The history statement carries its sign (the modal table above, the lead's ruling of 2026-12-06). Where a unit's header is several callables, `Declared:` is on its own line and the headers follow, one per line.
 
 #### 2C unit 18: `confirm.py`, the confirmer
 
@@ -2954,7 +2956,7 @@ SOURCE = "confirmer"
 CLASSES = ("addition", "omission", "contradiction", "decided_but_open", "open_but_decided")
 INSTRUCTIONS: str                                         # below
 Dissent(kind: str | None, brief_quote: str | None, restatement_quote: str | None, reason: str)    # frozen
-Attested(spans: tuple[str, ...], examples: tuple[str, ...], lines: tuple[Line, ...])  # frozen: the prose span ids and the example block ids the brief quote lies in; the restatement lines the other lies in
+Attested(spans: tuple[str, ...], examples: tuple[str, ...], lines: tuple[Line, ...], broad: tuple[str, ...] = ())  # frozen (broad: the lead's ruling, 2026-12-06; the ids of the lines a quote selected when it selects every numbered line, else ()): the prose span ids and the example block ids the brief quote lies in; the restatement lines the other lies in
 ConfirmResult(source: str, code: str, reason: str, dissent: Dissent | None, attested: Attested | None, reply: object)    # frozen
     source "confirmer" for a verdict (code confirmed, abstained, unattested or a class) or "writer" on an instrument fault (the model client's code).
 confirm_messages(brief, unit: str, restatement: Restatement) -> list[dict]
@@ -3021,7 +3023,7 @@ Tests that must fail before the unit exists, with a scripted `chat`:
 | `reply_incomplete`; a reply that is not JSON | `source == "writer"`, the code `reply_incomplete`; `unavailable` |
 | the messages | contain `brief.text` verbatim, the headers, the restatement, and no other text; no example turn; none of the reader's prompt |
 
-Built: `uroboros/confirm.py`, `tests/test_confirm.py` (30 tests, the parametrized rows included), the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Not built here: the record's naming of a `broad` quote (rule 4): `Attested` has no field for it, and no record module is in this unit.
+Built: `uroboros/confirm.py`, `tests/test_confirm.py` (33 tests, the parametrized rows included). `Attested` gains `broad` (the lead's ruling, 2026-12-06): the ids of the restatement lines a quote selected when it selects every numbered line, `()` when none, no bool; unit 21 records it., the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Not built here: the record's naming of a `broad` quote (rule 4): `Attested` has no field for it, and no record module is in this unit.
 
 #### 2C unit 19: `confirm_acts.py`, what a dissent does
 
