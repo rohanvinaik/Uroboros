@@ -1548,7 +1548,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `example_conflicts.py` | two examples with the same calls and different expected results | Haiku | built |
 | `cli.py`, `run.py`, `record.py` | the examples compiled at the start; a refusal is exit 2; the `examples` entry | Haiku | built |
 | `example_check.py` | a reading checked against the examples: `contradicts_example`, `bounded`, `unsupported_query` | Sonnet | built |
-| `gse_code_lexicon.py` | L1: forms to entries, registers, the Merkle root (the label RAISE among them) | Haiku | not built |
+| `gse_code_lexicon.py` | L1: forms to entries, registers, the Merkle root (the label RAISE among them) | Haiku | built |
 | `gse_code_tokens.py` | L2: prose to typed tokens with exact spans | Haiku | not built |
 | `gse_code_parse.py` | L3: tokens to conditions and predicates | Sonnet | not built |
 | `gse_code_sentence.py` | L3: statements and linkers | Sonnet | not built |
