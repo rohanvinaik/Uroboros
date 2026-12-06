@@ -2449,6 +2449,12 @@ Tests that must fail before the unit exists:
 | two statements joined by `;` | a `Linked("AND", ...)` of two IMPLIES |
 | a sentence with a word outside the lexicon | `Unread(unread_token)` over that word's span |
 
+Decision made in the build (the lead, 2026-12-06, from the stop on unit 12): structure is the parse layer's job, so a type restatement is read here,
+not recognised in unit 12. A statement `<role> is|are [not] <type>` (an input's name, the lexicon's `copula`, optional `negation` and `type` roles, the type
+entry carrying its sort: unit 7) is `Clause("type", (Op("TYPE", (role atom, type atom), sign, span, None),), span)`; the type atom's entry has the sort.
+`TYPE` is a structure label of this layer, not one of the lexicon's LABELS, and `evaluate` never sees it. It joins statements like any other. Tests: the
+`Age is an integer.` rows at the end of `tests/test_gse_code_sentence.py`. Unit 12 sets it aside or refuses it.
+
 #### 2C unit 11: `gse_code_operators.py`, L4 of the reader
 
 Purpose. One pure function per operator label. Each yields a term of the intent language, or a refusal name. There is no layer of predicate

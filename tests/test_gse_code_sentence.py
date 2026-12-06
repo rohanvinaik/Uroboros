@@ -283,3 +283,45 @@ def test_a_prohibition_with_and_without_a_subject_entry():
     assert _tree(_read("Never raises ValueError.")) == ("statement", (NEVER_RAISE,))
     assert _tree(_read("If age is negative, it does not raise ValueError.")) == _implies(NEGATIVE, NEVER_RAISE)
     assert _tree(_read("The method never raises ValueError.")) == ("statement", (NEVER_RAISE,))
+
+
+# ---- a type restatement: "<role> is/are <type>" (unit 10 follow-up: the lexicon's copula, negation and type roles, with the type's sort) ----
+
+def _type_clause(role: str, form: str, sign: int = 1) -> tuple:
+    return ("type", (("TYPE", (("role", role), ("lit", form)), sign, None),))
+
+
+def test_a_role_is_an_integer_is_a_type_clause_over_the_role_and_the_type_word():
+    tree = _read("Age is an integer.")
+    assert _tree(tree) == _type_clause("age", "an integer")
+    assert isinstance(tree, Clause) and tree.span == (0, 18)
+
+
+def test_a_role_is_a_string_is_a_type_clause_whose_type_entry_names_its_sort():
+    tree = _read("Age is a string.")
+    assert _tree(tree) == _type_clause("age", "a string")
+    assert isinstance(tree, Clause)
+    op = tree.parts[0]
+    assert isinstance(op, Op) and op.operands[1].entry.operator.sort == "str"  # type: ignore[union-attr]
+
+
+def test_a_plural_role_and_are_read_the_same():
+    assert _tree(_read("Ages are integers.")) == _type_clause("age", "integers")
+
+
+def test_a_negated_type_restatement_carries_the_sign_minus_one():
+    assert _tree(_read("Age is not an integer.")) == _type_clause("age", "an integer", -1)
+
+
+def test_a_type_clause_joins_statements_like_any_other():
+    tree = _read("Age is an integer; if age is under 13, the result is 'child'.")
+    assert isinstance(tree, Linked) and tree.linker == "AND"
+    assert _tree(tree) == ("AND", (_type_clause("age", "an integer"), _implies(UNDER_13, CHILD)))
+
+
+def test_a_comparison_is_not_a_type_restatement():
+    assert _tree(_read("If age is under 13, the result is 'child'.")) == _implies(UNDER_13, CHILD)
+
+
+def test_a_word_after_a_type_restatement_is_unread():
+    _unread(_read("Age is an integer banana."), "unread_token")

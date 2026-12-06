@@ -5,11 +5,13 @@ A sentence is an optional heading before a colon, then statements joined by comm
 `<outcome> if|when <condition>`, `If|When <condition>, <outcome>`, a fronted condition `<condition>, <outcome>`, or
 `Otherwise, <outcome>`. A statement commits its outcome under a condition: an outcome with no condition is `consequent_unattached`
 (a prohibition, a negated raise, stands without one: INTENT_LANGUAGE.md, A raise), an `if` clause with no outcome is
-`antecedent_unattached`, two `if` clauses on one outcome are `antecedent_twice`. A condition or an outcome that unit 9 refuses passes its
+`antecedent_unattached`, two `if` clauses on one outcome are `antecedent_twice`. A type restatement `<role> is|are [not] <type>` (roles copula, negation, type of the lexicon) is a statement of its own: a `Clause("type")`
+over an `Op("TYPE", (role atom, type atom), sign, span, None)`, the type atom's entry carrying the sort it stands for (unit 7); unit 12
+sets it aside or refuses it by comparing that sort with the role's declared sort. A condition or an outcome that unit 9 refuses passes its
 own name through, over its own span: the sentence is never partly read, so the first refusal is the sentence's.
 
 Frozen interface (2C unit 10, pure):
-    Clause(kind, parts, span): frozen; kind is "statement", "condition", "consequent", "otherwise" or "heading"; parts are the Ops read.
+    Clause(kind, parts, span): frozen; kind is "statement", "condition", "consequent", "otherwise", "heading" or "type"; parts are the Ops read.
     Linked(linker, clauses, span): frozen; linker is "IMPLIES", "OTHERWISE", "AND" or "OR".
     parse_sentence(tokens, lexicon, frame) -> Linked | Clause | Unread: one tree per sentence. A sentence's span runs from its first
         token to its final stop when it has one.
@@ -21,7 +23,7 @@ import dataclasses
 from dataclasses import dataclass
 
 from uroboros.gse_code_lexicon import Lexicon
-from uroboros.gse_code_parse import Op, Reader, Unread
+from uroboros.gse_code_parse import Atom, Op, Reader, Unread
 from uroboros.gse_code_tokens import Frame, Token
 
 
@@ -111,6 +113,9 @@ class _Sentence:
     # ---- one statement ----
 
     def _statement(self, i: int) -> tuple[Linked | Clause | Unread, int]:
+        typed = self._type(i)
+        if typed is not None:
+            return typed
         if self.r.role(i) == "complement":
             return self._otherwise(i)
         if self.r.label(i) == "IMPLIES":
@@ -118,6 +123,24 @@ class _Sentence:
         if self.r.starts_outcome(i):
             return self._outcome_first(i)
         return self._fronted(i, i)
+
+    def _type(self, i: int) -> tuple[Clause, int] | None:
+        """`<role> is|are [not] <type>` at i, or None when the tokens there are not one."""
+        if self.r.tokens[i].kind != "INPUT" or not self.r.is_copula(i + 1):
+            return None
+        j = i + 1 + self.r.length(i + 1)
+        sign = 1
+        if self.r.role(j) == "negation":
+            sign, j = -1, j + self.r.length(j)
+        found = self.r.entry(j)
+        if found is None or self.r.role(j) != "type" or found[0].operator is None or found[0].operator.sort is None:
+            return None
+        end = j + found[1]
+        words = self.r.tokens[j:end]
+        type_token = Token(" ".join(t.text for t in words), "WORD", self.r.span(j, end), " ".join(found[0].form))
+        span = self.r.span(i, end)
+        op = Op("TYPE", (Atom(self.r.tokens[i], None), Atom(type_token, found[0])), sign, span, None)
+        return Clause("type", (op,), span), end
 
     def _otherwise(self, i: int) -> tuple[Linked | Unread, int]:
         start = i
