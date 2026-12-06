@@ -327,3 +327,22 @@ def test_a_raise_inside_a_disjunction_is_refused_naming_the_term():
     ))
     with pytest.raises(ValueError, match="ValueError"):
         only([_raise_test(body)])
+
+
+# The brief's words (2C unit 22): the enforcement carries the brief's text verbatim; nothing enforces it.
+
+def test_enforce_carries_the_brief_text_verbatim_as_words():
+    test = expression_test(("kv", "note"), (("n", 1),), Lit(True))
+    enforcement = enforce(move([test]), "kv", kv_brief())
+    assert enforcement.words == kv_brief().text
+
+
+def test_the_words_keep_the_examples_and_the_prose_as_written():
+    text = "Prices are whole cents.\n\n>>> clamp(5, 0, hi=3)\n3\n\nA trailing sentence.\n"
+    enforcement = enforce(move([]), "kv", read_brief(text, "kv", KV))
+    assert enforcement.words == text
+
+
+def test_an_enforcement_with_no_brief_prose_still_carries_the_examples_as_words():
+    text = ">>> clamp(5, 0, hi=3)\n3"
+    assert enforce(move([]), "kv", read_brief(text, "kv", KV)).words == text

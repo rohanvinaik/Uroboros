@@ -1583,7 +1583,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | built |
 | `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | built |
 | `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | built |
-| `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | not built |
+| `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | built |
 | the corpus's briefs | the worked examples in doctest form | Haiku | not built |
 | the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | not built |
 | `tests/test_contract_acceptance.py` | the acceptance of the phase | Sonnet | not built |
@@ -3247,6 +3247,12 @@ Tests that must fail before the unit exists: for each of the five kinds, `reques
 section; the brief with examples is in it with its `>>>` lines; `enforce(...).words == brief.text`; the sections after it are as before and in
 the same order; the request digest changes when the brief's text changes and nothing else does; a brief with no prose (examples only) renders; no
 section carries a count of passing tests.
+
+Built: `uroboros/render_enforcement.py` (`Enforcement.words`, the last field, `brief.text` verbatim), `uroboros/render_request.py` (the
+section `_words`, after the instruction, `brief.text` with its trailing whitespace removed), `tests/test_render_enforcement.py` (three
+rows added) and `tests/test_render_request.py` (the rows above; the old "nothing to say" row now carries the words section). Not built
+as written: the run record does not log `Enforcement.words` (`run.py`'s `_enforcement_payload` names its keys and is not in this unit's
+files). The request reads `brief.text` directly, not `enforce(...).words`: the same text, without a second enforcement.
 
 #### 2C unit 23: the corpus's briefs
 

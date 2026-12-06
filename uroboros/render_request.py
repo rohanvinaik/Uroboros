@@ -13,6 +13,8 @@ Frozen interface (L7, unit 9):
         repair, repair_prerequisite, form_move) is a ValueError. Plain text and fenced Python; no score, no count of passing
         or failing tests, no menu of alternatives. Sections, in this order, each only when non-empty:
         1. The one instruction, by kind.
+        1a. (2C unit 22) The brief's words: brief.text with its trailing whitespace removed, in a text fence, under "The brief, in
+           the person's own words (read-only; the checks below come from it):". Read-only: nothing enforces it.
         2. "Functions to write:" each open slot. construct and reconstruct: its header. repair, repair_prerequisite and
            form_move: the kept def text of the slot (move.current, lead's decision, 2026-12-05), else the header.
         3. "Read-only context (do not change):" the move's context.
@@ -47,6 +49,7 @@ def request(move: Move, module: str, brief: Brief) -> str:
         raise ValueError(f"a {move.kind} move has no writer request")
     sections = [
         _INSTRUCTIONS[move.kind],
+        _words(brief),
         _functions(move),
         _context(move),
         _checks(move, module, brief),
@@ -64,6 +67,16 @@ def _fenced(text: str) -> str:
 
 def _titled(title: str, blocks: list[str]) -> str:
     return "" if not blocks else "\n\n".join([title] + blocks)
+
+
+# 1a. The brief's words.
+
+_WORDS_TITLE = "The brief, in the person's own words (read-only; the checks below come from it):"
+
+
+def _words(brief: Brief) -> str:
+    text = brief.text.rstrip()
+    return "" if not text else f"{_WORDS_TITLE}\n```text\n{text}\n```"
 
 
 # 2. The functions to write.

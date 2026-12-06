@@ -218,7 +218,8 @@ def test_the_other_edited_kinds_show_the_carried_def_too(kind):
 def test_the_request_and_the_enforcement_agree_when_the_move_has_nothing_to_say():
     move = make("construct", slots=(), tests=())
     out = request(move, "docs", brief())
-    assert out == 'Write the body of each function below so that every check under "Checks" holds.'
+    assert out == ('Write the body of each function below so that every check under "Checks" holds.\n\n'
+                   + WORDS_HEADER + "\n```text\nf returns n. g doubles.\n```")
     assert enforce(move, "docs", brief()).slots == ()
 
 
@@ -237,3 +238,51 @@ def test_a_raise_test_is_shown_in_the_request_as_the_enforcement_renders_it():
     [(_id, source)] = histories_as_python(move, "docs", brief())
     assert "with pytest.raises(ValueError):" in source
     assert source in request(move, "docs", brief())
+
+
+# The brief's words (2C unit 22): the person's words, verbatim, beside the checks, read-only.
+
+WORDS_HEADER = "The brief, in the person's own words (read-only; the checks below come from it):"
+
+
+@pytest.mark.parametrize("kind", sorted(CASES))
+def test_the_brief_words_are_the_second_section_verbatim(kind):
+    move = make(kind, **CASES[kind])
+    enforcement = enforce(move, "docs", brief())
+    out = request(move, "docs", brief())
+    assert out.split("\n\n")[1].startswith(WORDS_HEADER)
+    assert f"{WORDS_HEADER}\n```text\n{enforcement.words}\n```" in out
+    assert out.index(WORDS_HEADER) < out.index("Functions to write:")
+
+
+@pytest.mark.parametrize("kind", sorted(CASES))
+def test_the_sections_after_the_words_are_as_before(kind):
+    move = make(kind, **CASES[kind])
+    out = request(move, "docs", brief())
+    without_words = out.replace(f"{WORDS_HEADER}\n```text\nf returns n. g doubles.\n```\n\n", "")
+    order = ("Functions to write:", "Read-only context (do not change):", "Checks:", "What is wrong:", "Refused:",
+             "Do not write these again:", "Move:")
+    present = [title for title in order if title in without_words]
+    assert present == [title for title in order if title in out and title != WORDS_HEADER]
+    assert [without_words.index(title) for title in present] == sorted(without_words.index(title) for title in present)
+
+
+def test_a_brief_with_examples_only_renders_its_example_lines_in_the_request():
+    text = "Prices are whole cents.\n\n>>> price_after(1000, 10, 50)\n850\n>>> price_after(100, 100, 0)\n0"
+    out = request(make("construct", slots=(F_SLOT,)), "docs", read_brief(text, "docs", DECLARATIONS))
+    assert f"```text\n{text}\n```" in out
+    examples_only = request(make("construct", slots=()), "docs", read_brief(">>> f(1)\n2", "docs", DECLARATIONS))
+    assert f"```text\n>>> f(1)\n2\n```" in examples_only
+
+
+def test_the_request_digest_changes_with_the_brief_text_and_nothing_else_does():
+    before = request(make("construct", slots=(F_SLOT,)), "docs", read_brief("f returns n. g doubles.", "docs", DECLARATIONS))
+    after = request(make("construct", slots=(F_SLOT,)), "docs", read_brief("f returns n. g doubles!", "docs", DECLARATIONS))
+    assert before != after
+    assert before.replace("f returns n. g doubles.", "W") == after.replace("f returns n. g doubles!", "W")
+
+
+def test_no_section_carries_a_count_of_passing_tests():
+    for kind in CASES:
+        out = request(make(kind, **CASES[kind]), "docs", brief())
+        assert not re.search(r"\b\d+\s+(of\s+\d+\s+)?(tests?|checks?|passing|failing|passed|failed|pass|fail)\b", out, re.I)

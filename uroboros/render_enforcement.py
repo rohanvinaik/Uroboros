@@ -8,7 +8,7 @@ a grammar of Uroboros's own. This module is the theorem; render_request.py is th
 may differ in wording, never in content. The one rendering of a test as Python, histories_as_python, is used by both.
 
 Frozen interface (L7, unit 8):
-    Enforcement(slots, excluded, tests, pytest_source, step, refusals): frozen dataclass. slots are the open slots, what the compiler
+    Enforcement(slots, excluded, tests, pytest_source, step, refusals, words): frozen dataclass. slots are the open slots, what the compiler
         admits replies against. excluded is the realization keys the compiler refuses (python_compiler.realization_key of
         each excluded def text of the move). tests are what the observer runs. pytest_source is the same tests as one pytest
         module, for Detective's standing: `import pytest`, `import <module>`, then `def test_<n>():` for each test, n from 0
@@ -34,6 +34,8 @@ Frozen interface (L7, unit 8):
         its result role when it has one, with the probe's values for the history's parameters; then each expectation of
         its event: an assert is `assert <term>`, a raise is a `with pytest.raises(<Class>):` around the call, a return is
         `assert <result role> == <value>`. A forbidden obligation's claim is rendered as it stands (it carries the not).
+    words (2C unit 22): brief.text verbatim, prose and examples. Read-only: nothing enforces it; the request shows it beside
+        the checks, and the compiler reads none of its prose.
 
 A term that no Python form can state (a state read at an event, a named relation) is a ValueError naming it, as the observer
 does for the same terms; so is a return expectation on a call that binds no result role, and a probe that is neither
@@ -65,12 +67,13 @@ class Enforcement:
     pytest_source: str
     step: Step | None
     refusals: tuple[tuple[tuple[str, ...], str, str], ...]
+    words: str
 
 
 def enforce(move: Move, module: str, brief: Brief) -> Enforcement:
     sources = histories_as_python(move, module, brief)
     return Enforcement(move.slots, frozenset(realization(text) for text in move.exclusions), move.tests,
-                       _pytest_module(module, tuple(source for _id, source in sources)), move.step, move.refusals)
+                       _pytest_module(module, tuple(source for _id, source in sources)), move.step, move.refusals, brief.text)
 
 
 def histories_as_python(move: Move, module: str, brief: Brief) -> tuple[tuple[str, str], ...]:
