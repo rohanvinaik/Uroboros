@@ -765,6 +765,12 @@ TABLE: dict[tuple[str, str], Row] = {
         're-propose for the span: a clause cites words the span does not hold',
         'read',
     ),
+    ('clauses', 'skipped'): Row(
+        'clauses',
+        'skipped',
+        'the span goes to the formula rung; the detail names why (no callable to read the clauses for)',
+        'read',
+    ),
     ('confirmer', 'confirmed'): Row(
         'confirmer',
         'confirmed',

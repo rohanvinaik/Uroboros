@@ -1776,6 +1776,7 @@ def test_the_clauses_rung_is_skipped_with_a_named_detail_when_no_callable_reads_
     read_move(r)
     skipped = [e.payload for e in r.record.entries if e.kind == "reply" and e.payload.get("source") == "clauses"]
     assert skipped == [{"source": "clauses", "span": "s1", "code": "skipped", "detail": "no callable to read the clauses for"}]
+    assert codes.is_code("clauses", "skipped")
     assert run.assemble(r).readings[0].rung == "formula" and statuses(r) == {"s1.1": "known"}
 
 

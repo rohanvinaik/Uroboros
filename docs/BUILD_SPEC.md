@@ -167,6 +167,7 @@ table and the source table there.
 | Clauses | proposed | each clause goes through the deterministic reader | `gse_code.py` |
 | Clauses | abstained | check the abstention | `review.py` |
 | Clauses | unattested | re-propose for the span: a clause cites words the span does not hold | `read` |
+| Clauses | skipped | the span goes to the formula rung; the detail names why (no callable to read the clauses for) | `read` |
 | Confirmer | confirmed | the unit's proposed obligations become known | solver |
 | Confirmer | abstained | the obligations stay proposed; open intent | `ask` |
 | Confirmer | unattested | the dissent is not acted on; confirm again, within the reading budget | `read` |
@@ -1499,7 +1500,7 @@ A prose span is read on a ladder of three rungs. A span at a rung is read by tha
 
 Not yet in The code table. A unit that first needs a source adds its rows to The code table (after Partition), its source to
 `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit.
-The count is 103 now; unit 3 makes it 108, unit 5a makes it 113, unit 15 makes it 116, unit 16 makes it 119, unit 18 makes it 127 and unit 21 makes it 128 (the Confirmer's `carried`). These are the lead's
+The count is 103 now; unit 3 makes it 108, unit 5a makes it 113, unit 15 makes it 116, unit 16 makes it 119, unit 18 makes it 127 and unit 21 makes it 129 (the Confirmer's `carried` and the Clauses' `skipped`). These are the lead's
 names, from Rohan's terms and the lead's five classes. The consumer of every row exists in this phase. Units 0a to 0f and 15a add no code
 (a raise is a value, S15; their refusals use codes that exist, and the reader's refusal names are the `why`s of `gse_code_claims.WHYS`), so
 these counts stand.
@@ -1522,6 +1523,7 @@ these counts stand.
 | Clauses | proposed | each clause goes through the deterministic reader | `gse_code.py` |
 | Clauses | abstained | check the abstention | `review.py` |
 | Clauses | unattested | re-propose for the span: a clause cites words the span does not hold | `read` |
+| Clauses | skipped | the span goes to the formula rung; the detail names why (no callable to read the clauses for) | `read` |
 | Confirmer | confirmed | the unit's proposed obligations become known | solver |
 | Confirmer | abstained | the obligations stay proposed; open intent | `ask` |
 | Confirmer | unattested | the dissent is not acted on; confirm again, within the reading budget | `read` |
