@@ -813,6 +813,12 @@ TABLE: dict[tuple[str, str], Row] = {
         'the spans that hold the quoted brief words are read again, one rung down',
         'read',
     ),
+    ('confirmer', 'carried'): Row(
+        'confirmer',
+        'carried',
+        "none; the unit's other readings stand confirmed (a teacher's answer replaced one reading; the record names the source answer)",
+        'state.py',
+    ),
 }
 
 

@@ -175,6 +175,7 @@ table and the source table there.
 | Confirmer | contradiction | both sets of spans are read again, one rung down | `read` |
 | Confirmer | decided_but_open | the spans of the quoted restatement lines are read again, one rung down | `read` |
 | Confirmer | open_but_decided | the spans that hold the quoted brief words are read again, one rung down | `read` |
+| Confirmer | carried | none; the unit's other readings stand confirmed (a teacher's answer replaced one reading; the record names the source `answer`) | `state.py` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1498,7 +1499,7 @@ A prose span is read on a ladder of three rungs. A span at a rung is read by tha
 
 Not yet in The code table. A unit that first needs a source adds its rows to The code table (after Partition), its source to
 `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit.
-The count is 103 now; unit 3 makes it 108, unit 5a makes it 113, unit 15 makes it 116, unit 16 makes it 119 and unit 18 makes it 127. These are the lead's
+The count is 103 now; unit 3 makes it 108, unit 5a makes it 113, unit 15 makes it 116, unit 16 makes it 119, unit 18 makes it 127 and unit 21 makes it 128 (the Confirmer's `carried`). These are the lead's
 names, from Rohan's terms and the lead's five classes. The consumer of every row exists in this phase. Units 0a to 0f and 15a add no code
 (a raise is a value, S15; their refusals use codes that exist, and the reader's refusal names are the `why`s of `gse_code_claims.WHYS`), so
 these counts stand.
@@ -1529,6 +1530,7 @@ these counts stand.
 | Confirmer | contradiction | both sets of spans are read again, one rung down | `read` |
 | Confirmer | decided_but_open | the spans of the quoted restatement lines are read again, one rung down | `read` |
 | Confirmer | open_but_decided | the spans that hold the quoted brief words are read again, one rung down | `read` |
+| Confirmer | carried | none; the unit's other readings stand confirmed (a teacher's answer replaced one reading; the record names the source `answer`) | `state.py` |
 
 The sources' keys in `codes.py` are `example_compiler`, `example_check`, `code_reader`, `clauses` and `confirmer`. A code name can appear under two sources
 (`syntax`, `undeclared_call` and `type_mismatch` under the Proposal checker too; `proposed`, `abstained` and `confirmed` under the Reader and the
@@ -3211,7 +3213,7 @@ Built: `uroboros/run.py`, `uroboros/cli.py`, `uroboros/record.py`, `uroboros/cod
 - The record: a new kind `confirmation` (the unit, digest, source, code, reason, both quotes, `broad`, the spans, the acts). The rungs' replies, the skipped clauses rung (`reply`, source `clauses`, code `skipped`, detail "no callable to read the clauses for"), the example check's findings (`reply`, source `example_check`) and the abstention check's verdict are `reply` entries with their source; no other kind is added.
 - A finding of the example check that kept the confirmer from being called is held in State as a `Confirmation` whose result has source `example_check` (unit 20's reading); a `bounded` or `unsupported_query` finding marks no span, a `contradicts_example` finding marks the spans of its deciding obligations (none when it has none: the unit then stays due and the budget ends it).
 - A formula-rung span none of whose entries the per-span reviewer confirmed, the last of which it dissented from, is marked `reread` (rung `formula`: the same rung again); this keeps the old behaviour that a dissented span is read again, within the rule that a span with a proposed obligation is pending unless `reread`.
-- A teacher's answer that replaces a reading changes its unit's digest, since the replaced reading leaves the restatement (it no longer has authority `brief`). Without more, the unit's other readings would revert to proposed and be confirmed again after every answer, which changes the end-to-end moves the unit says must not change. `run._replace` carries each `confirmed` Confirmation of the unit from the old digest to the new, and the record names it (`confirmation`, source `answer`, code `carried`).
+- (Decided by the lead, 2026-12-06: the carry-over stays; the person's answer is its own authority and does not change what the confirmer judged of the other readings; `carried` is a row of the Confirmer in the code table, and the record names the source `answer`.) A teacher's answer that replaces a reading changes its unit's digest, since the replaced reading leaves the restatement (it no longer has authority `brief`). Without more, the unit's other readings would revert to proposed and be confirmed again after every answer, which changes the end-to-end moves the unit says must not change. `run._replace` carries each `confirmed` Confirmation of the unit from the old digest to the new, and the record names it (`confirmation`, source `answer`, code `carried`, a row of the code table).
 - `run._chosen_callable` takes a ValueError of `gse_code.chosen_callable` (a declaration with a parameter that has no annotation has no sort, and `gse_code` refuses such a frame) as "no callable": the clauses rung is skipped with the same detail. The real `read_code` is unguarded: `gse_code.read_span` itself raises that ValueError on such a declaration (a defect of unit 15, not fixed here), so a real run on a brief whose declarations have an unannotated parameter faults at its first read.
 - A span that stays unread (a reader's abstention the abstention check keeps dissenting from) holds every unit unconfirmed, by unit 20's rule 2, so a collision among the other spans is not asked while it is read again. The two Phase 2S acceptance checks that met this (check 1: the collision, and A keeps the brief) are given the scripted abstentions their sibling check 1 already uses.
 Existing tests whose expectations changed: `tests/test_episode.py` (the call names of a plain run gain `gse_code`, `clauses` and two `confirmer` calls; the delta test reads the `gse_code` call), `tests/test_episode_paths.py` (a plain run replays 18 calls, not 12), `tests/test_cli.py` (the abstention reply is the one whose source is `reader`; a test that reads one span of two confirms its unit by hand, since no unit is due while a span is unread), `tests/test_two_sign_acceptance.py` (the scripted abstentions in two checks).

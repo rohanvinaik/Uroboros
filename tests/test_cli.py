@@ -15,7 +15,7 @@ from typing import Any, cast
 import pytest
 
 import ladder_fakes
-from uroboros import budget, checker, cli, detective_adapter, detective_banks, gse_reader, model_client, observer, record, run, writer
+from uroboros import budget, checker, codes, cli, detective_adapter, detective_banks, gse_reader, model_client, observer, record, run, writer
 from uroboros.brief import read_brief
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
@@ -1830,7 +1830,9 @@ def test_an_answer_that_replaces_a_reading_does_not_send_the_unit_back_to_its_co
     calls = len(confirms.calls)
     move, _ = step(r)
     assert move.kind == "ask" and statuses(r)["s2.1"] == "known"
-    assert len(confirms.calls) == calls and "carried" in [e.payload.get("code") for e in r.record.entries if e.kind == "confirmation"]
+    assert len(confirms.calls) == calls
+    carried = [e.payload for e in r.record.entries if e.kind == "confirmation" and e.payload.get("code") == "carried"]
+    assert carried and all(p["source"] == "answer" for p in carried) and codes.is_code("confirmer", "carried")
 
 
 def gse_code_lexicon_seed_root() -> str:
