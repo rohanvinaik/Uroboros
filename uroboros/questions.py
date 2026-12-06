@@ -235,7 +235,7 @@ def _evaluated_or_rendered(term: terms.Term, env: dict[str, object], result: str
                 value = evaluate.evaluate(other, {})
                 if not isinstance(value, evaluate.Undefined):
                     return f"{role.name} == {_value_text(value)}"
-    return render_term(substituted)
+    return render_term(_person_term(substituted))
 
 
 def _closed(term: terms.Term) -> bool:
@@ -245,7 +245,7 @@ def _closed(term: terms.Term) -> bool:
 def _expect_text(expect: histories.Expect) -> str:
     if expect.kind == "raise":
         return f"raises {expect.exception} at {expect.event}"
-    return f"{expect.event} returns {render_term(_term(expect))}"
+    return f"{expect.event} returns {render_term(_person_term(_term(expect)))}"
 
 
 def _term(expect: histories.Expect) -> terms.Term:
@@ -442,7 +442,7 @@ def _called_text(prediction: separators.Prediction, body: terms.Term, sign: str 
     """"yes" where the reading allows the call, "no" where it never calls there, with the reading in brackets and its
     sign when it is not required: forbidden "(not (low <= high))", permitted "(low <= high may or may not hold)"."""
     answer = "yes" if prediction.kind == "allows" else "no"
-    return f"{answer} {_signed(_bracketed(render_term(body)), sign)}"
+    return f"{answer} {_signed(_bracketed(render_term(_person_term(body))), sign)}"
 
 
 def _signed(bracketed: str, sign: str) -> str:

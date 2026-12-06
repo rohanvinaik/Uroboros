@@ -552,3 +552,22 @@ def test_the_triage_question_asks_only_the_original_or_the_mutant_is_also_accept
     assert question.letters == (("B", ()),)
     assert question.rival_ids == ()
     assert question.kappa == 1
+
+
+def test_a_rival_question_over_a_required_obligation_with_no_applicability_shows_its_body_and_no_not_true_wrapper():
+    from uroboros import rival_state
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.scope import Scope, Unit
+
+    brief = read_brief("pick takes a and b.", "docs", "def pick(a: int, b: int) -> int: ...\n")
+    unit = Unit("function", ("docs", "pick"))
+    target = Obligation("c1", "required", Op("le", (Role("a", INT), Role("b", INT))), Scope(unit), "known", Provenance("brief", (0, 5)))
+    rival_ob = dataclasses.replace(target, id="c1~1", sign="forbidden")
+    generated = (Generated("generated", "hand", "c1", Rival("r1", "hand", "t", "c1", "sign", rival_ob, (), "d"), "d"),)
+    plan = separators.plan((target,), generated, brief, 5000)
+    states = rival_state.states(plan, generated, (target,), unit)
+    resolutions = resolvers.resolve(states)
+    asked = questions.questions(plan, resolvers.kappa(plan, states, resolutions), resolutions, generated, brief, (target,))
+    text = "\n".join(questions.render(q) for q in asked)
+    assert "(not True)" not in text
+    assert "(a <= b)" in text
