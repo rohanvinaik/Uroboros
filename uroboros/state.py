@@ -24,8 +24,8 @@ are pure and read the state only.
     pending_spans(state): the unconfirmed spans waiting for a confirmation and no reading: a proposed prose obligation, no known one,
         reread False and (for a formula-sourced span) a per-span review that confirmed an entry.
     reading_spans(state): unconfirmed_spans minus pending_spans, plus every span with reread True.
-    units_due(state): empty while reading_spans is non-empty; else the units (restatement.unit_key) of the proposed prose obligations,
-        in first-appearance order, with no Confirmation of code confirmed or abstained at the digest the unit's restatement has now.
+    units_due(state): the units (restatement.unit_key) of the proposed prose obligations, in first-appearance order, none of whose own
+        spans waits to be read, with no Confirmation of code confirmed or abstained at the digest the unit's restatement has now.
     unit_obligations(state, unit): the unit's prose obligations (those whose provenance span is a brief span), in obligation order.
     abstained(reading) -> bool: the rung's own result is an abstention (the reader abstained; the clauses abstained; or a rung that
         reads code found the sentence non_bearing).
@@ -248,12 +248,17 @@ def confirmation_at(state: State, unit: str) -> Confirmation | None:
 
 
 def units_due(state: State) -> tuple[str, ...]:
-    if reading_spans(state):
-        return ()
+    """The units with a proposed prose obligation, in first-appearance order, whose own spans are all settled (none waits to be read: a
+    confirmation belongs to a unit, S7; the lead's decision, 2026-12-06) and that have no Confirmation of code confirmed or abstained at
+    the digest their restatement has now."""
     prose = _prose_spans(state)
+    waiting = set(reading_spans(state))
     units = dict.fromkeys(restatement.unit_key(ob) for ob in state.obligations if ob.provenance.span in prose and ob.status == "proposed")
     due = []
     for unit in units:
+        spans = {prose[ob.provenance.span] for ob in unit_obligations(state, unit)}
+        if spans & waiting:
+            continue
         digest = restatement.restate(unit, unit_obligations(state, unit), state.brief).digest
         if not any(c.unit == unit and c.digest == digest and c.result.code in _DONE_CODES for c in state.confirmations):
             due.append(unit)

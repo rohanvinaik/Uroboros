@@ -831,7 +831,6 @@ def test_the_incumbent_is_observed_on_a_test_enrolled_after_it_was_accepted(tmp_
 
     r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
     run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1",)))
-    run._confirm(r, "calc.double")  # s2 is unread, so no unit is due yet (2C unit 20, rule 2): the unit is confirmed by hand
     settle_incumbent(r, written(DOUBLE, "def inc(n: int) -> int:\n    return n\n"))
     assert r.incumbent is not None and r.incumbent.observations
     run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s2",)))

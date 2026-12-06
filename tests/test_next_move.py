@@ -1217,7 +1217,10 @@ def test_a_span_whose_abstention_check_abstained_goes_to_ask_not_to_read_while_a
     one = prose("s1.1", "s1")
     abstained = dataclasses.replace(SpanReading("s2", None, (), (), None, code_reading=gse_code.Reading("non_bearing", (), (), (), (), {})),
                                     abstention=review("abstained"))
-    move = next_move(two_read(obligations=(one,), readings=(code_reading(one, "s1"), abstained)))
+    both = two_read(obligations=(one,), readings=(code_reading(one, "s1"), abstained))
+    assert (next_move(both).kind, next_move(both).units) == ("read", ("docs.f",)), "the pending span's unit is confirmed first (per unit)"
+    confirmed = dataclasses.replace(both, confirmations=(verdict("docs.f", digest_of(one), "confirmed"),))
+    move = next_move(confirmed)
     assert (move.kind, move.warrant) == ("ask", (("reviewer", "abstained"),)) and move.spans == ("s2",)
 
 

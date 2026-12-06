@@ -368,3 +368,12 @@ def test_a_formula_span_is_pending_only_when_some_admitted_entry_was_confirmed_b
                               (ReviewResult("reviewer", verdict, "", M_REPLY),), None)
         current = _state(brief=_mbrief(), obligations=(one,), readings=(reading,))
         assert pending_spans(current) == pending
+
+
+def test_a_unit_is_due_when_its_own_spans_are_settled_whatever_another_unit_s_span_is_doing():
+    f1 = _prose("s1.1", "s1")
+    unread = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),))  # s2 is unread, and is no span of m.f
+    assert reading_spans(unread) == ("s2",) and units_due(unread) == ("m.f",)
+    g1, f2 = _prose("s2.1", "s2", unit="g"), _prose("s1.1", "s1")
+    waiting = _state(brief=_mbrief(), obligations=(f2, g1), readings=(_code_reading(f2), _code_reading(g1, span="s2", reread=True)))
+    assert units_due(waiting) == ("m.f",), "m.g's span waits to be read; m.f's own span does not"

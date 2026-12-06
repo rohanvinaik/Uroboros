@@ -87,7 +87,7 @@ def test_check_1_a_collision_reaches_a_repair_question_and_e_makes_r_never_occur
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
     built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
-                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40, review_abstention=abstentions((SPAN_1,), (SPAN_4,)))
+                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40)
     questions = [q["text"] for q in built.of("question") if "allows no outcome for these calls" in q["text"]]
     assert questions, [q["text"] for q in built.of("question")]
     assert all(f"{letter}:" in questions[0] for letter in ("B", "C", "D", "E"))
@@ -130,7 +130,7 @@ def test_check_1_a_keeps_the_brief_and_hands_back(tmp_path):
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
     built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
-                  writes=[DISCOUNT_WRITE], stdin="A\n", ceiling=40, review_abstention=abstentions((SPAN_1,), (SPAN_4,)))
+                  writes=[DISCOUNT_WRITE], stdin="A\n", ceiling=40)
     assert built.code == 1
     assert "the person kept the brief as written" in built.stdout
 
