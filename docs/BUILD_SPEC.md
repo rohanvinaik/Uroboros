@@ -1560,7 +1560,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | built |
 | `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | built |
 | `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | built |
-| `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | not built |
+| `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | built |
 | `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | not built |
 | `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | not built |
 | `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | not built |

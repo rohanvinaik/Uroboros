@@ -190,9 +190,9 @@ def test_the_copulas_and_determiners_are_entries_read_by_role():
         assert operator is not None and operator.role == role and operator.label is None
 
 
-def test_the_seed_is_empty_until_unit_15a_fills_it():
-    assert gse_code_seed.ENTRIES == ()
-    assert seed() == Lexicon(())
+def test_the_seed_is_the_entries_of_the_seed_module_and_it_is_not_empty():
+    assert gse_code_seed.ENTRIES != ()
+    assert seed() == Lexicon(gse_code_seed.ENTRIES)
 
 
 
