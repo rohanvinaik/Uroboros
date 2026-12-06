@@ -71,7 +71,7 @@ import tempfile
 from dataclasses import dataclass
 from typing import Any
 
-from uroboros import histories, obligations, proposal_expr, separators, terms, values
+from uroboros import histories, obligations, operators, proposal_expr, separators, terms, values
 from uroboros.brief import Brief, Callable, roles_for
 from uroboros.evaluate import Undefined, evaluate
 
@@ -237,7 +237,15 @@ def _judge_expression(run: _Run, claim: terms.Term, sign: str, returns: str | No
         return PASSED, "the claim holds at this input"
     if isinstance(verdict, Undefined):
         return CONTRADICTED, f"undetermined: {verdict.reason}"
+    if _names_raise(claim):
+        return CONTRADICTED, f"the call returned {event.value!r}"
     return CONTRADICTED, "the claim is false at this input"
+
+
+def _names_raise(claim: terms.Term) -> bool:
+    """Whether a claim holds a raise literal: a return that contradicts it names the value returned (S16)."""
+    return any(isinstance(sub, terms.Lit) and isinstance(sub.value, values.Raised)
+               for _path, sub in operators.term_sites(claim))
 
 
 def _judge_raise(claim: terms.Term, sign: str, exception: object, assignment, returns: str | None) -> tuple[str, str]:

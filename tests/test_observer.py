@@ -606,3 +606,18 @@ def test_a_raise_where_the_applicability_is_false_is_passed():
                    applicability=Op("lt", (Role("age", "int"), Lit(0))))
     observation = _f_one(test, _f_source("return 0"))
     assert observation.code == "passed", observation.detail
+
+
+def test_a_return_that_contradicts_a_raise_claim_names_the_returned_value():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", -1),),
+                   applicability=Op("lt", (Role("age", "int"), Lit(0))))
+    observation = _f_one(test, _f_source("return 0"))
+    assert observation.code == "contradicted"
+    assert observation.detail == "the call returned 0"
+
+
+def test_a_return_that_contradicts_a_value_claim_keeps_its_detail():
+    test = _f_test(Op("eq", (result(), Lit(5))), (("age", 3),))
+    observation = _f_one(test, _f_source("return 3"))
+    assert observation.code == "contradicted"
+    assert observation.detail == "the claim is false at this input"

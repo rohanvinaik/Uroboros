@@ -196,6 +196,9 @@ def test_result_relation_with_the_literal_on_the_left():
 
 # 2C unit 0d: the operators on a raise in an expression obligation (S20). Fixture: def f(age: int) -> int.
 
+# The roles roles_for gives def f(age: int) -> int: the result role last (brief._result_role).
+ROLES = {"age": "int", "result": "int"}
+
 def _raise_obligation(body=None, oid="r1"):
     """age < 0 -> result == raises(ValueError), unless a body is given."""
     if body is None:
@@ -225,14 +228,14 @@ def _raised_values(term) -> list[Raised]:
 
 
 def test_exception_class_changes_a_raise_body_to_each_other_standard_class():
-    out = OPS["exception_class"].apply(_raise_obligation(), {})
+    out = OPS["exception_class"].apply(_raise_obligation(), ROLES)
     assert _codes(out) == ["generated", "generated", "generated"]
     assert sorted(_raised_names(_obligation(g))[0] for g in out) == ["IndexError", "KeyError", "TypeError"]
     assert all(_rival(g).site == "body" and _rival(g).footprint == ("raise",) for g in out)
 
 
 def test_return_or_raise_on_an_eq_raise_body_gives_the_ne_body_with_the_same_operands():
-    [g] = OPS["return_or_raise"].apply(_raise_obligation(), {})
+    [g] = OPS["return_or_raise"].apply(_raise_obligation(), ROLES)
     assert g.code == "generated"
     assert _obligation(g).body == Op("ne", (Role("result", "int"), Lit(Raised("ValueError"))))
     assert _rival(g).site == "body"
@@ -241,26 +244,26 @@ def test_return_or_raise_on_an_eq_raise_body_gives_the_ne_body_with_the_same_ope
 
 def test_return_or_raise_on_a_ne_raise_body_gives_the_eq_body():
     body = Op("ne", (Role("result", "int"), Lit(Raised("ValueError"))))
-    [g] = OPS["return_or_raise"].apply(_raise_obligation(body=body), {})
+    [g] = OPS["return_or_raise"].apply(_raise_obligation(body=body), ROLES)
     assert _obligation(g).body == Op("eq", (Role("result", "int"), Lit(Raised("ValueError"))))
 
 
 def test_return_or_raise_keeps_the_order_when_the_raise_is_on_the_left():
     body = Op("eq", (Lit(Raised("ValueError")), Role("result", "int")))
-    [g] = OPS["return_or_raise"].apply(_raise_obligation(body=body), {})
+    [g] = OPS["return_or_raise"].apply(_raise_obligation(body=body), ROLES)
     assert _obligation(g).body == Op("ne", (Lit(Raised("ValueError")), Role("result", "int")))
 
 
 def test_the_raise_operators_are_inapplicable_to_a_body_that_names_no_raise():
     ob = _raise_obligation(body=Op("eq", (Role("result", "int"), Lit(0))))
-    assert _codes(OPS["return_or_raise"].apply(ob, {})) == ["inapplicable"]
-    assert _codes(OPS["exception_class"].apply(ob, {})) == ["inapplicable"]
+    assert _codes(OPS["return_or_raise"].apply(ob, ROLES)) == ["inapplicable"]
+    assert _codes(OPS["exception_class"].apply(ob, ROLES)) == ["inapplicable"]
 
 
 def test_exact_type_and_result_relation_leave_a_raised_literal_alone():
     ob = _raise_obligation()
     for name in ("exact_type", "result_relation"):
-        out = OPS[name].apply(ob, {})
+        out = OPS[name].apply(ob, ROLES)
         for g in out:
             if g.code == "generated":
                 assert _obligation(g).body == ob.body, name
@@ -268,5 +271,11 @@ def test_exact_type_and_result_relation_leave_a_raised_literal_alone():
 
 def test_the_raise_operators_do_not_touch_a_raise_in_an_applicability():
     ob = _raise_obligation()
-    out = OPS["exception_class"].apply(ob, {})
+    out = OPS["exception_class"].apply(ob, ROLES)
     assert all(_obligation(g).applicability == ob.applicability for g in out if g.code == "generated")
+
+
+def test_a_raise_of_a_role_that_is_not_the_result_is_not_taken():
+    ob = _raise_obligation(body=Op("eq", (Role("age", "int"), Lit(Raised("ValueError")))))
+    assert _codes(OPS["return_or_raise"].apply(ob, ROLES)) == ["inapplicable"]
+    assert _codes(OPS["exception_class"].apply(ob, ROLES)) == ["inapplicable"]

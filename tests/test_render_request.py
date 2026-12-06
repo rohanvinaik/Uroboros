@@ -16,6 +16,7 @@ from uroboros.render_enforcement import enforce, histories_as_python
 from uroboros.render_request import request
 from uroboros.scope import Scope, Unit
 from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 DECLARATIONS = "def f(n: int) -> int: ...\ndef g(n: int) -> int: ...\n"
 F_SLOT = Slot(("docs", "f"), "def f(n: int) -> int: ...")
@@ -224,3 +225,15 @@ def test_the_request_and_the_enforcement_agree_when_the_move_has_nothing_to_say(
 def test_the_request_shows_a_non_finite_check_value_as_python():
     out = request(make("construct", tests=(make_test(("docs", "f"), float("inf"), "o1"),)), "docs", brief())
     assert "result = docs.f(float('inf'))" in out
+
+
+def test_a_raise_test_is_shown_in_the_request_as_the_enforcement_renders_it():
+    ob = Obligation("o2", "required", Op("eq", (Role("result", "int"), Lit(Raised("ValueError")))),
+                    Scope(Unit("function", ("docs", "f"))), "known", Provenance("brief", (0, 5)),
+                    Op("lt", (Role("n", "int"), Lit(0))))
+    probe = separators.Probe(("docs", "f"), (("n", -1),), "expression", ())
+    test = observer.Test(observer.test_id(ob, probe), ob, probe)
+    move = make("construct", tests=(test,))
+    [(_id, source)] = histories_as_python(move, "docs", brief())
+    assert "with pytest.raises(ValueError):" in source
+    assert source in request(move, "docs", brief())
