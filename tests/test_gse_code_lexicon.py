@@ -171,3 +171,11 @@ def test_the_seed_is_empty_until_unit_15a_fills_it():
     assert gse_code_seed.ENTRIES == ()
     assert seed() == Lexicon(())
 
+
+
+def test_the_subject_role_is_accepted_and_the_fixture_holds_the_forms_that_name_this_callable():
+    lexicon = fixture_lexicon()
+    for form in (("the", "function"), ("the", "method"), ("it",)):
+        entry, length = _found(lexicon.lookup(form + ("never",), 0, FIRST))
+        assert entry.form == form and length == len(form)
+        assert _op(entry).role == "subject" and _op(entry).label is None

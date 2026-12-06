@@ -446,3 +446,16 @@ def test_a_return_with_no_operand_is_unparsed():
 def test_a_return_with_an_unknown_word_as_its_operand_is_an_unread_token():
     text = "the result is heft"
     assert _unread(_outcome(text)[0], "unread_token").span == (text.index("heft"), len(text))
+
+
+def test_a_subject_entry_names_this_callable_before_any_outcome_entry():
+    for text in ("the function never raises ValueError", "it does not raise ValueError", "the method never raises ValueError"):
+        result, _, _ = _outcome(text)
+        assert _shape(_op(result)) == ("RAISE", (("exc", "ValueError"),), -1, {-1})
+        assert result.span == (0, len(text))
+    result, _, _ = _outcome("the method returns 'child'")
+    assert _shape(_op(result)) == ("RETURN", (("lit", "child"),), 1, None)
+
+
+def test_a_subject_entry_with_no_outcome_after_it_is_no_outcome_start():
+    _unread(_outcome("the function 'x'")[0], "unparsed")

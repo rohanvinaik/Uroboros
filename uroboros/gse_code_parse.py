@@ -13,6 +13,9 @@ Frozen interface (2C unit 9, pure):
     Unread(span, why): frozen; why is a name of gse_code_claims.WHYS.
     parse_condition(tokens, start, lexicon, frame) -> (Op | Unread, index after the condition).
     parse_outcome(tokens, start, lexicon, frame) -> (Op | Unread, index after the outcome).
+Emptiness (`empty_condition`) is decided exactly only for a condition that compares one int role with number literals: the condition is
+evaluated at each literal's floor plus -1, 0, 1 and 2, which covers every region of the integers the literals cut. A condition that
+compares a role with another role, or holds a role of another sort, is never decided empty (not refused, not guessed).
 Also public, for the sentence layer (unit 10): Reader, which answers where a clause starts and ends.
 """
 
@@ -106,10 +109,14 @@ class Reader:
         return found is not None and found[0].operator is None and found[0].form[0] in COPULAS and len(found[0].form) == 1
 
     def outcome_head(self, i: int) -> tuple[Entry, int] | None:
-        """The outcome entry at i, after the frame's own callable's name when one stands there, and the index after the head."""
+        """The outcome entry at i, after the frame's own callable's name or a subject entry when one stands there, and the index after the head."""
         if i < len(self.tokens) and self.tokens[i].kind == "FUNCTION" and self.tokens[i].value == self.frame.path[-1]:
             found = self.entry(i + 1) if self.role(i + 1) == "outcome" else None
             return None if found is None else (found[0], i + 1 + found[1])
+        if self.role(i) == "subject":
+            i += self.length(i)  # a subject entry names this callable itself ("the function", "it")
+            found = self.entry(i)
+            return None if found is None or self.role(i) != "outcome" else (found[0], i + found[1])
         found = self.entry(i)
         if found is None or self.role(i) != "outcome":
             return None

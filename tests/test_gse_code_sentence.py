@@ -3,8 +3,8 @@
 
 import dataclasses
 
-from gse_code_fixtures import FIXTURE_ENTRIES, fixture_lexicon
-from uroboros.gse_code_lexicon import Entry, Lexicon, Operator
+from gse_code_fixtures import fixture_lexicon
+from uroboros.gse_code_lexicon import Lexicon
 from uroboros.gse_code_parse import Atom, Op, Unread
 from uroboros.gse_code_sentence import Clause, Linked, parse_sentence
 from uroboros.gse_code_tokens import Frame, tokenize
@@ -17,19 +17,8 @@ RAISE = ("RAISE", (("exc", "ValueError"),), 1, None)
 NEVER_RAISE = ("RAISE", (("exc", "ValueError"),), -1, {-1})
 
 
-# The fixture lexicon holds `never raises` but not `the function never raises`, so the spec's rows "The function never raises ValueError
-# [when age is negative]." cannot be read on it as it stands (reported on unit 10). Those two rows run on the fixture plus this one form.
-SUBJECT_PROHIBITION = Entry(
-    ("the", "function", "never", "raises"), Operator("RAISE", 1, frozenset({-1}), "prefix", "outcome"), ("curated:test",),
-)
-
-
 def _read(text: str, frame: Frame = FRAME, lexicon: Lexicon | None = None):
     return parse_sentence(tokenize(text, frame), lexicon or fixture_lexicon(), frame)
-
-
-def _read_with_subject_prohibition(text: str):
-    return _read(text, lexicon=Lexicon(FIXTURE_ENTRIES + (SUBJECT_PROHIBITION,)))
 
 
 def _atom(atom: Atom) -> tuple:
@@ -115,12 +104,12 @@ def test_a_raise_with_no_condition_is_consequent_unattached():
 
 
 def test_a_prohibition_when_a_condition_is_an_implies_whose_consequent_is_a_negated_raise():
-    assert _tree(_read_with_subject_prohibition("The function never raises ValueError when age is negative.")) == _implies(NEGATIVE, NEVER_RAISE)
+    assert _tree(_read("The function never raises ValueError when age is negative.")) == _implies(NEGATIVE, NEVER_RAISE)
 
 
 def test_a_prohibition_with_no_condition_stands_as_a_statement():
     text = "The function never raises ValueError."
-    result = _read_with_subject_prohibition(text)
+    result = _read(text)
     assert isinstance(result, Clause)
     assert result.kind == "statement"
     assert _tree(result) == ("statement", (NEVER_RAISE,))
@@ -289,6 +278,8 @@ def test_the_trees_are_frozen_and_equal_by_value():
         raise AssertionError("Linked is not frozen")
 
 
-def test_a_prohibition_without_a_subject_word_is_read_on_the_fixture_as_it_stands():
+def test_a_prohibition_with_and_without_a_subject_entry():
     assert _tree(_read("Never raises ValueError when age is negative.")) == _implies(NEGATIVE, NEVER_RAISE)
     assert _tree(_read("Never raises ValueError.")) == ("statement", (NEVER_RAISE,))
+    assert _tree(_read("If age is negative, it does not raise ValueError.")) == _implies(NEGATIVE, NEVER_RAISE)
+    assert _tree(_read("The method never raises ValueError.")) == ("statement", (NEVER_RAISE,))

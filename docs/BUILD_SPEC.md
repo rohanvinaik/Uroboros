@@ -2225,7 +2225,7 @@ Frozen interface (pure).
 POSITIONS = ("prefix", "postfix", "infix")
 LABELS = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR")     # IMPLIES and OTHERWISE are structural: unit 11 gives them no operation
 ROLES = ("comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
-         "complement", "then", "negation", "type")
+         "complement", "then", "negation", "type", "subject")
 REGISTERS = ("first",)       # the registers built; a later register is added with its own unit and its question (Q11)
 Operator(label: str | None, arity: int, signs: frozenset | None, position: str | None, role: str | None)     # frozen
     label: one of LABELS, or None for a word with a sentence role but no operation of its own.
@@ -2268,6 +2268,7 @@ no module of `uroboros/` imports it. Entries (form, role, label, arity, signs, p
 | the result is, returns, it returns | outcome | RETURN, 1, None, prefix |
 | raises, raise, it raises, the function raises | outcome | RAISE, 1, None, prefix |
 | does not raise, do not raise, never raises, never raise, must not raise | outcome | RAISE, 1, {-1}, prefix |
+| the function, the method, it | subject (this callable) | None, 0, None, prefix |
 | is, are | none (role None) | None, 0, None, None |
 | if, when | connective | IMPLIES, 2, None, infix |
 | and | connective | AND, 2, None, infix |
