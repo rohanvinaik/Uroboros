@@ -2748,6 +2748,22 @@ writes one row for every entry):
 | the structural test | | every entry has its row, every row its entry, none of the not-entered forms is an entry |
 | the root | | equals the pinned constant |
 
+Decisions made in the build (the lead, 2026-12-06, from Rohan's rulings on the first lexicon). The seed has 123 entries; its
+root is pinned in `tests/test_gse_code_seed.py`.
+- The article type forms ("an integer", "a string", ...) are entered beside each noun and its plural: the type clause does not skip a
+  determiner, and the unit 7 fixture table has them. The type nouns are the nine the brief names by a sort: integer, string, boolean,
+  float, list, tuple, dict, set, frozenset. A type word is read only in a type clause after a copula, so the verb "set" elsewhere is not
+  read as the type (the test is `test_set_as_a_verb_in_prose_is_not_read_as_a_type`).
+- "larger than", "smaller than", "or larger" and "or smaller" are neutral comparatives and are entered.
+- "both inclusive" and "both exclusive" are inclusivity forms: "both" is part of the fixed phrase, not a count word. The sentence is read
+  without the comma ("from 0 to 12 both inclusive"); with the comma the reader refuses it `range_unspecified`, and the reader is not changed.
+- Not entered, since no sentence reads them as the entry says: the determiners "an" and "the" (the parse takes a determiner only before a
+  sign word, `gse_code_parse.py`), the connective "else" (the clause layer reads only the complement role for "otherwise"), and the bare
+  "-" as a range link ("from 0 - 12 inclusive" is unparsed). Each is named in the test file as not entered.
+- Not entered, as Rule 3 and Q11 require: the symbol comparators, "older" and "younger", the quantifiers (any, every, all, each, no, none,
+  nothing, nobody), some, something, several, both (alone), the UNLESS and EXCEPT forms, the infix raise forms, and the datum and action
+  words.
+
 #### 2C unit 16: `clauses.py`, the 4B's plain-English clauses
 
 Purpose. For a span the deterministic reader refused, the 4B restates it as short plain-English clauses, each citing exact words of the

@@ -58,8 +58,8 @@ RANGES: list[Entry] = [
     *_entries("to, until, till", Operator("BETWEEN", 3, None, "infix", "range_link"), "curated:range_link"),
     *_entries("from", Operator("BETWEEN", 3, None, "prefix", "range_from"), "curated:range_from"),
     *_entries("between", Operator("BETWEEN", 3, None, "prefix", "range_between"), "curated:range_between"),
-    *_entries("inclusive", Operator(None, 0, BOTH_ENDS, "postfix", "inclusivity"), "curated:inclusivity"),
-    *_entries("exclusive", Operator(None, 0, NO_ENDS, "postfix", "inclusivity"), "curated:inclusivity"),
+    *_entries("inclusive, both inclusive", Operator(None, 0, BOTH_ENDS, "postfix", "inclusivity"), "curated:inclusivity"),
+    *_entries("exclusive, both exclusive", Operator(None, 0, NO_ENDS, "postfix", "inclusivity"), "curated:inclusivity"),
 ]
 
 OUTCOMES: list[Entry] = [

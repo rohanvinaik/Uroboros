@@ -15,7 +15,7 @@ from uroboros.gse_code_tokens import Frame
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 
-PINNED_ROOT = "79ae13f3de18edc9feaa1c4ab48ab4cb3ad9f57aa46b5bc4b2ccaba47262ad0c"
+PINNED_ROOT = "26134d2a747f0acdd6b106277fa5c92ddb489a4711412ecb665b96be1d4a278b"
 
 AGE = terms.Role("age", "int")
 RESULT = terms.Role("result", "str")
@@ -113,6 +113,8 @@ _row("from", "If age is from 0 through 12, the result is 'a'.", (REQ, _is("a"), 
 _row("between", "If age is between 0 and 12 inclusive, the result is 'a'.", (REQ, _is("a"), _BOTH_IN))
 _row("inclusive", "If age is from 0 to 12 inclusive, the result is 'a'.", (REQ, _is("a"), _BOTH_IN))
 _row("exclusive", "If age is from 0 to 12 exclusive, the result is 'a'.", (REQ, _is("a"), _BOTH_OUT))
+_row("both inclusive", "If age is from 0 to 12 both inclusive, the result is 'a'.", (REQ, _is("a"), _BOTH_IN))
+_row("both exclusive", "If age is from 0 to 12 both exclusive, the result is 'a'.", (REQ, _is("a"), _BOTH_OUT))
 
 # Outcomes that return a value.
 for _form, _sentence in [
@@ -190,7 +192,6 @@ NOT_ENTERED = [
     ("==", "If age == 13, the result is 'a'."),
     ("!=", "If age != 13, the result is 'a'."),
     ("in every other case", "If age is under 13, the result is 'a'; in every other case, the result is 'b'."),
-    ("both inclusive", "If age is from 0 to 12 both inclusive, the result is 'a'."),
     ("amount", "If amount is under 13, the result is 'a'."),
     ("each", "Each age under 13 gives 'c'."),
     ("all", "All ages under 13 give 'c'."),
@@ -265,6 +266,14 @@ def test_a_form_not_entered_is_refused(word, sentence):
     assert reading.code == "refused", (word, reading)
     assert reading.obligations == ()
     assert reading.refused, (word, reading)
+
+
+def test_set_as_a_verb_in_prose_is_not_read_as_a_type():
+    # A type word is read only in a type clause after a copula; the verb "set" elsewhere is not taken as the type "set".
+    reading = _read("If age is under 13, set the result to 'a'.")
+    assert reading.code == "refused"
+    assert reading.obligations == ()
+    assert reading.non_bearing == ()
 
 
 def test_every_type_entry_names_its_sort_and_its_builtin_source():
