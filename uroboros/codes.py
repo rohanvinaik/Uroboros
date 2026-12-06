@@ -48,6 +48,7 @@ SOURCES: tuple[str, ...] = (
     'example_check',
     'code_reader',
     'clauses',
+    'confirmer',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -762,6 +763,54 @@ TABLE: dict[tuple[str, str], Row] = {
         'clauses',
         'unattested',
         're-propose for the span: a clause cites words the span does not hold',
+        'read',
+    ),
+    ('confirmer', 'confirmed'): Row(
+        'confirmer',
+        'confirmed',
+        "the unit's proposed obligations become known",
+        'solver',
+    ),
+    ('confirmer', 'abstained'): Row(
+        'confirmer',
+        'abstained',
+        'the obligations stay proposed; open intent',
+        'ask',
+    ),
+    ('confirmer', 'unattested'): Row(
+        'confirmer',
+        'unattested',
+        'the dissent is not acted on; confirm again, within the reading budget',
+        'read',
+    ),
+    ('confirmer', 'addition'): Row(
+        'confirmer',
+        'addition',
+        'the spans of the quoted restatement lines are read again, one rung down',
+        'read',
+    ),
+    ('confirmer', 'omission'): Row(
+        'confirmer',
+        'omission',
+        'the spans that hold the quoted brief words are read again, one rung down',
+        'read',
+    ),
+    ('confirmer', 'contradiction'): Row(
+        'confirmer',
+        'contradiction',
+        'both sets of spans are read again, one rung down',
+        'read',
+    ),
+    ('confirmer', 'decided_but_open'): Row(
+        'confirmer',
+        'decided_but_open',
+        'the spans of the quoted restatement lines are read again, one rung down',
+        'read',
+    ),
+    ('confirmer', 'open_but_decided'): Row(
+        'confirmer',
+        'open_but_decided',
+        'the spans that hold the quoted brief words are read again, one rung down',
         'read',
     ),
 }

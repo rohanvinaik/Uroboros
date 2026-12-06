@@ -167,6 +167,14 @@ table and the source table there.
 | Clauses | proposed | each clause goes through the deterministic reader | `gse_code.py` |
 | Clauses | abstained | check the abstention | `review.py` |
 | Clauses | unattested | re-propose for the span: a clause cites words the span does not hold | `read` |
+| Confirmer | confirmed | the unit's proposed obligations become known | solver |
+| Confirmer | abstained | the obligations stay proposed; open intent | `ask` |
+| Confirmer | unattested | the dissent is not acted on; confirm again, within the reading budget | `read` |
+| Confirmer | addition | the spans of the quoted restatement lines are read again, one rung down | `read` |
+| Confirmer | omission | the spans that hold the quoted brief words are read again, one rung down | `read` |
+| Confirmer | contradiction | both sets of spans are read again, one rung down | `read` |
+| Confirmer | decided_but_open | the spans of the quoted restatement lines are read again, one rung down | `read` |
+| Confirmer | open_but_decided | the spans that hold the quoted brief words are read again, one rung down | `read` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1567,7 +1575,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | built |
 | `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | built |
 | `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | built |
-| `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | not built |
+| `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | built |
 | `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | not built |
 | `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | not built |
 | `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | not built |
@@ -3012,6 +3020,8 @@ Tests that must fail before the unit exists, with a scripted `chat`:
 | a quote that occurs on two lines | both lines in `attested.lines` |
 | `reply_incomplete`; a reply that is not JSON | `source == "writer"`, the code `reply_incomplete`; `unavailable` |
 | the messages | contain `brief.text` verbatim, the headers, the restatement, and no other text; no example turn; none of the reader's prompt |
+
+Built: `uroboros/confirm.py`, `tests/test_confirm.py` (30 tests, the parametrized rows included), the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Not built here: the record's naming of a `broad` quote (rule 4): `Attested` has no field for it, and no record module is in this unit.
 
 #### 2C unit 19: `confirm_acts.py`, what a dissent does
 
