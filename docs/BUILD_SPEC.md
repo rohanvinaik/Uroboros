@@ -2684,6 +2684,7 @@ Tests that must fail before the unit exists, with the fixture lexicon and `def a
 | every `Refusal.text` | `text[start:end]` |
 
 Decisions of the lead on the build of unit 15 (2026-12-06): (1) the row `If key is 'a', get returns 1.` reads as written, after the copula-equality decision of unit 9 (no substitute sentence). (2) A span naming two functions' different inputs is not read by either callable: the other's input is a word unread in this frame, so the span is refused `unread_token` and goes down the ladder; `subject_ambiguous` is reached only when two callables read the span. The row above is corrected to say so. (3) `subject_unread` (a span naming another callable's function) stands. (4) Refusal and Origin offsets are relative to the text read (for `read_span`, to `span.text`), as the module's docstring says. (5) A malformed frame (an unknown sort, a role named twice, or a result role on a class, which has no declared return) raises ValueError in `read` and `read_span` (`gse_code._check_frame`), with tests written first and run failing.
+(6) The lead's decision of 2026-12-06, for unit 16 (one derivation, no parallel copy): `gse_code.chosen_callable(brief, span, lexicon)` is the callable `read_span` reads the span as, the exact selection `read_span` makes, including its first-refused fallback; `read_span` and `chosen_callable` share one selection. It is `None` when no callable is declared or when two callables read the span (`subject_ambiguous`), since no single callable is chosen. Built with tests in `tests/test_gse_code.py` (the six rows named `chosen_callable`).
 
 #### 2C unit 15a: `gse_code_seed.py`, the first lexicon's entries
 
@@ -2765,6 +2766,8 @@ root is pinned in `tests/test_gse_code_seed.py`.
   words.
 
 #### 2C unit 16: `clauses.py`, the 4B's plain-English clauses
+
+Decision of the lead, 2026-12-06 (the approved option for the callable): `read_clauses` takes the callable from `gse_code.chosen_callable` (unit 15, decision 6). When it is `None`, the span is refused with the code the spec gives for an unread span, and goes down the ladder.
 
 Purpose. For a span the deterministic reader refused, the 4B restates it as short plain-English clauses, each citing exact words of the
 span. Each clause then goes through the deterministic reader. The 4B writes no formula here. The earlier system did this (`_revise_reading`).

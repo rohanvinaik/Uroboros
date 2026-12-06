@@ -10,9 +10,9 @@ import pytest
 from gse_code_fixtures import FIXTURE_ENTRIES, fixture_lexicon
 from uroboros import codes, terms, values
 from uroboros.brief import read_brief
-from uroboros.gse_code import SOURCE, Reading, Refusal, read, read_span
+from uroboros.gse_code import SOURCE, Reading, Refusal, chosen_callable, read, read_span
 from uroboros.gse_code_lexicon import Lexicon
-from uroboros.gse_code_tokens import Frame
+from uroboros.gse_code_tokens import Frame, frame_for
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 
@@ -272,3 +272,42 @@ MALFORMED = {
 def test_a_malformed_frame_is_the_callers_fault_and_raises_value_error(name):
     with pytest.raises(ValueError):
         read(SENTENCE, MALFORMED[name], fixture_lexicon(), span=(0, len(SENTENCE)), id_prefix="s1")
+
+
+# BUILD_SPEC unit 15, the lead's decision of 2026-12-06 (approved by the lead for unit 16): chosen_callable is the callable read_span
+# reads the span as; None when no single callable can be chosen.
+def test_chosen_callable_of_a_span_naming_one_function_is_that_function():
+    brief = read_brief(SENTENCE, "m", BRIEF_TWO)
+    chosen = chosen_callable(brief, brief.spans[0], fixture_lexicon())
+    assert chosen is not None and chosen.path == ("m", "age_group")
+
+
+def test_chosen_callable_of_a_span_naming_two_functions_inputs_is_the_first_refused_callable():
+    brief = read_brief("If age is under 13 and limit is over 5, the result is 'child'.", "m", BRIEF_TWO)
+    chosen = chosen_callable(brief, brief.spans[0], fixture_lexicon())
+    assert chosen is not None and chosen.path == ("m", "age_group")
+
+
+def test_chosen_callable_is_none_when_two_callables_read_the_span():
+    brief = read_brief(SENTENCE, "m", BRIEF_SHARED)
+    assert chosen_callable(brief, brief.spans[0], fixture_lexicon()) is None
+
+
+def test_chosen_callable_is_none_when_no_callable_is_declared():
+    brief = read_brief("Keep a key.", "m", "")
+    assert chosen_callable(brief, brief.spans[0]) is None
+
+
+def test_chosen_callable_is_the_first_callable_when_every_reading_is_non_bearing():
+    brief = read_brief("Age is an integer.", "m", BRIEF_SHARED)
+    chosen = chosen_callable(brief, brief.spans[0], fixture_lexicon())
+    assert read_span(brief, brief.spans[0], fixture_lexicon()).code == "non_bearing"
+    assert chosen is not None and chosen.path == ("m", "age_group")
+
+
+def test_chosen_callable_is_the_callable_whose_reading_read_span_returns():
+    brief = read_brief("If age is under 13 and limit is over 5, the result is 'child'.", "m", BRIEF_TWO)
+    chosen = chosen_callable(brief, brief.spans[0], fixture_lexicon())
+    assert read_span(brief, brief.spans[0], fixture_lexicon()) == read(
+        brief.spans[0].text, frame_for(brief, chosen.path), fixture_lexicon(),
+        span=(brief.spans[0].start, brief.spans[0].end), id_prefix=brief.spans[0].id)

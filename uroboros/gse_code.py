@@ -8,6 +8,8 @@ Frozen interface (2C unit 15, pure):
         trace is {"lexicon": the lexicon's Merkle root, "tokens": the token count}; its sha256 over json.dumps(trace, sort_keys=True) is stable.
     read(text, frame, lexicon=None, *, span, id_prefix, number_from=1) -> Reading.
     read_span(brief, span, lexicon=None, *, number_from=1) -> Reading.
+    chosen_callable(brief, span, lexicon=None) -> Callable | None: the callable read_span reads the span as; None when none can be chosen
+        (2C unit 16, the lead's decision of 2026-12-06).
 
 Decisions of the build (the lead's review is the check):
     - Offsets in a Refusal, and in an Origin, are offsets into the text read (for read_span, into span.text). The obligations' provenance
@@ -85,22 +87,33 @@ def _check_frame(frame: Frame) -> None:
 
 
 def read_span(brief: Brief, span: Span, lexicon: Lexicon | None = None, *, number_from: int = 1) -> Reading:
+    return _select(brief, span, lexicon, number_from)[1]
+
+
+def chosen_callable(brief: Brief, span: Span, lexicon: Lexicon | None = None) -> Callable | None:
+    """The declared callable read_span reads the span as (the one whose reading it returns), or None when no single callable
+    can be chosen: no callable is declared, or two callables read the span (subject_ambiguous)."""
+    return _select(brief, span, lexicon, 1)[0]
+
+
+def _select(brief: Brief, span: Span, lexicon: Lexicon | None, number_from: int) -> tuple[Callable | None, Reading]:
+    """The one selection of the span's callable and its reading (the header's rules); read_span and chosen_callable use it."""
     lexicon = seed() if lexicon is None else lexicon
     if not brief.declarations.callables:
-        return Reading("refused", (), (), (Refusal(0, len(span.text), span.text, "no_rule"),), (), {"lexicon": lexicon.root(), "tokens": 0})
+        return None, Reading("refused", (), (), (Refusal(0, len(span.text), span.text, "no_rule"),), (), {"lexicon": lexicon.root(), "tokens": 0})
     readings = [(c, _reading_of(brief, c, span, lexicon, number_from)) for c in brief.declarations.callables]
     readers = [(c, reading) for c, reading in readings if _reads(c, reading, brief, span)]
     if len(readers) == 1:
-        return readers[0][1]
+        return readers[0]
     if len(readers) > 1:
-        return _refused_whole(readers[0][1], span, "subject_ambiguous")
+        return None, _refused_whole(readers[0][1], span, "subject_ambiguous")
     if all(reading.code == "non_bearing" for _c, reading in readings):
-        return readings[0][1]
-    for _c, reading in readings:
+        return readings[0]
+    for c, reading in readings:
         if reading.code == "refused":
-            return reading
+            return c, reading
         if reading.code == "read":   # read by its own frame, but it names another callable's function: gated out (see the header)
-            return _refused_whole(reading, span, "subject_unread")
+            return c, _refused_whole(reading, span, "subject_unread")
     raise AssertionError("every reading is read, refused or non_bearing; none of them was reached")
 
 
