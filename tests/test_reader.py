@@ -309,3 +309,38 @@ def test_a_declaration_header_keeps_the_declared_annotation_text_including_its_e
     assert "def f(scores: list[int], tag: dict[str, int] | None = ...) -> tuple[int, ...]: ..." in text
     assert "def get(self, key: str) -> list[str]: ..." in text
     assert decl.callables[0].params[0].sort == "list"  # the sort is unchanged: the intent language still sees a list
+
+
+# 2C unit 0f: the entry's raises field (S18), optional as when is.
+
+def test_the_schema_gives_raises_a_string_or_null_and_does_not_require_it():
+    entry = reader_schema(_brief())["properties"]["entries"]["items"]
+    assert entry["properties"]["raises"] == {"type": ["string", "null"]}
+    assert "raises" not in entry["required"]
+
+
+def test_the_schema_validates_an_entry_with_raises_null_and_one_with_a_string():
+    schema = reader_schema(_brief())
+    _assert_answer_matches_schema({"abstain": False, "entries": [dict(_ENTRY, raises=None)]}, schema)
+    _assert_answer_matches_schema({"abstain": False, "entries": [dict(_ENTRY, raises="ValueError")]}, schema)
+
+
+def test_an_entry_may_carry_a_raises_and_it_is_kept_on_the_entry():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([dict(_ENTRY, raises="ValueError")], abstain=False)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert result.entries[0].raises == "ValueError"
+
+
+def test_an_entry_without_a_raises_has_none():
+    brief = _brief()
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0,
+                     chat=_Chat(_reply("replied", _json([_ENTRY], abstain=False))))
+    assert result.entries[0].raises is None
+
+
+def test_a_raises_that_is_neither_a_string_nor_null_is_an_instrument_fault():
+    brief = _brief()
+    chat = _Chat(_reply("replied", _json([dict(_ENTRY, raises=3)], abstain=False)))
+    result = propose(brief, brief.spans[0], num_predict=400, timeout=30.0, chat=chat)
+    assert (result.source, result.code) == ("writer", "unavailable")

@@ -296,3 +296,27 @@ def test_an_abstention_fault_or_a_malformed_answer_is_the_writers():
     for text in ("{oops", _answer("maybe"), json.dumps({"answer": "no"}), _verdict("confirmed")):
         bad = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=_Chat(_reply("replied", text)))
         assert (bad.source, bad.code) == ("writer", "unavailable"), text
+
+
+# 2C unit 0f: an obligation that states a raise is shown as raises: E in place of body: (S18).
+
+def _raise_obligation(body=None):
+    from uroboros.obligations import Provenance
+    from uroboros.scope import Scope, Unit
+    from uroboros.values import Raised
+
+    body = Op("eq", (Role("result", "int"), Lit(Raised("ValueError")))) if body is None else body
+    return Obligation("s1.1", "required", body, Scope(Unit("function", ("m", "f"))), "proposed",
+                      Provenance("brief", (0, 5)), Op("lt", (Role("age", "int"), Lit(0))))
+
+
+def test_a_raise_obligation_renders_when_and_raises_with_no_body_line():
+    assert render_proposal(_raise_obligation()) == "sign: required\nscope: m.f\nwhen: (age < 0)\nraises: ValueError"
+
+
+def test_a_ne_raise_body_renders_as_a_body_as_before():
+    from uroboros.values import Raised
+
+    body = Op("ne", (Role("result", "int"), Lit(Raised("ValueError"))))
+    assert "body: (result != raises(ValueError))" in render_proposal(_raise_obligation(body))
+    assert "raises:" not in render_proposal(_raise_obligation(body))

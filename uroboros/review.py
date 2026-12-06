@@ -8,7 +8,7 @@ Frozen interface (L2, part 2):
     input_names(brief, obligation) -> tuple: the declared parameter names of the obligation's scope callable.
     render_proposal(obligation, inputs=()) -> str: the proposal as Python-shaped text. An Obligation gives lines "sign:",
         "scope:" (dotted path, " at <event>" when anchored), "when:" (omitted when the applicability is Lit(True)) and
-        "body:". An Obligation that is a precondition over inputs (obligations.is_precondition, with inputs) instead
+        "body:", or "raises: E" in place of "body:" when the body is eq(result role, raises(E)) (S18). An Obligation that is a precondition over inputs (obligations.is_precondition, with inputs) instead
         gives "scope:", "when:" (as ordinary), "assumes:" (its body, negated when forbidden) and the line that says it is an assumption about the inputs, with no
         sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
@@ -45,7 +45,8 @@ from uroboros import histories, model_client, obligations
 from uroboros.brief import Brief, Span
 from uroboros.gse_reader import GseResult
 from uroboros.reader import declaration_headers
-from uroboros.terms import Lit, Op
+from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 from uroboros.proposal_expr import render_term
 
 VERDICTS: tuple[str, ...] = ("confirmed", "dissent", "abstained")
@@ -96,8 +97,19 @@ def render_proposal(obligation: obligations.Obligation | obligations.HistoryObli
     lines = [f"sign: {obligation.sign}", f"scope: {_scope_text(obligation)}"]
     if obligation.applicability != Lit(True):
         lines.append(f"when: {render_term(obligation.applicability)}")
-    lines.append(f"body: {render_term(obligation.body)}")
+    raised = _raised_name(obligation.body)
+    lines.append(f"raises: {raised}" if raised is not None else f"body: {render_term(obligation.body)}")
     return "\n".join(lines)
+
+
+def _raised_name(body) -> str | None:
+    """The exception of a body that is eq(result role, raises(E)) (S18), else None: it is shown as raises: E."""
+    if not (isinstance(body, Op) and body.name == "eq" and len(body.args) == 2):
+        return None
+    for role, literal in (body.args, body.args[::-1]):
+        if isinstance(role, Role) and isinstance(literal, Lit) and isinstance(literal.value, Raised):
+            return literal.value.exception
+    return None
 
 
 GSE_CONDITION_LINE = "A structural reader found a condition in this sentence; the proposal states none."

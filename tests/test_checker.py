@@ -8,6 +8,7 @@ from uroboros.checker import Entry, check
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.scope import Scope, Unit
 from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 SOURCE = '''
 class DocStore:
@@ -258,3 +259,81 @@ def test_a_history_with_an_assert_or_a_raises_is_still_admitted():
     assert check(_entry(scope="store.DocStore", form="history", body=_HISTORY), _brief(), 1).code == "admitted"
     raising = "s = DocStore()\nwith raises(KeyError):\n    s.get('k')\n"
     assert check(_entry(scope="store.DocStore", form="history", body=raising), _brief(), 1).code == "admitted"
+
+
+# 2C unit 0f: the proposal's raises field (S18). Fixture: def f(age: int) -> int, def g(n: int) with no return, class C.
+
+RAISE_DECLARATIONS = "def f(age: int) -> int: ...\ndef g(n: int): ...\n\nclass C:\n    def __init__(self) -> None: ...\n"
+
+
+def _raise_brief():
+    return read_brief("Ages below zero raise ValueError.", "m", RAISE_DECLARATIONS)
+
+
+def _raise_entry(**changes) -> Entry:
+    fields = {"span_id": "s1", "sign": "required", "scope": "m.f", "event": None, "form": "expr",
+              "body": "", "when": "age < 0", "raises": "ValueError"}
+    fields.update(changes)
+    return Entry(**fields)
+
+
+def test_a_raises_entry_admits_a_raise_obligation_whose_when_is_the_applicability():
+    result = check(_raise_entry(), _raise_brief(), 1)
+    assert result.code == "admitted", result.detail
+    made = cast(Obligation, result.obligation)
+    assert made.sign == "required"
+    assert made.body == Op("eq", (Role("result", "int"), Lit(Raised("ValueError"))))
+    assert made.applicability == Op("lt", (Role("age", "int"), Lit(0)))
+
+
+def test_a_forbidden_raises_entry_is_admitted_with_the_forbidden_sign():
+    result = check(_raise_entry(sign="forbidden"), _raise_brief(), 1)
+    assert result.code == "admitted", result.detail
+    assert cast(Obligation, result.obligation).sign == "forbidden"
+
+
+def test_a_raises_entry_with_no_when_has_the_true_applicability():
+    result = check(_raise_entry(when=None), _raise_brief(), 1)
+    assert cast(Obligation, result.obligation).applicability == Lit(True)
+
+
+def test_a_raises_entry_with_a_body_is_unsupported_form():
+    result = check(_raise_entry(body="result == 0"), _raise_brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "a raises or a body" in result.detail
+
+
+def test_a_raises_name_that_is_not_an_exception_is_undeclared_call_naming_it():
+    result = check(_raise_entry(raises="valid"), _raise_brief(), 1)
+    assert result.code == "undeclared_call"
+    assert "valid" in result.detail
+
+
+def test_a_raises_name_ending_in_error_or_exception_is_admitted_as_declared_elsewhere():
+    result = check(_raise_entry(raises="AppError"), _raise_brief(), 1)
+    assert result.code == "admitted", result.detail
+    assert cast(Obligation, result.obligation).body == Op("eq", (Role("result", "int"), Lit(Raised("AppError"))))
+
+
+def test_a_raises_on_a_history_entry_is_unsupported_form():
+    result = check(_raise_entry(form="history", body="", when=None), _raise_brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "expressions only" in result.detail
+
+
+def test_a_raises_at_a_class_scope_is_unsupported_form():
+    result = check(_raise_entry(scope="m.C"), _raise_brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "no outcome to raise from" in result.detail
+
+
+def test_a_raises_on_a_callable_with_no_declared_return_is_unsupported_form():
+    result = check(_raise_entry(scope="m.g"), _raise_brief(), 1)
+    assert result.code == "unsupported_form"
+    assert "no outcome to raise from" in result.detail
+
+
+def test_an_entry_with_no_raises_is_checked_as_before():
+    result = check(_raise_entry(raises=None, body="result >= 0", when=None), _raise_brief(), 1)
+    assert result.code == "admitted", result.detail
+    assert cast(Obligation, result.obligation).body == Op("ge", (Role("result", "int"), Lit(0)))

@@ -3,11 +3,13 @@ forms, expression subset and reader; docs/BUILD_SPEC.md, L2).
 
 Frozen interface (L2, part 2):
     FORMS = ("expr", "history").
-    Entry(span_id, sign, scope, event, form, body, when): frozen dataclass, the reader's entry as it arrives. scope is a
-        dotted path from the declarations: the module name, a declared class ("store.DocStore"), or a declared
+    Entry(span_id, sign, scope, event, form, body, when, raises=None): frozen dataclass, the reader's entry as it arrives.
+        scope is a dotted path from the declarations: the module name, a declared class ("store.DocStore"), or a declared
         callable ("store.DocStore.get"). form is "expr" or "history". body is Python text. when is None when the
         entry has no applicability, else Python text: for form "expr" only, one expression over the roles of its scope
-        saying when the obligation applies (lead's decision, 2026-12-05, on Rohan's ruling of the same date).
+        saying when the obligation applies (lead's decision, 2026-12-05, on Rohan's ruling of the same date). raises is
+        None, or the name of an exception the call raises where when holds (S18): for form "expr" only, with an empty
+        body; the obligation's body is then eq(result role, raises(name)), built here and not parsed.
     Checked(code, obligation, detail): frozen dataclass. code is a checker code (codes.codes_of("checker")).
         obligation is an obligations.Obligation (form "expr") or an obligations.HistoryObligation (form "history")
         when code is "admitted", else None. detail is "" when admitted, else says what was refused.
@@ -28,12 +30,14 @@ parsed by proposal_history and lifted by lifting; a refusal from either passes t
 Standard library only.
 """
 
+import builtins
 from dataclasses import dataclass
 
 from uroboros import codes, histories, lifting, obligations, proposal_expr, proposal_history
 from uroboros.brief import Brief, roles_for
 from uroboros.scope import Scope, Unit
-from uroboros.terms import Lit
+from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 FORMS: tuple[str, ...] = ("expr", "history")
 NOTHING_STATED = "a history with no assert or raises states nothing"
@@ -49,6 +53,7 @@ class Entry:
     form: str
     body: str
     when: str | None
+    raises: str | None = None
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,9 @@ def check(entry: Entry, brief: Brief, ordinal: int) -> Checked:
     unit = _unit(brief, entry.scope)
     if unit is None:
         return _refused("undeclared_call", f"scope {entry.scope} is not declared")
+    refusal = _raises_refusal(entry, brief, unit)
+    if refusal is not None:
+        return refusal
     obligation_id = f"{entry.span_id}.{ordinal}"
     provenance = obligations.Provenance("brief", (span.start, span.end))
     if entry.form == "expr":
@@ -97,18 +105,69 @@ def _unit(brief: Brief, scope: str) -> Unit | None:
     return None
 
 
+def _callable(brief: Brief, unit: Unit):
+    return next((callable_ for callable_ in brief.declarations.callables if callable_.path == unit.path), None)
+
+
+def _result_role(brief: Brief, unit: Unit) -> tuple[str, str] | None:
+    """The result role of a callable scope, its name and sort; None when it has no declared return (S19)."""
+    target = _callable(brief, unit)
+    if unit.kind not in _ROLED_KINDS or target is None:
+        return None
+    roles = roles_for(brief.declarations, unit.path)
+    params = {param.name for param in target.params}
+    names = [name for name in roles if name not in params]
+    return (names[0], roles[names[0]]) if names else None
+
+
+def _is_exception_name(name: str) -> bool:
+    """A built-in exception, or a name that ends in Error or Exception (its declaration is not checked here)."""
+    if not name.isidentifier():
+        return False
+    builtin = getattr(builtins, name, None)
+    return (isinstance(builtin, type) and issubclass(builtin, BaseException)) or name.endswith(("Error", "Exception"))
+
+
+def _raises_refusal(entry: Entry, brief: Brief, unit: Unit) -> Checked | None:
+    """The refusals of a raises field, in order: its form, an empty body, its name, and a result role to raise from."""
+    if entry.raises is None:
+        return None
+    if entry.form != "expr":
+        return _refused("unsupported_form", "raises applies to expressions only")
+    if entry.body.strip():
+        return _refused("unsupported_form", "an entry has a raises or a body")
+    if not _is_exception_name(entry.raises):
+        return _refused("undeclared_call", f"raises {entry.raises} is not a built-in exception or an Error or Exception")
+    if _result_role(brief, unit) is None:
+        return _refused("unsupported_form", "no outcome to raise from")
+    return None
+
+
+def _raise_body(brief: Brief, unit: Unit, exception: str):
+    """eq(result role, raises(exception)) (S15, S18): the body a raises field admits."""
+    result = _result_role(brief, unit)
+    if result is None:
+        raise ValueError("a raises field reached the body with no result role")
+    name, sort = result
+    return Op("eq", (Role(name, sort), Lit(Raised(exception))))
+
+
 def _check_expr(entry: Entry, brief: Brief, unit: Unit, obligation_id: str, provenance) -> Checked:
     roles = roles_for(brief.declarations, unit.path) if unit.kind in _ROLED_KINDS else {}
-    parsed = proposal_expr.parse_expr(entry.body, roles)
-    if parsed.code != "admitted" or parsed.term is None:
-        return _refused(parsed.code, parsed.detail)
+    if entry.raises is not None:
+        body = _raise_body(brief, unit, entry.raises)
+    else:
+        parsed = proposal_expr.parse_expr(entry.body, roles)
+        if parsed.code != "admitted" or parsed.term is None:
+            return _refused(parsed.code, parsed.detail)
+        body = parsed.term
     applicability = Lit(True)
     if entry.when is not None:
         when = proposal_expr.parse_expr(entry.when, roles)
         if when.code != "admitted" or when.term is None:
             return _refused(when.code, f"when: {when.detail}")
         applicability = when.term
-    made = obligations.Obligation(obligation_id, entry.sign, parsed.term, Scope(unit, entry.event), "proposed",
+    made = obligations.Obligation(obligation_id, entry.sign, body, Scope(unit, entry.event), "proposed",
                                   provenance, applicability)
     return Checked("admitted", made, "")
 

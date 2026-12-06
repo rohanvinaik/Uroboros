@@ -12,7 +12,7 @@ Frozen interface (L2, part 2):
         run.py), it ends with "Your last proposal for this sentence was not accepted:" and those lines. Nothing else: no
         other span, no earlier reply.
     reader_schema(brief) -> dict: the JSON schema for the Ollama format field. Required "entries" (objects with sign,
-        scope, event, form, body, and an optional when: a string or null) and "abstain".
+        scope, event, form, body, and optional when and raises: a string or null) and "abstain".
     propose(brief, span, *, num_predict, timeout, chat=model_client.chat, previous=()) -> ReaderResult. A reply that is not
         "replied" is a writer fault with that code. A reply that is not valid JSON of the schema's shape is an
         instrument fault: source "writer", code "unavailable" (a malformed structured reply is an instrument fault, not
@@ -161,6 +161,7 @@ def reader_schema(brief: Brief) -> dict:
             "form": {"type": "string", "enum": list(FORMS)},
             "body": {"type": "string"},
             "when": {"type": ["string", "null"]},
+            "raises": {"type": ["string", "null"]},
         },
         "required": list(ENTRY_KEYS),
     }
@@ -255,10 +256,12 @@ def _valid_entry(item: object) -> bool:
         return False
     strings = all(isinstance(item[key], str) for key in ("sign", "scope", "form", "body"))
     when = item.get("when")
+    raises = item.get("raises")
     event_ok = item["event"] is None or isinstance(item["event"], str)
-    return strings and event_ok and (when is None or isinstance(when, str))
+    return (strings and event_ok and (when is None or isinstance(when, str))
+            and (raises is None or isinstance(raises, str)))
 
 
 def _entry(span_id: str, item: dict) -> Entry:
     return Entry(span_id=span_id, sign=item["sign"], scope=item["scope"], event=item["event"],
-                 form=item["form"], body=item["body"], when=item.get("when"))
+                 form=item["form"], body=item["body"], when=item.get("when"), raises=item.get("raises"))
