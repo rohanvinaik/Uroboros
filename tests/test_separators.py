@@ -909,3 +909,16 @@ def test_a_history_unit_with_a_raise_expectation_has_the_outcome_and_the_region_
     states = rival_state.states(planned, out, (target,), Unit("function", ("docs", "size")))
     [region] = partition.partition(outcomes, planned, resolvers.resolve(states)).regions
     assert (region.code, region.allowed, region.domain, region.rival_ids) == ("dof_zero", ((),), ((),), ())
+
+
+# expression_domains: the planner's own domains at an assignment, for a caller that asks the solver itself (2C unit 5a).
+
+def test_expression_domains_close_the_inputs_and_name_the_result_over_the_terms_literals():
+    brief = read_brief("A brief.", "docs", DECLARATIONS)
+    declared = next(c for c in brief.declarations.callables if c.path == ("docs", "size"))
+    premise = Obligation("o1", "required", Op("eq", (Role("result", INT), Lit(5))), Scope(Unit("function", ("docs", "size"))),
+                         "known", Provenance("brief", (0, 5)))
+    context, domains = separators.expression_domains(brief, declared, (premise,), (), {"n": 11}, CEILING)
+    assert context == Unit("function", ("docs", "size"))
+    assert domains["n"].values == (11,) and domains["n"].closed
+    assert 5 in domains["result"].values

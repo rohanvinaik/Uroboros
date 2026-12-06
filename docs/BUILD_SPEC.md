@@ -160,6 +160,7 @@ table and the source table there.
 | Example check | contradicts_example | refuse the reading, naming the example's lines; the spans that decide it go down the ladder | `read` |
 | Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
 | Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
+| Example check | not_decidable | the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not `consistent`, and it does not block confirmation; the confirmer and the observer judge it | `confirm.py` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1482,7 +1483,7 @@ A prose span is read on a ladder of three rungs. A span at a rung is read by tha
 
 Not yet in The code table. A unit that first needs a source adds its rows to The code table (after Partition), its source to
 `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit.
-The count is 103 now; unit 3 makes it 108, unit 5a makes it 112, unit 15 makes it 115, unit 16 makes it 118 and unit 18 makes it 126. These are the lead's
+The count is 103 now; unit 3 makes it 108, unit 5a makes it 113, unit 15 makes it 116, unit 16 makes it 119 and unit 18 makes it 127. These are the lead's
 names, from Rohan's terms and the lead's five classes. The consumer of every row exists in this phase. Units 0a to 0f and 15a add no code
 (a raise is a value, S15; their refusals use codes that exist, and the reader's refusal names are the `why`s of `gse_code_claims.WHYS`), so
 these counts stand.
@@ -1498,6 +1499,7 @@ these counts stand.
 | Example check | contradicts_example | refuse the reading, naming the example's lines; the spans that decide it go down the ladder | `read` |
 | Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
 | Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
+| Example check | not_decidable | the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not `consistent`, and it does not block confirmation; the confirmer and the observer judge it | `confirm.py` |
 | Deterministic reader | read | the obligations are proposed, each with its clause; the unit's confirmer judges them | `confirm.py` |
 | Deterministic reader | non_bearing | the span states no requirement the reader sees: check the abstention | `review.py` |
 | Deterministic reader | refused | the 4B restates the span as clauses | `clauses.py` |
@@ -2025,6 +2027,10 @@ Algorithm of `compile_block`.
    one, names that class. Exactly one class named: `Scope(Unit("class", (module, Class)))`. None, or more than one: `Scope(Unit("module", (module,)))`.
 8. The history obligation: `HistoryObligation(block.id, "required", history, (), (), scope, "known", Provenance("brief", (block.start, block.end)))`.
    The id is the block's id, `x1`, `x2`, ... Literals stay literal: the history is the parsed one, with `params == ()`.
+9. **Decision made in the build (the lead, 2026-12-06): a unary minus on a numeric constant is the literal.** After step 4 the parsed
+   history's call arguments and expectation terms are folded: `neg` of a `Lit` that is an int or a float (a bool is not a number here) is
+   `Lit` of the negated value, as `ast.literal_eval` reads `-1` and `-1.5`; nothing else is folded (`-(1 + 2)`, `-x` and a double
+   negation stay as parsed). So `band(-1)` is a point example (step 6).
 
 Tests that must fail before the unit exists. Declarations of the stress corpus: `discount_price` (the function `price_after` above) and
 `min_stack` (the class `MinStack` with `push`, `pop`, `peek`, `smallest`, `size`).
@@ -2129,15 +2135,15 @@ Purpose. Every proposed reading is checked against the examples before it is con
 2026-12-05: "What they propose needs to be checked to ensure it does not violate a requirement that has been established". An example is
 brief authority, so a reading that cannot give an example's stated outcome at its input is refused, by name, with the example's lines.
 
-Files. `uroboros/example_check.py`, `uroboros/codes.py`, `tests/test_example_check.py`, `tests/test_codes.py` (the four rows of Example
-check, the source `example_check`, count 112). Depends on. Units 0c, 3 and 5; `solver.py`, `separators.py`. Tier Sonnet.
+Files. `uroboros/example_check.py`, `uroboros/codes.py`, `tests/test_example_check.py`, `tests/test_codes.py` (the five rows of Example
+check, the source `example_check`, count 113). Depends on. Units 0c, 3 and 5; `solver.py`, `separators.py`. Tier Sonnet.
 
 Frozen interface.
 
 ```
 SOURCE = "example_check"
 Finding(example_id: str, code: str, deciding: tuple[str, ...], detail: str)       # frozen
-    code: a code of codes.codes_of("example_check"): consistent, contradicts_example, bounded, unsupported_query. deciding: the ids of the prose obligations that decide it.
+    code: a code of codes.codes_of("example_check"): consistent, contradicts_example, bounded, unsupported_query, not_decidable. deciding: the ids of the prose obligations that decide it.
 check(unit_obligations: tuple, examples: tuple, brief: Brief, ceiling: int) -> tuple[Finding, ...]      # one per example, in block order
 ```
 
@@ -2180,6 +2186,27 @@ Tests that must fail before the unit exists, on `def band(n: int) -> int`, with 
 | a bound reached | `bounded`, not `consistent`; the detail names the example's lines |
 | the solver's `unsupported_query` for the example's body | `unsupported_query` |
 | no example | `()` |
+
+Decisions made in the build (the lead, 2026-12-06; each can be overruled by a ruling).
+
+- The planner's domains come from `separators.expression_domains(brief, declared, premises, extra, assignment, ceiling) -> (Unit, dict)`,
+  a public function; `example_check.py` reaches no private name.
+- A detail naming one line reads "line 5"; a range reads "line 3 to 4".
+- An example that no reading's scope reaches has no `Finding`. A method-scoped reading counts as reaching a history example whose scope
+  is the method's class or the module.
+- A history example against an expression obligation scoped to a method. An obligation that reads only that method's parameters and
+  its result role (no state role, no event) is evaluated, as its claim (`obligations.claim`), at each call of the example that
+  calls that method on a receiver of its class: the call's literal arguments as the parameters, the call's stated outcome as the
+  result (a stated value, or `Raised(E)` for a stated raise); a call with no stated outcome is not evaluated when the claim reads the
+  result. `False` is `contradicts_example`, naming the example's lines. An obligation that reads a state role or an event, and one
+  whose call has an argument that is not a literal, cannot be decided from the example's public calls: the code `not_decidable`
+  (its own row, because its remedy differs from `bounded`: the readings are not held back), `deciding` its ids, `detail` "not
+  decidable from the example's calls". It is a named residual of the check, is not `consistent`, and does not block confirmation (the
+  confirmer and the observer judge it). Of one example's verdicts, `contradicts_example` outranks `bounded` and `unsupported_query`,
+  which outrank `not_decidable`, which outranks `consistent`.
+- A history reading over the example's calls is compared by the outcomes `separators.outcomes_at` gives it; a raise expectation is
+  compared by its event and class: a reading that returns where the example raises, raises where it returns, or raises another class,
+  contradicts it.
 
 #### 2C unit 7: `gse_code_lexicon.py` and `gse_code_seed.py`, L1 of the reader
 
@@ -2563,7 +2590,7 @@ Purpose. The reader as one function: tokenize, parse, evaluate, claim, complemen
 about.
 
 Files. `uroboros/gse_code.py`, `uroboros/codes.py`, `tests/test_gse_code.py`, `tests/test_codes.py` (the three rows of Deterministic reader, the
-source `code_reader`, count 115). Depends on. Units 7 to 14.
+source `code_reader`, count 116). Depends on. Units 7 to 14.
 
 Frozen interface (pure).
 
@@ -2682,7 +2709,7 @@ Purpose. For a span the deterministic reader refused, the 4B restates it as shor
 span. Each clause then goes through the deterministic reader. The 4B writes no formula here. The earlier system did this (`_revise_reading`).
 
 Files. `uroboros/clauses.py`, `uroboros/codes.py`, `tests/test_clauses.py`, `tests/test_codes.py` (the three rows of Clauses, the source
-`clauses`, count 118). Depends on. Unit 15; `reader.py` (`declaration_headers`), `model_client.py`.
+`clauses`, count 119). Depends on. Unit 15; `reader.py` (`declaration_headers`), `model_client.py`.
 
 Frozen interface.
 
@@ -2838,7 +2865,7 @@ Purpose. One fresh 4B call per unit sees the whole brief, the declarations and t
 dissents with a class and checked quotes, or abstains. A quote is checked by substring before the dissent is acted on.
 
 Files. `uroboros/confirm.py`, `uroboros/codes.py`, `tests/test_confirm.py`, `tests/test_codes.py` (the eight rows of Confirmer, the source
-`confirmer`, count 126). Depends on. Unit 17; `model_client.py`, `reader.declaration_headers`.
+`confirmer`, count 127). Depends on. Unit 17; `model_client.py`, `reader.declaration_headers`.
 
 Frozen interface.
 

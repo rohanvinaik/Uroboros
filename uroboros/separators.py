@@ -7,6 +7,8 @@ separable rival (rulings, 2026-12-05, "Differ is decided by the solver on a grou
 domain, per sort").
 
 Frozen interface (L4):
+    expression_domains(brief, declared, premises, extra, assignment, ceiling) -> (Unit, dict[str, Domain]): the planner's own domains at
+        an assignment of a callable's inputs, for a caller that asks the solver itself (2C unit 5a).
     Probe(unit, assignment, kind, events): frozen dataclass. events (the lead's decision, no default): for a history
         probe the event names in call order of the sequence the probe runs, the target's, or a rival's where its calls
         differ (a reorder_effect rival is recorded on the sequence where its direction failed: the rival's for
@@ -1315,3 +1317,12 @@ def predict(readings: tuple[tuple[Obligation, ...], ...], probe: Probe, brief: B
     unit = _Expression(brief, declared, readings[0], rivals, ceiling)
     domains = unit._domains(dict(probe.assignment), readings)
     return tuple(unit._prediction(reading, domains) for reading in readings)
+
+
+def expression_domains(brief: Brief, declared: Callable, premises: tuple[Obligation, ...], extra: tuple[Obligation, ...],
+                       assignment: dict[str, object], ceiling: int) -> tuple[Unit, dict[str, Domain]]:
+    """The planner's own domains for a callable at an assignment of its inputs (2C unit 5a): the unit's context for the solver
+    and a Domain per role the premises and the extra obligations name, the inputs closed to the assignment and the result over
+    the values their terms name (a raise among them). For a caller that asks the solver itself."""
+    unit = _Expression(brief, declared, premises, list(extra), ceiling)
+    return unit.context, unit._domains(dict(assignment), (premises + extra,))

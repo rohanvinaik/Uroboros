@@ -720,6 +720,12 @@ TABLE: dict[tuple[str, str], Row] = {
         "the solver could not take the example's outcome as a query: handled as bounded",
         'read',
     ),
+    ('example_check', 'not_decidable'): Row(
+        'example_check',
+        'not_decidable',
+        "the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not consistent, and it does not block confirmation; the confirmer and the observer judge it",
+        'confirm.py',
+    ),
 }
 
 

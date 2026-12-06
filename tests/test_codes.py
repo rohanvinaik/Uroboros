@@ -79,7 +79,7 @@ def test_table_equals_spec_row_for_row():
     expected = _expected()
     actual = [(r.source, r.code, r.remedy, r.consumer) for r in codes.TABLE.values()]
     assert actual == expected
-    assert len(expected) == 112
+    assert len(expected) == 113
 
 
 def test_source_names_cover_spec_sources_in_order():

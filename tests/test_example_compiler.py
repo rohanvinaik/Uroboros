@@ -286,3 +286,35 @@ def test_the_raw_compiled_record_is_frozen():
     compiled = Compiled("x1", "syntax", None, None, "detail", 1)
     with pytest.raises(AttributeError):
         compiled.line = 2  # type: ignore[misc]
+
+
+# A unary minus on a numeric constant is the literal (the lead's decision, 2026-12-06; as ast.literal_eval reads it).
+
+SCALE_MODULE = "scale"
+SCALE_SOURCE = "def scale(x: float) -> float:\n    return x\n"
+
+
+def test_a_negative_integer_argument_is_a_literal_so_the_call_is_a_point_obligation():
+    compiled = _compiled(">>> price_after(-1, 10, 50)\n850")
+    obligation = _obligation(compiled)
+    assert isinstance(obligation, Obligation)
+    assert Op("eq", (Role("price", "int"), Lit(-1))) in obligation.applicability.args  # type: ignore[union-attr]
+    assert _history(compiled).calls[0].args[0] == Lit(-1)
+
+
+def test_a_negative_float_argument_is_a_literal():
+    compiled = _compiled(">>> scale(-1.5)\n-3.0", SCALE_MODULE, SCALE_SOURCE)
+    obligation = _obligation(compiled)
+    assert isinstance(obligation, Obligation)
+    assert obligation.applicability == Op("eq", (Role("x", "float"), Lit(-1.5)))
+    assert obligation.body == Op("eq", (Role("result", "float"), Lit(-3.0)))
+
+
+def test_a_negative_argument_in_a_history_is_a_literal():
+    compiled = _compiled(">>> s = MinStack()\n>>> s.push(-5)\n>>> s.size()\n1", STACK_MODULE, STACK_SOURCE)
+    assert _history(compiled).calls[1].args == (Lit(-5),)
+
+
+def test_a_negation_of_anything_but_a_numeric_constant_is_not_folded():
+    compiled = _compiled(">>> price_after(-(1 + 2), 10, 50)\n850")
+    assert isinstance(_obligation(compiled), HistoryObligation)

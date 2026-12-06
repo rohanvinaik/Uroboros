@@ -18,7 +18,7 @@ from uroboros.values import Raised
 CEILING = 5000
 BAND = "def band(n: int) -> int: ...\n"
 BAND_TEXT = "band maps n to a number.\n\n>>> band(11)\n7\n"
-BAND_RAISES = "band maps n to a number.\n\n>>> band(3)\nTraceback (most recent call last):\nValueError\n"
+BAND_RAISES = "band maps n to a number.\n\n>>> band(-1)\nTraceback (most recent call last):\nValueError\n"
 PRICE = "def price_after(price: int, percent_off: int, coupon: int) -> int: ...\n"
 PRICE_TEXT = "price_after takes a percentage off, then a coupon.\n\n>>> price_after(1000, 50, 600)\n0\n"
 STACK = ("class MinStack:\n    def __init__(self): ...\n    def push(self, x: int) -> None: ...\n"
@@ -70,9 +70,10 @@ def stack_reading(oid, expects, status="proposed"):
 
 # The source and the table.
 
-def test_the_source_is_example_check_and_its_codes_are_the_four_rows():
+def test_the_source_is_example_check_and_its_codes_are_the_five_rows():
     assert example_check.SOURCE == "example_check"
-    assert codes.codes_of("example_check") == ("consistent", "contradicts_example", "bounded", "unsupported_query")
+    assert codes.codes_of("example_check") == ("consistent", "contradicts_example", "bounded", "unsupported_query",
+                                                     "not_decidable")
 
 
 def test_a_finding_is_a_frozen_record_of_the_four_fields():
@@ -155,18 +156,18 @@ def raises_check(readings):
 
 
 def test_a_reading_that_returns_a_value_where_the_example_raises_contradicts_it():
-    a1 = reading("a1", eq(result(), Lit(0)), Op("lt", (n(), Lit(5))))
+    a1 = reading("a1", eq(result(), Lit(0)), Op("lt", (n(), Lit(0))))
     finding = only(raises_check([a1]))
     assert finding.code == "contradicts_example" and finding.deciding == ("a1",)
 
 
 def test_a_reading_that_raises_the_example_class_is_consistent():
-    a1 = reading("a1", eq(result(), Lit(Raised("ValueError"))), Op("lt", (n(), Lit(5))))
+    a1 = reading("a1", eq(result(), Lit(Raised("ValueError"))), Op("lt", (n(), Lit(0))))
     assert only(raises_check([a1])).code == "consistent"
 
 
 def test_a_reading_that_raises_another_class_contradicts_the_example():
-    a1 = reading("a1", eq(result(), Lit(Raised("KeyError"))), Op("lt", (n(), Lit(5))))
+    a1 = reading("a1", eq(result(), Lit(Raised("KeyError"))), Op("lt", (n(), Lit(0))))
     finding = only(raises_check([a1]))
     assert finding.code == "contradicts_example" and finding.deciding == ("a1",)
 
@@ -313,3 +314,89 @@ def test_the_repair_of_that_collision_offers_the_example_yielding_as_a_rival():
     assert len(repairs) == 1 and set(repairs[0].group) == {"a1", "x1"}
     yielded = [(g.rival.operator, g.rival.obligation_id) for g in repairs[0].rivals if g.rival is not None]
     assert ("yield_on_region", "x1") in yielded
+
+
+# The detail of one line reads "line 5" (the lead's decision, 2026-12-06).
+
+def test_a_one_line_example_names_one_line_not_a_range():
+    a1 = reading("a1", eq(result(), Lit(5)), Op("lt", (n(), Lit(12))))
+    brief, examples = examples_of(BAND_TEXT, BAND)
+    start = examples[0].provenance.span[0]  # type: ignore[index]
+    one_line = dataclasses.replace(examples[0], provenance=Provenance("brief", (start, start + 3)))
+    finding = only(check((a1,), (one_line,), brief, CEILING))
+    assert finding.detail == "contradicts the example at brief line 3"
+
+
+# An expression obligation of a method, against a history example (the lead's decision, 2026-12-06): one that reads only the
+# method's parameters and result is evaluated at each step of the example that calls it; one that reads a state role or an
+# event is a named residual, not consistent, and not a contradiction.
+
+def method_reading(oid, name, body, applicability=None, sign="required"):
+    extra = {} if applicability is None else {"applicability": applicability}
+    return Obligation(oid, sign, body, Scope(Unit("method", ("m", "MinStack", name))), "proposed", Provenance("brief", (0, 5)),
+                      **extra)
+
+
+def size_is(value):
+    return eq(Role("result", "int"), Lit(value))
+
+
+def test_a_method_obligation_that_forbids_the_stated_result_of_a_call_contradicts_the_example():
+    finding = only(stack_check([method_reading("m1", "size", size_is(0))]))
+    assert finding.code == "contradicts_example" and finding.deciding == ("m1",)
+    assert finding.detail == "contradicts the example at brief line 3 to 6"
+
+
+def test_a_method_obligation_that_allows_the_stated_result_is_consistent():
+    assert only(stack_check([method_reading("m1", "size", size_is(1))])).code == "consistent"
+    assert only(stack_check([method_reading("m1", "size", Op("ge", (Role("result", "int"), Lit(0))))])).code == "consistent"
+
+
+def test_a_method_obligation_is_evaluated_with_the_calls_own_arguments():
+    over = method_reading("m1", "push", Op("gt", (Role("x", "int"), Lit(10))))
+    under = method_reading("m2", "push", Op("gt", (Role("x", "int"), Lit(1))))
+    assert only(stack_check([over])).code == "contradicts_example"
+    assert only(stack_check([under])).code == "consistent"
+
+
+def test_a_method_obligation_with_an_applicability_is_a_claim_that_holds_where_it_does_not_apply():
+    elsewhere = method_reading("m1", "size", size_is(0), Op("gt", (Role("result", "int"), Lit(5))))
+    assert only(stack_check([elsewhere])).code == "consistent"
+
+
+def test_a_method_the_example_does_not_call_is_not_decided_by_it():
+    assert only(stack_check([method_reading("m1", "pop", size_is(0)), method_reading("m2", "size", size_is(1))])).code == "consistent"
+
+
+def test_a_method_obligation_that_reads_a_state_role_is_a_named_residual_not_consistent():
+    state = method_reading("m1", "size", eq(Role("result", "int"), Op("add", (Role("size_before", "int"), Lit(1)))))
+    finding = only(stack_check([state]))
+    assert finding.code == "not_decidable" and finding.deciding == ("m1",)
+    assert finding.detail == "not decidable from the example's calls"
+
+
+def test_a_method_obligation_that_reads_an_event_is_a_named_residual():
+    from uroboros.terms import AtEvent
+    event = method_reading("m1", "size", eq(Role("result", "int"), AtEvent("size", "e3")))
+    finding = only(stack_check([event]))
+    assert finding.code == "not_decidable" and finding.deciding == ("m1",)
+
+
+def test_a_contradiction_outranks_a_residual_and_a_residual_outranks_consistent():
+    state = method_reading("m1", "size", eq(Role("result", "int"), Role("size_before", "int")))
+    wrong = method_reading("m2", "size", size_is(0))
+    both = only(stack_check([state, wrong]))
+    assert both.code == "contradicts_example" and both.deciding == ("m2",)
+    assert only(stack_check([state, method_reading("m3", "size", size_is(1))])).code == "not_decidable"
+
+
+def test_a_method_obligation_is_evaluated_at_a_stated_raise():
+    from uroboros.terms import Role as R
+    says_three = method_reading("m1", "pop", eq(R("result", "int"), Lit(3)))
+    says_raise = method_reading("m2", "pop", eq(R("result", "int"), Lit(Raised("IndexError"))))
+    assert only(stack_check([says_three], STACK_RAISES)).code == "contradicts_example"
+    assert only(stack_check([says_raise], STACK_RAISES)).code == "consistent"
+
+
+def test_not_decidable_is_a_row_of_the_code_table():
+    assert codes.is_code("example_check", "not_decidable")

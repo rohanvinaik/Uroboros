@@ -19,7 +19,8 @@ with "Traceback" is `with raises(Name):` over its source, which must be one call
 the source parenthesised unless it is an atom, the expected value parenthesised only when it is a tuple. The lowered text is read
 by proposal_history.parse_history, and the literals are checked by lifting.check_literals.
 
-A compiled block is a point Obligation when it is one group, a call statement of a declared function with a declared return, its
+A unary minus on a numeric constant in a call's argument or an expectation is folded into the literal (the lead's decision,
+2026-12-06; nothing else is folded). A compiled block is a point Obligation when it is one group, a call statement of a declared function with a declared return, its
 every parameter given a literal, and it states a value or a raise (decision 9, S19). Every other compiled block is a HistoryObligation,
 scoped to the one class its calls name, else the module.
 
@@ -28,7 +29,7 @@ This module imports no model module: a compiled example makes no model call.
 
 import ast
 import keyword
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from uroboros import histories, lifting, proposal_history, terms
 from uroboros.brief import Brief, Callable, Declarations, ExampleBlock, line_of, roles_for
@@ -153,7 +154,29 @@ def compile_block(block: ExampleBlock, brief: Brief) -> Compiled:
             return _refused(block, code, detail, line)
     if history is None:
         raise AssertionError("an example with a group compiles to a history")
+    history = _folded(history)
     return Compiled(block.id, "compiled", _obligation(block, grouped, history, decl), history, "", 0)
+
+
+def _folded(history: histories.History) -> histories.History:
+    """The history with each unary minus on a numeric constant folded into the literal, as ast.literal_eval reads `-1` and `-1.5`
+    (the lead's decision, 2026-12-06). Nothing else is folded."""
+    calls = tuple(replace(call, args=tuple(_fold(arg) for arg in call.args),
+                          kwargs=tuple((name, _fold(value)) for name, value in call.kwargs)) for call in history.calls)
+    expects = tuple(replace(expect, term=None if expect.term is None else _fold(expect.term)) for expect in history.expects)
+    return histories.History(calls, expects)
+
+
+def _fold(term: terms.Term) -> terms.Term:
+    if not isinstance(term, Op):
+        return term
+    if term.name == "neg" and len(term.args) == 1 and _is_number(term.args[0]):
+        return Lit(-term.args[0].value)  # type: ignore[union-attr]
+    return Op(term.name, tuple(_fold(arg) for arg in term.args))
+
+
+def _is_number(term: terms.Term) -> bool:
+    return isinstance(term, Lit) and type(term.value) in (int, float)
 
 
 def compile_all(brief: Brief) -> tuple[Compiled, ...]:
