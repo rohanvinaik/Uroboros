@@ -588,6 +588,10 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 - An expression probe where no premise names the return role has no outcome to class: it is kept as a region `dof_zero` with `deciding` () and the detail
   "no premise speaks of the result here" (absence would read as nothing). A premise naming more than one outcome role at a probe makes the probe's region `bounded`,
   its detail naming the premise and the roles, never a fault (the lead's decisions, 2026-12-05).
+- A probe the confirmed preconditions exclude (outside the declared inputs) has no region unless a pending rival differs there (a call question of an input condition):
+  then an `open` region carrying those rival ids, its `deciding` the excluded preconditions' ids, its detail "outside the declared inputs unless <ids> is varied" and
+  its `allowed` the outcomes with those preconditions lifted (the space the rival would open). Probes with no pending rival stay without a region
+  (the lead's decision, 2026-12-05; `ProbeOutcome.excluded` carries the ids).
 - Units that have at least one generated rival have regions: an expression unit with a return role, and a history unit. A history
   probe's outcomes are the joint assignments of the result roles its body reads (and the `role@event` values), each role over the
   planner's domain for it; its one premise is the history obligation, so its collision is a self-contradictory history, which has no

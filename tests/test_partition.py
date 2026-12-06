@@ -160,12 +160,13 @@ def test_a_ceiling_of_one_bounds_every_outcome():
     assert split.regions and all(r.code == "bounded" for r in split.regions)
 
 
-def test_a_precondition_leaves_no_region_where_it_is_false():
+def test_a_precondition_leaves_a_region_only_where_a_pending_rival_differs():
     a1 = ob("a1", "required", plus_one())
     pre = ob("p1", "required", Op("ge", (n(), Lit(10))))
     split, _outs, _plan = planned((a1, pre))
     assert split.regions
-    assert all(cast(int, dict(r.probe.assignment)["n"]) >= 10 for r in split.regions)
+    below = [r for r in split.regions if cast(int, dict(r.probe.assignment)["n"]) < 10]
+    assert all(r.code == "open" and r.rival_ids and r.detail.startswith("outside the declared inputs") for r in below)
 
 
 def test_a_unit_with_no_return_role_has_no_region():
@@ -314,7 +315,7 @@ def test_a_probe_where_no_premise_names_the_result_is_dof_zero_with_no_deciding_
     split, outs, _plan = planned((ob("o1", "forbidden", Op("lt", (n(), Lit(0))), applicability=Op("gt", (n(), Lit(5)))),
                                   ob("o2", "required", Op("ge", (n(), Lit(0))))))
     assert split.regions and len(split.regions) == len(outs)
-    empties = [r for r in split.regions if r.domain == ()]
+    empties = [r for r in split.regions if r.domain == () and not r.detail.startswith("outside")]
     assert empties
     for region in empties:
         assert region.code == "dof_zero" and region.deciding == () and region.detail == "no premise speaks of the result here"
@@ -332,3 +333,35 @@ def test_a_premise_with_two_outcome_roles_makes_its_probes_bounded_naming_the_pr
     for region in split.regions:
         assert "o1" in region.detail and "other" in region.detail and "result" in region.detail
     assert all(o.undecided == r.detail for o, r in zip(outs, split.regions))
+
+
+# A probe the confirmed preconditions exclude: a region only where a pending rival differs (a call question).
+
+def test_an_excluded_probe_has_an_open_region_only_where_a_pending_rival_differs():
+    pre = ob("p1", "required", Op("ge", (n(), Lit(0))))
+    pin = ob("a1", "required", plus_one())
+    split, outs, plan = planned((pre, pin))
+    assert any(s.code == "separating" for s in plan.separations)
+    below = [r for r in split.regions if cast(int, dict(r.probe.assignment)["n"]) < 0]
+    assert below, "a call question's probe has a region"
+    for region in below:
+        assert region.code == "open" and region.rival_ids and region.deciding == ("p1",)
+        assert region.detail == "outside the declared inputs unless p1 is varied"
+        assert len(region.allowed) == 1  # a1 pins one outcome once p1 is lifted
+    assert all(cast(int, dict(r.probe.assignment)["n"]) >= 0 or r.code == "open" for r in split.regions)
+    # a probe outside with no pending rival differing has no region
+    differing_at = {separators.probe_key(p) for s in plan.separations if s.code == "separating" for p in s.probes}
+    excluded_outs = [o for o in outs if o.excluded]
+    assert excluded_outs
+    kept = {separators.probe_key(r.probe) for r in split.regions}
+    assert all((separators.probe_key(o.probe) in kept) == (separators.probe_key(o.probe) in differing_at) for o in excluded_outs)
+
+
+def test_an_excluded_outcome_is_carried_with_its_preconditions_and_lifted_premises():
+    pre = ob("p1", "required", Op("ge", (n(), Lit(0))))
+    pin = ob("a1", "required", plus_one())
+    _split, outs, _plan = planned((pre, pin))
+    found = [o for o in outs if dict(o.probe.assignment)["n"] == -1]
+    assert found and all(o.excluded == ("p1",) for o in found)
+    assert all(len(o.allowed) == 1 and o.signs == (("a1", "positive"),) for o in found)
+    assert all(o.excluded == () for o in outs if cast(int, dict(o.probe.assignment)["n"]) >= 0)

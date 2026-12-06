@@ -138,7 +138,9 @@ unit's joint outcomes of its result roles, each a tuple of (role key, value) pai
 confirmed obligations do not refute, each premise's computed sign (obligations.sign_at, sign_over), the deciding ids when
 none is allowed, and the first solver code among bounded, unsupported_query, out_of_scope (or the text of a premise naming two outcome roles, below). outcomes_at(obligations, generated,
 brief, ceiling) -> tuple[ProbeOutcome, ...]. result_role(brief, path) is a callable's return role as (name, sort), or None.
-An expression probe where no premise names the return role has an empty domain and no outcome to class: it is kept, with
+A probe the confirmed preconditions exclude (outside the declared inputs) is kept, with excluded the ids of the false
+preconditions and its outcomes those with them lifted (the lead's decision, 2026-12-05): the partition draws a region there
+only where a pending rival differs. An expression probe where no premise names the return role has an empty domain and no outcome to class: it is kept, with
 domain, allowed and signs (), and partition classes it dof_zero ("no premise speaks of the result here"; the lead's decision,
 2026-12-05: absence would read as nothing). A premise that names more than one outcome role at a probe makes the probe's
 undecided the text "premise <id> names more than one outcome role: <roles>" (the lead's decision): never a fault, and the
@@ -230,6 +232,7 @@ class ProbeOutcome:
     signs: tuple[tuple[str, str], ...]
     deciding: tuple[str, ...]
     undecided: str
+    excluded: tuple[str, ...] = ()  # the ids of the preconditions false at the probe: outside the declared inputs; the outcomes are those with them lifted
 
 
 # A probe's identity.
@@ -1195,30 +1198,43 @@ def outcomes_at(obligations: tuple, generated: tuple[Generated, ...], brief: Bri
 
 
 def _expression_outcomes(unit: _Expression, probes: tuple[Probe, ...]) -> list[ProbeOutcome]:
-    """An expression unit with a return role: each probe inside the declared inputs, with the premises' signs there. A probe
-    where no premise names the return role has no outcome to class and is skipped."""
+    """An expression unit with a return role: each probe, with the premises' signs there. A probe outside the declared
+    inputs is kept with the ids of the preconditions false there (excluded), its outcomes those with them lifted: the
+    partition draws a region there only where a pending rival differs. A probe where no premise names the return role has
+    an empty domain."""
     if unit.output is None:
         return []
-    skipped = _excluded(unit, probes, "")
     names = [name for name, _sort in unit.inputs]
     premises = tuple(ob for ob in unit.target_set if ob.sign in ("required", "forbidden")
                      and not obligations.is_precondition(ob, names))
-    found: list[ProbeOutcome] = []
-    for index, probe in enumerate(probes):
-        if index in skipped:
-            continue
-        domains = unit._domains(dict(probe.assignment), (unit.target_set,))
-        domain = unit._decided((), domains)[0]
-        if not domain:
-            found.append(ProbeOutcome(probe, (), (), (), (), ""))
-            continue
-        allowed, code, deciding = unit._decided(unit.target_set, domains)
-        signs, problem = _signs(premises, probe, domain)
-        if problem:
-            found.append(ProbeOutcome(probe, domain, allowed, (), (), problem))
-        else:
-            found.append(ProbeOutcome(probe, domain, allowed, signs, deciding if allowed == () else (), code))
-    return found
+    return [_probe_outcome(unit, probe, premises) for probe in probes]
+
+
+def _false_preconditions(unit: _Expression, probe: Probe) -> tuple[str, ...]:
+    env = dict(probe.assignment)
+    found = []
+    for oid, claim_term in unit.precondition_ids():
+        try:
+            outside = evaluate(claim_term, env) is False
+        except ValueError:
+            outside = False
+        if outside:
+            found.append(oid)
+    return tuple(found)
+
+
+def _probe_outcome(unit: _Expression, probe: Probe, premises: tuple[Obligation, ...]) -> ProbeOutcome:
+    excluded = _false_preconditions(unit, probe)
+    target_set = tuple(ob for ob in unit.target_set if ob.id not in excluded)
+    domains = unit._domains(dict(probe.assignment), (target_set,))
+    domain = unit._decided((), domains)[0]
+    if not domain:
+        return ProbeOutcome(probe, (), (), (), (), "", excluded)
+    allowed, code, deciding = unit._decided(target_set, domains)
+    signs, problem = _signs(premises, probe, domain)
+    if problem:
+        return ProbeOutcome(probe, domain, allowed, (), (), problem, excluded)
+    return ProbeOutcome(probe, domain, allowed, signs, deciding if allowed == () else (), code, excluded)
 
 
 def _signs(premises: tuple[Obligation, ...], probe: Probe, domain: tuple[object, ...]

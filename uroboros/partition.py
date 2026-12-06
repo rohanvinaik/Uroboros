@@ -10,6 +10,10 @@ Frozen interface.
         else the ids of the signs that are not silent, in order. rival_ids: the pending_teacher rivals the plan says differ at
         this probe, in plan order. detail: the undecided code (or text) for bounded; "no premise speaks of the result here" for an empty domain
         (dof_zero, the lead's decision, 2026-12-05); else "<n> of <m> outcomes allowed".
+    A probe the confirmed preconditions exclude (ProbeOutcome.excluded) has no region unless a pending rival differs there (a
+        call question of an input condition): then an open region, deciding the excluded preconditions' ids, detail
+        "outside the declared inputs unless <ids> is varied", allowed the outcomes with them lifted (the lead's decision,
+        2026-12-05).
     Group(ids, regions): frozen; one collision and its regions. ids is the first region's deciding.
     Partition(regions, collisions): frozen.
     partition(outcomes, plan, resolutions) -> Partition. The collision regions are grouped by frozenset(region.deciding): the
@@ -99,12 +103,21 @@ def _detail(outcome: separators.ProbeOutcome, code: str) -> str:
     return f"{len(outcome.allowed)} of {len(outcome.domain)} outcomes allowed"
 
 
-def _region(outcome: separators.ProbeOutcome, differing: dict[tuple, tuple[str, ...]]) -> Region:
+def _region(outcome: separators.ProbeOutcome, differing: dict[tuple, tuple[str, ...]]) -> Region | None:
     rival_ids = differing.get(separators.probe_key(outcome.probe), ())
+    if outcome.excluded:
+        return _excluded_region(outcome, rival_ids)
     code = _code(outcome, rival_ids)
-    detail = _detail(outcome, code)
     return Region(outcome.probe, code, outcome.allowed, outcome.domain, outcome.signs, _deciding(outcome, code),
-                  rival_ids, detail)
+                  rival_ids, _detail(outcome, code))
+
+
+def _excluded_region(outcome: separators.ProbeOutcome, rival_ids: tuple[str, ...]) -> Region | None:
+    """A probe outside the declared inputs: a region only where a pending rival differs (a call question), and then open."""
+    if not rival_ids:
+        return None
+    detail = f"outside the declared inputs unless {', '.join(outcome.excluded)} is varied"
+    return Region(outcome.probe, "open", outcome.allowed, outcome.domain, outcome.signs, outcome.excluded, rival_ids, detail)
 
 
 def _collisions(regions: tuple[Region, ...]) -> tuple[Group, ...]:
@@ -118,5 +131,6 @@ def _collisions(regions: tuple[Region, ...]) -> tuple[Group, ...]:
 def partition(outcomes: tuple[separators.ProbeOutcome, ...], plan: separators.Plan,
               resolutions: tuple[Resolution, ...]) -> Partition:
     differing = _differing(plan, resolutions)
-    regions = tuple(_region(outcome, differing) for outcome in outcomes)
+    made = (_region(outcome, differing) for outcome in outcomes)
+    regions = tuple(region for region in made if region is not None)
     return Partition(regions, _collisions(regions))

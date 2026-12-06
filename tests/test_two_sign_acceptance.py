@@ -80,7 +80,6 @@ def episode_text(built: Built) -> str:
 
 # Check 1. A collision reaches a repair question instead of a hand-back.
 
-@pytest.mark.xfail(strict=True, reason="check 5 gap (unit 2): a pending question's probe, e.g. percent_off=-1 in this run, has no partition region; the cover is the only one drawn (see the unit 10 report)")
 def test_check_1_a_collision_reaches_a_repair_question_and_e_makes_r_never_occur(tmp_path):
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
@@ -104,7 +103,6 @@ def test_check_1_after_e_the_run_constructs_and_delivers(tmp_path):
     assert "price - price * percent_off // 100 - coupon" in built.delivered("discount_price")
 
 
-@pytest.mark.xfail(strict=True, reason="check 5 gap (unit 2): a pending question's probe, e.g. percent_off=-1 in this run, has no partition region; the cover is the only one drawn (see the unit 10 report)")
 def test_check_1_a_keeps_the_brief_and_hands_back(tmp_path):
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
