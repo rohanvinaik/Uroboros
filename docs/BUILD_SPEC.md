@@ -1553,7 +1553,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_parse.py` | L3: tokens to conditions and predicates | Sonnet | built |
 | `gse_code_sentence.py` | L3: statements and linkers | Sonnet | built |
 | `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | built |
-| `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | not built |
+| `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | built |
 | `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | not built |
 | `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | not built |
 | `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | not built |
@@ -2548,6 +2548,16 @@ Tests that must fail before the unit exists:
 | `Whatever the age, the result is 'x'.` | `unresolved`, `unread_token`, span over `Whatever` |
 | a sentence with every token accounted for | no `unread_token` |
 | `claims(())` | `()` |
+
+Decisions made in the build (the lead, 2026-12-06, from the stops on this unit):
+1. The type rows need structure, which is the parse layer's: unit 10 reads `<role> is|are [not] <type>` as a `Clause("type")` and unit 7's type entries carry a sort. `claims` compares the entry's sort with the role's declared sort: equal (unequal when negated) is `non_bearing` `type_restatement`, else `unresolved` `type_mismatch`. The signature stays frozen.
+2. An `otherwise` statement is `unresolved` with why `consequent_unattached` (rule 3: an outcome with no condition), its outcome term set, over the span of its OTHERWISE linker. Unit 13 finds it by that span and gives it its condition.
+3. Coverage gate: the stops `, ; . :` are exempt and break a run; each maximal run of consecutive uncovered tokens is one `unread_token` claim. A sentence the parser refused (an `Unread` tree) is accounted for in full by its one refusal claim, which keeps the refused span, so no claim follows it from the rest of its sentence; a sentence is cut at the final stop `.`.
+4. A refusal the operators give a rule (`evaluate` returns a name) is claimed over the whole statement (the `Linked` span), so no token of it is left over. A rule claim's `why` is `""`.
+5. Rule 3's first sentence (a WORD that is no part of any entry used) stays with the parser, which refuses it `unread_token` already; `claims` holds no lexicon to read it again.
+6. Every refusal name unit 9 to 11 use is in WHYS; a test collects them from the modules' source.
+
+Built: `uroboros/gse_code_claims.py`, `tests/test_gse_code_claims.py` (33 rows).
 
 #### 2C unit 13: `gse_code_complement.py`, L5 of the reader: "otherwise"
 
