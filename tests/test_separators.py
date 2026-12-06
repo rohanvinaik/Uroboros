@@ -15,7 +15,8 @@ from uroboros.operators import Generated, Rival
 from uroboros.rivals import generate
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Plan, Probe, plan
-from uroboros.terms import Lit, Op, Role
+from uroboros.terms import Lit, Op, Role, Term
+from uroboros.values import Raised
 
 DECLARATIONS = '''
 class KV:
@@ -856,3 +857,41 @@ def test_outcomes_at_gives_one_outcome_per_probe_with_its_allowed_set_and_signs(
     unit = separators._build(brief, (target,), list(generated), CEILING)
     assert not isinstance(unit, str)
     assert [o.probe for o in found] == list(separators._enumerate(unit, CEILING)[0])
+
+
+# 2C unit 0c: the raises a unit's literals name are outcomes of its result role (S17).
+
+def test_raised_gives_each_raise_a_literal_is_or_holds_in_first_occurrence_order_one_for_each_exception():
+    terms_: list[Term] = [eq(result(), Lit(Raised("E"))), Op("in", (result(), Lit((Raised("K"), 3, Raised("E"))))), Op("gt", (var("n"), Lit(2)))]
+    assert separators._raised(terms_) == [Raised("E"), Raised("K")]
+    assert separators._raised([Op("gt", (var("n"), Lit(2)))]) == []
+
+
+def test_literals_keeps_to_the_sorts_so_a_pool_never_meets_a_raise():
+    found = separators._literals([Op("in", (result(), Lit((Raised("E"), 3))))])
+    assert found == [(Raised("E"), 3), 3]
+    assert separators._of_sort("int", found) == [3]
+
+
+def test_the_result_role_domain_holds_the_raises_after_the_sorts_values_and_an_input_domain_none():
+    brief = kv_brief()
+    target = ob("size", eq(result(), Lit(Raised("E"))))
+    generated = (hand(target, Op("in", (result(), Lit((Raised("K"), 4))))),)
+    unit = separators._build(brief, (target,), list(generated), CEILING)
+    assert isinstance(unit, separators._Expression)
+    rival = cast(Rival, generated[0].rival)
+    domains = unit._domains({"n": 0}, ((target,), (cast(Obligation, rival.rival),)))
+    values_ = domains["result"].values
+    assert values_[-2:] == (Raised("E"), Raised("K"))
+    assert 4 in values_[:-2] and not any(isinstance(v, Raised) for v in values_[:-2])
+    assert domains["n"] == solver.Domain((0,), closed=True)
+    assert all(not isinstance(v, Raised) for _name, domain in unit.input_domains() for v in domain)
+
+
+def test_a_history_units_domains_hold_no_raised_for_a_raise_expectation():
+    target = kv_history([Expect("e2", "raise", exception="KeyError")])
+    out = generated_by("return_or_raise", target, kv_brief())
+    unit = separators._build(kv_brief(), (target,), list(out), CEILING)
+    assert isinstance(unit, separators._History)
+    domains = unit._domains({}, (target, target))
+    assert not any(isinstance(v, Raised) for domain in domains.values() for v in domain.values)

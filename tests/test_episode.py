@@ -849,3 +849,19 @@ def test_a_state_with_a_collision_partition_encodes_and_decodes_equal_with_unlis
     assert with_unlisted
     again = episode.decode(json.loads(episode.dumps(episode.encode(with_unlisted[0]))))
     assert again == with_unlisted[0] and any(item is evaluate.UNLISTED for item in again.domain)
+
+
+def test_a_raised_outcome_round_trips_in_a_probe_outcome_and_a_region_and_keeps_its_exception():
+    from uroboros.partition import Region
+    from uroboros.separators import Probe, ProbeOutcome
+    from uroboros.values import Raised
+
+    probe = Probe(("m", "f"), (("n", -1),), "expression", ())
+    domain = (0, Raised("E"), evaluate.UNLISTED)
+    outcome = ProbeOutcome(probe, domain, (Raised("E"),), (("o1", "positive"),), ("o1",), "")
+    region = Region(probe, "dof_plus", (Raised("E"),), domain, (("o1", "positive"),), ("o1",), (), "1 of 3 outcomes allowed")
+    for value in (Raised("E"), outcome, region):
+        again = episode.decode(json.loads(episode.dumps(episode.encode(value))))
+        assert again == value and type(again) is type(value)
+    assert episode.decode(json.loads(episode.dumps(episode.encode(region)))).allowed[0] == Raised("E")
+    assert episode.encode(Raised("E"))["type"].endswith("Raised")

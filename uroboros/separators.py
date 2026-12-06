@@ -327,6 +327,30 @@ def _literals(term_list: list[Term]) -> list:
     return found
 
 
+def _held_raises(value: object, out: list) -> None:
+    """The Raised the value is, or holds as an element of a container or a key or value of a dict."""
+    if values.is_raised(value):
+        out.append(value)
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        for element in ordered(value):
+            _held_raises(element, out)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _held_raises(key, out)
+            _held_raises(item, out)
+
+
+def _raised(term_list: list[Term]) -> list:
+    """Every Raised a literal of the terms is, or holds in a container, in first-occurrence order, one for each exception
+    (values.same). Apart from _literals, which keeps to the sorts, so _of_sort never meets a Raised (S17)."""
+    found: list = []
+    for term in term_list:
+        for _path, sub in operators.term_sites(term):
+            if isinstance(sub, Lit):
+                _held_raises(sub.value, found)
+    return _deduplicated(found)
+
+
 def _computed(term_list: list[Term], env: dict[str, object]) -> list:
     """The values the terms compute at the probe: each non-literal subterm that reads only the roles of env, and no
     free variable, evaluated there when defined."""
@@ -522,7 +546,9 @@ class _Expression:
         self.annotations = {param.name: param.annotation for param in declared.params}
         self.output = result_role(brief, declared.path)
         self.ceiling = ceiling
-        self.named = _deduplicated(_literals([t for ob in self.target_set + tuple(rivals) for t in _obligation_terms(ob)]))
+        everything = [t for ob in self.target_set + tuple(rivals) for t in _obligation_terms(ob)]
+        self.named = _deduplicated(_literals(everything))
+        self.raised = _raised(everything)
         self.first = None
 
     def input_domains(self) -> list[tuple[str, tuple]]:
@@ -536,7 +562,8 @@ class _Expression:
         for key in sorted(_keys_of(term_list) - domains.keys()):
             if self.output is not None and key.split("@")[0] == self.output[0]:
                 sorts = [sort for _name, sort in self.inputs] + [self.output[1]]
-                domains[key] = _domain_of(self.output[1], pool, sorts.count(self.output[1]))
+                of_sort = _domain_of(self.output[1], pool, sorts.count(self.output[1]))
+                domains[key] = Domain(of_sort.values + tuple(self.raised), closed=of_sort.closed)
             else:
                 domains[key] = Domain(())
         return domains

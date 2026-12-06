@@ -15,7 +15,9 @@ from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.partition import Group, Partition, Region
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Probe, ProbeOutcome
+from uroboros.operators import Generated, Rival
 from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 CEILING = 5000
 INT = "int"
@@ -365,3 +367,90 @@ def test_an_excluded_outcome_is_carried_with_its_preconditions_and_lifted_premis
     assert found and all(o.excluded == ("p1",) for o in found)
     assert all(len(o.allowed) == 1 and o.signs == (("a1", "positive"),) for o in found)
     assert all(o.excluded == () for o in outs if cast(int, dict(o.probe.assignment)["n"]) >= 0)
+
+
+# 2C unit 0c: a raise is one more outcome of the call at a probe (S17).
+
+RAISES_E = Raised("E")
+
+
+def raises(name="E"):
+    return Lit(Raised(name))
+
+
+def below_zero():
+    return Op("lt", (n(), Lit(0)))
+
+
+def raise_when_negative(oid="o1", sign="required"):
+    return ob(oid, sign, eq(result(), raises()), applicability=below_zero())
+
+
+def at_minus_one(split: Partition) -> Region:
+    [region] = at(split, n=-1)
+    return region
+
+
+def test_a_raise_a_premise_names_is_an_outcome_of_the_domain_and_the_only_one_allowed_where_it_applies():
+    split, _outs, _plan = planned((raise_when_negative(),))
+    region = at_minus_one(split)
+    assert RAISES_E in region.domain and UNLISTED in region.domain and 0 in region.domain
+    assert region.allowed == (RAISES_E,)
+    assert region.code == "dof_plus" and region.signs == (("o1", "positive"),)
+
+
+def test_a_raise_leaves_the_whole_domain_allowed_where_no_premise_speaks():
+    split, _outs, _plan = planned((raise_when_negative(),))
+    [region] = at(split, n=5) or at(split, n=2)
+    assert region.code == "dof_zero" and region.allowed == region.domain and RAISES_E in region.domain
+
+
+def test_a_claim_about_a_value_is_no_collision_with_a_raise_and_says_nothing_at_it():
+    claim = ob("o2", "required", Op("ge", (result(), Lit(0))))
+    split, _outs, _plan = planned((raise_when_negative(), claim))
+    region = at_minus_one(split)
+    assert region.allowed == (RAISES_E,) and region.code == "dof_plus"
+    assert not split.collisions
+    assert dict(region.signs)["o1"] == "positive"
+    assert dict(region.signs)["o2"] == "negative"  # the domain holds -1 as well, which result >= 0 refutes
+
+
+def test_a_raise_and_a_value_at_one_input_are_a_collision_deciding_both():
+    value = ob("o2", "required", eq(result(), Lit(0)), applicability=below_zero())
+    split, _outs, _plan = planned((raise_when_negative(), value))
+    region = at_minus_one(split)
+    assert region.code == "collision" and region.allowed == () and set(region.deciding) == {"o1", "o2"}
+    [group] = split.collisions
+    assert set(group.ids) == {"o1", "o2"} and region in group.regions
+
+
+def test_a_forbidden_raise_is_refuted_and_the_values_and_unlisted_are_allowed():
+    split, _outs, _plan = planned((raise_when_negative(sign="forbidden"),))
+    region = at_minus_one(split)
+    assert RAISES_E not in region.allowed and UNLISTED in region.allowed and 0 in region.allowed
+    assert region.code == "dof_minus"
+
+
+def test_nothing_that_names_a_raise_leaves_the_domain_with_none():
+    split, _outs, _plan = planned((ob("o1", "required", eq(result(), Lit(7)), applicability=below_zero()),))
+    region = at_minus_one(split)
+    assert not any(isinstance(value, Raised) for value in region.domain)
+    assert region.allowed == (7,) and region.code == "dof_plus"
+
+
+def test_a_pending_rival_that_raises_another_class_is_open_and_its_prediction_shows_it():
+    target = raise_when_negative(sign="open")
+    rival_ob = dataclasses.replace(target, id="o1~1", body=Op("in", (result(), Lit((Raised("K"), -1)))))
+    rival = Rival("r1", "hand", "test", "o1", "body", rival_ob, (), "raises K, or returns -1")
+    generated = (Generated("generated", "hand", "o1", rival, "by hand"),)
+    brief = read_brief("A brief.", "m", F_DECLARATIONS)
+    plan = separators.plan((target,), generated, brief, CEILING)
+    states = rival_state.states(plan, generated, (target,), Unit("function", ("m", "f")))
+    outcomes = separators.outcomes_at((target,), generated, brief, CEILING)
+    split = partition.partition(outcomes, plan, resolvers.resolve(states))
+    region = at_minus_one(split)
+    assert region.code == "open" and region.rival_ids == ("r1",)
+    assert RAISES_E in region.domain and Raised("K") in region.domain
+    [separation] = plan.separations
+    assert any(Raised("K") in prediction.allowed for prediction in separation.rival)
+    assert any(Raised("E") in prediction.allowed for prediction in separation.target)

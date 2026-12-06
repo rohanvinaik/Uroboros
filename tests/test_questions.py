@@ -17,6 +17,7 @@ from uroboros.histories import Expect
 from uroboros.operators import Generated, Rival
 from uroboros.rival_state import RivalState
 from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 INT = "int"
 DOCSTORE_EVENTS = ("e0", "e1", "e2", "e3", "e4")
@@ -571,3 +572,23 @@ def test_a_rival_question_over_a_required_obligation_with_no_applicability_shows
     text = "\n".join(questions.render(q) for q in asked)
     assert "(not True)" not in text
     assert "(a <= b)" in text
+
+
+# 2C unit 0c: a raise is shown as "raises E", never by repr.
+
+def test_a_reading_that_predicts_a_raise_says_raises_e_and_the_other_says_its_value():
+    [q] = expression_question([("a", prediction(allowed=(Raised("ValueError"),)), prediction(allowed=(0,)))])
+    assert [(r.label, r.outcome) for r in q.readings] == [("A", "returns raises ValueError"), ("B", "returns 0")]
+    assert "Raised(" not in questions.render(q) and "exception=" not in questions.render(q)
+
+
+def test_a_reading_that_allows_a_raise_among_others_names_each():
+    [q] = expression_question([("a", prediction(allowed=(Raised("E"), 0, UNLISTED)), prediction(allowed=(5,)))])
+    assert q.readings[0].outcome == "returns one of raises E, 0, a value the brief never names"
+
+
+def test_an_observed_raise_is_shown_as_raises_e_in_the_calls_results():
+    probe = fn_probe(3)
+    separation = separators.Separation("a", "separating", "narrowing", (probe,), (prediction(allowed=(1,)),),
+                                       (prediction(allowed=(2,)),), ((("n", 3), ("other", Raised("E"))),), "")
+    assert questions.observed_text(separation, 0) == "other = raises E"

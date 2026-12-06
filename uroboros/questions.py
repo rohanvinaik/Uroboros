@@ -52,7 +52,7 @@ Standard library only.
 import dataclasses
 from dataclasses import dataclass
 
-from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, review, separators, terms
+from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, review, separators, terms, values
 from uroboros.brief import Brief, roles_for
 from uroboros.evaluate import UNLISTED
 from uroboros.obligations import HistoryObligation, Obligation, claim
@@ -60,6 +60,7 @@ from uroboros.operators import Generated, Rival
 from uroboros.proposal_expr import render_term
 
 UNLISTED_TEXT = "a value the brief never names"
+RAISES_TEXT = "raises"
 _ALLOWS_NOTHING = "allows no outcome for these calls"
 _NO_RETURN = "returns nothing (the call declares no return value)"
 _NO_EXPECTATION = "no expectation"
@@ -137,7 +138,11 @@ def observed_text(separation: separators.Separation, index: int, outcome_roles: 
 
 
 def _value_text(value: object) -> str:
-    return UNLISTED_TEXT if value is UNLISTED else repr(value)
+    if value is UNLISTED:
+        return UNLISTED_TEXT
+    if values.is_raised(value):
+        return f"{RAISES_TEXT} {value.exception}"
+    return repr(value)
 
 
 def _earlier_results(calls: tuple[histories.Call, ...], event: str) -> frozenset[str]:
