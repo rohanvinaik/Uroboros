@@ -312,3 +312,33 @@ def test_chosen_callable_is_the_callable_whose_reading_read_span_returns():
     assert read_span(brief, brief.spans[0], fixture_lexicon()) == read(
         brief.spans[0].text, frame_for(brief, chosen.path), fixture_lexicon(),
         span=(brief.spans[0].start, brief.spans[0].end), id_prefix=brief.spans[0].id)
+
+
+# A declaration with a parameter that has no annotation has no sort for its role: the frame cannot be built, and the span is refused.
+
+TALLY = "class Tally:\n    def post(self, name, amount: int) -> None: ...\n    def balance(self, name) -> int: ...\n"
+TALLY_SENTENCE = "After posting 5 to ann on a new Tally, balance of ann returns 5."
+
+
+def test_a_declaration_with_an_unannotated_parameter_makes_the_reader_refuse_the_span_with_frame_unbuilt():
+    brief = read_brief(TALLY_SENTENCE, "tally", TALLY)
+    span = brief.spans[0]
+    reading = read_span(brief, span)
+    assert reading.code == "refused" and reading.obligations == ()
+    assert [r.why for r in reading.refused] == ["frame_unbuilt"] and reading.refused[0].text == span.text
+    assert "name" in reading.trace["unbuilt_role"]
+
+
+def test_the_callable_of_such_a_span_is_chosen_without_a_fault_and_its_clauses_are_refused_the_same_way():
+    from uroboros.clauses import ClausesResult, Restated, read_clauses
+
+    brief = read_brief(TALLY_SENTENCE, "tally", TALLY)
+    span = brief.spans[0]
+    assert chosen_callable(brief, span) is not None
+    clauses = ClausesResult("clauses", "proposed", (Restated(span.text, "balance returns 5."),), None)
+    assert [r.why for r in read_clauses(clauses, brief, span).refused] == ["frame_unbuilt"]
+
+
+def test_a_malformed_frame_given_to_read_directly_is_still_the_callers_fault():
+    with pytest.raises(ValueError):
+        read("x", Frame(("m", "f"), "function", (("a", ""),), ("a",), ("f",), ""), span=(0, 1), id_prefix="s1")

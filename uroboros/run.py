@@ -646,21 +646,12 @@ def _rung_reader(run: Run, span: Span) -> tuple[SpanReading | None, gse_code.Rea
     return (None, result) if result.code == "refused" else (run.readings[span.id], None)
 
 
-def _chosen_callable(brief: Brief, span: Span) -> Any:
-    """The callable the deterministic reader reads the span as, None when there is none to choose or the declarations give the reader
-    no frame to read in (a parameter with no annotation has no sort, and gse_code refuses a malformed frame with a ValueError)."""
-    try:
-        return gse_code.chosen_callable(brief, span)
-    except ValueError:
-        return None
-
-
 def _rung_clauses(run: Run, span: Span, previous: tuple[str, ...], refused: gse_code.Reading | None
                   ) -> tuple[SpanReading | None, gse_code.Reading | None, Any]:
     """The 4B's clauses, each read by the deterministic reader (rung clauses). A span with no callable to read it skips the rung and
     the record names the skip. proposed and read: proposed obligations; abstained, or every clause non_bearing: an abstention;
     unattested, or a clause refused: the next rung; a writer fault stands at this rung (the instrument's remeasure)."""
-    if _chosen_callable(run.brief, span) is None:
+    if gse_code.chosen_callable(run.brief, span) is None:
         _log(run, "reply", source=clauses_module.SOURCE, span=span.id, code="skipped", detail=NO_CALLABLE)
         return None, refused, None
     opts = run.options

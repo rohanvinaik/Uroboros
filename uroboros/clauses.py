@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 from uroboros import gse_code, model_client
 from uroboros.brief import Brief, Span, roles_for
+from uroboros import gse_code_lexicon
 from uroboros.gse_code_lexicon import Lexicon
 from uroboros.gse_code_tokens import frame_for
 from uroboros.reader import declaration_headers
@@ -134,6 +135,9 @@ def read_clauses(result: ClausesResult, brief: Brief, span: Span, lexicon: Lexic
     if chosen is None:
         raise ValueError("no callable to read the clauses for")
     frame = frame_for(brief, chosen.path)
+    unbuilt = gse_code.frame_unbuilt(frame, span.text, lexicon or gse_code_lexicon.seed())
+    if unbuilt is not None:
+        return unbuilt
     readings: list[gse_code.Reading] = []
     number = 1
     for clause in result.clauses:

@@ -281,7 +281,7 @@ def test_the_whys_are_the_names_of_the_spec_in_its_order():
     assert WHYS == (
         "no_rule", "no_outcome", "unread_token", "unparsed", "antecedent_unattached", "consequent_unattached", "antecedent_twice",
         "range_unspecified", "empty_condition", "and_or_mixed", "type_mismatch", "subject_unread", "subject_ambiguous",
-        "complement_scope", "complement_of_unread", "complement_empty", "after_complement",
+        "complement_scope", "complement_of_unread", "complement_empty", "after_complement", "frame_unbuilt",
     )
     assert len(set(WHYS)) == len(WHYS)
 

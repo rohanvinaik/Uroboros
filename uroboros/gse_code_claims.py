@@ -37,7 +37,7 @@ COMMITMENTS: tuple[str, ...] = ("obligation", "rule", "non_bearing", "unresolved
 WHYS: tuple[str, ...] = (
     "no_rule", "no_outcome", "unread_token", "unparsed", "antecedent_unattached", "consequent_unattached", "antecedent_twice",
     "range_unspecified", "empty_condition", "and_or_mixed", "type_mismatch", "subject_unread", "subject_ambiguous",
-    "complement_scope", "complement_of_unread", "complement_empty", "after_complement",
+    "complement_scope", "complement_of_unread", "complement_empty", "after_complement", "frame_unbuilt",
 )
 
 

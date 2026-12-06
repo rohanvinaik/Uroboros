@@ -6,6 +6,8 @@ Frozen interface (2C unit 15, pure):
     Refusal(start, end, text, why): frozen; why is a name of gse_code_claims.WHYS; text is text[start:end] of the text read.
     Reading(code, obligations, origins, refused, non_bearing, trace): frozen; code is "read", "non_bearing" or "refused" (codes.py).
         trace is {"lexicon": the lexicon's Merkle root, "tokens": the token count}; its sha256 over json.dumps(trace, sort_keys=True) is stable.
+        A span of a callable whose declaration gives a role no sort (an unannotated parameter) is refused `frame_unbuilt` over the whole span,
+        its trace naming the role under "unbuilt_role" (the lead's decision, 2026-12-06).
     read(text, frame, lexicon=None, *, span, id_prefix, number_from=1) -> Reading.
     read_span(brief, span, lexicon=None, *, number_from=1) -> Reading.
     chosen_callable(brief, span, lexicon=None) -> Callable | None: the callable read_span reads the span as; None when none can be chosen
@@ -17,7 +19,8 @@ Decisions of the build (the lead's review is the check):
     - read_span's id prefix is span.id.
     - A callable reads a span when its own reading is `read` and every FUNCTION token of the span names that callable. A span that
       names another declared callable's input is refused by the callable's own reading (the word is unread in its frame).
-    - Nothing read: when every callable's reading is non_bearing, the first callable's; else the first callable's refused reading. A
+    - Nothing read: when every callable's reading is non_bearing, the first callable's; else the refused reading of the first callable whose frame
+      cannot be built (frame_unbuilt), else the first callable's refused reading. A
       callable whose reading was `read` but whose span names another callable is refused `subject_unread`, over the whole span.
     - More than one reads: refused `subject_ambiguous` over the whole span.
 """
@@ -109,6 +112,9 @@ def _select(brief: Brief, span: Span, lexicon: Lexicon | None, number_from: int)
         return None, _refused_whole(readers[0][1], span, "subject_ambiguous")
     if all(reading.code == "non_bearing" for _c, reading in readings):
         return readings[0]
+    for c, reading in readings:  # nothing read: a callable whose frame cannot be built is named first, since that is a cause to fix
+        if reading.code == "refused" and reading.refused[0].why == "frame_unbuilt":
+            return c, reading
     for c, reading in readings:
         if reading.code == "refused":
             return c, reading
@@ -117,8 +123,26 @@ def _select(brief: Brief, span: Span, lexicon: Lexicon | None, number_from: int)
     raise AssertionError("every reading is read, refused or non_bearing; none of them was reached")
 
 
+def unbuilt_role(frame: Frame) -> str | None:
+    """The first role of the frame whose sort is not a sort of the intent language (a parameter with no annotation has none), else None."""
+    return next((name for name, sort in frame.roles if sort not in values.SORTS), None)
+
+
+def frame_unbuilt(frame: Frame, text: str, lexicon: Lexicon) -> Reading | None:
+    """The span refused as `frame_unbuilt` when a declaration gives a role of the frame no sort, naming the role in the trace; else None.
+    `read` itself still raises on a malformed frame (the caller's fault); this is for frames made from declarations."""
+    role = unbuilt_role(frame)
+    if role is None:
+        return None
+    trace = {"lexicon": lexicon.root(), "tokens": 0, "unbuilt_role": role}
+    return Reading("refused", (), (), (Refusal(0, len(text), text, "frame_unbuilt"),), (), trace)
+
+
 def _reading_of(brief: Brief, c: Callable, span: Span, lexicon: Lexicon, number_from: int) -> Reading:
     frame = frame_for(brief, c.path)
+    unbuilt = frame_unbuilt(frame, span.text, lexicon)
+    if unbuilt is not None:
+        return unbuilt
     return read(span.text, frame, lexicon, span=(span.start, span.end), id_prefix=span.id, number_from=number_from)
 
 
