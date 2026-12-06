@@ -1552,7 +1552,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_tokens.py` | L2: prose to typed tokens with exact spans | Haiku | built |
 | `gse_code_parse.py` | L3: tokens to conditions and predicates | Sonnet | built |
 | `gse_code_sentence.py` | L3: statements and linkers | Sonnet | built |
-| `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | not built |
+| `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | built |
 | `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | not built |
 | `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | not built |
 | `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | not built |
@@ -2471,6 +2471,15 @@ and at most 19` is `and(ge(age, 13), le(age, 19))`; `not under 13` is `ge(age, 1
 14` is `empty_condition`; `the result is 'child'` is `eq(Role("result","str"), Lit("child"))`; `raises ValueError` is `eq(Role("result","str"), Lit(Raised("ValueError")))`, and
 `no_outcome` on a frame with no result role; `never raises ValueError` is the same term with the sign -1 kept on the tree; `positive` is `gt(age, 0)`; a label outside `OPERATIONS` is
 a ValueError, and `OPERATIONS` has no key outside the lexicon's `LABELS`.
+
+Decisions made in the build (the lead, 2026-12-06, from the first stop on this unit):
+1. RETURN and RAISE take the frame's result role as their first operand: `evaluate` passes `Role(result_role, sort)` and the outcome's value, so the frozen signature stays. A frame with no result role is `no_outcome` before `OPERATIONS` is called.
+2. BETWEEN with sign -1 is the complement of the range, each end negated (`ge` to `lt`, `le` to `gt`, `gt` to `le`, `lt` to `ge`), joined by `or`. For inclusive ends this is `or(lt(x, low), gt(x, high))`.
+3. A decimal literal becomes `Lit(float(<its source text>))`.
+4. A sign set that is not one of the six named sets is refused `unparsed`.
+5. The complement rule (sign -1 takes `{-1,0,1}` minus `signs`) applies to SIGN as well.
+
+Built: `uroboros/gse_code_operators.py`, `tests/test_gse_code_operators.py` (29 rows).
 
 #### 2C unit 12: `gse_code_claims.py`, L5 of the reader: claims and the commitment gate
 
