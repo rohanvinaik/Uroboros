@@ -1139,8 +1139,11 @@ unread, the writer scripted, `--no-detective` except in the survivor check, ever
    brief, so the test calls `cli.main` with `--ceiling 40`), the moves are `read`, `read`, `ask`, the ask has no question and the run
    hands back with "the brief conflicts: the obligations ... [s3.1], ... [s5.1] allow no outcome at discount_price.price_after(price=0,
    percent_off=0, coupon=100) and 20 other inputs"; `ask_ruled_out` does not fire. After it, the run's first ask carries a `question` entry whose text contains `allows no outcome for these
-   calls` and whose letters include `B`, `C`, `D` and `E`, and the run record has no `handed back` for a conflict. With stdin `E\n` (R never occurs) the run
-   adds an obligation `p1.1`, constructs, and delivers with a scripted writer (`price - price * percent_off // 100 - coupon`). With
+   calls` and whose letters include `B`, `C`, `D` and `E`, and the run record has no `handed back` for a conflict. With stdin `E\n` followed by five `A\n` (R never occurs; then A to each of the five call questions that follow, which keep
+   `percent_off` within 0 to 100) the run adds an obligation `p1.1`, constructs, and delivers with a scripted writer (`price - price * percent_off // 100 - coupon`).
+   In that test the reviewer's verdicts on the abstentions of spans 1 and 4 are scripted, not the 4B's: span 1 is confirmed, and span 4 is dissented from once and
+   then confirmed on the re-read. Span 4 states a real requirement, and the live direct question answers yes there, so on a live run span 4 is read again and is
+   not settled by an abstention. With
    stdin `A\n` it hands back "the person kept the brief as written".
 2. **A negative survivor gives a triage question whose B leaves no pin.** The contract of `triple` in `tests/test_acceptance.py` with a
    scripted survivor of category `OUTPUT` at `n=5` (original `15`, mutant `None`), the adapter's own classification real: the
@@ -1202,8 +1205,8 @@ be overruled by a ruling. Built, in two commits.
 - Check 1 of the phase's acceptance (`tests/test_two_sign_acceptance.py`, "after E the run constructs and delivers") no longer fails
   at the hand-back of spans 1 and 4: its reviewer confirms span 1's abstention, dissents once from span 4's and confirms it on the
   re-read. Behind that hand-back were five call questions that the run now reaches; the test answers E, then A to each (A keeps
-  `percent_off` within 0 to 100, the brief's second sentence). The strict xfail is removed. Check 1's text above (stdin `E\n`) is
-  that of the run before the abstentions were checked.
+  `percent_off` within 0 to 100, the brief's second sentence). The strict xfail is removed. Check 1's text above gives the stdin the test
+  takes.
 
 **The writer's reply outside its slot defs is checked, never dropped silently (built).**
 
