@@ -259,31 +259,40 @@ def test_a_second_pair_a_dissent_over_remaining_follows_the_area_pair_and_holds_
     assert messages[1:5] == review_messages(brief, brief.spans[1], _obligation())[1:5]
 
 
-# A reader's abstention is a proposal, checked by a fresh reviewer call (the lead's decision; Rohan, 2026-12-05).
+# A reader's abstention is checked by a direct question as its own fresh call (the lead's decision, from the held-out evaluation).
 
-def test_the_abstention_messages_are_the_review_system_message_plus_one_rule_sentence_the_same_examples_and_the_sentence():
+def _answer(answer: str, reason: str = "One sentence.") -> str:
+    return json.dumps({"answer": answer, "reason": reason})
+
+
+def test_the_abstention_messages_are_the_question_then_the_sentence_and_the_declarations_with_no_example_turns():
     brief = _brief()
     messages = abstention_messages(brief, brief.spans[0])
-    plain = review_messages(brief, brief.spans[0], _obligation())
-    assert messages[0]["content"] == plain[0]["content"] + " " + review_module.ABSTENTION_RULE
-    assert messages[1:5] == plain[1:5]
-    assert len(messages) == 6 and messages[-1]["role"] == "user"
-    assert messages[-1]["content"] == (
+    assert [m["role"] for m in messages] == ["system", "user"]
+    assert messages[0]["content"] == review_module.ABSTENTION_SYSTEM
+    assert messages[0]["content"].startswith("You read one sentence from a request for Python code. Decide one thing:")
+    assert messages[1]["content"] == (
         "Sentence:\nThe store keeps each key.\n\nDeclarations:\n```python\n"
-        f"{review_module.declaration_headers(brief.declarations)}\n```\n\n"
-        "Proposed reading: this sentence states no requirement on the code (nothing to check).")
+        f"{review_module.declaration_headers(brief.declarations)}\n```")
+    assert not hasattr(review_module, "ABSTENTION_RULE") and not hasattr(review_module, "ABSTENTION_LINE")
 
 
-def test_an_abstention_is_confirmed_dissented_or_abstained_by_the_reviewer_and_a_fault_is_the_writers():
+def test_an_abstention_answer_yes_is_dissent_no_is_confirmed_unsure_is_abstained():
     brief = _brief()
-    for verdict in VERDICTS:
-        chat = _Chat(_reply("replied", _verdict(verdict, "One sentence.")))
+    for answer, verdict in (("yes", "dissent"), ("no", "confirmed"), ("unsure", "abstained")):
+        chat = _Chat(_reply("replied", _answer(answer)))
         result = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=chat)
         assert (result.source, result.code, result.reason) == ("reviewer", verdict, "One sentence.")
         call = chat.calls[0]
-        assert call["think"] is False and call["format"] == review_schema() and call["num_predict"] == 200
+        assert call["think"] is False and call["format"] == review_module.abstention_schema() and call["num_predict"] == 200
+    assert review_module.abstention_schema()["required"] == ["answer", "reason"]
+
+
+def test_an_abstention_fault_or_a_malformed_answer_is_the_writers():
+    brief = _brief()
     for code in ("reply_incomplete", "unavailable"):
         fault = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=_Chat(_reply(code)))
         assert (fault.source, fault.code, fault.reason) == ("writer", code, "")
-    malformed = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=_Chat(_reply("replied", "{oops")))
-    assert (malformed.source, malformed.code) == ("writer", "unavailable")
+    for text in ("{oops", _answer("maybe"), json.dumps({"answer": "no"}), _verdict("confirmed")):
+        bad = review_abstention(brief, brief.spans[0], num_predict=200, timeout=30.0, chat=_Chat(_reply("replied", text)))
+        assert (bad.source, bad.code) == ("writer", "unavailable"), text

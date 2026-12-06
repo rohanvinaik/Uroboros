@@ -566,7 +566,7 @@ def _review_abstention(run: Run, span: Span, proposed: Any, checked: tuple, gse:
     asked = review.abstention_messages(run.brief, span)
     verdict = run.instruments.review_abstention(run.brief, span, timeout=opts.model_timeout, num_predict=_allowance(asked))
     run.readings[span.id] = SpanReading(span.id, proposed, checked, (), gse, verdict)
-    _took(run, "reviewer", {"span": span.id, "obligation": None, "proposal": review.ABSTENTION_LINE,
+    _took(run, "reviewer", {"span": span.id, "obligation": None, "proposal": "this sentence states no requirement on the code",
                             "num_predict": _allowance(asked), "timeout": opts.model_timeout,
                             "messages": _messages(verdict.reply), "temperature": _temperature(verdict.reply)},
           {"result": verdict, "reply": _reply_record(verdict.reply)})

@@ -1179,11 +1179,16 @@ be overruled by a ruling. Built, in two commits.
 **A reader's abstention is a proposal the reviewer checks (built).**
 
 - A reader reply that abstains (no entries; `reader.propose` already keeps the entries of a reply that sets `abstain` true with
-  entries, as proposals) is the proposal "this sentence states no requirement on the code". `review.review_abstention(brief, span, *,
-  num_predict, timeout, chat) -> ReviewResult` sends it to a fresh reviewer call: the system message of `review` plus one rule sentence
-  (`review.ABSTENTION_RULE`), the same two example pairs (no example of an abstention: prompt examples change only after a held-out
-  evaluation), and a user message of the sentence, the declarations and "Proposed reading: this sentence states no requirement on the
-  code (nothing to check)." (`review.ABSTENTION_LINE`). `run.Instruments` gains `review_abstention`.
+  entries, as proposals) is the proposal "this sentence states no requirement on the code", and it is checked.
+  `review.review_abstention(brief, span, *, num_predict, timeout, chat) -> ReviewResult` asks a direct question as its own fresh call:
+  `review.ABSTENTION_SYSTEM` ("does the sentence state anything the code must do or must not do ... Answer yes ... no ... unsure"),
+  then the sentence and the declarations; no example turns; the reply `{answer: yes|no|unsure, reason}`. yes is dissent, no is
+  confirmed, unsure is abstained. `run.Instruments` gains `review_abstention`.
+  The first design (the reviewer's system message plus a rule sentence, its two example pairs, and the proposed reading as a line)
+  was evaluated on held-out sentences on the live 4B and dissented on all 14 (7 descriptive, 7 requirements): no information. The
+  direct question scored 13/14 on that set and 15/16 on a second fresh set, every miss in the safe direction (a type-only sentence
+  called a requirement). Adding the rule "restating declared types is no requirement" produced an unsafe miss ("total is 0 for an
+  empty Cart" answered no), so it is not used.
 - Confirmed: the span is settled with no obligation. `state.SpanReading` gains `abstention` (the verdict, default `None`);
   `state.abstention_settled(reading)` is true for a reader that abstained with a confirmed verdict; `state.unconfirmed_spans` no longer
   lists such a span, and lists an abstained span whose abstention was not confirmed (before, every abstained span was left out, whatever
