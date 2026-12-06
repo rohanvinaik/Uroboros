@@ -32,6 +32,7 @@ Standard library and the package's own sources.
 """
 
 import argparse
+import ast
 import dataclasses
 import json
 import subprocess
@@ -90,6 +91,8 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--test-timeout", type=float, default=TEST_TIMEOUT, help="seconds for each call a test makes")
     build.add_argument("--detective-deadline", type=float, default=DETECTIVE_DEADLINE, help="seconds for each Detective run")
     build.add_argument("--no-detective", action="store_true", help="do not run Detective's standing")
+    build.add_argument("--from", dest="start_from", type=Path, default=None,
+                       help="a Python file whose text is the incumbent the build starts from")
     return parser
 
 
@@ -130,6 +133,7 @@ def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: ru
     try:
         ceiling = budget.ceiling(args.ceiling)
         intake = _intake(args)
+        start = _start_text(args.start_from)
         directory = _prepare(args.out)
     except (ValueError, OSError, FileExistsError) as refusal:
         print(f"uroboros: {refusal}", file=sys.stderr)
@@ -143,8 +147,25 @@ def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: ru
     episodes.header(kept, brief=intake[0].text, declarations=intake[1], module=args.module, authority=args.authority,
                     ceiling={"value": ceiling.value, "source": ceiling.source},
                     timeouts={"model": options.model_timeout, "test": options.test_timeout, "detective": options.detective_deadline},
-                    detective=options.detective, found=found())
-    return run.Run(intake[0], intake[1], options, instruments, opened, stdin, out, episode=kept)
+                    detective=options.detective, found=found(), start_from=start)
+    started = run.Run(intake[0], intake[1], options, instruments, opened, stdin, out, episode=kept)
+    if start is not None:
+        run.start_from(started, start)
+    return started
+
+
+def _start_text(path: Path | None) -> str | None:
+    """The text of the file --from names, which must parse as Python: a refusal names the path and the reason (exit 2)."""
+    if path is None:
+        return None
+    try:
+        text = path.read_text(encoding="utf-8")
+        ast.parse(text, filename=str(path))
+    except OSError as error:
+        raise ValueError(f"--from {path}: {error.strerror or error}") from error
+    except (SyntaxError, UnicodeDecodeError) as error:
+        raise ValueError(f"--from {path}: not Python: {error}") from error
+    return text
 
 
 def _intake(args: argparse.Namespace) -> tuple[brief.Brief, str]:

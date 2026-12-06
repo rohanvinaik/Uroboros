@@ -43,6 +43,7 @@ KINDS: tuple[str, ...] = (
     "question",
     "answer",
     "admission",
+    "start_from",
     "fault",
 )
 AUTHORITIES: tuple[str, ...] = ("person", "operator")

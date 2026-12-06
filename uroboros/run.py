@@ -104,7 +104,7 @@ from uroboros.record import Record
 from uroboros.render_enforcement import Enforcement
 from uroboros.resolvers import Answer
 from uroboros.state import Candidate, SpanReading, State
-from uroboros.transition import Attempt, Outcome, Transition
+from uroboros.transition import COMPILER_ADMITTED, Attempt, Outcome, Transition
 
 DELIVERED = "delivered"
 HANDED_BACK = "handed_back"
@@ -420,6 +420,15 @@ def _digest_of(source: str) -> str:
 
 def _attempt(compile_code: str, observations: tuple) -> Attempt:
     return Attempt(compile_code, tuple(Outcome(o.test_id, o.obligation_id, o.code) for o in observations))
+
+
+def start_from(run: Run, source: str) -> None:
+    """The build starts from existing code (Phase 2S, unit 10): the source is the incumbent before the first move, with no
+    attempt, observation, vote, standing or form move yet. It is not taken through _adopt: its tests are observed by _ready
+    and its bounds remeasured, and the first accepted candidate replaces it. Its protection is per history, as any
+    incumbent's is, once it is observed."""
+    run.incumbent = Candidate(source, _digest_of(source), (), Attempt(COMPILER_ADMITTED, ()), (), (), (), ())
+    _log(run, "start_from", digest=run.incumbent.digest, bytes=len(source.encode("utf-8")))
 
 
 # The loop.

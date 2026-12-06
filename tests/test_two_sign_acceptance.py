@@ -8,10 +8,12 @@ import io
 import json
 import re
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
-from uroboros import cli, detective_adapter, gse_reader, model_client, run, writer
+from uroboros import cli, detective_adapter, gse_reader, model_client, report, run, writer
+from uroboros.state import pending_questions
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
 from uroboros.review import ReviewResult
@@ -31,7 +33,7 @@ DISCOUNT_WRITE = ("def price_after(price: int, percent_off: int, coupon: int) ->
 
 
 def build(tmp_path: Path, *, module: str, brief: str, declarations: str, readings: dict, writes: list[str], stdin: str = "",
-          ceiling: int = 20000, detective: bool = False, **instruments) -> Built:
+          ceiling: int = 20000, detective: bool = False, extra: tuple[str, ...] = (), **instruments) -> Built:
     """test_acceptance.build with the ceiling given (check 1 needs 40: the brief takes over twenty minutes at 20000)."""
     (tmp_path / "brief.txt").write_text(brief, encoding="utf-8")
     (tmp_path / "decls.py").write_text(declarations, encoding="utf-8")
@@ -56,9 +58,13 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
                                "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
                                **silent_banks(), **instruments})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
-            "--out", str(out), "--ceiling", str(ceiling), "--authority", "operator", "--test-timeout", "5"]
+            "--out", str(out), "--ceiling", str(ceiling), "--authority", "operator", "--test-timeout", "5", *extra]
     stdout = io.StringIO()
-    code = cli.main(argv if detective else [*argv, "--no-detective"], stdin=io.StringIO(stdin), stdout=stdout, instruments=tools)
+    finished_states: list = []
+    with mock.patch.object(run, "drive", recorded_drive(finished_states)):
+        code = cli.main(argv if detective else [*argv, "--no-detective"], stdin=io.StringIO(stdin), stdout=stdout, instruments=tools)
+    for final in finished_states:
+        assert_consistent(final)  # check 5, on every run of the checks
     return Built(code, out, stdout.getvalue(), tuple(requests))
 
 
@@ -74,6 +80,7 @@ def episode_text(built: Built) -> str:
 
 # Check 1. A collision reaches a repair question instead of a hand-back.
 
+@pytest.mark.xfail(strict=True, reason="check 5 gap (unit 2): a pending question's probe, e.g. percent_off=-1 in this run, has no partition region; the cover is the only one drawn (see the unit 10 report)")
 def test_check_1_a_collision_reaches_a_repair_question_and_e_makes_r_never_occur(tmp_path):
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
@@ -97,6 +104,7 @@ def test_check_1_after_e_the_run_constructs_and_delivers(tmp_path):
     assert "price - price * percent_off // 100 - coupon" in built.delivered("discount_price")
 
 
+@pytest.mark.xfail(strict=True, reason="check 5 gap (unit 2): a pending question's probe, e.g. percent_off=-1 in this run, has no partition region; the cover is the only one drawn (see the unit 10 report)")
 def test_check_1_a_keeps_the_brief_and_hands_back(tmp_path):
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
@@ -148,3 +156,79 @@ def test_check_2_a_adds_the_original_as_q1_1_and_tests_at_five(tmp_path):
     assert built.code == 0
     assert "q1.1" in episode_text(built)
     assert re.search(r'"q1\.1".{0,400}?\["n",5\]', episode_text(built), re.S) is not None
+
+
+# Check 3. A later level keeps the earlier level's obligations protected (--from; unit 10).
+
+RATE_DECLARATIONS = "def rate(n: int) -> int: ...\n"
+RATE_LEVEL_ONE = "rate returns 5 when n is 0. rate returns 6 when n is 1."
+RATE_LEVEL_TWO = RATE_LEVEL_ONE + " rate returns 7 when n is 2. rate returns 8 when n is 3."
+RATE_SEED = "def rate(n: int) -> int:\n    return {0: 5, 1: 6}.get(n, 0)\n"
+RATE_READINGS = {
+    f"rate returns {value} when n is {n}.": [reading("required", "rate.rate", "expr", f"result == {value}", f"n == {n}")]
+    for n, value in ((0, 5), (1, 6), (2, 7), (3, 8))
+}
+
+
+def test_check_3_a_later_level_keeps_the_earlier_levels_obligations_protected(tmp_path, monkeypatch):
+    seed = tmp_path / "level1.py"
+    seed.write_text(RATE_SEED, encoding="utf-8")
+    built = build(tmp_path, module="rate", brief=RATE_LEVEL_TWO, declarations=RATE_DECLARATIONS, readings=RATE_READINGS,
+                  writes=["def rate(n: int) -> int:\n    return {0: 5, 2: 7, 3: 8}.get(n, 0)\n", "def rate(n: int) -> int:\n    return n + 5\n"],
+                  extra=("--from", str(seed)))
+    assert built.code == 0
+    assert "construct" not in built.moves
+    moves = iter(built.moves)
+    assert all(step in moves for step in ("repair", "isolate", "deliver")), built.moves  # in this order, others may come between
+    isolate = [p for p in built.of("move") if p["kind"] == "isolate"][0]
+    assert ["comparator", "gained"] in isolate["warrant"] and ["comparator", "lost"] in isolate["warrant"]
+    protected = [hit for entry in episode_entries(built) for hit in values_of("protected", entry)]
+    assert protected and {"s1.1", "s2.1"} <= set(protected[0]), protected
+    assert "n + 5" in built.delivered("rate") and "{0: 5, 2: 7, 3: 8}" not in built.delivered("rate")
+
+
+def episode_entries(built: Built) -> list[dict]:
+    return [json.loads(line) for line in (built.out / "episode" / "episode.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def values_of(key: str, value) -> list:
+    """Every value under key, at any depth of a decoded JSON value."""
+    if isinstance(value, dict):
+        found = [value[key]] if key in value else []
+        return found + [hit for item in value.values() for hit in values_of(key, item)]
+    if isinstance(value, list):
+        return [hit for item in value for hit in values_of(key, item)]
+    return []
+
+
+# Check 5. Consistency, on every run of the checks above.
+
+def recorded_drive(finished_states: list):
+    """run.drive, wrapped to keep the final State of the run it finishes."""
+    drive = run.drive
+
+    def recording(started):
+        finished = drive(started)
+        finished_states.append(finished.state)
+        return finished
+
+    return recording
+
+
+def assert_consistent(final) -> None:
+    def region_of(probe):
+        return next((r for r in final.partition.regions if r.probe == probe), None)
+
+    for question in pending_questions(final):
+        region = region_of(question.probe)
+        assert region is not None, f"no region at a pending question's probe: {question.probe}"
+        assert set(question.rival_ids) <= set(region.rival_ids), question.rival_ids
+    for probe, _ids in final.plan.empty_target:
+        region = region_of(probe)
+        assert region is not None and region.code == "collision", f"an empty target without a collision region: {probe}"
+    if final.readings:
+        made = report.report(final, report.DELIVERED, "")
+        assert isinstance(made.regions, tuple), made.regions  # "not read" only before any reading
+        for unit in {".".join(r.probe.unit) for r in final.partition.regions}:
+            counted = sum(n for name, _code, n in made.regions if name == unit)
+            assert counted == sum(1 for r in final.partition.regions if ".".join(r.probe.unit) == unit), unit

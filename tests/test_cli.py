@@ -6,6 +6,7 @@ comparator, admission and the report are the real ones. No test calls a real Oll
 
 import dataclasses
 import functools
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -1180,3 +1181,75 @@ def next_move_move():
     from uroboros import next_move
 
     return next_move.Move("ask", (), None, (), (), (), (), (), (), None, None, ())
+
+
+# Starting from existing code (--from): the file is admitted against the declarations and becomes the incumbent before the
+# first move (Phase 2S, unit 10). Its obligations are protected by the per-history comparator, as any incumbent's are.
+
+def seeded(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / "seed.py"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def from_flag(path: Path) -> tuple[str, ...]:
+    return ("--authority", "operator", "--from", str(path))
+
+
+def test_the_help_lists_from(capsys):
+    cli.main(["build", "--help"])
+    assert "--from" in capsys.readouterr().out
+
+
+def test_from_a_file_that_does_not_parse_is_exit_2_and_names_the_path(tmp_path, capsys):
+    seed = seeded(tmp_path, "def double(n:\n")
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED), extra=from_flag(seed))
+    assert code == 2 and not out.exists()
+    err = capsys.readouterr().err
+    assert str(seed) in err and "--from" in err
+
+
+def test_from_a_missing_file_is_exit_2_and_names_the_path(tmp_path, capsys):
+    missing = tmp_path / "none.py"
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED), extra=from_flag(missing))
+    assert code == 2 and not out.exists()
+    assert str(missing) in capsys.readouterr().err
+
+
+def test_from_a_source_that_passes_every_obligation_is_delivered_as_its_own_bytes_and_the_writer_is_never_called(tmp_path):
+    text = DOUBLE + "\n" + INC
+    script = Script(DOUBLE)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED), extra=from_flag(seeded(tmp_path, text)))
+    assert code == 0
+    assert (out / "calc.py").read_bytes() == text.encode("utf-8")
+    assert script.requests == []
+    assert moves(out)[-1] == "deliver" and "construct" not in moves(out)
+
+
+def test_from_a_source_that_violates_an_obligation_is_repaired_and_the_request_holds_the_violated_test(tmp_path):
+    wrong = "def double(n: int) -> int:\n    return n * 2 + 1\n"
+    script = Script(DOUBLE)
+    code, out, _ = build(tmp_path, instruments(script, REQUIRED), extra=from_flag(seeded(tmp_path, wrong + "\n" + INC)))
+    assert code == 0
+    assert moves(out) == ["read", "repair", "deliver"]
+    assert "n * 2 + 1" in script.requests[0]
+    assert "return n * 2" in (out / "calc.py").read_text(encoding="utf-8")
+
+
+def test_the_header_records_the_digest_of_the_start_file_and_null_without_from(tmp_path):
+    text = DOUBLE + "\n" + INC
+    seed = seeded(tmp_path, text)
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED), extra=from_flag(seed))
+    assert code == 0
+    header = json.loads((out / "episode" / "episode.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert header["start_from"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
+    assert [e["payload"] for e in entries_of(out) if e["kind"] == "start_from"] == [
+        {"digest": hashlib.sha256(text.encode("utf-8")).hexdigest(), "bytes": len(text.encode("utf-8"))}]
+
+
+def test_the_header_start_from_is_null_without_from(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED))
+    assert code == 0
+    header = json.loads((out / "episode" / "episode.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert header["start_from"] is None
+    assert not [e for e in entries_of(out) if e["kind"] == "start_from"]

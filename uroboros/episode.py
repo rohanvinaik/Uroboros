@@ -423,12 +423,14 @@ def _state_object(episode: Episode, state: State) -> tuple[str, Any]:
 
 
 def header(episode: Episode, *, brief: str, declarations: str, module: str, authority: str, ceiling: dict, timeouts: dict,
-           detective: bool, found: dict) -> dict:
-    """The first entry: what the run was given and what it ran on. found is environment()'s answer: a value it could not read is null."""
+           detective: bool, found: dict, start_from: str | None = None) -> dict:
+    """The first entry: what the run was given and what it ran on. found is environment()'s answer: a value it could not read is null.
+    start_from is the text of the file the build starts from (--from), stored as its text digest; null when there is none."""
     return _append(episode, "header", {
         "format": FORMAT, "brief": put_text(episode, brief), "declarations": put_text(episode, declarations),
         "module": module, "authority": authority, "ceiling": ceiling, "timeouts": timeouts, "detective": detective,
-        "model": model_client.MODEL, "temperature": _temperature(), **found,
+        "model": model_client.MODEL, "temperature": _temperature(), "start_from": None if start_from is None else put_text(episode, start_from),
+        **found,
         "started": datetime.now(UTC).isoformat(timespec="seconds"),
     })
 

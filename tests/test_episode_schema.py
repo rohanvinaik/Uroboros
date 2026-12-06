@@ -158,3 +158,15 @@ def test_every_reference_in_real_episodes_is_a_digest_with_its_kind_and_names_an
                 assert (out / "episode" / "objects" / f"{reference['object']}.gz").is_file()
                 found += 1
     assert found > 10
+
+
+def test_the_header_of_a_run_from_a_file_validates_and_names_its_digest(tmp_path):
+    text = scenario.DOUBLE + "\n" + scenario.INC
+    (tmp_path / "seed.py").write_text(text, encoding="utf-8")
+    code, out, _ = scenario.build(tmp_path, scenario.instruments(scenario.Script(scenario.DOUBLE), scenario.REQUIRED),
+                                  extra=scenario.from_flag(tmp_path / "seed.py"))
+    assert code == 0
+    entries = entries_of(out)
+    assert entries[0]["start_from"] == __import__("hashlib").sha256(text.encode("utf-8")).hexdigest()
+    for entry in entries:
+        assert check(entry, SCHEMA) == [], entry["kind"]

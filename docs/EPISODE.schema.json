@@ -54,6 +54,7 @@
           "required": ["model", "test", "detective"], "additionalProperties": false
         },
         "detective": {"type": "boolean"},
+        "start_from": {"description": "The text digest of the file the build started from (--from), or null.", "anyOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
         "model": {"type": "string"},
         "model_digest": {"$ref": "#/$defs/nullable_text"},
         "temperature": {"type": "number"},
