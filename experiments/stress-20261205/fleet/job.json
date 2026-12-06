@@ -192,13 +192,6 @@
     "schema": "fleet.stage/1",
     "repos": [
       {
-        "name": "Uroboros",
-        "path": "/Users/rohanvinaik/tools/Uroboros",
-        "commit": "af923e9155f60fdcd40b9a51ad7b72017f1b78c4",
-        "venv": true,
-        "node_path": "~/tools/Uroboros"
-      },
-      {
         "name": "Detective",
         "path": "/Users/rohanvinaik/tools/Detective",
         "commit": "3e7e77347ae381aef3ef04a7ef3990dff84629ec",
@@ -211,6 +204,13 @@
         "commit": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6",
         "venv": true,
         "node_path": "~/tools/Wesker"
+      },
+      {
+        "name": "Uroboros",
+        "path": "/Users/rohanvinaik/tools/Uroboros",
+        "commit": "af923e9155f60fdcd40b9a51ad7b72017f1b78c4",
+        "venv": true,
+        "node_path": "~/tools/Uroboros"
       }
     ],
     "files": [
