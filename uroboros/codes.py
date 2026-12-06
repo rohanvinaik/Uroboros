@@ -45,6 +45,7 @@ SOURCES: tuple[str, ...] = (
     'sign',
     'partition',
     'example_compiler',
+    'example_check',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -694,6 +695,30 @@ TABLE: dict[tuple[str, str], Row] = {
         'contradiction',
         "refuse to start, naming both examples' lines",
         'cli.py',
+    ),
+    ('example_check', 'consistent'): Row(
+        'example_check',
+        'consistent',
+        "the reading allows the example's outcome (or the readings are inconsistent among themselves: Phase 2S's collision); go on to confirmation",
+        'confirm.py',
+    ),
+    ('example_check', 'contradicts_example'): Row(
+        'example_check',
+        'contradicts_example',
+        "refuse the reading, naming the example's lines; the spans that decide it go down the ladder",
+        'read',
+    ),
+    ('example_check', 'bounded'): Row(
+        'example_check',
+        'bounded',
+        'the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget',
+        'read',
+    ),
+    ('example_check', 'unsupported_query'): Row(
+        'example_check',
+        'unsupported_query',
+        "the solver could not take the example's outcome as a query: handled as bounded",
+        'read',
     ),
 }
 

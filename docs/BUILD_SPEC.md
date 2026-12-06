@@ -156,6 +156,10 @@ table and the source table there.
 | Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
 | Example compiler | type_mismatch | refuse to start, naming the line | `cli.py` |
 | Example compiler | contradiction | refuse to start, naming both examples' lines | `cli.py` |
+| Example check | consistent | the reading allows the example's outcome (or the readings are inconsistent among themselves: Phase 2S's collision); go on to confirmation | `confirm.py` |
+| Example check | contradicts_example | refuse the reading, naming the example's lines; the spans that decide it go down the ladder | `read` |
+| Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
+| Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1541,7 +1545,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `example_compiler.py` | a doctest block to a known point `Obligation` (a single call of a declared function with a declared return, a Traceback included) or a known `HistoryObligation` test (every other block), or a refusal with its line | Haiku | built |
 | `example_conflicts.py` | two examples with the same calls and different expected results | Haiku | built |
 | `cli.py`, `run.py`, `record.py` | the examples compiled at the start; a refusal is exit 2; the `examples` entry | Haiku | built |
-| `example_check.py` | a reading checked against the examples: `contradicts_example`, `bounded`, `unsupported_query` | Sonnet | not built |
+| `example_check.py` | a reading checked against the examples: `contradicts_example`, `bounded`, `unsupported_query` | Sonnet | built |
 | `gse_code_lexicon.py` | L1: forms to entries, registers, the Merkle root (the label RAISE among them) | Haiku | not built |
 | `gse_code_tokens.py` | L2: prose to typed tokens with exact spans | Haiku | not built |
 | `gse_code_parse.py` | L3: tokens to conditions and predicates | Sonnet | not built |
