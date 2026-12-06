@@ -12,6 +12,7 @@ from uroboros.solver import Domain
 from uroboros.terms import Lit, Op, Role
 
 import test_two_sign_acceptance as acceptance
+from test_memo_identity import Forgetful
 
 CONTEXT = Unit("function", ("m", "f"))
 HERE = Scope(Unit("module", ("m",)))
@@ -21,8 +22,10 @@ X = Role("x", "int")
 @pytest.fixture(autouse=True)
 def forgotten():
     solver._MEMO.clear()
+    solver._FEASIBLE.clear()
     yield
     solver._MEMO.clear()
+    solver._FEASIBLE.clear()
 
 
 def _premise(bound):
@@ -63,7 +66,9 @@ def test_every_decision_of_a_scripted_discount_price_run_equals_the_fresh_one(tm
 
     def both(query, premises, context, domains, ceiling, relations=None):
         got = remembered(query, premises, context, domains, ceiling, relations)
-        assert got == solver.decide_fresh(query, premises, context, domains, ceiling, relations)
+        with monkeypatch.context() as unremembering:
+            unremembering.setattr(solver, "_FEASIBLE", Forgetful())
+            assert got == solver.decide_fresh(query, premises, context, domains, ceiling, relations)
         checked.append(1)
         return got
 

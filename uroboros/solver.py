@@ -127,6 +127,7 @@ class _Blockers:
     def __init__(self) -> None:
         self.items: set[str] = set()
         self._undefined: set[str] = set()
+        self._seen: set[tuple[str, str]] = set()  # the (ident, reason) of each call that was recorded
 
     def add(self, blocker: str) -> None:
         self.items.add(blocker)
@@ -134,6 +135,7 @@ class _Blockers:
     def undefined(self, ident: str, reason: str) -> None:
         if ident not in self._undefined:
             self._undefined.add(ident)
+            self._seen.add((ident, reason))
             self.items.add(f"undefined:{ident}:{reason}")
 
 
@@ -439,10 +441,29 @@ def _extend(domains: dict[str, Domain], keys: frozenset[str], terms: list) -> di
     return extended
 
 
+_FEASIBLE: dict[str, tuple[list, tuple[tuple[str, str], ...]]] = {}
+
+
 def _feasible(members: list[_Member], base: frozenset[str], domains: dict[str, Domain], blockers: _Blockers) -> list:
     """The assignments over the component's keys where no member is False. An Undefined member is unresolved:
-    it neither holds nor fails at that assignment, and records its blocker."""
+    it neither holds nor fails at that assignment, and records its blocker. The enumeration is pure in the members'
+    formulas, the keys and their domains, so it is done once for them: the decisions of one premise set over many
+    outcomes (`_decided`) and the subsets `_minimal` tries repeat it. A hit records the same blockers the enumeration did."""
     keys = sorted(_keys_of(members, base))
+    key = repr((tuple((m.ob.id, m.formula) for m in members), keys, [domains[k] for k in keys]))
+    found = _FEASIBLE.get(key)
+    if found is None:
+        recorder = _Blockers()
+        found = (_enumerate_feasible(members, keys, domains, recorder), tuple(sorted(recorder._seen)))
+        if len(_FEASIBLE) >= _MEMO_LIMIT // 10:
+            _FEASIBLE.clear()
+        _FEASIBLE[key] = found
+    for ident, reason in found[1]:
+        blockers.undefined(ident, reason)
+    return found[0]
+
+
+def _enumerate_feasible(members: list[_Member], keys: list[str], domains: dict[str, Domain], blockers: _Blockers) -> list:
     found = []
     checks = [(m, compile_term(m.formula)) for m in members]
     for combo in product(*(_members_of(domains[k]) for k in keys)):

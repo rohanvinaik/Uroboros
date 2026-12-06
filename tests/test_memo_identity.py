@@ -1,5 +1,5 @@
 """The solver's memory changes no result: every plan, outcome list and partition a scenario computes with the memory is equal to
-the one it computes with decide_fresh (uroboros/solver.py). The scenarios are every test of tests/test_partition.py and of
+the one it computes with decide_fresh and no memory of the enumerations (uroboros/solver.py). The scenarios are every test of tests/test_partition.py and of
 tests/test_two_sign_acceptance.py (the scripted discount_price run at ceiling 40 among them), each run once per mode."""
 
 import inspect
@@ -13,11 +13,19 @@ import test_partition
 import test_two_sign_acceptance as acceptance
 
 
+class Forgetful(dict):
+    """A memory that remembers nothing."""
+
+    def __setitem__(self, key, value):
+        pass
+
+
 @contextmanager
 def recorded(monkeypatch, memo: bool):
     """Every Plan, outcomes tuple and Partition computed inside, in order; the solver with or without its memory."""
     found: list = []
     solver._MEMO.clear()
+    solver._FEASIBLE.clear()
     originals = (separators.plan, separators.outcomes_at, partition.partition)
 
     def keep(function):
@@ -30,11 +38,13 @@ def recorded(monkeypatch, memo: bool):
     with monkeypatch.context() as patch:
         if not memo:
             patch.setattr(solver, "decide", solver.decide_fresh)
+            patch.setattr(solver, "_FEASIBLE", Forgetful())
         patch.setattr(separators, "plan", keep(originals[0]))
         patch.setattr(separators, "outcomes_at", keep(originals[1]))
         patch.setattr(partition, "partition", keep(originals[2]))
         yield found
     solver._MEMO.clear()
+    solver._FEASIBLE.clear()
 
 
 def _scenarios(module):
