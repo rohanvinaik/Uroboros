@@ -31,6 +31,7 @@ from pathlib import Path
 
 KINDS: tuple[str, ...] = (
     "ceiling",
+    "examples",
     "move",
     "request",
     "reply",

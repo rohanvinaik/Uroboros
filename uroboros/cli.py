@@ -56,6 +56,8 @@ from uroboros import (
     detective_adapter,
     detective_banks,
     episode as episodes,
+    example_compiler,
+    example_conflicts,
     gse_reader,
     observer,
     reader,
@@ -143,12 +145,13 @@ def _start(args: argparse.Namespace, stdin: TextIO, out: TextIO, instruments: ru
     opened = record.open_record(directory / RECORD_DIRECTORY)
     record.append(opened, "ceiling", {"value": ceiling.value, "source": ceiling.source, "model_timeout": options.model_timeout,
                                        "test_timeout": options.test_timeout, "detective_deadline": options.detective_deadline})
+    record.append(opened, "examples", _example_blocks(intake[0], intake[2]))
     kept = episodes.open_episode(directory / EPISODE_DIRECTORY)
     episodes.header(kept, brief=intake[0].text, declarations=intake[1], module=args.module, authority=args.authority,
                     ceiling={"value": ceiling.value, "source": ceiling.source},
                     timeouts={"model": options.model_timeout, "test": options.test_timeout, "detective": options.detective_deadline},
                     detective=options.detective, found=found(), start_from=start)
-    started = run.Run(intake[0], intake[1], options, instruments, opened, stdin, out, episode=kept)
+    started = run.Run(intake[0], intake[1], options, instruments, opened, stdin, out, episode=kept, examples=intake[2])
     if start is not None:
         run.start_from(started, start)
     return started
@@ -168,9 +171,31 @@ def _start_text(path: Path | None) -> str | None:
     return text
 
 
-def _intake(args: argparse.Namespace) -> tuple[brief.Brief, str]:
+def _intake(args: argparse.Namespace) -> tuple[brief.Brief, str, tuple[example_compiler.Compiled, ...]]:
+    """The brief, its declarations and its examples compiled (2C unit 5). A refused example or a conflict between two is a
+    ValueError that names every one, one per line: the run does not start."""
     declarations = args.declarations.read_text(encoding="utf-8")
-    return brief.read_brief(args.brief.read_text(encoding="utf-8"), args.module, declarations), declarations
+    parsed = brief.read_brief(args.brief.read_text(encoding="utf-8"), args.module, declarations)
+    examples = example_compiler.compile_all(parsed)
+    problems = _example_problems(parsed, examples)
+    if problems:
+        raise ValueError("\n".join(problems))
+    return parsed, declarations, examples
+
+
+def _example_problems(parsed: brief.Brief, examples: tuple[example_compiler.Compiled, ...]) -> list[str]:
+    lines = {block.id: brief.line_of(parsed.text, block.start) for block in parsed.examples}
+    refused = [f"brief line {item.line}: {item.code}: {item.detail}" for item in examples if item.obligation is None]
+    clashes = [f"brief lines {lines[found.first]} and {lines[found.second]}: contradiction: {found.detail}"
+               for found in example_conflicts.conflicts(examples, parsed)]
+    return refused + clashes
+
+
+def _example_blocks(parsed: brief.Brief, examples: tuple[example_compiler.Compiled, ...]) -> dict:
+    """The examples entry's payload: each block's id, its line, its code and the id of its obligation (null when refused)."""
+    return {"blocks": [{"id": block.id, "line": brief.line_of(parsed.text, block.start), "code": item.code,
+                        "obligation": None if item.obligation is None else item.obligation.id}
+                       for block, item in zip(parsed.examples, examples)]}
 
 
 def _prepare(directory: Path) -> Path:

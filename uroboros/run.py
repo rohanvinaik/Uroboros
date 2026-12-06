@@ -67,6 +67,7 @@ from uroboros import (
     codes,
     detective_adapter,
     budget,
+    example_compiler,
     checker,
     episode as episodes,
     form_controller,
@@ -186,6 +187,7 @@ class Run:
     remeasured: list[str] = field(default_factory=list)
     typed: list[str] = field(default_factory=list)  # the raw lines read from the person for the question being asked
     episode: episodes.Episode | None = None
+    examples: tuple[example_compiler.Compiled, ...] = ()  # the compiled example blocks of the brief (2C unit 5)
     planned: tuple[Any, Any] | None = None  # the last (inputs, result) of _rivals_and_plan: it is pure in its inputs
     outcomed: tuple[Any, Any] | None = None  # the last (key, outcomes) of _outcomes: pure in its inputs
     answer_conditions: set[str] = field(default_factory=set)  # ids of the input conditions an answer made ("R never occurs")
@@ -328,12 +330,14 @@ def _outcomes(run: Run, obligations: tuple, generated: tuple) -> tuple:
 
 
 def _obligations(run: Run) -> tuple:
+    """The prose obligations, then the examples' obligations in block order (known, and never replaced), then run.added."""
     found = []
     for span in run.brief.spans:
         reading = run.readings.get(span.id)
         if reading is not None:
             found.extend(_span_obligations(reading))
-    return tuple(run.replaced.get(ob.id, ob) for ob in found) + tuple(run.added)
+    examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
+    return tuple(run.replaced.get(ob.id, ob) for ob in found) + examples + tuple(run.added)
 
 
 def _span_obligations(reading: SpanReading) -> list:

@@ -1373,3 +1373,66 @@ def test_the_episode_shows_the_kept_imports_and_the_dropped_top_level_code_on_th
     judged = compiler[0]["outputs"]["judged"]["fields"]
     assert judged["imports"]["items"] == ["import math"]
     assert judged["dropped"]["items"][0]["items"] == ["def _unused", "def _unused(n: int) -> int:\n    return n"]
+
+
+# 2C unit 5: the examples are compiled before any model call; a refused one or a conflict stops the run before it starts.
+
+EXAMPLE_BRIEF = BRIEF + "\n\n>>> double(3)\n6\n"
+
+
+def refuse_reading(*args, **kwargs):
+    raise AssertionError("a reading instrument was called")
+
+
+def test_a_refused_example_stops_the_run_before_it_starts_and_names_its_line(tmp_path, capsys):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED), brief=BRIEF + '\n\n>>> double("3")\n6\n')
+    assert code == 2 and not out.exists()
+    assert "brief line 3: type_mismatch:" in capsys.readouterr().err
+
+
+def test_two_contradicting_examples_stop_the_run_and_name_both_lines(tmp_path, capsys):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), REQUIRED),
+                         brief=BRIEF + "\n\n>>> double(3)\n6\n\n>>> double(3)\n7\n")
+    assert code == 2 and not out.exists()
+    assert "brief lines 3 and 6: contradiction:" in capsys.readouterr().err
+
+
+def test_the_examples_entry_follows_the_ceiling_and_names_each_block_and_its_obligation(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED), brief=EXAMPLE_BRIEF)
+    assert code == 0
+    found = entries_of(out)
+    assert [entry["kind"] for entry in found[:2]] == ["ceiling", "examples"]
+    assert found[1]["payload"] == {"blocks": [{"id": "x1", "line": 3, "code": "compiled", "obligation": "x1"}]}
+
+
+def test_a_brief_of_examples_only_reads_no_span_and_is_built_from_its_examples(tmp_path):
+    tools = instruments(Script(DOUBLE + "\n" + INC), {}, propose=refuse_reading, review=refuse_reading,
+                        review_abstention=refuse_reading, read_gse=refuse_reading)
+    code, out, _ = build(tmp_path, tools, brief=">>> double(3)\n6\n\n>>> inc(3)\n4\n")
+    assert code == 0
+    assert [entry["kind"] for entry in entries_of(out)[:2]] == ["ceiling", "examples"]
+    delivered = (out / f"{MODULE}.py").read_text(encoding="utf-8")
+    assert "return n * 2" in delivered and "return n + 1" in delivered
+
+
+def test_the_examples_are_known_obligations_before_the_added_ones_and_no_answer_replaces_one(tmp_path):
+    from uroboros import brief as brief_module, example_compiler
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.scope import Scope, Unit
+    from uroboros.terms import Lit
+
+    intake = brief_module.read_brief(EXAMPLE_BRIEF, MODULE, DECLARATIONS)
+    options = run.Options(MODULE, "operator", budget.Ceiling(1000, "flag"), 5.0, 5.0, 5.0, False)
+    tools = instruments(Script(DOUBLE), {})
+    examples = example_compiler.compile_all(intake)
+    made = run.Run(intake, DECLARATIONS, options, tools, record.open_record(tmp_path / "rec"), io.StringIO(), io.StringIO(),
+                   examples=examples)
+    later = Obligation("a1", "required", Lit(True), Scope(Unit("function", (MODULE, "inc"))), "known", Provenance("person", None))
+    made.added.append(later)
+    made.replaced["x1"] = Obligation("x1", "required", Lit(False), Scope(Unit("function", (MODULE, "double"))), "known",
+                                     Provenance("person", None))
+    obligations = run.assemble(made).obligations
+    assert [ob.id for ob in obligations] == ["x1", "a1"]
+    assert obligations[0] == examples[0].obligation
+    from uroboros import state as state_module
+    assert [ob.id for ob in state_module.confirmed(run.assemble(made))] == ["x1", "a1"]

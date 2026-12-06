@@ -132,3 +132,10 @@ def test_the_kinds_include_the_entries_the_checks_read():
 
 def test_a_fresh_record_has_no_answers(tmp_path):
     assert record.answers(Record(tmp_path / "run.jsonl", [])) == ()
+
+
+def test_examples_is_a_record_kind_and_its_entry_is_appended_like_any_other(tmp_path):
+    assert "examples" in record.KINDS
+    opened = record.open_record(tmp_path)
+    entry = record.append(opened, "examples", {"blocks": [{"id": "x1", "line": 3, "code": "compiled", "obligation": "x1"}]})
+    assert entry.kind == "examples" and entry.payload["blocks"][0]["obligation"] == "x1"
