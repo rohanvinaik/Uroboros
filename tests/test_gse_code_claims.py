@@ -236,9 +236,10 @@ def test_a_condition_the_operators_refuse_is_unresolved_over_the_whole_statement
 
 
 def test_a_condition_the_parser_refuses_passes_its_own_name_through():
+    # Since the copula reads equality (unit 9, the lead's decision Q1), "age is 13" is a comparison and the refusal narrows to "14".
     (claim,) = _refusals(_read("If age is 13 and 14, the result is 'x'."))
     _unresolved(claim, "unparsed")
-    assert claim.span == (3, 19)
+    assert claim.span == (17, 19)
 
 
 def test_an_outcome_on_a_callable_with_no_result_role_is_no_outcome():

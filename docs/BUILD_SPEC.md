@@ -2412,6 +2412,8 @@ Tests that must fail before the unit exists, with the fixture lexicon, `age: int
 | `does not raise an error` (outcome) | `Unread(unparsed)` |
 | `the function raises ValueError` on a frame with no result role | `Unread(no_outcome)` |
 
+Decision of the lead, Q1 (Rohan's rule, 2026-12-06, recorded here where the unit's parser is): a copula followed directly by a literal or an input is equality (`key is 'a'` is `key == 'a'`; `is not 'a'` is `ne`, the sign -1 of the same comparison). The copula is read by its role; the equality's sign set {0} is the relation itself, not a word. A copula followed by a postfix bound (`is 20 or older`) is still the bound. Built in unit 9 (`gse_code_parse._equality`), with tests; the earlier row that `age is 20` is unparsed is replaced.
+
 #### 2C unit 10: `gse_code_sentence.py`, L3 of the reader: statements and linkers
 
 Purpose. Conditions and outcomes to statements: the linkers `if`, `when`, `otherwise`, `then`, and a fronted condition.
@@ -2675,11 +2677,13 @@ Tests that must fail before the unit exists, with the fixture lexicon and `def a
 | `` (empty) | `refused`, `no_rule` |
 | `Lexicon(())` on any sentence | `refused` |
 | a brief of two functions; a span naming only the first's input | the first function's reading |
-| a span naming both functions' inputs | `subject_ambiguous` |
+| a span naming two functions' different inputs (corrected, Rohan's lead's decision Q2): the other function's input is a word unread in this callable's frame, so the span is refused `unread_token` on that word and goes down the ladder (`subject_ambiguous` is reached only when two callables read the span, e.g. a shared input name) | `refused`, `unread_token` |
 | `trace` | the same sha256 for the same text and lexicon, a different one for a lexicon with one entry changed |
 | `class Store` with `def get(self, key: str) -> int` and the span `If key is 'a', get returns 1.` | `read`; one obligation scoped to the method `("m","Store","get")` |
-| a class constructor's parameter in a span with an outcome | `refused`, `no_outcome` |
+| a class constructor's parameter in a span with an outcome (corrected: the sentence is `If capacity is negative, the result is 'a'.`, the build's test) | `refused`, `no_outcome` |
 | every `Refusal.text` | `text[start:end]` |
+
+Decisions of the lead on the build of unit 15 (2026-12-06): (1) the row `If key is 'a', get returns 1.` reads as written, after the copula-equality decision of unit 9 (no substitute sentence). (2) A span naming two functions' different inputs is not read by either callable: the other's input is a word unread in this frame, so the span is refused `unread_token` and goes down the ladder; `subject_ambiguous` is reached only when two callables read the span. The row above is corrected to say so. (3) `subject_unread` (a span naming another callable's function) stands. (4) Refusal and Origin offsets are relative to the text read (for `read_span`, to `span.text`), as the module's docstring says. (5) A malformed frame (an unknown sort, a role named twice, or a result role on a class, which has no declared return) raises ValueError in `read` and `read_span` (`gse_code._check_frame`), with tests written first and run failing.
 
 #### 2C unit 15a: `gse_code_seed.py`, the first lexicon's entries
 

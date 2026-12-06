@@ -225,8 +225,9 @@ def test_a_comparator_with_no_operand_is_unparsed():
     _unread(_condition("age is under")[0], "unparsed")
 
 
-def test_a_number_with_no_postfix_bound_after_the_copula_is_unparsed():
-    _unread(_condition("age is 20")[0], "unparsed")
+def test_a_number_after_the_copula_with_no_postfix_bound_is_equality():
+    # Changed by the lead's decision (Q1, 2026-12-06): a copula followed directly by a value is equality; this test held the old rule.
+    assert _shape(_op(_condition("age is 20")[0])) == ("COMPARE", (AGE, ("lit", 20)), 1, {0})
 
 
 def test_through_states_both_ends_and_inclusive_after_it_changes_nothing():
@@ -465,3 +466,29 @@ def test_copulas_and_determiners_are_read_by_role_so_a_lexicon_without_them_does
     bare = Lexicon(tuple(e for e in FIXTURE_ENTRIES if e.form not in (("a",), ("is",))))
     _unread(_condition("a negative age", lexicon=bare)[0], "unread_token")
     _unread(_condition("age is under 13", lexicon=bare)[0], "unread_token")
+
+
+def test_a_copula_before_a_string_literal_reads_equality_by_the_copula_role():
+    # Rohan's rule (lead's decision on the brief row "key is 'a'", Q1): a copula followed directly by a value is equality.
+    result, _, _ = _condition("name is 'a'", FRAME_MIXED)
+    assert _shape(_op(result)) == ("COMPARE", (("role", "name"), ("lit", "a")), 1, {0})
+
+
+def test_a_copula_negated_before_a_literal_reads_not_equal_as_sign_minus_one():
+    result, _, _ = _condition("name is not 'a'", FRAME_MIXED)
+    assert _shape(_op(result)) == ("COMPARE", (("role", "name"), ("lit", "a")), -1, {0})
+
+
+def test_a_copula_before_a_number_reads_equality_with_the_integer_role():
+    result, _, _ = _condition("age is 13")
+    assert _shape(_op(result)) == ("COMPARE", (("role", "age"), ("lit", 13)), 1, {0})
+
+
+def test_a_copula_before_a_word_outside_the_lexicon_is_still_an_unread_token():
+    result, _, _ = _condition("age is whatever")
+    _unread(result, "unread_token")
+
+
+def test_a_copula_before_a_comparator_still_reads_the_comparator():
+    result, _, _ = _condition("age is under 13")
+    assert _shape(_op(result)) == ("COMPARE", (("role", "age"), ("lit", 13)), 1, {-1})

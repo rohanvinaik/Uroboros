@@ -35,6 +35,8 @@ STOPS = (",", ";", ".", ":")
 PREDICATE_ROLES = ("comparator", "sign", "range_from", "range_between", "negation")
 CLAUSE_ROLES = ("outcome", "then", "complement")
 LITERAL_SORT = {"STRING": "str", "BOOL": "bool", "NONE": "none"}
+VALUE_KINDS = LITERAL_KINDS + ("INPUT",)  # what a copula may be followed by, for equality
+EQUALITY_SIGNS = frozenset({0})
 
 
 @dataclass(frozen=True)
@@ -192,13 +194,23 @@ class Reader:
         if i < end and self.tokens[i].kind == "INPUT":
             subject = Atom(self.tokens[i], None)
             i += 1
-        if i < end and self.is_copula(i):
+        copula = i < end and self.is_copula(i)
+        if copula:
             i += self.length(i)
         sign = 1
         if i < end and self.role(i) == "negation":
             sign = -1
             i += self.length(i)
+        if copula and i < end and self.tokens[i].kind in VALUE_KINDS and self.role(i + 1) != "postfix_bound":
+            return self._equality(start, i, end, subject, inherited, sign)
         return self._predicate(start, i, end, subject, inherited, sign)
+
+    def _equality(self, start: int, i: int, end: int, subject: Atom | None, inherited: Atom | None, sign: int):
+        """A copula followed directly by a value is equality (lead's decision, Q1): the comparison whose sign set is {0}, negated by `not`."""
+        operand, j = self._operand(i, end, start)
+        if isinstance(operand, Unread):
+            return operand, j
+        return self._finish(start, j, "COMPARE", subject, inherited, (operand,), None, sign, EQUALITY_SIGNS)
 
     def _sign_first(self, i: int, end: int, inherited: Atom | None) -> tuple[Op | Unread, int] | None:
         """`a negative age`: an optional determiner, a sign word, then the role it is about."""

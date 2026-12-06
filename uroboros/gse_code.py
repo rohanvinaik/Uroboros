@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from uroboros import values
 from uroboros.brief import Brief, Callable, Span
 from uroboros.gse_code_claims import claims
 from uroboros.gse_code_complement import resolve
@@ -54,6 +55,7 @@ class Reading:
 
 
 def read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading:
+    _check_frame(frame)
     lexicon = seed() if lexicon is None else lexicon
     tokens = tokenize(text, frame)
     trees = tuple(parse_sentence(group, lexicon, frame) for group in _sentences(tokens))
@@ -68,6 +70,18 @@ def read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple
     if emitted.non_bearing:
         return Reading("non_bearing", (), (), (), emitted.non_bearing, trace)
     return Reading("refused", (), (), (Refusal(0, len(text), text, "no_rule"),), (), trace)
+
+
+def _check_frame(frame: Frame) -> None:
+    """A malformed frame is the caller's fault: ValueError, never a refusal (unit 15)."""
+    names = [name for name, _sort in frame.roles]
+    if len(set(names)) != len(names):
+        raise ValueError(f"a frame names a role twice: {names}")
+    for name, sort in frame.roles:
+        if sort not in values.SORTS:
+            raise ValueError(f"the role {name!r} has the unknown sort {sort!r}")
+    if frame.kind == "class" and frame.result_role:
+        raise ValueError(f"the class {frame.path} has no declared return, so it has no result role {frame.result_role!r}")
 
 
 def read_span(brief: Brief, span: Span, lexicon: Lexicon | None = None, *, number_from: int = 1) -> Reading:

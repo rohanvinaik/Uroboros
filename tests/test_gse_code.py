@@ -5,6 +5,8 @@ import dataclasses
 import hashlib
 import json
 
+import pytest
+
 from gse_code_fixtures import FIXTURE_ENTRIES, fixture_lexicon
 from uroboros import codes, terms, values
 from uroboros.brief import read_brief
@@ -209,9 +211,18 @@ def test_a_span_naming_only_the_first_functions_input_is_the_first_functions_rea
     assert [o.scope for o in reading.obligations] == [Scope(Unit("function", ("m", "age_group")))]
 
 
-def test_a_span_naming_both_functions_inputs_is_subject_ambiguous_when_both_read_it():
-    # The brief row names "both functions' inputs". With two different inputs no callable can read the span (the other's input is
-    # unread by its frame), so this row uses a shared input name: both callables read the span and the reader says so.
+def test_a_span_naming_two_functions_different_inputs_is_unread_by_the_other_and_goes_down_the_ladder():
+    # BUILD_SPEC unit 15, the corrected row (b): the other function's input is a word unread in this frame, so the span is refused
+    # `unread_token` on that word and nothing is read from it.
+    brief = read_brief("If age is under 13 and limit is over 5, the result is 'child'.", "m", BRIEF_TWO)
+    reading = read_span(brief, brief.spans[0], fixture_lexicon())
+    assert reading.code == "refused"
+    assert [(r.why, r.text) for r in reading.refused] == [("unread_token", "limit")]
+    assert reading.obligations == ()
+
+
+def test_a_span_both_callables_read_is_subject_ambiguous():
+    # `subject_ambiguous` is reached only when two callables read the span, which needs a shared input name in this fixture.
     brief = read_brief(SENTENCE, "m", BRIEF_SHARED)
     reading = read_span(brief, brief.spans[0], fixture_lexicon())
     assert reading.code == "refused"
@@ -227,9 +238,7 @@ def test_a_span_with_no_declared_callable_is_refused_no_rule_over_the_whole_span
 
 
 def test_a_method_reads_a_span_naming_its_input_and_its_obligation_is_scoped_to_the_method():
-    # The brief row's sentence is "If key is 'a', get returns 1.". The built layers refuse "key is 'a'" (unit 9 has no equality
-    # by a bare "is" with a literal; "is" takes a comparator), so this test reads the same scoping with "is equal to".
-    brief = read_brief("If key is equal to 'a', get returns 1.", "m", BRIEF_CLASS)
+    brief = read_brief("If key is 'a', get returns 1.", "m", BRIEF_CLASS)
     reading = read_span(brief, brief.spans[0], fixture_lexicon())
     assert reading.code == "read"
     assert [o.scope for o in reading.obligations] == [Scope(Unit("method", ("m", "Store", "get")))]
@@ -246,3 +255,20 @@ def test_the_source_is_code_reader_and_each_reading_code_is_a_row_of_it():
     assert SOURCE == "code_reader"
     for code in ("read", "non_bearing", "refused"):
         assert codes.is_code(SOURCE, code)
+
+
+MALFORMED = {
+    "an unknown sort": Frame(("m", "age_group"), "function", (("age", "intt"), ("result", "str")), ("age",), ("age_group",), "result"),
+    "a duplicate role": Frame(
+        ("m", "age_group"), "function", (("age", "int"), ("age", "int"), ("result", "str")), ("age",), ("age_group",), "result",
+    ),
+    "a result role on a class, which has no declared return": Frame(
+        ("m", "Store"), "class", (("age", "int"), ("result", "str")), ("age",), ("Store",), "result",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", sorted(MALFORMED))
+def test_a_malformed_frame_is_the_callers_fault_and_raises_value_error(name):
+    with pytest.raises(ValueError):
+        read(SENTENCE, MALFORMED[name], fixture_lexicon(), span=(0, len(SENTENCE)), id_prefix="s1")
