@@ -579,7 +579,9 @@ def _proposal_text(obligation: object) -> str:
 # ask.
 
 def _ask(run: Run, current: State, move: next_move.Move) -> Finish | None:
-    if move.question is None and current.residuals and any(src == codes.DETECTIVE_PASSTHROUGH for src, _ in move.warrant):
+    if move.question is not None and ("partition", "collision") in move.warrant:
+        return _ask_repair(run, current, move.question)
+    if current.residuals and any(src == codes.DETECTIVE_PASSTHROUGH for src, _ in move.warrant):
         return _ask_residual(run, current)
     if move.question is None:
         text = "\n".join(move.residuals)
@@ -609,8 +611,10 @@ def _took_person(run: Run, text: str, question: questions.Question, letter: str 
 
 
 def _ask_residual(run: Run, current: State) -> Finish | None:
-    residual = current.residuals[0]
-    question = questions.residual_question(residual, run.brief)
+    """A negative residual is asked its triage question, the first one's; a positive one its residual question (unit 8)."""
+    negatives = [residual for residual in current.residuals if residual.sign == "negative"]
+    residual = negatives[0] if negatives else current.residuals[0]
+    question = questions.triage_question(residual, run.brief) if negatives else questions.residual_question(residual, run.brief)
     text = questions.render(question)
     digest = record.digest(text)
     if digest in run.asked:
@@ -626,17 +630,72 @@ def _ask_residual(run: Run, current: State) -> Finish | None:
     return done
 
 
+def _ask_repair(run: Run, current: State, question: questions.Question) -> Finish | None:
+    """A collision's repair question: A keeps the brief as written and hands back; a letter takes that rival (unit 8)."""
+    repair = next((r for r in current.repairs if _repair_rival_ids(r) == tuple(question.rival_ids)), None)
+    if repair is None:
+        return Finish(HANDED_BACK, "the repair question names no repair of this state", current)
+    text = questions.render(question)
+    digest = record.digest(text)
+    if digest in run.asked:
+        return Finish(HANDED_BACK, f"a question already answered in this run is open again, with the same words: {text}", current)
+    _log(run, "question", text=text, kappa=question.kappa, rival_ids=question.rival_ids, letters=question.letters)
+    letter = _letter(run, text, question)
+    if letter is None:
+        _took_person(run, text, question, None)
+        return Finish(HANDED_BACK, "no answer", current)
+    run.asked.add(digest)
+    done = _take_repair_answer(run, current, repair, question, letter, text)
+    _took_person(run, text, question, letter)
+    return done
+
+
+def _repair_rival_ids(repair: op_repair.Repair) -> tuple[str, ...]:
+    """The rival ids a repair question carries, in its letter order (questions.repair_question)."""
+    return tuple(generated.rival.id for generated in repair.rivals if generated.rival is not None)
+
+
+def _take_repair_answer(run: Run, current: State, repair: op_repair.Repair, question: questions.Question, letter: str,
+                        text: str) -> Finish | None:
+    choice = "target" if letter == FIRST_LETTER else "chosen"
+    run.answer_log.append((text.splitlines()[0], tuple(question.rival_ids), letter, choice, run.options.authority))
+    _log(run, "answer", authority=run.options.authority, rival_ids=list(question.rival_ids), choice=choice, letter=letter)
+    if letter == FIRST_LETTER:
+        return Finish(HANDED_BACK, f"the person kept the brief as written, which allows no outcome for: {question.calls}", current)
+    _settle_repair(run, current, repair, letter)
+    return None
+
+
+def _settle_repair(run: Run, current: State, repair: op_repair.Repair, letter: str) -> None:
+    """The chosen edit becomes a known obligation with the run's authority: a yield replaces its premise (the span kept); the
+    exclusion "R never occurs" is added with no span, id p<n>.1."""
+    generated = repair.rivals[ord(letter) - ord("B")]
+    rival = generated.rival
+    assert rival is not None and isinstance(rival.rival, Obligation), "a repair rival carries its obligation"
+    authority = run.options.authority
+    if generated.operator == op_repair.EXCLUDE:
+        run.added.append(dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known",
+                                             provenance=Provenance(authority, None)))
+        return
+    original = next(ob for ob in current.obligations if ob.id == rival.obligation_id)
+    run.replaced[rival.obligation_id] = dataclasses.replace(
+        rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(authority, original.provenance.span))
+
+
 def _take_residual_answer(run: Run, current: State, residual: Residual, letter: str, text: str) -> Finish | None:
     chosen = residual.original if letter == FIRST_LETTER else residual.mutant
     run.answer_log.append((text.splitlines()[0], (f"residual:{'.'.join(residual.function)}",), letter, chosen, run.options.authority))
     _log(run, "answer", authority=run.options.authority, rival_ids=[f"residual:{'.'.join(residual.function)}"], choice=chosen,
          letter=letter)
+    if residual.sign == "negative" and letter != FIRST_LETTER:
+        _resolve(run, residual, "acknowledged_free")  # B: acknowledged free, no obligation, never a pin of the mutant's value
+        return None
     try:
         value = ast.literal_eval(chosen)
         values.sort_of(value)
     except (ValueError, SyntaxError, TypeError):
         if letter == FIRST_LETTER:
-            _resolve_by_person(run, residual)  # the candidate's behaviour stays as it is, named a residual
+            _resolve(run, residual, "resolved_by_person")  # the candidate's behaviour stays as it is, named a residual
             return None
         return Finish(HANDED_BACK, f"the chosen outcome {chosen} does not round-trip as a literal", current)
     run.added.append(_chosen_obligation(run, residual, value, len(run.added) + 1))
@@ -645,10 +704,11 @@ def _take_residual_answer(run: Run, current: State, residual: Residual, letter: 
     return None
 
 
-def _resolve_by_person(run: Run, residual: Residual) -> None:
-    """The person chose the candidate's outcome and it is not expressible as an obligation: the survivor is resolved by the
-    person, the residual leaves the questions, and the report names it (the lead's decision, 2026-12-05)."""
-    fate = detective_adapter.Fate(residual.function, "", "", residual.probe.assignment, "resolved_by_person", None)
+def _resolve(run: Run, residual: Residual, fate_name: str) -> None:
+    """The survivor is resolved by the person: resolved_by_person when the candidate's outcome cannot be written as an obligation
+    (the lead's decision, 2026-12-05), acknowledged_free when B of a triage question is chosen (unit 8). The residual leaves the
+    questions, and the report names the fate."""
+    fate = detective_adapter.Fate(residual.function, "", "", residual.probe.assignment, fate_name, None)
     run.resolved.append(residual)
     run.resolved_fates.append(fate)
     run.residuals.remove(residual)
@@ -656,11 +716,12 @@ def _resolve_by_person(run: Run, residual: Residual) -> None:
 
 
 def _mark_resolved(run: Run) -> None:
-    """Each resolved survivor replaces any survivor of the same callable and witness, so a later standing keeps it."""
+    """Each resolved survivor replaces any survivor of the same callable and witness, so a later standing keeps it, with the
+    fate it was resolved with."""
     for fate in run.resolved_fates:
         same = [s for s in run.survivors if s.function == fate.function and s.witness == fate.witness]
         mutant = same[0] if same else fate
-        run.survivors[:] = [s for s in run.survivors if s not in same] + [dataclasses.replace(mutant, fate="resolved_by_person")]
+        run.survivors[:] = [s for s in run.survivors if s not in same] + [dataclasses.replace(mutant, fate=fate.fate)]
 
 
 def _chosen_obligation(run: Run, residual, value: Any, number: int) -> Obligation:

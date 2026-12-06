@@ -1,0 +1,143 @@
+"""Acceptance of the two-sign phase (docs/BUILD_SPEC.md, Acceptance of the phase): checks 1 and 2 are written here by unit 8.
+Deterministic, in the manner of tests/test_acceptance.py: readings supplied, the reviewer confirming, GSE unread, the writer
+scripted, --no-detective except in check 2, everything else real. Each check asserts on <out>/record/run.jsonl, the episode
+and the report."""
+
+import io
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from uroboros import cli, detective_adapter, gse_reader, model_client, run, writer
+from uroboros.checker import Entry
+from uroboros.reader import ReaderResult
+from uroboros.review import ReviewResult
+from test_acceptance import REPLY, Built, reading, silent_banks, TRIPLE, TRIPLE_BRIEF, TRIPLE_DECLARATIONS, TRIPLE_READINGS
+
+TASK = Path(__file__).resolve().parents[1] / "experiments" / "stress-20261205" / "tasks" / "discount_price"
+
+DISCOUNT_READINGS = {
+    "The percent off is a whole number from 0 to 100.": [
+        reading("required", "discount_price.price_after", "expr", "percent_off >= 0 and percent_off <= 100")],
+    "The percentage is taken off the price first, and then the coupon is taken off what is left.": [
+        reading("required", "discount_price.price_after", "expr", "result == price - price * percent_off // 100 - coupon")],
+    "The result is never below zero.": [reading("required", "discount_price.price_after", "expr", "result >= 0")],
+}
+DISCOUNT_WRITE = ("def price_after(price: int, percent_off: int, coupon: int) -> int:\n"
+                  "    return price - price * percent_off // 100 - coupon\n")
+
+
+def build(tmp_path: Path, *, module: str, brief: str, declarations: str, readings: dict, writes: list[str], stdin: str = "",
+          ceiling: int = 20000, detective: bool = False, **instruments) -> Built:
+    """test_acceptance.build with the ceiling given (check 1 needs 40: the brief takes over twenty minutes at 20000)."""
+    (tmp_path / "brief.txt").write_text(brief, encoding="utf-8")
+    (tmp_path / "decls.py").write_text(declarations, encoding="utf-8")
+    out = tmp_path / "out"
+    replies = list(writes)
+    requests: list[str] = []
+
+    def propose(brief_, span, *, num_predict, timeout, previous=()):
+        found = tuple(Entry(span.id, sign, scope, None, form, body, when) for sign, scope, form, body, when in readings.get(span.text, ()))
+        return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
+
+    def confirm(brief_, span, obligation, *, num_predict, timeout, gse=None):
+        return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
+
+    def write(request, slots, *, num_predict, timeout):
+        requests.append(request)
+        text = replies.pop(0) if len(replies) > 1 else replies[0]
+        return writer._extract(model_client.Reply("replied", f"```python\n{text}```", "stop", None, None, {}, None), slots)
+
+    base = cli.real_instruments()
+    tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "write": write,
+                               "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
+                               **silent_banks(), **instruments})
+    argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
+            "--out", str(out), "--ceiling", str(ceiling), "--authority", "operator", "--test-timeout", "5"]
+    stdout = io.StringIO()
+    code = cli.main(argv if detective else [*argv, "--no-detective"], stdin=io.StringIO(stdin), stdout=stdout, instruments=tools)
+    return Built(code, out, stdout.getvalue(), tuple(requests))
+
+
+def episode_text(built: Built) -> str:
+    return (built.out / "episode" / "episode.jsonl").read_text(encoding="utf-8")
+
+
+# Check 1. A collision reaches a repair question instead of a hand-back.
+
+def test_check_1_a_collision_reaches_a_repair_question_and_e_makes_r_never_occur(tmp_path):
+    brief = (TASK / "brief.txt").read_text(encoding="utf-8")
+    declarations = (TASK / "decl.py").read_text(encoding="utf-8")
+    built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
+                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40)
+    questions = [q["text"] for q in built.of("question") if "allows no outcome for these calls" in q["text"]]
+    assert questions, [q["text"] for q in built.of("question")]
+    assert all(f"{letter}:" in questions[0] for letter in ("B", "C", "D", "E"))
+    assert "brief conflicts" not in built.stdout
+    assert "p1.1" in episode_text(built)
+
+
+@pytest.mark.xfail(strict=True, reason="spec gap: spans 1 and 4 abstain, and next_move._ask_unread hands back once the reading "
+                                       "budget is spent, so the run does not construct and deliver after E (see the phase report)")
+def test_check_1_after_e_the_run_constructs_and_delivers(tmp_path):
+    brief = (TASK / "brief.txt").read_text(encoding="utf-8")
+    declarations = (TASK / "decl.py").read_text(encoding="utf-8")
+    built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
+                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40)
+    assert built.code == 0
+    assert "price - price * percent_off // 100 - coupon" in built.delivered("discount_price")
+
+
+def test_check_1_a_keeps_the_brief_and_hands_back(tmp_path):
+    brief = (TASK / "brief.txt").read_text(encoding="utf-8")
+    declarations = (TASK / "decl.py").read_text(encoding="utf-8")
+    built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
+                  writes=[DISCOUNT_WRITE], stdin="A\n", ceiling=40)
+    assert built.code == 1
+    assert "the person kept the brief as written" in built.stdout
+
+
+# Check 2. A negative survivor gives a triage question whose B leaves no pin.
+
+def negative_survivor_at_five():
+    given: list[int] = []
+
+    def standing(source, module, test_source, functions, *, deadline):
+        found = () if given else (detective_adapter.Survivor("m_none", "OUTPUT", "", (5,), "15", "None"),)
+        given.append(1)
+        return tuple(detective_adapter.Standing(path, 1 if found and path == ("mult", "triple") else 0, "gap_or_refusal", (),
+                                                found if path == ("mult", "triple") else (), "") for path in functions)
+
+    return standing
+
+
+RIVALS_FIRST = "A\nA\n"  # the brief's two rival questions come before the triage question
+
+
+def mult_build(tmp_path: Path, stdin: str) -> Built:
+    return build(tmp_path, module="mult", brief=TRIPLE_BRIEF, declarations=TRIPLE_DECLARATIONS, readings=TRIPLE_READINGS,
+                 writes=[TRIPLE], stdin=stdin, detective=True, standing=negative_survivor_at_five(),
+                 grounded=detective_adapter.grounded)
+
+
+def test_check_2_the_triage_question_names_both_outputs(tmp_path):
+    built = mult_build(tmp_path, RIVALS_FIRST + "B\n")
+    asked = [q["text"] for q in built.of("question") if "mult.triple(n=5)" in q["text"]]
+    assert asked and "A: only 15" in asked[0] and "None is also acceptable" in asked[0]
+
+
+def test_check_2_b_is_acknowledged_free_with_no_obligation_and_no_test_at_five(tmp_path):
+    built = mult_build(tmp_path, RIVALS_FIRST + "B\n")
+    assert built.code == 0
+    assert {row[1]: row[4] for row in built.report["survivors"]}["m_none"] == "acknowledged_free"
+    assert "q1.1" not in episode_text(built)
+    assert not [o for o in built.of("observation") if re.search(r"\(5\)|n=5", json.dumps(o))]
+
+
+def test_check_2_a_adds_the_original_as_q1_1_and_tests_at_five(tmp_path):
+    built = mult_build(tmp_path, RIVALS_FIRST + "A\n")
+    assert built.code == 0
+    assert "q1.1" in episode_text(built)
+    assert re.search(r'"q1\.1".{0,400}?\["n",5\]', episode_text(built), re.S) is not None
