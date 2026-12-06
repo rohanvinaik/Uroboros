@@ -308,6 +308,7 @@ def test_chosen_callable_is_the_first_callable_when_every_reading_is_non_bearing
 def test_chosen_callable_is_the_callable_whose_reading_read_span_returns():
     brief = read_brief("If age is under 13 and limit is over 5, the result is 'child'.", "m", BRIEF_TWO)
     chosen = chosen_callable(brief, brief.spans[0], fixture_lexicon())
+    assert chosen is not None
     assert read_span(brief, brief.spans[0], fixture_lexicon()) == read(
         brief.spans[0].text, frame_for(brief, chosen.path), fixture_lexicon(),
         span=(brief.spans[0].start, brief.spans[0].end), id_prefix=brief.spans[0].id)
