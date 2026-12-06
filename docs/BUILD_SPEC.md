@@ -1566,7 +1566,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | built |
 | `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | built |
 | `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | built |
-| `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | not built |
+| `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | built |
 | `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | not built |
 | `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | not built |
 | `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | not built |
@@ -2928,6 +2928,8 @@ Tests that must fail before the unit exists:
 | the digest | equal for equal obligations; different when one statement changes |
 | `unit_key` of scope paths `("m","f")`, `("m","C","push")`, `("m",)` | `m.f`, `m.C`, `m` |
 | every `Line` | `text[line.start:line.end]` starts with its number |
+
+Built: `uroboros/restatement.py`, `tests/test_restatement.py` (53 rows, with the parametrized operators). The history statement follows the template as written, with no sign (open question for the lead: see the report). Where a unit's header is several callables, `Declared:` is on its own line and the headers follow, one per line.
 
 #### 2C unit 18: `confirm.py`, the confirmer
 
