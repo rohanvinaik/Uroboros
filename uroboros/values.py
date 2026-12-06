@@ -8,13 +8,14 @@ Frozen interface (L1, unit 1):
         dict items (key and value together) match one-to-one: each element of one side is used at most once, so {nan, nan} is not {nan, 1.0}.
     has_property(sort, prop) -> bool: ValueError for a sort not in SORTS.
     Raised(exception): frozen dataclass; the outcome "the call raised an exception of this class" (S15). Not a sort:
-        sort_of(Raised) is ValueError. ValueError also for an exception name that is not a Python identifier.
+        sort_of(Raised) is ValueError. ValueError also for an exception name that is not a Python identifier or is a keyword.
         same(a, b) on a Raised: equal only to a Raised of the same exception, and to nothing else (S16).
     is_raised(value) -> bool.
 
 Standard library only.
 """
 
+import keyword
 import math
 from dataclasses import dataclass
 from typing import TypeGuard
@@ -55,7 +56,7 @@ class Raised:
     exception: str
 
     def __post_init__(self):
-        if not self.exception.isidentifier():
+        if not self.exception.isidentifier() or keyword.iskeyword(self.exception):
             raise ValueError(f"not an exception name: {self.exception!r}")
 
 

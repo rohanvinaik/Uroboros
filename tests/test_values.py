@@ -137,3 +137,8 @@ def test_is_raised():
     assert values.is_raised(Raised("E"))
     assert not values.is_raised(1)
     assert not values.is_raised("E")
+
+
+def test_raised_refuses_a_python_keyword():
+    with pytest.raises(ValueError):
+        Raised("class")

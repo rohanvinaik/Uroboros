@@ -349,3 +349,20 @@ def test_kleene_or_takes_the_true_left_over_a_raise():
 def test_kleene_and_over_a_raise_is_undefined_raised():
     term = Op("and", (Op("ge", (AGE, Lit(0))), Op("ge", (RESULT, Lit(0)))))
     assert evaluate(term, {"age": 1, "result": Raised("E")}) == Undefined("raised")
+
+
+def test_a_raise_as_container_of_in_or_not_in_is_undefined_raised():
+    assert evaluate(Op("in", (RESULT, RAISE_E)), {"result": 5}) == Undefined("raised")
+    assert evaluate(Op("not_in", (RESULT, RAISE_E)), {"result": 5}) == Undefined("raised")
+
+
+def test_a_raise_operand_of_not_and_or_is_undefined_raised():
+    assert evaluate(Op("not", (Lit(Raised("E")),)), {}) == Undefined("raised")
+    assert evaluate(Op("and", (Lit(True), Lit(Raised("E")))), {}) == Undefined("raised")
+    assert evaluate(Op("or", (Lit(False), Lit(Raised("E")))), {}) == Undefined("raised")
+
+
+def test_a_raise_as_ifelse_condition_or_quantifier_body_is_undefined_raised():
+    assert evaluate(Op("ifelse", (Lit(Raised("E")), Lit(1), Lit(2))), {}) == Undefined("raised")
+    assert evaluate(Quant("all", "x", "xs", Op("ne", (Var("x"), RAISE_E))), {"xs": [1], "result": 0}) is True
+    assert evaluate(Quant("all", "x", "xs", Lit(Raised("E"))), {"xs": [1]}) == Undefined("raised")
