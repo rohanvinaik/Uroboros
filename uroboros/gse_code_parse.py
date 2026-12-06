@@ -32,8 +32,6 @@ from uroboros.gse_code_tokens import Frame, Token
 
 LITERAL_KINDS = ("NUMBER", "STRING", "BOOL", "NONE")
 STOPS = (",", ";", ".", ":")
-COPULAS = ("is", "are")
-DETERMINERS = ("a", "an", "the")
 PREDICATE_ROLES = ("comparator", "sign", "range_from", "range_between", "negation")
 CLAUSE_ROLES = ("outcome", "then", "complement")
 LITERAL_SORT = {"STRING": "str", "BOOL": "bool", "NONE": "none"}
@@ -105,8 +103,7 @@ class Reader:
         return i < len(self.tokens) and self.tokens[i].kind == "PUNCT" and self.tokens[i].text in texts
 
     def is_copula(self, i: int) -> bool:
-        found = self.entry(i)
-        return found is not None and found[0].operator is None and found[0].form[0] in COPULAS and len(found[0].form) == 1
+        return self.role(i) == "copula"
 
     def outcome_head(self, i: int) -> tuple[Entry, int] | None:
         """The outcome entry at i, after the frame's own callable's name or a subject entry when one stands there, and the index after the head."""
@@ -205,7 +202,7 @@ class Reader:
 
     def _sign_first(self, i: int, end: int, inherited: Atom | None) -> tuple[Op | Unread, int] | None:
         """`a negative age`: an optional determiner, a sign word, then the role it is about."""
-        j = i + 1 if i < end and self.words[i] in DETERMINERS else i
+        j = i + self.length(i) if i < end and self.role(i) == "determiner" else i
         if j >= end or self.role(j) != "sign":
             return None
         entry, length = self.entry(j)  # type: ignore[misc]

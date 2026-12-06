@@ -160,11 +160,18 @@ def test_canonical_is_sorted_key_json_with_sign_sets_as_sorted_lists():
     assert json.loads(text)["operator"]["signs"] == [-1, 0, 1]
 
 
-def test_a_copula_or_type_word_has_no_operator_and_absence_is_none():
+def test_a_type_word_has_no_operator_and_absence_is_none():
     by_form = {entry.form: entry for entry in FIXTURE_ENTRIES}
-    for form in (("is",), ("are",), ("integer",), ("an", "integer")):
+    for form in (("integer",), ("an", "integer")):
         assert by_form[form].operator is None
-    assert canonical(by_form[("is",)]).count('"operator":null') == 1
+    assert canonical(by_form[("integer",)]).count('"operator":null') == 1
+
+
+def test_the_copulas_and_determiners_are_entries_read_by_role():
+    by_form = {entry.form: entry for entry in FIXTURE_ENTRIES}
+    for form, role in ((("is",), "copula"), (("are",), "copula"), (("a",), "determiner"), (("an",), "determiner"), (("the",), "determiner")):
+        operator = by_form[form].operator
+        assert operator is not None and operator.role == role and operator.label is None
 
 
 def test_the_seed_is_empty_until_unit_15a_fills_it():

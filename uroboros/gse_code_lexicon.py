@@ -25,7 +25,7 @@ POSITIONS: tuple[str, ...] = ("prefix", "postfix", "infix")
 LABELS: tuple[str, ...] = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR")
 ROLES: tuple[str, ...] = (
     "comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
-    "complement", "then", "negation", "type", "subject",
+    "complement", "then", "negation", "type", "subject", "copula", "determiner",
 )
 REGISTERS: tuple[str, ...] = ("first",)
 SOURCE_PREFIXES: tuple[str, ...] = ("curated:", "stdlib:", "brief-reader", "gse:")

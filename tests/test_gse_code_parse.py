@@ -459,3 +459,9 @@ def test_a_subject_entry_names_this_callable_before_any_outcome_entry():
 
 def test_a_subject_entry_with_no_outcome_after_it_is_no_outcome_start():
     _unread(_outcome("the function 'x'")[0], "unparsed")
+
+
+def test_copulas_and_determiners_are_read_by_role_so_a_lexicon_without_them_does_not_read_them():
+    bare = Lexicon(tuple(e for e in FIXTURE_ENTRIES if e.form not in (("a",), ("is",))))
+    _unread(_condition("a negative age", lexicon=bare)[0], "unread_token")
+    _unread(_condition("age is under 13", lexicon=bare)[0], "unread_token")
