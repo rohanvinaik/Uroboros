@@ -1,0 +1,294 @@
+"""Tests for uroboros/gse_code_sentence.py (docs/BUILD_SPEC.md, 2C unit 10): conditions and outcomes to statements, by the linkers `if`,
+`when`, `otherwise`, `then` and a fronted condition. Every row of the unit's table is a test, on the fixture lexicon and `age: int`."""
+
+import dataclasses
+
+from gse_code_fixtures import FIXTURE_ENTRIES, fixture_lexicon
+from uroboros.gse_code_lexicon import Entry, Lexicon, Operator
+from uroboros.gse_code_parse import Atom, Op, Unread
+from uroboros.gse_code_sentence import Clause, Linked, parse_sentence
+from uroboros.gse_code_tokens import Frame, tokenize
+
+FRAME = Frame(("m", "age_group"), "function", (("age", "int"), ("result", "str")), ("age",), ("age_group",), "result")
+CHILD = ("RETURN", (("lit", "child"),), 1, None)
+UNDER_13 = ("COMPARE", (("role", "age"), ("lit", 13)), 1, {-1})
+NEGATIVE = ("SIGN", (("role", "age"),), 1, {-1})
+RAISE = ("RAISE", (("exc", "ValueError"),), 1, None)
+NEVER_RAISE = ("RAISE", (("exc", "ValueError"),), -1, {-1})
+
+
+# The fixture lexicon holds `never raises` but not `the function never raises`, so the spec's rows "The function never raises ValueError
+# [when age is negative]." cannot be read on it as it stands (reported on unit 10). Those two rows run on the fixture plus this one form.
+SUBJECT_PROHIBITION = Entry(
+    ("the", "function", "never", "raises"), Operator("RAISE", 1, frozenset({-1}), "prefix", "outcome"), ("curated:test",),
+)
+
+
+def _read(text: str, frame: Frame = FRAME, lexicon: Lexicon | None = None):
+    return parse_sentence(tokenize(text, frame), lexicon or fixture_lexicon(), frame)
+
+
+def _read_with_subject_prohibition(text: str):
+    return _read(text, lexicon=Lexicon(FIXTURE_ENTRIES + (SUBJECT_PROHIBITION,)))
+
+
+def _atom(atom: Atom) -> tuple:
+    kind = {"INPUT": "role", "EXCEPTION": "exc"}.get(atom.token.kind, "lit")
+    return (kind, atom.token.value)
+
+
+def _shape(op: Op) -> tuple:
+    operands = tuple(_shape(x) if isinstance(x, Op) else _atom(x) for x in op.operands)
+    return (op.label, operands, op.sign, None if op.signs is None else set(op.signs))
+
+
+def _tree(node) -> tuple:
+    """A sentence tree without spans: (linker, clauses), (kind, parts) or the shape of an Op."""
+    if isinstance(node, Linked):
+        return (node.linker, tuple(_tree(c) for c in node.clauses))
+    if isinstance(node, Clause):
+        return (node.kind, tuple(_tree(p) for p in node.parts))
+    assert isinstance(node, Op)
+    return _shape(node)
+
+
+def _implies(condition: tuple, consequent: tuple) -> tuple:
+    return ("IMPLIES", (("condition", (condition,)), ("consequent", (consequent,))))
+
+
+def _unread(result, why: str) -> Unread:
+    assert isinstance(result, Unread), result
+    assert result.why == why
+    return result
+
+
+IMPLIES_CHILD = _implies(UNDER_13, CHILD)
+
+
+# ---- the table of the spec ----
+
+def test_if_a_condition_then_an_outcome_is_an_implies_of_a_condition_clause_and_a_consequent_clause():
+    text = "If age is under 13, the result is 'child'."
+    result = _read(text)
+    assert _tree(result) == IMPLIES_CHILD
+    assert isinstance(result, Linked)
+    assert result.span == (0, len(text))
+    assert [c.kind for c in result.clauses if isinstance(c, Clause)] == ["condition", "consequent"]
+
+
+def test_the_clauses_carry_the_spans_of_their_own_words():
+    text = "If age is under 13, the result is 'child'."
+    result = _read(text)
+    assert isinstance(result, Linked)
+    condition, consequent = result.clauses
+    assert isinstance(condition, Clause) and isinstance(consequent, Clause)
+    assert text[condition.span[0]:condition.span[1]] == "age is under 13"
+    assert text[consequent.span[0]:consequent.span[1]] == "the result is 'child'"
+
+
+def test_an_outcome_if_a_condition_is_the_same_implies_with_the_clauses_in_the_same_roles():
+    result = _read("The result is 'child' if age is under 13.")
+    assert _tree(result) == IMPLIES_CHILD
+    assert isinstance(result, Linked)
+    condition, consequent = result.clauses
+    text = "The result is 'child' if age is under 13."
+    assert text[condition.span[0]:condition.span[1]] == "age is under 13"  # type: ignore[union-attr]
+    assert text[consequent.span[0]:consequent.span[1]] == "The result is 'child'"  # type: ignore[union-attr]
+
+
+def test_when_is_the_same_linker_as_if():
+    assert _tree(_read("The result is 'child' when age is under 13.")) == IMPLIES_CHILD
+    assert _tree(_read("When age is under 13, the result is 'child'.")) == IMPLIES_CHILD
+
+
+def test_a_raise_when_a_condition_is_an_implies_whose_consequent_is_a_raise():
+    assert _tree(_read("The function raises ValueError when age is negative.")) == _implies(NEGATIVE, RAISE)
+
+
+def test_if_a_condition_it_raises_is_the_same():
+    assert _tree(_read("If age is negative, it raises ValueError.")) == _implies(NEGATIVE, RAISE)
+
+
+def test_a_raise_with_no_condition_is_consequent_unattached():
+    text = "The function raises ValueError."
+    assert _unread(_read(text), "consequent_unattached").span == (0, len("The function raises ValueError"))
+
+
+def test_a_prohibition_when_a_condition_is_an_implies_whose_consequent_is_a_negated_raise():
+    assert _tree(_read_with_subject_prohibition("The function never raises ValueError when age is negative.")) == _implies(NEGATIVE, NEVER_RAISE)
+
+
+def test_a_prohibition_with_no_condition_stands_as_a_statement():
+    text = "The function never raises ValueError."
+    result = _read_with_subject_prohibition(text)
+    assert isinstance(result, Clause)
+    assert result.kind == "statement"
+    assert _tree(result) == ("statement", (NEVER_RAISE,))
+    assert result.span == (0, len(text))
+
+
+def test_a_fronted_condition_is_the_same_implies():
+    assert _tree(_read("Age is under 13, the result is 'child'.")) == IMPLIES_CHILD
+
+
+def test_otherwise_is_an_otherwise_linker_over_what_precedes():
+    text = "Otherwise, the result is 'adult'."
+    result = _read(text)
+    assert _tree(result) == ("OTHERWISE", (("otherwise", (("RETURN", (("lit", "adult"),), 1, None),)),))
+    assert isinstance(result, Linked)
+    assert result.span == (0, len(text))
+
+
+def test_an_outcome_with_no_condition_is_consequent_unattached():
+    _unread(_read("The result is 'child'."), "consequent_unattached")
+
+
+def test_an_if_clause_with_no_outcome_is_antecedent_unattached():
+    text = "If age is under 13."
+    assert _unread(_read(text), "antecedent_unattached").span == (0, len("If age is under 13"))
+
+
+def test_a_fronted_condition_with_no_outcome_is_antecedent_unattached():
+    _unread(_read("Age is under 13."), "antecedent_unattached")
+
+
+def test_two_if_clauses_on_one_outcome_are_antecedent_twice():
+    text = "If age is under 13, if age is over 5, the result is 'x'."
+    assert _unread(_read(text), "antecedent_twice").span == (0, text.index(", the result"))
+
+
+def test_a_second_if_after_the_outcome_is_antecedent_twice_too():
+    _unread(_read("If age is under 13, the result is 'x' if age is over 5."), "antecedent_twice")
+    _unread(_read("The result is 'x' if age is under 13 if age is over 5."), "antecedent_twice")
+
+
+def test_two_statements_joined_by_a_semicolon_are_an_and_of_two_implies():
+    text = "If age is under 13, the result is 'child'; if age is over 12, the result is 'adult'."
+    result = _read(text)
+    over = ("COMPARE", (("role", "age"), ("lit", 12)), 1, {1})
+    adult = ("RETURN", (("lit", "adult"),), 1, None)
+    assert _tree(result) == ("AND", (IMPLIES_CHILD, _implies(over, adult)))
+    assert isinstance(result, Linked)
+    assert result.span == (0, len(text))
+
+
+def test_a_word_outside_the_lexicon_is_an_unread_token_over_that_word():
+    text = "If age is under 13, the result is 'child' whatever."
+    assert _unread(_read(text), "unread_token").span == (text.index("whatever"), text.index("whatever") + len("whatever"))
+    text = "If whatever age is under 13, the result is 'child'."
+    assert _unread(_read(text), "unread_token").span == (3, 3 + len("whatever"))
+    text = "Whatever the age, the result is 'x'."
+    assert _unread(_read(text), "unread_token").span == (0, len("Whatever"))
+
+
+# ---- the rules ----
+
+def test_then_after_the_condition_is_a_linker_with_or_without_a_comma():
+    assert _tree(_read("If age is under 13 then the result is 'child'.")) == IMPLIES_CHILD
+    assert _tree(_read("If age is under 13, then the result is 'child'.")) == IMPLIES_CHILD
+
+
+def test_a_condition_with_no_comma_before_the_outcome_is_still_split_at_the_outcome():
+    assert _tree(_read("If age is under 13 the result is 'child'.")) == IMPLIES_CHILD
+
+
+def test_statements_may_be_joined_by_a_comma_and_by_and():
+    text = "If age is under 13, the result is 'child', if age is over 12, the result is 'adult'."
+    result = _read(text)
+    assert isinstance(result, Linked) and result.linker == "AND" and len(result.clauses) == 2
+    result = _read("If age is under 13, the result is 'child' and if age is over 12, the result is 'adult'.")
+    assert isinstance(result, Linked) and result.linker == "AND" and len(result.clauses) == 2
+
+
+def test_a_statement_list_with_otherwise_is_an_and_of_an_implies_and_an_otherwise():
+    result = _read("If age is under 13, the result is 'child'; otherwise, the result is 'adult'.")
+    assert isinstance(result, Linked) and result.linker == "AND"
+    assert [c.linker for c in result.clauses if isinstance(c, Linked)] == ["IMPLIES", "OTHERWISE"]
+
+
+def test_three_statements_are_one_flat_and():
+    text = "If age is under 13, the result is 'a'; if age is over 12, the result is 'b'; otherwise, the result is 'c'."
+    result = _read(text)
+    assert isinstance(result, Linked) and result.linker == "AND" and len(result.clauses) == 3
+
+
+def test_the_condition_may_hold_an_and_and_the_and_is_not_a_statement_join():
+    result = _read("If age is at least 13 and at most 19, the result is 'teen'.")
+    assert isinstance(result, Linked) and result.linker == "IMPLIES"
+    condition = result.clauses[0]
+    assert isinstance(condition, Clause) and isinstance(condition.parts[0], Op)
+    assert condition.parts[0].label == "AND"
+
+
+def test_a_sentence_without_the_final_stop_reads_the_same():
+    assert _tree(_read("If age is under 13, the result is 'child'")) == IMPLIES_CHILD
+
+
+def test_an_unreadable_condition_passes_its_own_name_through_and_never_a_partial_reading():
+    _unread(_read("If age is between 0 and 12, the result is 'child'."), "range_unspecified")
+    _unread(_read("If age is under 'x', the result is 'child'."), "type_mismatch")
+    _unread(_read("If age is under 13 and over 5 or equal to 2, the result is 'child'."), "and_or_mixed")
+
+
+def test_an_unreadable_outcome_passes_its_own_name_through():
+    _unread(_read("If age is under 13, the result is 5."), "type_mismatch")
+    _unread(_read("If age is under 13, it raises an error."), "unparsed")
+
+
+def test_one_bad_statement_makes_the_whole_sentence_unread():
+    _unread(_read("If age is under 13, the result is 'child'; if age is over 12, the result is 5."), "type_mismatch")
+
+
+def test_a_raise_on_a_frame_with_no_result_role_is_no_outcome():
+    frame = Frame(("m", "Box"), "class", (("age", "int"),), ("age",), ("Box",), "")
+    _unread(_read("If age is negative, it raises ValueError.", frame), "no_outcome")
+
+
+def test_a_heading_before_a_colon_is_a_heading_clause():
+    text = "Pricing rules:"
+    result = _read(text)
+    assert isinstance(result, Clause) and result.kind == "heading"
+    assert result.span == (0, len("Pricing rules"))
+
+
+def test_a_heading_before_statements_is_the_first_clause_of_an_and():
+    result = _read("Pricing rules: if age is under 13, the result is 'child'.")
+    assert isinstance(result, Linked) and result.linker == "AND"
+    head, statement = result.clauses
+    assert isinstance(head, Clause) and head.kind == "heading"
+    assert _tree(statement) == IMPLIES_CHILD
+
+
+def test_a_colon_after_words_that_bear_something_is_not_a_heading():
+    _unread(_read("If age is under 13: the result is 'child'."), "unparsed")
+
+
+def test_nothing_to_read_is_unparsed():
+    _unread(_read(""), "unparsed")
+    _unread(parse_sentence((), fixture_lexicon(), FRAME), "unparsed")
+
+
+def test_text_after_the_final_stop_is_unparsed():
+    _unread(_read("If age is under 13, the result is 'child'. 'x'"), "unparsed")
+
+
+def test_a_separator_with_no_statement_after_it_is_unparsed():
+    _unread(_read("If age is under 13, the result is 'child';"), "unparsed")
+
+
+def test_the_trees_are_frozen_and_equal_by_value():
+    first = _read("If age is under 13, the result is 'child'.")
+    second = _read("If age is under 13, the result is 'child'.")
+    assert first == second
+    assert isinstance(first, Linked)
+    try:
+        dataclasses.replace(first, linker="AND").linker = "OR"  # type: ignore[misc]
+    except dataclasses.FrozenInstanceError:
+        pass
+    else:
+        raise AssertionError("Linked is not frozen")
+
+
+def test_a_prohibition_without_a_subject_word_is_read_on_the_fixture_as_it_stands():
+    assert _tree(_read("Never raises ValueError when age is negative.")) == _implies(NEGATIVE, NEVER_RAISE)
+    assert _tree(_read("Never raises ValueError.")) == ("statement", (NEVER_RAISE,))

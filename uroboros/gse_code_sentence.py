@@ -1,0 +1,181 @@
+"""The reader's sentence layer (docs/BUILD_SPEC.md, 2C unit 10, L3 of the deterministic reader): the conditions and outcomes of unit 9 to
+statements, by the linkers `if`, `when`, `otherwise`, `then` and a fronted condition.
+
+A sentence is an optional heading before a colon, then statements joined by commas, semicolons and `and`. A statement is
+`<outcome> if|when <condition>`, `If|When <condition>, <outcome>`, a fronted condition `<condition>, <outcome>`, or
+`Otherwise, <outcome>`. A statement commits its outcome under a condition: an outcome with no condition is `consequent_unattached`
+(a prohibition, a negated raise, stands without one: INTENT_LANGUAGE.md, A raise), an `if` clause with no outcome is
+`antecedent_unattached`, two `if` clauses on one outcome are `antecedent_twice`. A condition or an outcome that unit 9 refuses passes its
+own name through, over its own span: the sentence is never partly read, so the first refusal is the sentence's.
+
+Frozen interface (2C unit 10, pure):
+    Clause(kind, parts, span): frozen; kind is "statement", "condition", "consequent", "otherwise" or "heading"; parts are the Ops read.
+    Linked(linker, clauses, span): frozen; linker is "IMPLIES", "OTHERWISE", "AND" or "OR".
+    parse_sentence(tokens, lexicon, frame) -> Linked | Clause | Unread: one tree per sentence. A sentence's span runs from its first
+        token to its final stop when it has one.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass
+
+from uroboros.gse_code_lexicon import Lexicon
+from uroboros.gse_code_parse import Op, Reader, Unread
+from uroboros.gse_code_tokens import Frame, Token
+
+
+@dataclass(frozen=True)
+class Clause:
+    kind: str
+    parts: tuple
+    span: tuple[int, int]
+
+
+@dataclass(frozen=True)
+class Linked:
+    linker: str
+    clauses: tuple
+    span: tuple[int, int]
+
+
+def parse_sentence(tokens: tuple[Token, ...], lexicon: Lexicon, frame: Frame) -> Linked | Clause | Unread:
+    if not tokens:
+        return Unread((0, 0), "unparsed")
+    return _Sentence(Reader(tokens, lexicon, frame)).read()
+
+
+class _Sentence:
+    def __init__(self, reader: Reader):
+        self.r = reader
+        self.n = len(reader.tokens)
+
+    def read(self) -> Linked | Clause | Unread:
+        heading, i = self._heading()
+        if isinstance(heading, Unread):
+            return heading
+        if heading is not None and self._finished(i):
+            return heading
+        trees, i = self._statements(i)
+        if isinstance(trees, Unread):
+            return trees
+        if self.r.punct(i, (".",)):
+            i += 1
+        if i < self.n:
+            return self.r.unread_at(i, i, self.n)
+        if heading is not None:
+            trees = [heading] + trees
+        return self._close(trees, self.r.span(0, i)[1])
+
+    def _close(self, trees: list, end: int) -> Linked | Clause:
+        """One tree, or an AND of several, its span running from the sentence's first token to `end`."""
+        if len(trees) == 1:
+            return dataclasses.replace(trees[0], span=(trees[0].span[0], end))
+        return Linked("AND", tuple(trees), (trees[0].span[0], end))
+
+    def _finished(self, i: int) -> bool:
+        return i >= self.n or (self.r.punct(i, (".",)) and i + 1 >= self.n)
+
+    def _heading(self) -> tuple[Clause | Unread | None, int]:
+        colon = next((i for i in range(self.n) if self.r.punct(i, (":",))), None)
+        if colon is None:
+            return None, 0
+        if all(t.kind == "WORD" and self.r.entry(i) is None for i, t in enumerate(self.r.tokens[:colon])) and colon > 0:
+            return Clause("heading", (), self.r.span(0, colon)), colon + 1
+        return Unread(self.r.span(0, colon), "unparsed"), colon
+
+    def _statements(self, i: int) -> tuple[list | Unread, int]:
+        trees: list = []
+        while True:
+            tree, i = self._statement(i)
+            if isinstance(tree, Unread):
+                return tree, i
+            trees.append(tree)
+            nxt = self._join(i)
+            if nxt is None:
+                return trees, i
+            i = nxt
+
+    def _join(self, i: int) -> int | None:
+        """The index of the next statement when a comma, a semicolon or `and` joins one to the one before; else None."""
+        if self.r.punct(i, (",", ";")):
+            i += 1
+            if self.r.label(i) == "AND":
+                i += self.r.length(i)
+        elif self.r.label(i) == "AND":
+            i += self.r.length(i)
+        else:
+            return None
+        return None if self._finished(i) else i
+
+    # ---- one statement ----
+
+    def _statement(self, i: int) -> tuple[Linked | Clause | Unread, int]:
+        if self.r.role(i) == "complement":
+            return self._otherwise(i)
+        if self.r.label(i) == "IMPLIES":
+            return self._fronted(i, i + self.r.length(i))
+        if self.r.starts_outcome(i):
+            return self._outcome_first(i)
+        return self._fronted(i, i)
+
+    def _otherwise(self, i: int) -> tuple[Linked | Unread, int]:
+        start = i
+        i += self.r.length(i)
+        if self.r.punct(i, (",",)):
+            i += 1
+        outcome, j = self.r.outcome(i)
+        if isinstance(outcome, Unread):
+            return outcome, j
+        clause = Clause("otherwise", (outcome,), self.r.span(start, j))
+        return Linked("OTHERWISE", (clause,), self.r.span(start, j)), j
+
+    def _fronted(self, start: int, at: int) -> tuple[Linked | Unread, int]:
+        """`If|When <condition>, <outcome>` (start is the linker) or a fronted `<condition>, <outcome>` (start is the condition)."""
+        condition, j = self.r.condition(at)
+        if isinstance(condition, Unread):
+            return condition, j
+        condition_end = j
+        if self.r.punct(j, (",",)):
+            j += 1
+        if self.r.role(j) == "then":
+            j += self.r.length(j)
+        if self._finished(j) or self.r.punct(j, (";", ",")):
+            return Unread(self.r.span(start, condition_end), "antecedent_unattached"), j
+        if self.r.label(j) == "IMPLIES":
+            return self._twice(start, j), j
+        outcome, k = self.r.outcome(j)
+        if isinstance(outcome, Unread):
+            return outcome, k
+        if self.r.label(k) == "IMPLIES":
+            return self._twice(start, k), k
+        return self._implies(condition, outcome, start, k), k
+
+    def _outcome_first(self, start: int) -> tuple[Linked | Clause | Unread, int]:
+        outcome, j = self.r.outcome(start)
+        if isinstance(outcome, Unread):
+            return outcome, j
+        if self.r.label(j) != "IMPLIES":
+            return self._without_condition(outcome, j), j
+        condition, k = self.r.condition(j + self.r.length(j))
+        if isinstance(condition, Unread):
+            return condition, k
+        if self.r.label(k) == "IMPLIES":
+            return self._twice(start, k), k
+        return self._implies(condition, outcome, start, k), k
+
+    def _without_condition(self, outcome: Op, j: int) -> Clause | Unread:
+        if outcome.label == "RAISE" and outcome.sign == -1:
+            return Clause("statement", (outcome,), outcome.span)
+        if j < self.n and not self.r.punct(j) and self.r.label(j) not in ("AND", "OR"):
+            return self.r.unread_at(j, j, self.n)
+        return Unread(outcome.span, "consequent_unattached")
+
+    def _implies(self, condition: Op, outcome: Op, start: int, end: int) -> Linked:
+        clauses = (Clause("condition", (condition,), condition.span), Clause("consequent", (outcome,), outcome.span))
+        return Linked("IMPLIES", clauses, self.r.span(start, end))
+
+    def _twice(self, start: int, second: int) -> Unread:
+        """Two antecedents on one outcome: the span runs from the first linker to the end of the second condition."""
+        at = second + self.r.length(second)
+        return Unread(self.r.span(start, self.r.clause_end(at)), "antecedent_twice")

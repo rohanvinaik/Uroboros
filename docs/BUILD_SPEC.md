@@ -1551,7 +1551,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_lexicon.py` | L1: forms to entries, registers, the Merkle root (the label RAISE among them) | Haiku | built |
 | `gse_code_tokens.py` | L2: prose to typed tokens with exact spans | Haiku | built |
 | `gse_code_parse.py` | L3: tokens to conditions and predicates | Sonnet | built |
-| `gse_code_sentence.py` | L3: statements and linkers | Sonnet | not built |
+| `gse_code_sentence.py` | L3: statements and linkers | Sonnet | built |
 | `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | not built |
 | `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | not built |
 | `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | not built |
