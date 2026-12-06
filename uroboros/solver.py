@@ -28,9 +28,11 @@ cannot hide each other's blocker.
 Named values: before enumerating, each open domain of a component is extended with every value the component
 names, so UNLISTED stands for a value nothing in it names: the literals of its contributing premises and the query,
 the values of its domains, and the elements, keys and values of any container among them, deduplicated by
-values.same and skipping values outside values.SORTS. A role takes a named value only of its own sort when that sort
-is in values.SORTS (the sorts of its Role nodes; a role key "role@event" uses the role's), and any value otherwise.
-A closed domain is never extended.
+values.same and skipping values that are neither in values.SORTS nor a values.Raised. A role takes a named value only of its
+own sort when that sort is in values.SORTS (the sorts of its Role nodes; a role key "role@event" uses the role's), and any
+value otherwise. A Raised is the exception: a role takes it only when the component compares that role with a raise (some
+eq, ne, in or not_in node has the role, or its "role@event", as one operand and a Lit that is a Raised, or holds one, as the
+other), so UNLISTED also stands for a raise of a class nothing names (S17). A closed domain is never extended.
 
 Order of decision (TrialLedger entail.py, 400-460):
     1. contributing premises are chosen (below);
@@ -371,11 +373,12 @@ def _nodes(term):
 
 def _flatten(value, out: list) -> None:
     """The value and, recursively, the elements of a list, tuple, set or frozenset and the keys and values of a
-    dict. A value outside the sorts is not a named value."""
-    try:
-        values.sort_of(value)
-    except ValueError:
-        return
+    dict. A value that is neither in the sorts nor a Raised is not a named value."""
+    if not values.is_raised(value):
+        try:
+            values.sort_of(value)
+        except ValueError:
+            return
     out.append(value)
     if isinstance(value, (list, tuple, set, frozenset)):
         for element in ordered(value):
@@ -409,8 +412,45 @@ def _role_sorts(terms: list) -> dict[str, set[str]]:
     return sorts
 
 
-def _takes(value, sorts: set[str] | None) -> bool:
-    """A role takes a named value of its own sort; a role whose sort is unknown or outside SORTS takes any."""
+def _holds_raise(value) -> bool:
+    """Whether the value is a Raised, or a container that holds one at any depth."""
+    if values.is_raised(value):
+        return True
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(_holds_raise(element) for element in value)
+    if isinstance(value, dict):
+        return any(_holds_raise(k) or _holds_raise(v) for k, v in value.items())
+    return False
+
+
+def _operand_key(term) -> str | None:
+    """The domain key of a Role or an AtEvent operand, else None."""
+    if isinstance(term, Role):
+        return term.name
+    if isinstance(term, AtEvent):
+        return f"{term.role}@{term.event}"
+    return None
+
+
+def _raise_compared(terms: list) -> frozenset[str]:
+    """The keys of the roles some eq, ne, in or not_in node of the terms compares with a raise: one operand a Role or an
+    AtEvent, the other a Lit that is a Raised or a container that holds one (S17)."""
+    keys: set[str] = set()
+    for term in terms:
+        for node in _nodes(term):
+            if isinstance(node, Op) and node.name in ("eq", "ne", "in", "not_in") and len(node.args) == 2:
+                for operand, other in (node.args, node.args[::-1]):
+                    key = _operand_key(operand)
+                    if key is not None and isinstance(other, Lit) and _holds_raise(other.value):
+                        keys.add(key)
+    return frozenset(keys)
+
+
+def _takes(value, sorts: set[str] | None, compares_raise: bool = False) -> bool:
+    """A role takes a named value of its own sort; a role whose sort is unknown or outside SORTS takes any. A Raised is
+    taken only by a role the component compares with a raise (compares_raise)."""
+    if values.is_raised(value):
+        return compares_raise
     if not sorts or not sorts <= set(values.SORTS):
         return True
     return values.sort_of(value) in sorts
@@ -431,11 +471,12 @@ def _extend(domains: dict[str, Domain], keys: frozenset[str], terms: list) -> di
         return domains
     named = _named_values(domains, keys, terms)
     sorts = _role_sorts(terms)
+    compared = _raise_compared(terms)
     extended = dict(domains)
     for key in open_keys:
         members = list(domains[key].values)
         for value in named:
-            if _takes(value, sorts.get(key.split("@")[0])) and not _already(value, members):
+            if _takes(value, sorts.get(key.split("@")[0]), key in compared) and not _already(value, members):
                 members.append(value)
         extended[key] = Domain(tuple(members))
     return extended

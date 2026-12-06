@@ -8,6 +8,7 @@ from uroboros import codes
 from uroboros.obligations import Obligation, Provenance
 from uroboros.relations import Relation
 from uroboros.scope import Scope, Unit
+from uroboros.values import Raised
 from uroboros.solver import BLOCKER_KINDS, Domain, decide
 from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Term, Var
 
@@ -574,3 +575,89 @@ def test_a_quantifier_over_an_unlisted_domain_is_unresolved_in_the_solver():
     assert _witness(d)["positive"] == {"xs": [1, 2]}
     assert any(b.startswith("undefined:query:") for b in d.blockers)
     assert _decide(body, [], domains={"xs": Domain(([1, 2],), closed=True)}).code == "entailed"
+
+
+# 2C unit 0b: a raise the component names is a value of a role the component compares with it (S17).
+
+AGE = Role("age", "int")
+RESULT = Role("result", "int")
+RAISE_E = Lit(Raised("E"))
+RAISE_K = Lit(Raised("K"))
+
+
+def _raise_domains(age, result=(0, 1), result_closed=False):
+    return {"age": Domain(age, closed=True), "result": Domain(result, closed=result_closed)}
+
+
+def _raises_when_age_below_zero():
+    return _ob("r", "required", Op("eq", (RESULT, RAISE_E)), applicability=Op("lt", (AGE, Lit(0))))
+
+
+def test_a_raise_a_premise_names_is_entailed_where_it_applies():
+    d = _decide(Op("eq", (RESULT, RAISE_E)), [_raises_when_age_below_zero()], _raise_domains((-1,)))
+    assert d.code == "entailed"
+    assert d.deciding == ("r",)
+
+
+def test_a_raise_is_undetermined_where_no_premise_speaks():
+    d = _decide(Op("eq", (RESULT, RAISE_E)), [_raises_when_age_below_zero()], _raise_domains((5,)))
+    assert d.code == "undetermined"
+
+
+def test_a_value_is_refuted_where_the_raise_is_required():
+    d = _decide(Op("eq", (RESULT, Lit(0))), [_raises_when_age_below_zero()], _raise_domains((-1,)))
+    assert d.code == "refuted"
+
+
+def test_another_raise_is_refuted_where_the_raise_is_required():
+    d = _decide(Op("eq", (RESULT, RAISE_K)), [_raises_when_age_below_zero()], _raise_domains((-1,)))
+    assert d.code == "refuted"
+
+
+def test_a_raise_and_a_value_at_one_input_are_a_collision():
+    value = _ob("v", "required", Op("eq", (RESULT, Lit(0))), applicability=Op("lt", (AGE, Lit(0))))
+    d = _decide(Op("eq", (RESULT, RAISE_E)), [_raises_when_age_below_zero(), value], _raise_domains((-1,)))
+    assert d.code == "inconsistent"
+    assert d.deciding == ("r", "v")
+
+
+def test_a_claim_about_a_value_is_undefined_at_the_raise_so_the_raise_is_entailed():
+    nonneg = _ob("n", "required", Op("ge", (RESULT, Lit(0))))
+    big = _ob("r", "required", Op("eq", (RESULT, RAISE_E)), applicability=Op("gt", (AGE, Lit(100))))
+    domains = _raise_domains((150,))
+    assert _decide(Op("eq", (RESULT, RAISE_E)), [nonneg, big], domains).code == "entailed"
+    d = _decide(Op("ge", (RESULT, Lit(0))), [nonneg, big], domains)
+    assert d.code == "unsupported_query"
+
+
+def test_a_closed_domain_is_never_extended_with_a_raise():
+    only = _ob("r", "required", Op("eq", (RESULT, RAISE_E)))
+    d = _decide(Op("eq", (RESULT, Lit(0))), [only], _raise_domains((-1,), result_closed=True))
+    assert d.code == "inconsistent"
+
+
+def test_an_input_role_takes_no_raise():
+    d = _decide(Op("eq", (AGE, RAISE_E)), [], _raise_domains((1,)))
+    assert d.code == "refuted"
+
+
+def test_a_raise_in_a_container_is_a_member_of_the_role_compared_with_it():
+    held = _ob("h", "required", Op("in", (RESULT, Lit((Raised("E"), 5)))))
+    d = _decide(Op("eq", (RESULT, RAISE_E)), [held], _raise_domains((1,)))
+    assert d.code == "undetermined"
+    assert _witness(d)["positive"] == {"result": Raised("E")}
+    assert _witness(d)["negative"] == {"result": 5}
+
+
+def test_a_raise_is_not_a_member_of_a_role_the_component_does_not_compare_with_it():
+    other = Role("other", "int")
+    domains = {**_raise_domains((1,)), "other": Domain((0, 1))}
+    d = _decide(Op("eq", (other, Lit(0))), [_raises_when_age_below_zero()], domains)
+    assert d.code == "undetermined"
+    assert all(not isinstance(v, Raised) for v in _witness(d)["negative"].values())
+
+
+def test_a_raise_listed_in_a_callers_open_domain_is_a_member_as_any_value_is():
+    d = _decide(Op("eq", (RESULT, Lit(0))), [], _raise_domains((1,), result=(0, Raised("E"))))
+    assert d.code == "undetermined"
+    assert _witness(d)["negative"] == {"result": Raised("E")}
