@@ -71,6 +71,7 @@ from itertools import product
 from math import prod
 
 from uroboros import codes, values
+from uroboros.compiled import compile_term
 from uroboros.evaluate import UNLISTED, Undefined, evaluate, ordered
 from uroboros.obligations import Obligation, weakest
 from uroboros.relations import Relation, expand
@@ -443,11 +444,12 @@ def _feasible(members: list[_Member], base: frozenset[str], domains: dict[str, D
     it neither holds nor fails at that assignment, and records its blocker."""
     keys = sorted(_keys_of(members, base))
     found = []
+    checks = [(m, compile_term(m.formula)) for m in members]
     for combo in product(*(_members_of(domains[k]) for k in keys)):
         env = dict(zip(keys, combo))
         feasible = True
-        for m in members:
-            value = evaluate(m.formula, env)
+        for m, check in checks:
+            value = check(env)
             if isinstance(value, Undefined):
                 blockers.undefined(m.ob.id, value.reason)
             elif value is False:
@@ -466,8 +468,9 @@ def _judge(query, members: list[_Member], base: frozenset[str], domains: dict[st
         return "inconsistent", None, None
     positive = negative = None
     defined = unresolved = 0
+    ask = compile_term(query)
     for env in feasible:
-        value = evaluate(query, env)
+        value = ask(env)
         if isinstance(value, Undefined):
             blockers.undefined("query", value.reason)
             unresolved += 1
