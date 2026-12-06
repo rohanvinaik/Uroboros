@@ -1576,7 +1576,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | built |
 | `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | built |
 | `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | built |
-| `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | not built |
+| `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | built |
 | `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | not built |
 | `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | not built |
 | `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | not built |
@@ -3029,12 +3029,14 @@ Purpose. Each class of dissent sends spans down the ladder. This unit is that ta
 
 Files. `uroboros/confirm_acts.py`, `tests/test_confirm_acts.py`. Depends on. Unit 18.
 
+Decisions of the lead, 2026-12-06 (recorded here, where the unit is built): (1) `acts` takes the unit's obligations, as the confirmer saw them restated, so that a line's obligation is found by its id and its span by its provenance: the obligation's span is the brief span whose offsets equal its provenance span. (2) "([ids])" in the text rows means the obligation ids of the attested restatement lines, in restatement order, joined by ", ". (3) A brief quote that lies only in an example block (`attested.spans` empty) names every span that holds an obligation of the unit, as the table's last paragraph says. (4) An attested line whose obligation is not among the given obligations is a ValueError.
+
 Frozen interface (pure).
 
 ```
 FACT = "an independent check of the whole brief found that this reading does not say what the brief says"
 Acts(spans: tuple[str, ...], obligations: tuple[str, ...], fact: str, text: str)       # frozen
-acts(result: ConfirmResult, brief: Brief) -> Acts      # ValueError unless result.code is in CLASSES
+acts(result: ConfirmResult, brief: Brief, obligations: tuple) -> Acts      # ValueError unless result.code is in CLASSES; obligations: the unit's obligations (Obligation or HistoryObligation), as the confirmer saw them restated
 ```
 
 The table. `L` is the spans that hold the obligations of the attested restatement lines (an obligation's span is the brief span whose offsets
@@ -3067,6 +3069,8 @@ Tests that must fail before the unit exists: each class on a result whose line h
 `s3`: addition `spans == ("s1",)`; omission `("s3",)`; contradiction `("s1", "s3")`; decided_but_open `("s1",)`; open_but_decided `("s3",)`;
 the order follows the brief when the spans are given in the other order; the texts as in the table with the ids and quotes filled in; a code
 `confirmed` is a ValueError; `fact` is `FACT` and holds no quote.
+
+Built: `uroboros/confirm_acts.py`, `tests/test_confirm_acts.py` (21 tests, the parametrized rows included). No code rows are added (the five classes' rows are unit 18's).
 
 #### 2C unit 20: `state.py` and `next_move.py`, the rung, the pending span and the unit due
 
