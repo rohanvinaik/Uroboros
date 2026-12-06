@@ -5,7 +5,8 @@ built as SICP builds a language. What is built is marked in BUILD_SPEC.md's modu
 
 Rulings: the 2026-12-04 entries in [rulings.md](rulings.md) on the reader (GSE, the proposal checked against the
 spec), on the form of the small model's proposed reading, on its extension to sequences of calls, and on the scope
-of the first build; prompts 103 and 093.
+of the first build; the 2026-12-05 entry on checking everything the small agent does, and the 2026-12-06 entries on the contract writer
+(the brief's examples, the deterministic reader rebuilt, the 4B proposing only what is checked); prompts 103 and 093.
 
 The theory is in [THESIS.md](THESIS.md). The sources that use this language are in
 [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md). The operators that act on it are in
@@ -58,11 +59,23 @@ Three rules.
    interpolated when it is a working default adopted by the person, or by an operator answering in their place,
    with that authority recorded ("assume X unless I say otherwise"; the lead's decision).
    The system never creates one.
-   A reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes `known`, with the
-   brief span as authority. A teacher answer is `known`, with the person (or the operator in their place) as
+   A reading of the brief is `proposed`. It becomes `known`, with the brief span as authority, when its unit's confirmation
+   confirms the restatement it is in. A formula proposal (the last rung of The reader) needs the checker `admitted` and the
+   per-span reviewer `confirmed` as well. A worked example in the brief is `known` when it is compiled, with the brief's lines as
+   authority. A teacher answer is `known`, with the person (or the operator in their place) as
    authority. These status rules are the lead's.
 3. An obligation whose scope is false in the asked context reports `out_of_scope`. That is a code distinct from
    `undetermined`.
+
+### A raise
+
+A call's outcome is a value of its result role, or a raise of an exception class (Rohan, 2026-12-06, on extending the language with a
+conditional raise: "Yes it should"). A raise is a typed value, `Raised(E)`, which is no sort: it is equal to a `Raised` of the same class and
+different from every other value, and an operator other than equality and membership has no value for it (Undefined, as for `UNLISTED`). So
+"the call raises E where C" is an ordinary obligation: sign required, applicability C, body `result == raises(E)`, scoped to the callable;
+"never raises E where C" is the same with the sign forbidden. A claim that only bounds the returned value (`result >= 0`) says nothing at a
+raise, so it does not collide with a sentence that raises where the input is bad. A callable with no declared return has no result role to
+raise on; a raise of it is stated in a history. The mechanism and its units are in BUILD_SPEC.md, Phase 2C, S15 to S20.
 
 ### History obligations
 
@@ -87,7 +100,9 @@ A history is an ordered list of public calls.
 - **Events.** Each call is an event. A history links its events.
 - **State named at an event.** A role can refer to the state as it stood at a named event.
 - **Outcome channels.** Return, raise, later read. For the multi-module phase also emitted output: standard
-  output and exit status.
+  output and exit status. In a history a raise is an expectation of its event. In an obligation over one call, return and raise are both
+  outcomes of the call's result role (see A raise), so the solver and the partition take a raise as one more outcome beside the returned
+  values. No channel is added to these.
 
 ## The solver
 
@@ -114,6 +129,10 @@ A history is an ordered list of public calls.
   over it is `unsupported_query`.
 - An assignment where the query is undefined is feasible and known neither way, so the verdict is then at most
   `undetermined`.
+- A role that a premise compares with a raise (`result == raises(E)`) takes that raise among its named values, as it takes a number it is
+  compared with; `UNLISTED` then stands for every outcome nothing names, a raise of another class included. A role of an input never takes a
+  raise. A claim that only bounds a returned value is Undefined at a raise, so it leaves the raise unconstrained (Undefined is
+  unresolved, never false).
 - Every verdict carries the minimal deciding premises and the blockers.
 - A contradiction anywhere makes the component inconsistent, and nothing is entailed from it.
 - It uses the standard library only.
@@ -128,26 +147,38 @@ A history is an ordered list of public calls.
 
 ## The reader
 
-GSE is the intended final reader. It does not yet produce signed obligations. The lead's run on 2026-12-04,
-through GSE's public API (`GSEEncoder`, `propositions`), returned a
-Conditional for "If the key is missing, the method raises KeyError." but lost the prohibition in "Restoring a
-backup must not change the remaining lifetime of a document.", with polarity None.
+A prose span of the brief is read on a ladder of three rungs, each a source with its own row in the source table. The lead's design, from
+the 2026-12-06 rulings and the 2026-12-04 ruling on the reader ("GSE is the intended *final* reader ... If not, the workarround was for
+the small model to propose and have that be checked against the spec, like code is checked/corrected against a compiler"); the units are
+in BUILD_SPEC.md, Phase 2C.
 
-So the reading is done in three steps, as code is checked against a compiler before anyone works with it.
+1. **The deterministic reader**, GSE for code, rebuilt after GSE's architecture and for this language: a lexicon of forms under a Merkle
+   root, tokens with exact spans, a left-to-right parse into operators over operands (NOT a sign, never an operator), one function per operator
+   label giving terms, claims with a commitment gate, and an emission to obligations of this language, each with the clause it came from. It
+   reads the roles of a function, a method or a class's constructor. It abstains rather than guesses. A span it cannot read is refused with a reason, never
+   partly read, and every token must be accounted for. The registers it reads, and the entries of its lexicon, are the person's to
+   widen; a register it does not read is refused, not guessed.
+2. **The 4B's clauses.** For a refused span the local model (qwen3.5:4b) restates the span as short plain-English clauses, each citing
+   exact words of the span, checked by substring. Each clause goes back through the deterministic reader. The model writes no formula here.
+3. **The 4B's formula proposal**, the last resort, as before: the model proposes in a proposal form, a checker validates the proposal
+   against this language and its source span, and the independent reviewer compares it with the original wording. It is a fresh call of
+   the local model that sees only the span, the declarations and the proposal, never the reader's prompt or reasoning. Calls to the same
+   model family can share a misreading, and the record notes that.
 
-1. The local model (qwen3.5:4b) proposes.
-2. A checker validates the proposal against the intent language and its source span, like a compiler.
-3. The independent reviewer compares the proposal with the original wording. It is a fresh call of the local
-   model that sees only the original span, the declarations and the proposal, never the reader's prompt or
-   reasoning. Calls to the same model family can share a misreading, and the record notes that. This is the
-   lead's design.
+Whatever rung read a span, the unit's readings are checked against the brief's examples with no model (a reading that forces an outcome
+other than an example's is refused, `contradicts_example`), and then confirmed as a restatement in words against the whole brief
+(SEMANTIC_COMPUTER.md, The contract from the brief). A reading that is dissented from moves one rung down, so that a deterministic reading
+is never re-read the same way; at the last rung the span is proposed again, within the reading budget.
 
-GSE keeps its own row in the source table. It establishes the structure it actually recovers, such as
-conditionals, as a cross-check. When it produces signed obligations it takes the reader row without rewiring.
+GSE proper (`GSEEncoder`, `propositions`) keeps its own row. The lead's run on 2026-12-04 returned a Conditional for "If the key is
+missing, the method raises KeyError." but lost the prohibition in "Restoring a backup must not change the remaining lifetime of a
+document.", with polarity None. So it is a cross-check for the third rung's reviewer. When it produces signed obligations it replaces the
+deterministic reader's layers; it does not run beside them.
 
 ## Proposal forms
 
-The model writes in one of two forms. Sign and scope come from structure, not from the expression. "Structure"
+The last rung's model writes in one of two forms. (The second rung's model writes plain English clauses, and the example compiler reads
+doctest: see The reader and Examples.) Sign and scope come from structure, not from the expression. "Structure"
 here means a constrained field of the proposal entry, not the Python expression.
 
 A reader proposal entry is:
@@ -155,10 +186,13 @@ A reader proposal entry is:
 - a source span;
 - a sign, chosen by the 4B from the four, as a constrained field (the lead's design);
 - a scope, chosen by the 4B from the declared units and events, as a constrained field;
-- a Python body, in form (a) or form (b).
+- a Python body, in form (a) or form (b);
+- optionally, for form (a), a `when` (the applicability) and a `raises`: an exception class name, as a constrained field.
 
 The model writes only the body. The checker validates the fields. The independent reviewer confirms them against
-the span.
+the span. A conditional raise has no Python expression ("sign and scope come from structure"), so a form (a) entry that states one gives
+its class in `raises` and an empty body: the checker builds the body `result == raises(E)` over the scope's result role, under the
+`when`. A form (b) history keeps `with raises(E):`, which holds for its lifted inputs and has no applicability.
 
 **(a) A single obligation.** A restricted Python expression over the declared roles, parsed with `ast` into
 terms.
@@ -190,6 +224,36 @@ declaration form is fixed in the unit brief, for its exact syntax only. How a de
 Order of obligations is a valid thing for a spec to contain. It can speak to dependency of logic in ways that
 other, more explicit requirements might not make as clear (rulings, 2026-12-04).
 
+## Examples
+
+The brief carries worked examples in doctest form, in native Python (rulings, 2026-12-06: "Yes"; no grammar of our own). A block begins at a
+`>>>` line, continues with `...` lines, and its other lines are the expected result, up to a blank line.
+
+```
+>>> price_after(1000, 10, 50)
+850
+>>> s = MinStack()
+>>> s.pop()
+Traceback (most recent call last):
+IndexError
+```
+
+- An expected line is the repr of the result, a Python literal. A `Traceback` and an exception name expect a raise, of that class (the message
+  is not compared). A call with no expected line is a step that states no result; a block with none at all states nothing and is refused.
+- Consecutive `>>>` lines of one block make one history on one fresh receiver, so a block need not construct it when one declared class
+  has a constructor that takes nothing.
+- The compiler lowers a block to the straight-line Python of form (b) and parses it with the same parser; there is no second grammar. Its
+  literals are not lifted: they are grounded values, DOF⁺ by authority. A worked example is a positive claim by authority (DOF⁺), known,
+  with the block's lines as its provenance. A single call of a declared function with a declared return, every parameter a literal and a
+  result expected, is a point obligation: applicability the inputs equal to the literals, body the result equal to the expected value,
+  scoped to that function, required. It is a solver premise. Any other block (several calls, a method, a call of a callable with no declared
+  return) is a `HistoryObligation` with no lifted roles, known, required, scoped to the class its calls name or else the module, and is a test.
+- A raise is stated the same way: a Traceback, with the exception class on its last line. A single call of a declared function with a declared
+  return, every parameter a literal, and a Traceback is a point obligation too, its body `result == raises(E)`. A raise of a method, a class
+  or a callable with no declared return is a `HistoryObligation`.
+- It is refused with its line: `syntax`, `undeclared_call` (a call not declared, or one the signature cannot take), `type_mismatch` (a literal of
+  the wrong sort), and `contradiction` (two examples with the same calls and different expected results).
+
 ## Witness lifting
 
 A proposed history is a witness, not the obligation. The checker lifts it into its relation.
@@ -211,6 +275,9 @@ A proposed history is a witness, not the obligation. The checker lifts it into i
 | unsupported_form | a form outside the two proposal forms |
 | unlifted | a history with a literal that has no declared role |
 | type_mismatch | terms that do not fit their declared sorts |
+
+A proposal entry's `raises` is refused with these codes: `unsupported_form` (with a body, on a history, or at a scope with no result role)
+and `undeclared_call` (a name that is not an exception class).
 
 `admitted` says the proposal is admissible and lifts. It says nothing about meaning. Meaning is the person's,
 confirmed by the independent reviewer against the brief.

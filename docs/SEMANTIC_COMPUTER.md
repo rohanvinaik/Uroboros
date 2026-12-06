@@ -7,8 +7,9 @@ success. This document describes the intended design. What is built is marked in
 Rulings: 2026-11-27 (prompts 103, 132), 2026-12-02 (prompt 284), 2026-12-01 (prompt 270), and the 2026-12-04
 entries on where judgement lives, on the reader, on the operator tables and the resolution of rivals, on taste,
 on the five gaps (the controller's moves, the ladder of error kinds, what the writer sees, survivors flowing back
-into meaning, the writer and run-record rows), on the examples, and on structural learning; and 2026-12-05, on the stress levels
-and on negative specification (the two-sign partition).
+into meaning, the writer and run-record rows), on the examples, and on structural learning; 2026-12-05, on the stress levels
+and on negative specification (the two-sign partition), and on checking everything the small agent does; and 2026-12-06, on the contract
+writer (the brief's examples, the deterministic reader, the 4B proposing only what is checked, the whole brief confirming a restatement).
 
 The theory is in [THESIS.md](THESIS.md). The language is in [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). The
 operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FORM.md](FORM.md). The build is in
@@ -21,10 +22,15 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
    forbidden, permitted or open), a scope, a status, its source span and its authority. See
    [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
 
-2. **Reader and checker.** The local model proposes a reading in one of two proposal forms. A checker validates
-   the proposal against the intent language and its source span. GSE recovers the structure it can from a span as
-   a cross-check, and is the intended final reader. The independent reviewer compares the proposal with the
-   original wording.
+2. **The contract from the brief.** The brief carries worked examples in doctest form, which an example compiler turns into known
+   histories with no model. Its prose is read on a ladder of three rungs. The first is a deterministic reader (GSE for code, rebuilt), which
+   emits obligations with the clause each came from, and refuses what it cannot read. The second is the 4B restating a refused span as short
+   plain-English clauses, each citing exact words of the span, each read by the deterministic reader. The third, the last resort, is the 4B's
+   formula proposal in one of two proposal forms, which a checker validates against the intent language and its span and an independent
+   reviewer compares with the original wording. Whatever rung read it, a unit's obligations are then rendered as a restatement in plain
+   English, and one fresh call compares the whole brief with that restatement. GSE proper (`gse_reader.py`) stays a cross-check for the
+   last rung's reviewer and is the intended final reader: when it produces signed obligations it replaces the deterministic reader's
+   layers. See The contract from the brief below.
 
 3. **Operator universe.** A fixed, versioned registry with one operator per semantic degree of freedom, in eight
    families and a backstop. Each operator has a site pattern, an applicability, a transformation and a footprint.
@@ -52,8 +58,8 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
    interference. See [FORM.md](FORM.md).
 
 8. **Controller.** `next_move(state)` is a pure function that returns one move, from the table in The
-   controller's moves. Its inputs are the outputs of every source in the table below: the brief, the reader, the
-   checker, GSE, the reviewer, the solver, the operator generator, the rival state, the resolvers, the separator
+   controller's moves. Its inputs are the outputs of every source in the table below: the brief, the example compiler, the deterministic
+   reader, the 4B's clauses, the reader, the checker, GSE, the reviewer, the confirmer, the solver, the operator generator, the rival state, the resolvers, the separator
    planner, the form planner, the authored form, the compiler, the writer, the observer, Detective, the taste
    banks, the form controller, the transition comparator, admission and the run record.
 
@@ -85,8 +91,8 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 
 | Move | Called by | What it does |
 |---|---|---|
-| `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`) | The 4B proposes, or re-proposes, for the affected spans. |
-| `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; a collision with a repair (partition `collision`); a negative survivor no obligation speaks for (the triage question); reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. A collision with a repair is asked first, as one repair question; a collision with none is a conflict, handed back as before. |
+| `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`); a deterministic reader `refused`; clauses `unattested`; a confirmer dissent (`addition`, `omission`, `contradiction`, `decided_but_open`, `open_but_decided`) or `unattested`; a unit whose restatement is not yet confirmed | The affected spans are read, or read again one rung down the ladder, and the units that are due are confirmed. |
+| `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; confirmer `abstained`; a collision with a repair (partition `collision`); a negative survivor no obligation speaks for (the triage question); reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. A collision with a repair is asked first, as one repair question; a collision with none is a conflict, handed back as before. |
 | `construct` | the first request | One slot per procedure from the form plan, with tests from the separators at settled sites: the pins of DOF⁺ inputs and the fences of DOF⁻ inputs. With `--from`, there is no first request: the existing code is the incumbent and the first move is `read`. |
 | `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `lost` without `gained`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung`, `rung_down`, `lost` or `repeated_request`, the previous realization is added to the excluded realizations, and the incumbent is kept. If nothing new can be excluded, the move is `hand_back`. |
 | `repair_prerequisite` | observer `prerequisite_failed`, or `unreached` | No behaviour verdict yet. The prerequisite is repaired. |
@@ -142,6 +148,9 @@ The writer receives one request, a rendering of the one move.
 - On a repair, the one named semantic step. For example: "the remaining lifetime is taken at capture, not
   restore".
 - The excluded realizations.
+- The brief's own words, verbatim, prose and worked examples, as read-only context. The checks come from them and the writer reads
+  both (the earlier writer was handed the brief's whole prose first). Nothing enforces the words, so the request and the compiler's
+  enforcement still differ in wording, never in content.
 - One instruction. No menu.
 - Never a pass count.
 
@@ -153,10 +162,14 @@ The writer receives one request, a rendering of the one move.
 - A rival at a site the brief left open cannot be refuted by any source. Its separating history becomes a
   question to the person, in their terms: the separating history as concrete public calls, with each reading's predicted outcome, asking which the person wants (the lead's design). Questions are ordered by κ, how many rivals the answer settles, and
   stop at κ → 0.
-- A worked example settles only its own history. If the brief gives `get("a") → 1` and nothing more about what
-  `get` returns, rivals that are not refuted on that exact history stay open and go to the person. The exception
-  is an example whose lifted relation came through lifting cleanly and was confirmed by the independent reviewer
-  against the brief. Its refutations count as stated.
+- A worked example settles only its own input (a point example) or its own calls (a history). If the brief gives `get("a") → 1` and nothing more about what
+  `get` returns, rivals that are not refuted on that exact history stay open and go to the person. An example in the brief's doctest
+  form is compiled with no model into a known obligation, a positive claim by authority (DOF⁺, Negative Specification Def 4.1): a
+  single-call example, a Traceback included (its body says the result is a raise of that class), is a point obligation, a solver premise that
+  pins its input and collides with prose by Prop 5.5; a multi-call example, a method call or a call of a callable with no declared return is a
+  history, a test the writer must pass. In `op_repair` an example is a premise like any other, and "the example
+  yields" is a rival the person may choose. The exception for a model's proposed history is as before: its lifted relation
+  came through lifting cleanly and was confirmed against the brief. Its refutations count as stated.
 - Open design (2026-12-05). Under the split ruling of 2026-12-04, operators on a history act only on what it states, so
   every rival they generate is refuted on the example's own history, and no rival about other inputs (such as what `get`
   returns for a key never put) reaches the person. In this build those meanings are reported as unsupported operators
@@ -207,7 +220,8 @@ BUILD_SPEC's Phase 2S table. Wording that is not Rohan's is marked the lead's de
 ### The region table and its routing
 
 Per unit and probe, the allowed outcomes are propagated: from the confirmed premises of the unit, the outcomes of the return role that
-the solver does not refute at that input. Each input is then classed. The lead's table, approved by Rohan (2026-12-05, "Yes, approved, including your readings"):
+the solver does not refute at that input. An outcome is a returned value or a raise of an exception class (the conditional raise, Rohan
+2026-12-06: "Yes it should"; INTENT_LANGUAGE.md, A raise). Each input is then classed. The lead's table, approved by Rohan (2026-12-05, "Yes, approved, including your readings"):
 
 | Allowed outcomes at an input | Class | Route |
 |---|---|---|
@@ -221,8 +235,10 @@ the solver does not refute at that input. Each input is then classed. The lead's
 it holds, `result >= 0` allows many outcomes and forbids some, and `forbidden result == 5` allows all but one. A premise's sign at an
 input is read from the outcomes it allows by itself there, against the domain: one outcome, positive; a proper subset of several, or
 none, negative; all of them, silent (it says nothing at this input, as where its applicability is false). The
-domain is the planner's own at that probe (the values the premises name or compute, the fresh values, and `UNLISTED` when the sort
-is open), so a class is relative to the declared domain as σ is.
+domain is the planner's own at that probe (the values the premises name or compute, the raises they name, the fresh values, and `UNLISTED`
+when the sort is open, which stands for every outcome nothing names, a raise of another class included), so a class is relative to the declared
+domain as σ is. A premise that only bounds the returned value (`result >= 0`) says nothing at a raise, so a raise the brief states under a
+condition is pinned (DOF⁺) there, not in collision with it.
 
 The lead's decisions on the table (not Rohan's):
 
@@ -238,8 +254,9 @@ The lead's decisions on the table (not Rohan's):
   the one route that did not exist: collision.
 - A unit with a generated rival has regions: an expression unit with a return role, and a history unit. At a history probe the outcomes
   are the joint assignments of the result roles the history reads, each over the planner's domain, and the one premise is the history
-  itself, so its collision is a history that contradicts itself, which has no repair and is handed back as a conflict. Raise
-  expectations are fixed by the obligation and add no outcome dimension. A unit with no return role has no region.
+  itself, so its collision is a history that contradicts itself, which has no repair and is handed back as a conflict. A history's raise
+  expectations are fixed by the obligation and add no outcome dimension; an expression unit's raise is an outcome of its return role, as above.
+  A unit with no return role has no region, and states no raise (a raise of it is stated in a history).
 
 The partition is carried in the State and in the episode, with each premise's sign at each probe, so that a trained learner reads the
 classes and not only the moves. The report carries the two-sign counts.
@@ -325,6 +342,65 @@ loses an obligation the earlier code satisfied is rejected whatever its raw coun
 Censors (NEGATIVE_SPECIFICATION Def 9.1 to 9.5, population-derived negative constraints) are deferred to L8, which holds the corpus
 resolver: a censor is `UNVERIFIED` until it is spine-sourced and passes the admissibility test, and is never promoted by assertion.
 
+## The contract from the brief
+
+Rohan, 2026-12-06: "this specification/contract weakness is another part that was abandoned for some unacountable reason. We need to
+properly build the spec to work out how to recover the *correct* version, then bring it back to life". On the old deterministic reader:
+"Spec'd afresh. We changed a LOT since then, the *idea* is correct, but we shouldn't try to retrofit the old code to the current system. A
+proper rebuild". 2026-12-05: "anything that the small agent does should be checked. LLMs are agents of hallucination and fluid
+proposal/generation, not statements of truth. What they propose needs to be checked to ensure it does not violate a requirement that has
+been established". The design below is the lead's from those words; the units are in BUILD_SPEC.md, Phase 2C.
+
+**Examples.** The brief carries worked examples (rulings, 2026-12-06: "Yes"), in native Python and no grammar of ours: doctest. A `>>>` line
+begins a block, the lines after it are its expected output, a `Traceback` and an exception name expect a raise, and a blank line ends it.
+Consecutive `>>>` lines of one block share one fresh receiver. The example compiler (no model) lowers a block to the straight-line Python
+the history proposal form already is, parses it, checks its literals against the declared types, and keeps them literal: they are
+grounded values, DOF⁺ by authority, not witnesses to lift. A single-call example becomes a known point
+obligation (its applicability the inputs equal to its literals, its body the result equal to its expected value, or to a raise of the
+Traceback's class), a solver premise; any other block becomes a known history. Its refusals name the line: `syntax`, `undeclared_call`, `type_mismatch`, and `contradiction` (two
+examples that make the same calls and expect different results). A refused example stops the run before it starts.
+
+**Readings are checked against the examples.** Before a unit is confirmed, every prose reading of it is checked, with no model, against
+the examples: if the readings force an outcome other than an example's at its input, they are refused with `contradicts_example`, naming the
+example's lines, and the spans that decide it go down the ladder. Rohan, 2026-12-05: "What they propose needs to be checked to ensure it
+does not violate a requirement that has been established". Readings that are inconsistent among themselves are Phase 2S's collision,
+not this check's.
+
+**The ladder.** A prose span is read by the deterministic reader first. It abstains rather than guesses: a span it cannot read is refused
+with a reason, never partly read, and a span it reads gives obligations with the clause each came from. A refused span goes to the 4B,
+which restates it as short plain-English clauses, each citing exact words of the span (a clause whose words are not in the span is refused:
+`unattested`); each clause goes back through the deterministic reader. Only if the reader refuses the restatement too does the 4B's
+formula proposal run, the last resort the 2026-12-04 ruling allows ("the workarround was for the small model to propose and have that be
+checked against the spec"). Its proposal is checked by the checker and the per-span reviewer, and then by the unit's confirmation like
+every other reading. A reading that a later check dissents from moves one rung down, so a deterministic reading is never re-read the same way; at the last rung, the formula proposal, the span is proposed again, within the reading budget.
+
+**Confirmation of a restatement in words.** A deterministic renderer turns a unit's obligations (a unit is a declared function, a class
+with its methods, or the module) into plain English: a fixed glossary of the restatement's own terms, the declared interface, one
+numbered statement per obligation, and each statement followed by the clause it came from. One derivation, N renderers: this is a second
+renderer of the same obligations beside the Python-shaped one the per-span reviewer reads. One fresh call per unit sees the whole brief
+(prose and examples), the declarations and the restatement, and never the reader's prompt. It confirms, abstains, or dissents with a class:
+
+| Class | The restatement | Quotes it must give | Spans read again |
+|---|---|---|---|
+| addition | says something the brief does not | the restatement's | those of the quoted lines |
+| omission | lacks something the brief states | the brief's | those that hold the quoted words |
+| contradiction | says what is incompatible with the brief | both | both sets |
+| decided_but_open | decides what the brief leaves open | both | those of the quoted lines |
+| open_but_decided | leaves open what the brief decides | both | those that hold the quoted words |
+
+A quote is checked by substring (up to whitespace) in the text the call received before the dissent is acted on. A dissent whose quote is
+not there, or that lacks a quote its class needs, is `unattested`: it is not acted on, and the unit is confirmed again within the reading
+budget. The reader is shown only the fact that an independent check found the reading does not say what the brief says, never the
+reason or the quotes (rulings, 2026-12-05). The confirmer sees the examples and may quote them: a quote from an example block is attested. An example is brief authority and is never
+changed by a dissent; a quote only inside an example sends every span of the unit down the ladder.
+
+**Status.** An obligation read from the brief is `proposed` until its unit's confirmation confirms the restatement it is in; a formula
+proposal needs the per-span reviewer's confirmation as well. An example is `known` when compiled. This is the status rule of
+INTENT_LANGUAGE.md with the unit's confirmation as the check that promotes.
+
+**What is not here.** The typed-AST wire of the earlier system, its problem-specific operation frames, and any recognizer for a problem
+shape (AGENTS.md). Any prompt text of this part is kept only after the held-out evaluation of BUILD_SPEC.md, Prompt text.
+
 ## The source table
 
 This is the one place judgement lives. A source is used only for what its second column says.
@@ -332,10 +408,16 @@ This is the one place judgement lives. A source is used only for what its second
 | Source | Can establish | Cannot establish | Codes |
 |---|---|---|---|
 | Brief (person) | intent | none | stated, open, conflict |
-| Reader (4B proposal) | a proposed reading in a proposal form | anything, until checked and reviewed | proposed, abstained |
+| Example compiler (the brief's doctest blocks, no model) | the obligations its examples state, exactly, with literals kept: known, authority the brief | what an example does not state (a point example settles its own input, a history example its own calls); anything about the prose | compiled, syntax, undeclared_call, type_mismatch, contradiction |
+| Deterministic reader (GSE for code, rebuilt after GSE's architecture; layers lexicon, tokens, parse, operators, claims, emit; it reads functions, methods and classes) | the obligations the prose states in the registers its lexicon reads, each with the clause it came from | meaning outside its lexicon and grammar: it refuses, never guesses; anything, until its unit's confirmation | read, non_bearing, refused |
+| Example check (readings against the examples, no model) | whether the unit's readings can give each example's stated outcome at its input | which reading is right; the readings' own inconsistency (Phase 2S's collision); anything where the check was bounded or unsupported (not settled: the unit is not confirmed on that pass) | consistent, contradicts_example, bounded, unsupported_query |
+| Clauses (the 4B's plain-English restatement of a refused span) | a short plain-English restatement of a span, each clause citing exact words of it | a requirement, until each clause is attested and read by the deterministic reader | proposed, abstained, unattested |
+| Reader (4B formula proposal, the last resort) | a proposed reading in a proposal form, when the deterministic reader and the clauses were refused | anything, until checked, reviewed and confirmed with its unit | proposed, abstained |
 | Proposal checker | whether a proposal is admissible in the intent language and lifts | meaning | admitted, syntax, undeclared_call, unsupported_form, unlifted, type_mismatch |
 | GSE reader | the structure it recovers from a span (such as a conditional) | sign, until it produces signed obligations | structured, unread, partial |
-| Independent reviewer | whether a proposal matches its span | behaviour | confirmed, dissent, abstained |
+| Independent reviewer | whether a formula proposal matches its span, and whether an abstention is one | behaviour | confirmed, dissent, abstained |
+| Restatement renderer (a deterministic renderer of a unit's obligations) | the unit's obligations in plain English, each with its clause, under a fixed glossary | whether they are right: it decides nothing and has no codes | none |
+| Confirmer (one fresh call per unit, the whole brief in view) | whether the restatement says what the whole brief says; each dissent is of a class and carries checked quotes | behaviour; intent beyond the brief | confirmed, abstained, unattested, addition, omission, contradiction, decided_but_open, open_but_decided |
 | Solver | consequences of confirmed premises | intent | entailed, refuted, undetermined, inconsistent, out_of_scope, bounded, unsupported_query |
 | Operator generator | rival meanings at a site | which rival is intended | generated, inapplicable, unsupported, bounded |
 | Separator planner | histories where target and rival differ, or that they agree everywhere on the declared domain; σ exactly or bounded | which rival is intended | separating, agreeing, no_probe, bounded |

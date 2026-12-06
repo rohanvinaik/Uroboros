@@ -4,8 +4,9 @@ How Uroboros is built from the other documents. A module is built when its row's
 
 Rulings: the 2026-12-04 entries on the build workflow (the haiku workflow), on the existing code ("re-derive"
 and "Correct"), on the scope of the first build, on taste, on the five gaps, on the second review's five
-decisions, and on the examples; the 2026-12-05 entries on the stress levels and on negative specification (Phase 2S); prompts 164, 234,
-235, 244, 246, 272 and 283.
+decisions, and on the examples; the 2026-12-05 entries on the stress levels and on negative specification (Phase 2S); the 2026-12-05 entry on checking
+what the small agent does and the 2026-12-06 entries on the contract writer (Phase 2C); prompts 164, 234,
+235, 244, 246, 272, 283 and 284.
 
 "The code should be organized and clean, SICP-style, flat modules. Professional, you know? Each single element
 is built coherently and atomically." (rulings, 2026-12-04)
@@ -351,7 +352,7 @@ L7 controller:
 
 ## Modules
 
-Nine layers, L0 to L8, and Phase 2S between L7 and L8. A module's tier is in the Tier column (see Tiers). Where the interface of a module is not given
+Nine layers, L0 to L8, Phase 2S between L7 and L8, and Phase 2C after it. A module's tier is in the Tier column (see Tiers). Where the interface of a module is not given
 here, it is fixed in its unit brief.
 
 ### L0 vocabulary
@@ -1234,6 +1235,1989 @@ be overruled by a ruling. Built, in two commits.
   `cls`, a `from X import *`, and names bound by a statement nested in outside code (`if`, `for`); such outside code is dropped and
   recorded, and a def that uses what it gave fails in the observer, as before.
 
+### Phase 2C: the contract from the brief
+
+Between Phase 2S and L8. It recovers the contract writer, the part of the project that turned a brief into the obligations the rest
+of the system works from. Its units are built on the working core, in the order below, by the rules of the build above.
+
+Rohan, 2026-12-06, after the fleet pilot: "I think you've made the contract-writing part weaker than the one the project had much
+earlier, at the point where this was at the higher solve rate". Then: "this specification/contract weakness is another part that was
+abandoned for some unacountable reason. We need to properly build the spec to work out how to recover the *correct* version, then
+bring it back to life". Asked whether briefs carry their worked examples: "Yes". Asked whether the old deterministic reader is
+recovered or spec'd afresh: "Spec'd afresh. We changed a LOT since then, the *idea* is correct, but we shouldn't try to retrofit the old
+code to the current system. A proper rebuild". Asked whether the first lexicon comes from the old one or afresh: "You can bootstrap from
+the old one, use it as a "cheat sheet", but the point is to build it right/afresh. So, both, essentially". Asked whether the intent
+language should be extended with a conditional raise ("raises E when C") so that the reader and the two-sign partition reason about it:
+"Yes it should, and this is what I mean by "afresh", as you put it." Earlier rulings it acts on. 2026-12-05: "anything that the small agent does should be
+checked. LLMs are agents of hallucination and fluid proposal/generation, not statements of truth. What they propose needs to be checked
+to ensure it does not violate a requirement that has been established". 2026-12-04: "GSE is the intended *final* reader ... If not, the
+workarround was for the small model to propose and have that be checked against the spec, like code is checked/corrected against a
+compiler". Prompt 284: "ONE loop". Prompt 246: "Show that changing the contract changes what it derives, tests, and repairs on an unseen
+variation". The inventory of the earlier system is `d0973f54` (read with `git show d0973f54:<path>`): it is a reference for the idea,
+never a source to port.
+
+The design is in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The contract from the brief, and [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md),
+The reader and Examples. What this document adds is the units, their interfaces, their tests and the acceptance.
+
+#### What the earlier system did, and what this phase takes from it
+
+The 32 of 51 delivered at `d0973f54` did not run the confirmer. They ran the receiver route: the brief's worked-example tables were
+compiled to literal histories with no model, and the writer was given the brief's whole prose beside them. The confirmer, the
+deterministic reader and the restatement ran on the module route, on about 17 cases. This phase takes the three together because the
+lead's inventory found all three in the earlier system and Rohan asked for the correct version to be recovered (rulings, 2026-12-06):
+the examples compiled without a model, the prose read by a deterministic reader that refuses what it cannot read, and the whole brief
+confirmed against a restatement in words. The inventory also records what it could not establish: that the confirmer, which ran on the
+module route, produced the 32 of 51. Nothing here claims it did. What it does not take: the typed-AST wire, the problem-specific
+operation frames (`least_sufficient_count`, `lower_median`), the job-queue recognizer, any recognizer for a problem shape (AGENTS.md).
+
+#### The design of Phase 2C
+
+Everything in this list is the lead's decision, from Rohan's words above. Each can be overruled by a ruling.
+
+1. **Briefs carry worked examples, in native Python.** The form is doctest. No grammar of our own.
+2. **The example compiler has no model.** Each example block becomes a known obligation (a point obligation or a `HistoryObligation`, decision 9), authority `brief`, provenance its exact
+   lines. Literals stay literal. A refusal names its line.
+3. **The deterministic reader is rebuilt, as GSE for code.** Layers after GSE's architecture (decision 12): lexicon,
+   tokens, parse, operators, claims, emit. It emits obligations of the current intent language, each with the clause it came from. It
+   abstains rather than guesses. A span it cannot read is refused with a code, never partly read.
+4. **The 4B proposes only what is checked.** For a span the reader refuses, the 4B restates it as short plain-English clauses, each citing
+   exact words of the span (checked by substring). Each clause goes back through the deterministic reader. Only if the reader refuses the
+   restatement too does the existing formula proposal (`reader.py`) run, as the last resort the 2026-12-04 ruling allows. Its result passes
+   the unit's confirmation like every other reading.
+5. **The whole brief confirms a restatement in words.** A deterministic renderer turns a unit's obligations into plain English. One fresh
+   4B call per unit sees the whole brief, the declarations and the restatement, never the reader's prompt. It confirms, dissents with a
+   class and checked quotes, or abstains.
+6. **The writer sees the brief's words.** The request carries the brief's text verbatim beside the checks.
+7. **There is one loop.** The per-span reviewer stays only for the last-resort formula proposals; the abstention check stays. What replaces
+   what is in The reading of a span below.
+8. **The stress corpus's worked examples move into its briefs**, in doctest form. `intent.md` keeps them as the runner's answer key.
+
+The lead's corrections of the draft (the review of 2026-12-06 against Rohan's words), each the lead's decision:
+
+9. **A worked example is a positive claim by authority** (DOF⁺, Negative Specification Def 4.1, approved). A single-call example is a
+   known point obligation: its applicability is the inputs equal to the example's literals and its body is the result equal to the expected
+   value. It is a solver premise, so it pins its input in the partition and collides with prose by Prop 5.5. In `op_repair` it is a premise
+   like any other: "the example yields" is a rival the person may choose ("a user's choice remains a user's choice"). A single-call example
+   whose expected outcome is a raise (a Traceback) is a point obligation too: its body is the result equal to a raise of that class
+   (decision 14). A multi-call example, and a call of a method or of a callable with no declared return, stay a `HistoryObligation` test.
+10. **Every proposed reading is checked against the examples before it is confirmed**, deterministically, with the new code
+    `contradicts_example` (unit 5a). Rohan, 2026-12-05: "What they propose needs to be checked to ensure it does not violate a requirement
+    that has been established".
+11. **The confirmer sees the examples and may quote them.** A quote from an example block is attested.
+12. **The reader is rebuilt, not ported.** Each layer's interface is derived from the current intent language (`terms.py`, `obligations.py`)
+    and GSE's own architecture (`~/Projects/GSE/docs/ARCHITECTURE.md`: the encoder's tokens and lexicon lookup, the trace of operators,
+    `from_trace`, `resolve`, `evaluate_tree`, NOT as a sign and never an operator, abstain rather than guess). `d0973f54` is cited only as
+    the place where the idea was shown to work. No geometry in this phase: nothing consumes it, so there is no basis layer.
+13. **The first build reads functions, methods and classes**, since most of the corpus is classes.
+
+From Rohan's answers of 2026-12-06 above, each the lead's decision:
+
+14. **The intent language states a conditional raise** (Rohan: "Yes it should, and this is what I mean by "afresh""). An obligation can say
+    that a call raises E where C, with scope, applicability and sign as for any obligation, so the two-sign partition and the operators
+    reason about a raise as they do about a returned value. No channel is added: return, raise and later read are INTENT_LANGUAGE's. The
+    mechanism is the spec's own, S15 to S20 below, built as units 0a to 0f before everything else of the phase, level by level: the language
+    and the solver, then the sign and the partition, then the operators and the observer, then the proposal forms. The reader reads
+    "raises E when C" in its own units (7 and 9 to 15), not as a later addition.
+15. **The first lexicon is built afresh, with the old one as a cheat sheet** (Rohan: "You can bootstrap from the old one, use it as a
+    "cheat sheet", but the point is to build it right/afresh. So, both, essentially"). `git show d0973f54:uroboros/semantics/lexicon.py`
+    says which forms to cover. Each entry is re-derived for the current intent language and the layers of units 7 to 15, and none is kept
+    without its own test that reads a sentence using it (unit 15a). The seed that ships is no longer empty.
+#### The spec's own decisions, for the lead to confirm
+
+These are not in the lead's list or in any ruling. They were needed to make a unit buildable, and each is named in the unit that acts on
+it. Each can be overruled.
+
+- **S1. (Reversed by the lead's decision 9.)** The draft made every example a history. A single-call example, a raise included, is a
+  point obligation; a multi-call example, a method call, or a call of a callable with no declared return is a history. A point obligation is a premise, so the operators vary its applicability literals and may
+  ask about neighbouring inputs; that is the cost of being a positive claim, and it is not checked here.
+- **S2. A prompt with no expected line states no expectation.** Doctest would require the call to print nothing, which a method returning
+  a value would violate. Here a call with no expected line is a step, and a block that has no expected line and no Traceback at all
+  states nothing and is refused (`syntax`).
+- **S3. A Traceback is compared by exception class only**, as `Expect(kind="raise")` is. The message after the colon is ignored.
+- **S4. The example is lowered to the straight-line Python `proposal_history` already parses**, so there is one history grammar. The
+  compiler adds no parser of its own. The example's literals are not lifted; their types are checked by `lifting.check_literals` (unit 2).
+- **S5. (Reversed by the lead's decision 13.)** The reader reads functions, methods and classes. A sentence about stored state, which no
+  expression over a callable's roles states, is refused and goes down the ladder.
+- **S6. (Reversed by Rohan's answer of 2026-12-06 and the lead's decision 14.)** The draft's first build read value outcomes only and
+  refused a sentence that raises, because the intent language stated a raise only in a history, which has no applicability. The reader now
+  reads `result is X` and "raises E", each under an applicability (units 9 to 15), through S15 to S20.
+- **S7. A confirmation belongs to a unit**: a declared top-level function, or a declared class with its methods, or the module (an
+  obligation scoped to the module). Its key is the obligation's scope path cut to its first two names (module and name); a module-scope
+  obligation's key is the module. A brief with several units is shown whole to each unit's confirmer, which is told that a sentence about
+  another unit is no omission. A unit with no prose obligation is not confirmed: the abstention check judges its spans.
+- **S8. Confirmation is part of the `read` move.** No twelfth move, no change to the move table. `read` reads the spans that need it and
+  confirms the units that are due. The alternative, a `confirm` move, would change the move table, `next_move`'s eligibility order, the
+  episode and the code table, for no difference in what is decided.
+- **S9. A dissent moves each span it names one rung down the ladder.** The deterministic reader re-reads identically, so re-reading it is
+  no progress (the same logic as `repeated_request`, prompt 235). See The reading of a span.
+- **S10. The confirmation rounds are inside the reading budget** (Budgets), with no counter of their own: a re-confirmation after a
+  dissent counts as a re-read of the spans the dissent named.
+- **S11. Example blocks are masked, not removed.** `Brief.text` and the episode header still hold the verbatim brief. A prose span never
+  overlaps an example block, and `Span.text == brief.text[start:end]` still holds.
+- **S12. The renderer's glossary, and the confirmer's instructions, are the lead's drafts below.** They are kept only after the held-out
+  evaluation of Prompt text, as every prompt text is.
+- **S13. The code names** are the lead's, from Rohan's terms: the five dissent classes are those of the lead's brief for this phase, and each is a code because the
+  remedies differ (Communicating Determinism §9 item 1).
+- **S14. A complement ("otherwise") is read within one sentence.** The reader reads one span at a time and a span is a sentence, so an
+  `otherwise` that opens a span is refused `complement_scope`. The clauses rung can restate it with its condition spelled out.
+
+The mechanism of the conditional raise (the lead's decision 14 fixes that it exists; how it is stated is the spec's, and is built from what
+is already in the code, checked 2026-12-06 against `values.py`, `evaluate.py`, `solver.py`, `separators.py`, `partition.py`, `op_outcome.py`,
+`op_point.py`, `observer.py`, `render_enforcement.py`, `questions.py`, `checker.py` and `episode.py`). Units 0a to 0f act on it.
+
+- **S15. A raise is an outcome, a value of the call's outcome role.** `values.Raised(exception: str)`, a frozen dataclass, is the outcome "the
+  call raised an exception of this class". It is outside `values.SORTS` (`sort_of` still raises ValueError for it, so the ten sorts and every
+  consumer that iterates them are unchanged). `terms.Lit(Raised("E"))` states it. "The call raises E where C" is then the ordinary
+  obligation: sign `required`, applicability C, body `eq(Role(result, sort), Lit(Raised("E")))`, scope the callable. "Does not raise E
+  where C" is the same with `ne`, or `forbidden` with `eq`. No obligation field, no term node and no channel is added; the raise channel
+  is the one INTENT_LANGUAGE already names. `proposal_expr.render_term` shows the literal as `raises(E)`, display only and not Python, as
+  it shows an `AtEvent`; `parse_expr` does not read it. A history keeps its raise as `Expect(kind="raise")`, unchanged.
+- **S16. A claim about a returned value says nothing at a raise.** `eq`, `ne`, `in` and `not_in` compare a `Raised` by `values.same`: equal
+  only to a `Raised` of the same class, and different from every other value. Any other operator reading a `Raised` is `Undefined("raised")`,
+  as `UNLISTED` is `Undefined("unlisted")` today. So `result >= 0` is Undefined where the call raises: the solver leaves the raise
+  unconstrained by it (Undefined is unresolved, never false), `obligations.sign_at` counts it allowed, and the observer, which now binds the
+  result role to the observed `Raised` and evaluates the claim as it does for any outcome, passes a claim Undefined with the reason
+  "raised" and contradicts one that is False or Undefined for another reason. The one consequence that matters: "The result is never below
+  zero." and "The function raises ValueError when percent_off is over 100." do not collide at `percent_off = 150`; the outcome there is
+  pinned to the raise (DOF⁺), which is what the brief says. The earlier observer contradicted a raise whenever the claim did not hold
+  without a result; that rule is replaced (the lead's decision, 2026-12-06; Q9, closed).
+- **S17. The outcome domain.** A result role's open domain holds, as named values, each `Raised(E)` that a literal of the unit's target set
+  or of any rival of it names (so a raise is a value the premises name, as a number is), besides the sort's values. `UNLISTED` stands for
+  every outcome nothing names: a returned value, or a raise of a class nothing names. The domain, the allowed outcomes, the signs and the
+  regions of the partition therefore treat a raise as one more outcome of the call. A history unit's domain is unchanged.
+- **S18. A proposal states a raise by a constrained field, not by an expression.** Python has no expression that means "raises", and
+  AGENTS.md forbids an invented wire grammar. A proposal entry of form `expr` gains `raises`, null or an exception class name, beside
+  `when` (the lead's earlier precedent for a constrained field). With `raises` set the entry's body is the empty string and its body term is
+  built by the checker as S15 says; with it null the entry is as before. Form `history` keeps `with raises(E):`, unchanged. (The
+  lead's decision, 2026-12-06: the field is built; Q12, closed.)
+- **S19. A raise needs an outcome role.** An obligation that states a raise is over a callable with a declared return (a role that is no
+  parameter). A callable with none, a constructor included, has no outcome role to state a raise on: the reader refuses it `no_outcome`,
+  the checker refuses it `unsupported_form`, and a Traceback example of it stays a `HistoryObligation` (the lead's decision, 2026-12-06; Q10, closed).
+- **S20. The operators reach a raise by `return_or_raise` and `exception_class` only.** Both gain the expression obligations whose body
+  compares the result role with a `Raised` (unit 0d); every other operator leaves a `Raised` literal alone, as `exact_type` leaves a
+  literal of no sort alone; `point_outcome` is unchanged in construction.
+
+#### Open questions, for Rohan
+
+Q2, Q4 and Q6 of the draft are answered by the lead's decisions 9 and 13 and the removal of the basis, and are not asked.
+
+Each is answerable in a line. A unit that depends on one builds the mechanism and a fixture; it does not guess the answer.
+
+- **Q1. (Answered, Rohan 2026-12-06.)** "You can bootstrap from the old one, use it as a "cheat sheet", but the point is to build it
+  right/afresh. So, both, essentially". Unit 15a builds the first lexicon's entries in the new format, each with a test that reads a
+  sentence using it; the shipped seed is no longer empty. What the answer leaves open is Q11.
+- **Q3. (Answered, Rohan 2026-12-06.)** "Yes it should, and this is what I mean by "afresh", as you put it." The intent language states a
+  conditional raise (decision 14, S15 to S20, units 0a to 0f), and the reader reads it. The questions it raised, Q9, Q10 and Q12, are closed by the lead's decisions of 2026-12-06.
+- **Q5. Should a quote have a minimum length?** One word such as "the" attests as a substring and selects every line that holds it.
+  Recommended default: none now, and the record flags a quote that selects every line of the restatement as broad.
+- **Q7. May the clause restatement and the formula proposal also see the brief's examples?** Both see one span only (the approved L2
+  design). The recommended default is that they do not.
+- **Q8. Should the reader see the earlier spans' claims, so that "otherwise" can complement rules of an earlier sentence?** It is a new
+  mechanism (a span would no longer be read alone). The default is no: the clauses rung restates such a sentence with its condition.
+- **Q9. (Closed: the lead's decision, 2026-12-06.)** Does a claim about a returned value say anything at a raise? The spec says no (S16): `result >= 0` is Undefined at a raise, so
+  "never below zero" and "raises ValueError when percent_off is over 100" do not collide, and the observer now passes such a claim at a
+  raise. The alternative is that `result >= 0` is False at a raise, which makes those two sentences collide at every input where the call
+  raises, and keeps the earlier observer rule. The default is the spec's. Confirmed: a value claim says nothing at a raise (S16).
+- **Q10. (Closed: the lead's decision, 2026-12-06.)** May a raise be stated of a callable with no declared return, a constructor included? "Store(capacity) raises ValueError when
+  capacity is negative" is common, and a class has no outcome role (S19). The default is that the reader refuses it (`no_outcome`) and the
+  clauses and formula rungs carry it as a history, which has no applicability: it holds for the lifted inputs, not for a condition. Confirmed: the reader refuses it `no_outcome` and the clauses and formula rungs carry it as a history (S19).
+- **Q11. Which registers does the lexicon read beyond the first?** The old reader had two_inputs, domains, arithmetic, apply, transforms and
+  discourse. Rohan's answer ("both") does not say; the first build reads the first register only (`REGISTERS = ("first",)`), and a later
+  register is a unit of its own with its own question. Likewise the old forms the first build has no grammar for: the quantifiers, "unless"
+  and "except", and the infix raise forms ("is refused with", "is rejected with"), which are not entered (unit 15a).
+- **Q12. (Closed: the lead's decision, 2026-12-06.)** Is the proposal's `raises` field (S18) wanted? With it the last rung can state a conditional raise as a constrained field. Without
+  it that rung states a raise only inside a history, which has no applicability. The default is to build it (unit 0f). Confirmed: the field is built.
+
+#### The reading of a span, in one loop
+
+A prose span is read on a ladder of three rungs. A span at a rung is read by that rung's source, and a refusal or a dissent moves it down.
+
+| Rung | Source | Emits | A refusal or a dissent goes to |
+|---|---|---|---|
+| `reader` | the deterministic reader (units 7 to 15) | proposed obligations, each with its clause | `clauses` |
+| `clauses` | the 4B's clauses (unit 16), each clause read by the deterministic reader | proposed obligations, each with its clause | `formula` |
+| `formula` | the 4B's formula proposal (`reader.py`), the checker, the per-span reviewer | proposed obligations | the same rung, again (the existing re-proposal, within the reading budget) |
+
+- A first reading walks the ladder in one go: reader, then clauses if the reader refused, then formula if the clauses were refused. A
+  rung's `non_bearing`, `abstained` or empty outcome is an abstention, and the abstention check (`review.review_abstention`) judges it
+  as it does now: confirmed, the span is settled with no obligation; dissent, the span moves one rung down; abstained, `ask`.
+- A re-read (a dissent of the abstention check, of the per-span reviewer, or of a unit confirmation) starts at the rung below the one
+  the span stands on. That is what makes it progress.
+- The per-span reviewer (`review.py`) judges only an admitted entry of the `formula` rung. The abstention check judges any rung's
+  abstention. Nothing else of `review.py` is called.
+- GSE (`gse_reader.py`) is called only on the `formula` rung, as the per-span reviewer's cross-check, as now. It is a source with its own
+  row. When it produces signed obligations it replaces the deterministic reader's layers; it does not run beside them.
+- The reader and the clauses emit obligations only as `proposed`. The unit's confirmation is what makes them known.
+
+**Status.** The statuses of INTENT_LANGUAGE's second rule, as they are with this phase:
+
+| Origin | Becomes `known` when |
+|---|---|
+| an example block | compiled (unit 3): no model call, authority `brief`, provenance its lines |
+| the `reader` or `clauses` rung | its unit's confirmer confirms the restatement it is in (unit 18) |
+| the `formula` rung | the checker admitted it, the per-span reviewer confirmed it, and its unit's confirmer confirmed the restatement it is in |
+| a teacher's answer | as now: known, the answer's authority |
+
+**What replaces what.** No path is left beside another.
+
+| Before | Now |
+|---|---|
+| `run._read_span`: the 4B proposes, the checker checks, the reviewer reviews each entry | `run._read_span` walks the ladder; the old sequence is the `formula` rung, unchanged |
+| a reviewer's `confirmed` makes an entry known | it is one of two checks at the `formula` rung; the unit's confirmation is the other, and the only one for the other rungs |
+| `state.unconfirmed_spans`: no known obligation, no settled abstention | the same, but a span with only proposed obligations is *pending* (unit 20), read no more, awaiting its unit's confirmation |
+| `Reader` source row: the proposal for every span | the last rung's: a proposal in a proposal form, when the deterministic reader and the clauses were refused |
+| `Independent reviewer` row: whether a proposal matches its span | whether a formula proposal matches its span, and whether an abstention is one |
+| `render_proposal` (Python-shaped) | unchanged; it serves the per-span reviewer. `restatement.py` is a second renderer of the same obligations for the unit's confirmer: one derivation, N renderers |
+
+#### Codes Phase 2C adds
+
+Not yet in The code table. A unit that first needs a source adds its rows to The code table (after Partition), its source to
+`codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit.
+The count is 103 now; unit 3 makes it 108, unit 5a makes it 112, unit 15 makes it 115, unit 16 makes it 118 and unit 18 makes it 126. These are the lead's
+names, from Rohan's terms and the lead's five classes. The consumer of every row exists in this phase. Units 0a to 0f and 15a add no code
+(a raise is a value, S15; their refusals use codes that exist, and the reader's refusal names are the `why`s of `gse_code_claims.WHYS`), so
+these counts stand.
+
+| Source | Code | Remedy | Consumer |
+|---|---|---|---|
+| Example compiler | compiled | the example is a known obligation (a point obligation or a history); no model call | `state.py` |
+| Example compiler | syntax | refuse to start, naming the line; the person revises the example | `cli.py` |
+| Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
+| Example compiler | type_mismatch | refuse to start, naming the line | `cli.py` |
+| Example compiler | contradiction | refuse to start, naming both examples' lines | `cli.py` |
+| Example check | consistent | the reading allows the example's outcome (or the readings are inconsistent among themselves: Phase 2S's collision); go on to confirmation | `confirm.py` |
+| Example check | contradicts_example | refuse the reading, naming the example's lines; the spans that decide it go down the ladder | `read` |
+| Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
+| Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
+| Deterministic reader | read | the obligations are proposed, each with its clause; the unit's confirmer judges them | `confirm.py` |
+| Deterministic reader | non_bearing | the span states no requirement the reader sees: check the abstention | `review.py` |
+| Deterministic reader | refused | the 4B restates the span as clauses | `clauses.py` |
+| Clauses | proposed | each clause goes through the deterministic reader | `gse_code.py` |
+| Clauses | abstained | check the abstention | `review.py` |
+| Clauses | unattested | re-propose for the span: a clause cites words the span does not hold | `read` |
+| Confirmer | confirmed | the unit's proposed obligations become known | solver |
+| Confirmer | abstained | the obligations stay proposed; open intent | `ask` |
+| Confirmer | unattested | the dissent is not acted on; confirm again, within the reading budget | `read` |
+| Confirmer | addition | the spans of the quoted restatement lines are read again, one rung down | `read` |
+| Confirmer | omission | the spans that hold the quoted brief words are read again, one rung down | `read` |
+| Confirmer | contradiction | both sets of spans are read again, one rung down | `read` |
+| Confirmer | decided_but_open | the spans of the quoted restatement lines are read again, one rung down | `read` |
+| Confirmer | open_but_decided | the spans that hold the quoted brief words are read again, one rung down | `read` |
+
+The sources' keys in `codes.py` are `example_compiler`, `example_check`, `code_reader`, `clauses` and `confirmer`. A code name can appear under two sources
+(`syntax`, `undeclared_call` and `type_mismatch` under the Proposal checker too; `proposed`, `abstained` and `confirmed` under the Reader and the
+Independent reviewer): the key is the pair. The remedies of four existing rows
+change in their text and consumer only, in unit 21 (their keys and the count do not change; `tests/test_codes.py` compares the text with
+`codes.py`):
+
+| Source | Code | Remedy | Consumer |
+|---|---|---|---|
+| Reader | abstained | check the abstention | `review.py` |
+| Independent reviewer | confirmed | the obligation is confirmed by this check; with its unit's confirmation it becomes known, with the brief span as authority; it may be a premise | solver |
+| Independent reviewer | dissent | the span is read again, one rung down | `read` |
+| Controller | read | the span is read, or read again one rung down (the deterministic reader, else the 4B's clauses, else the 4B's formula proposal); the units that are due are confirmed | `gse_code.py`, `clauses.py`, `reader.py`, `confirm.py` |
+
+The code for each reply of the deterministic reader is one of three. A refusal's reason is not a code, because every reason has one
+remedy (the clauses): it is the `why` of the refusal, a name listed in `gse_code_claims.WHYS` (unit 12). The five dissent classes are
+codes because their remedies differ: which spans are read again is in the table above and in unit 19.
+
+#### Modules of Phase 2C
+
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `values.py`, `evaluate.py`, `terms.py`, `obligations.py`, `proposal_expr.py` | 0a: `Raised`, its evaluation, its hash and display, its sign and its collision (S15, S16) | Haiku | not built |
+| `solver.py` | 0b: a raise among the named values of a role (S17) | Sonnet | not built |
+| `separators.py`, `partition.py`, `questions.py`, `episode.py` | 0c: the outcome domain, the predictions, the regions and the question text with a raise; the episode encoding | Sonnet | not built |
+| `op_outcome.py`, `op_point.py`, `operators.py` | 0d: `return_or_raise` and `exception_class` on a raise obligation; every other operator leaves it alone | Haiku | not built |
+| `observer.py`, `render_enforcement.py` | 0e: a raise observed as an outcome, judged by the claim; a raise test rendered as `pytest.raises` | Haiku | not built |
+| `checker.py`, `reader.py`, `review.py` | 0f: the proposal's `raises` field (S18) | Haiku | not built |
+| `brief.py` | `ExampleBlock`, `Brief.examples`, the prose spans cut around the blocks | Haiku | not built |
+| `lifting.py` | `check_literals`: the types of a history's literals, with no lifting | Haiku | not built |
+| `example_compiler.py` | a doctest block to a known point `Obligation` (a single call of a declared function with a declared return, a Traceback included) or a known `HistoryObligation` test (every other block), or a refusal with its line | Haiku | not built |
+| `example_conflicts.py` | two examples with the same calls and different expected results | Haiku | not built |
+| `cli.py`, `run.py`, `record.py` | the examples compiled at the start; a refusal is exit 2; the `examples` entry | Haiku | not built |
+| `example_check.py` | a reading checked against the examples: `contradicts_example`, `bounded`, `unsupported_query` | Sonnet | not built |
+| `gse_code_lexicon.py` | L1: forms to entries, registers, the Merkle root (the label RAISE among them) | Haiku | not built |
+| `gse_code_tokens.py` | L2: prose to typed tokens with exact spans | Haiku | not built |
+| `gse_code_parse.py` | L3: tokens to conditions and predicates | Sonnet | not built |
+| `gse_code_sentence.py` | L3: statements and linkers | Sonnet | not built |
+| `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | not built |
+| `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | not built |
+| `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | not built |
+| `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | not built |
+| `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | not built |
+| `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | not built |
+| `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | not built |
+| `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | not built |
+| `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | not built |
+| `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | not built |
+| `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | not built |
+| `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | not built |
+| `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | not built |
+| the corpus's briefs | the worked examples in doctest form | Haiku | not built |
+| the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | not built |
+| `tests/test_contract_acceptance.py` | the acceptance of the phase | Sonnet | not built |
+
+The Reader's layer modules are named `gse_code_*`, flat in `uroboros/`, so that none collides with `operators.py` (the L3 registry),
+`reader.py` (the 4B proposal) or `gse_reader.py` (GSE as a source). The old `predicates` layer is not rebuilt: the intent language's
+`terms.py` is the predicate language, so a second one would be a parallel structure (AGENTS.md). The operators layer emits terms.
+
+#### Order of Phase 2C
+
+Units 0a to 0f, the conditional raise, are first and are a chain by level: 0a (the value and its evaluation) needs only the built L1; 0b (the
+solver) needs 0a; 0c (the outcome domain, the partition) needs 0b; 0d (the operators) needs 0c; 0e (the observer and the rendered test)
+needs 0c; 0f (the proposal field) needs 0a. Unit 2 needs 1's interface only for its tests. Unit 3 needs 0a, 1 and 2. Unit 4 needs 3. Unit 5
+needs 3 and 4. Unit 5a needs 0c, 3 and 5. Units 7 to 15 are a chain: each needs the one before it (unit 11 also needs `terms.py` and 0a, unit
+14 `obligations.py`). Unit 15a needs 15: its tests read sentences through the reader, so it is built after the reader although it
+completes the lexicon of unit 7. Unit 16 needs 15. Unit 17 needs L1, 0a and `proposal_expr.py`. Unit 18 needs 17. Unit 19 needs 18. Unit 20
+needs 5, 15, 16, 18 and 19. Unit 21 needs 20. Unit 22 needs L7. Unit 23 needs 5 and 21. Unit 24 needs nothing. Unit 25 needs 21 and 22.
+The units are built one at a time, in the order 0a, 0b, 0c, 0d, 0e, 0f, 1, 2, 3, 4, 5, 5a, 7, 8, ..., 15, 15a, 16, ..., 25, which respects every
+dependency (unit 6 is withdrawn). The examples (units 1 to 5) and the confirmation (units 17 to 19) do not wait for the reader (units 7 to 15):
+a fixture lexicon stands in for the seed, whose entries are unit 15a's.
+
+#### Prompt text
+
+Two units carry prompt text: unit 16 (the clauses' system message) and unit 18 (the confirmer's instructions). Each is the lead's draft,
+written in the unit. Rohan's rule for prompt text applies (rulings, 2026-12-05): a prompt example or instruction is kept only if it
+improves results on fresh held-out sentences or briefs it was not built from, against the prompt without it, and is reverted otherwise;
+the held-out set is discarded after the decision; no new prompt example is added during acceptance. So: neither prompt ships with an
+example turn. Their text is evaluated by the lead on the live 4B, at temperature 0 ("temp 0 is the intent here. Should be nice and
+dumb"), before the phase is called done. That evaluation is a procedure (Acceptance, check 5), not a gate of the build.
+
+#### The conditional raise, units 0a to 0f
+
+Rohan, 2026-12-06: "Yes it should, and this is what I mean by "afresh", as you put it." The mechanism is S15 to S20 above. The units are
+built first and level by level, so that each level's tests can use the one below. Every unit here changes a module that is already built
+(the Built column of the module tables names it), keeps every existing test passing unchanged, and adds the tests that fail before it (the
+one behaviour the phase changes, the observer's verdict on a claim that is Undefined at a raise, is not fixed by any existing test: the three
+raise tests of `tests/test_observer.py` use `result == 0`, which is False at a raise and stays contradicted). No unit adds a code. In every table below, `E` is `ValueError`, `result` the callable's outcome role, and "raises E" the literal
+`Lit(Raised("E"))`.
+
+#### 2C unit 0a: `Raised`, its evaluation, its sign
+
+Purpose. A raise is a value of the call's outcome role (S15), so that the language, the evaluator and the sign computation take it with no
+new term and no new field.
+
+Files. `uroboros/values.py`, `uroboros/evaluate.py`, `uroboros/terms.py`, `uroboros/obligations.py`, `uroboros/proposal_expr.py`,
+`tests/test_values.py`, `tests/test_evaluate.py`, `tests/test_terms.py`, `tests/test_obligations.py`, `tests/test_proposal_expr.py`.
+Depends on. The built L1. Haiku.
+
+Frozen interface (additions).
+
+```
+values.Raised(exception: str)             # frozen dataclass; ValueError for an exception that is not a Python identifier
+values.same(a, b)                         # Raised is same as Raised of the same exception, and as nothing else; no ValueError for it
+values.sort_of(Raised("E"))               # still ValueError: a raise is no sort, and SORTS keeps its ten
+values.is_raised(value) -> bool
+terms.Lit(Raised("E"))                    # equality is values.same; the hash is hash(("Raised", exception))
+evaluate: eq, ne, in, not_in take a Raised by values.same (also as an element of a literal container); every other operator with a
+          Raised argument is Undefined("raised"); a Raised is a value a term may end in
+proposal_expr.render_term(Lit(Raised("E")))      # "raises(E)": display only, not Python; parse_expr does not read it
+```
+
+Rules.
+
+1. `evaluate` takes a `Raised` as it takes `UNLISTED` (S16) with one difference: `UNLISTED` is not a value a term can end in, a `Raised` is
+   (`ifelse(c, raises(E), 1)` is a value). `Undefined("raised")` propagates as every Undefined does, the first wins.
+2. `obligations.sign_at` and `sign_over` need no change in code: an outcome is allowed unless the claim is False at it, and the claim of
+   `result == raises(E)` is False at every outcome but that raise. The tests below fix what that gives. `is_precondition`: an obligation
+   that names the result role is never a precondition, so a raise body is not one.
+3. `obligations.collision_region` needs no change in code: the pin `result == e` takes `e = Lit(Raised("E"))`, which reads no role and no
+   event, and `_nearest` is None for it (its other premise is not a plain bound). A test fixes this.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `values.same(Raised("E"), Raised("E"))`; `same(Raised("E"), Raised("K"))`; `same(Raised("E"), 1)`; `same(1, Raised("E"))` | True; False; False; False, none raising |
+| `values.sort_of(Raised("E"))` | ValueError; `values.SORTS` has ten names |
+| `Raised("not valid")` | ValueError |
+| `Lit(Raised("E")) == Lit(Raised("E"))`, and `!= Lit(Raised("K"))`, `!= Lit(1)`; their hashes | equal; unequal; consistent |
+| `evaluate(eq(Role result, Lit(Raised E)), {"result": Raised("E")})` | True; with `Raised("K")`, with `5`, with `UNLISTED`: False |
+| `evaluate(ne(...))` the same cases | the negations |
+| `evaluate(in(Role result, Lit((Raised E, 5))), ...)` with `Raised("E")`, with `5`, with `6` | True, True, False |
+| `evaluate(ge(Role result, Lit(0)), {"result": Raised("E")})`; `add(result, 1)`; `abs(result)` | `Undefined("raised")` each |
+| `evaluate(or(not(ge(age, 0)), ge(result, 0)), {"age": -1, "result": Raised("E")})` | True (Kleene: the left is True) |
+| `evaluate(and(ge(age, 0), ge(result, 0)), {"age": 1, "result": Raised("E")})` | `Undefined("raised")` |
+| `sign_at` of `required`, applicability `lt(age, 0)`, body `result == raises(E)`, at `age = -1`, over the domain `(0, 1, Raised E, UNLISTED)` | `positive` |
+| the same at `age = 5` | `silent` |
+| `sign_at` of `required result >= 0`, at any input, over the same domain | `silent` (the raise and UNLISTED are not refuted: S16) |
+| `sign_at` of `forbidden result == raises(E)` over the same domain | `negative` |
+| `collision_region` of the pin `age < 0 -> result == raises(E)` and `age < 0 -> result == 0` | a Collision with `nearest` None |
+| `is_precondition(required result == raises(E))` over the inputs `(age,)` | False |
+| `render_term(Lit(Raised("E")))` and `render_term(eq(result, raises(E)))` | `raises(E)`, and the comparison with that operand written as `render_term` writes any comparison; `parse_expr` of `raises(E)` is `undeclared_call` |
+
+#### 2C unit 0b: the solver names a raise
+
+Purpose. The solver extends an open domain with the values the component names (its named values). A raise the component names must be
+one of them, and only for a role that is compared with it (S17).
+
+Files. `uroboros/solver.py`, `tests/test_solver.py`. Depends on. 0a. Sonnet: the extension rule decides which role takes a raise.
+
+Frozen interface (additions; the signatures do not change).
+
+- `_flatten` and `_named_values` keep a `Raised` (the two now skip only a value that is neither in `values.SORTS` nor a `Raised`).
+- `_takes(value, sorts)`: a `Raised` is taken by a role only when the component compares that role with a raise: some `eq`, `ne`, `in` or
+  `not_in` node of a premise or of the query has the role (a `Role`, or an `AtEvent` as "role@event") as one operand and, as the other, a
+  `Lit` that is a `Raised` or a container that holds one. Every value of a sort is still taken by the sorts rule alone. A `Raised` listed in
+  a caller's `Domain` is a member as any value is, and a closed domain is never extended.
+- The blockers, the order of decision and the verdicts are unchanged.
+
+Rules. `UNLISTED` still stands for a value no member of the component names, now including a raise of a class it does not name. Nothing in
+the solver knows which role is a result role.
+
+Tests that must fail before the unit exists (the context a function `f(age: int) -> int`, `age` a closed singleton domain, the result role an
+open domain of the ints `(0, 1)`):
+
+| Premises, query | Expected |
+|---|---|
+| required `age < 0 -> result == raises(E)`; query `result == raises(E)` at `age = -1` | `entailed` |
+| the same at `age = 5` | `undetermined` (nothing says what happens at 5) |
+| the same premise; query `result == 0` at `age = -1` | `refuted` |
+| the same premise; query `result == raises(K)` at `age = -1` | `refuted` |
+| required `age < 0 -> result == raises(E)` and required `age < 0 -> result == 0`, at `age = -1`; any query | `inconsistent` (a collision) |
+| required `result >= 0` and required `age > 100 -> result == raises(E)`, at `age = 150`; query `result == raises(E)` | `entailed` (S16: the first premise is Undefined at the raise) |
+| the same, query `result >= 0` | `unsupported_query` (the one feasible outcome is the raise, where the query is Undefined) |
+| required `result == raises(E)` alone, the result domain closed `(0, 1)`, query `result == 0` | `inconsistent`: a closed domain is never extended, so the premise cannot hold |
+| no premises, query `age == raises(E)`, `age` a closed singleton `(1,)` | `refuted`: an input role takes no raise |
+| required `result in (raises(E), 5)`, query `result == raises(E)` | `undetermined` (the result role takes `Raised("E")`, and 5) |
+| every existing test | passes unchanged |
+
+#### 2C unit 0c: the outcome domain, the partition, the questions and the episode
+
+Purpose. A raise is one more outcome of a call at a probe, so that DOF⁺, DOF⁻, open, DOF⁰ and collision are computed over it with no
+second mechanism (S17).
+
+Files. `uroboros/separators.py`, `uroboros/partition.py` (tests only, unless a test finds otherwise), `uroboros/questions.py`,
+`uroboros/episode.py`, `docs/EPISODE.schema.json` (only if it lists value tags), `tests/test_separators.py`, `tests/test_partition.py`,
+`tests/test_questions.py`, `tests/test_episode.py`. Depends on. 0b. Sonnet.
+
+Frozen interface (additions).
+
+- `separators._raised(term_list) -> list`: every `Raised` that a literal of the terms is, or holds in a container, in first-occurrence order,
+  deduplicated by `values.same`. It is separate from `_literals`, which keeps to the sorts (so `_of_sort` never meets a `Raised`).
+- `_Expression._domains`: the output role's domain is `_domain_of(sort, pool, fresh)` followed by the raises of `_raised` over the target set
+  and the rival set, appended after the sort's values, so that a probe's values and fresh values keep their order. An input role's domain is
+  unchanged (a closed singleton). The result role of a unit with no return role has no domain, as now.
+- `_History._domains` is unchanged: a history's raise stays an expectation, compared outside the solver (the existing rule).
+- `Prediction.allowed` may hold `Raised("E")`. `Region.allowed` and `Region.domain` may hold it. `episode.encode` of a `Raised` is the
+  dataclass tag of its qualified name with the field `exception`, and `decode` returns an equal value (the existing dataclass path; a test
+  fixes it, and the schema lists the tag if it lists any).
+- `questions.py`: an outcome that is a `Raised` is shown to the person as `raises E` (the text next to `UNLISTED_TEXT`), in each reading's
+  predicted outcome and where a claim is rendered; a `Raised` is never shown by `repr`.
+
+Rules.
+
+1. `_decided` asks `eq(result, value)` of each member of the domain, `Raised` members included, and the unlisted query is `not_in(result,
+   all members)`: unchanged code, which now reaches the raises.
+2. A unit whose scope callable has no return role (S19) has no result role, so a raise obligation of it has no region, as an obligation of
+   it has none now.
+3. `plan` and `sigma`: a raise rival is separated, and covered, as any value rival is. No new direction.
+4. The partition table is read as before, so over a domain of at least two outcomes, one outcome allowed is `dof_plus`.
+
+Tests that must fail before the unit exists, on `def f(age: int) -> int`:
+
+| Premises (known) | At | Expected |
+|---|---|---|
+| `age < 0 -> result == raises(E)` | `age = -1` | domain holds `Raised E`, `UNLISTED` and the ints; allowed `(Raised E,)`; class `dof_plus`; the premise's sign `positive` |
+| the same | `age = 5` | no premise speaks there: allowed is the whole domain; `dof_zero` |
+| `age < 0 -> result == raises(E)` and `result >= 0` | `age = -1` | allowed `(Raised E,)`; `dof_plus` (S16: no collision); the second premise's sign `silent` |
+| `age < 0 -> result == raises(E)` and `age < 0 -> result == 0` | `age = -1` | allowed `()`; `collision`; deciding both ids |
+| the same collision, grouped | | one Group; the repair rivals of Phase 2S are generated as for a value collision (the yield of each premise, "the example yields" when one is an example, and the exclusion of the region), with no minimal-yield rival since `nearest` is None |
+| `forbidden age < 0 -> result == raises(E)` | `age = -1` | the raise is refuted, the ints and `UNLISTED` allowed; `dof_minus` |
+| a rival of `age < 0 -> result == raises(E)` generated by `exception_class` (0d), pending | `age = -1` | `open`; the rival's prediction shows `Raised K` allowed |
+| `age < 0 -> result == 7` only (nothing names a raise) | `age = -1` | the domain holds no `Raised`; allowed `(7,)`; `dof_plus` |
+| a history unit with a raise expectation | | its outcome, domain and region are what they were |
+| a question at a probe where one reading predicts `Raised E` and the other `0` | | the question text says `raises E` and `0`, never `Raised(exception=...)` |
+| `episode.encode` of a ProbeOutcome and a Region holding a `Raised`, then `decode` | | equal values, `Raised` retained |
+| every existing test | | passes unchanged |
+
+#### 2C unit 0d: the operators on a raise
+
+Purpose. `return_or_raise` and `exception_class` act on a raise stated in an expression obligation as they act on a raise expectation of a
+history (S20), and no other operator touches a raise.
+
+Files. `uroboros/op_outcome.py`, `uroboros/op_point.py`, `uroboros/operators.py` (only if a helper is needed), `tests/test_op_outcome.py`,
+`tests/test_op_point.py`, `tests/test_rivals.py`. Depends on. 0c. Haiku.
+
+Rules.
+
+1. A *raise body* is an expression obligation whose body is `eq(Role result, Lit(Raised E))` or `eq(Lit(Raised E), Role result)`, or `ne` of
+   either. The exception names an operator may use are `STANDARD_EXCEPTIONS` and the classes the obligation names, as for a history.
+2. `exception_class` on a raise body: one variant per exception name other than E, replacing the literal. Site `body`. Footprint `raise`.
+   On any other obligation it is as now (a history's raise expectation).
+3. `return_or_raise` on a raise body `eq`: one variant, the raise removed, whose body is `ne` of the same operands (the call may return
+   or raise some other class: the rival "it does not raise E here"). On a `ne` raise body: one variant, `eq` (the call raises E). Footprint
+   `raise`, `return`. An obligation that is not a raise body has no variant from either operator: a raise is not invented for an obligation
+   that names none, as for a history, which uses only the exception names it holds (an `inapplicable` result, as the operators give now).
+4. Every other operator leaves a `Raised` literal as it is: `exact_type`, `result_relation` and every operator that varies literals see no
+   neighbour of a raise. `point_rivals` is unchanged: for a raise body its rival at a probe is `ifelse(<inputs equal the probe>, not(body),
+   body)`, "the call does not raise E at this input", and its prediction reads the domain of 0c. `op_point` skips no raise obligation.
+
+Tests that must fail before the unit exists, on `def f(age: int) -> int`:
+
+| Obligation | Expected |
+|---|---|
+| `age < 0 -> result == raises(E)`, `exception_class` | variants for `KeyError`, `IndexError`, `TypeError`, site `body` |
+| the same, `return_or_raise` | one variant, body `result != raises(E)` |
+| `age < 0 -> result != raises(E)`, `return_or_raise` | one variant, body `result == raises(E)` |
+| `age < 0 -> result == 0`, `return_or_raise` and `exception_class` | no variant; the operators' usual `inapplicable` result |
+| `age < 0 -> result == raises(E)`, `exact_type`, `result_relation`, the other registered operators | no variant changes the literal `raises(E)`; no ValueError |
+| `point_rivals` of `age < 0 -> result == raises(E)` with a probe at `age = -1` | one rival, site `point/age=-1`; its body at `-1` is `not(result == raises(E))` |
+| `point_rivals` of a precondition `age >= 0` | as now: one `inapplicable` entry |
+| every existing test | passes unchanged |
+
+#### 2C unit 0e: the observer sees a raise as an outcome
+
+Purpose. The observer binds the result role to what the call did, a returned value or a raise, and judges the claim by `evaluate` (S16). A
+test for a raise is rendered as the Python a test would be.
+
+Files. `uroboros/observer.py`, `uroboros/render_enforcement.py`, `tests/test_observer.py`, `tests/test_render_enforcement.py`.
+Depends on. 0c. Haiku.
+
+Rules.
+
+1. `observer._judge_raise` becomes: the claim is evaluated over the probe's inputs plus the result role bound to `Raised(<observed class>)`.
+   `True` is `passed`. `False` is `contradicted`. `Undefined` whose reason is `raised` is `passed` ("the claim says nothing of a raise",
+   S16). Any other Undefined is `contradicted`. The detail of a contradiction by a raise is `the call raised <E>`, as it is. A forbidden obligation's claim is `not(body)` and is judged
+   the same, so a forbidden body that is not realized passes.
+2. A history test is judged as now: its raise expectation holds when that event raised the named class.
+3. `render_enforcement` of an expression test whose checked claim (the body alone, or `not(body)` when forbidden, where the applicability
+   holds at the probe, else the claim) is `result == raises(E)` renders `with pytest.raises(E):` around the call, with no assignment of the
+   result and no assert. A claim `result != raises(E)` or `not(result == raises(E))` renders the call inside `try`/`except E`, ending in
+   `pytest.fail("the call raised E")`. A claim that names a `Raised` in any other shape is a ValueError naming it, as a state read at an
+   event is. A claim that names none is rendered as now. `render_request` shows the same text (one derivation).
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| a test of `age < 0 -> result == raises(E)` at `age = -1`; the code raises `ValueError` | `passed` |
+| the same, the code returns `0` | `contradicted`, detail names the returned value |
+| the same, the code raises `KeyError` | `contradicted`, detail `the call raised KeyError` |
+| a test of `result >= 0` (applicability true), the code raises `ValueError` | `passed`, detail "says nothing of a raise" |
+| a test of `result >= 0`, the code returns `-1` | `contradicted` |
+| a test of `forbidden result == raises(E)`, the code returns `3` | `passed` |
+| the same, the code raises `E` | `contradicted` |
+| a test of `result == 5`, the code raises `E` | `contradicted` (False, not Undefined) |
+| a test of `age < 0 -> result == raises(E)` at `age = 5` (applicability false), the code returns | `passed` |
+| a history test with a raise expectation | as now |
+| render of the first test above | `with pytest.raises(ValueError):` then the call; no `assert` |
+| render of `forbidden result == raises(E)` | the `try`/`except` form ending in `pytest.fail` |
+| render of `result == raises(E) or result == 0` | ValueError naming the term |
+| every existing test | passes unchanged |
+
+#### 2C unit 0f: the proposal's `raises` field
+
+Purpose. The last rung can state a conditional raise as a constrained field, not as an expression (S18). Python has no expression that
+means "raises", and AGENTS.md forbids a grammar of our own.
+
+Files. `uroboros/checker.py`, `uroboros/reader.py`, `uroboros/review.py`, `tests/test_checker.py`, `tests/test_reader.py`,
+`tests/test_review.py`. Depends on. 0a. Haiku. The instruction sentence about `raises` in the reader's system message is prompt text: it is
+the lead's draft and is kept only by the held-out rule (Prompt text); the field, the schema and the checker are not prompt text.
+
+Frozen interface (additions).
+
+- `checker.Entry(span_id, sign, scope, event, form, body, when, raises=None)`: a fourth optional field after `when`; `raises` is None or an
+  exception class name.
+- `reader`: the entry's JSON schema gains `"raises": {"type": ["string", "null"]}`, optional, as `when` is; `ENTRY_KEYS` is unchanged.
+- `review.render_proposal` shows `raises: E` in place of `body:` when the entry has it, and `when:` as it does.
+
+Rules. In the order of refusal, after the scope and before the body: an entry with `raises` set and `form` history is `unsupported_form`
+("raises applies to expressions only"); with a non-empty body is `unsupported_form` ("an entry has a raises or a body"); a `raises` that is
+not an identifier that is a built-in exception or ends in `Error` or `Exception` is `undeclared_call` naming it; at a scope with no result
+role (a class, a module, a callable with no declared return: S19) is `unsupported_form` ("no outcome to raise from"). Admitted: the
+obligation's body is `eq(Role(result role, its sort), Lit(Raised(raises)))`, its applicability the `when` term as for any expression, its
+sign the entry's.
+
+Tests that must fail before the unit exists, on `def f(age: int) -> int`:
+
+| Entry | Expected |
+|---|---|
+| form `expr`, scope `m.f`, sign `required`, body "", `when` `age < 0`, `raises` `ValueError` | `admitted`; body `eq(result, raises(ValueError))`, applicability `lt(age, 0)` |
+| the same with sign `forbidden` | `admitted`, sign forbidden |
+| the same with body `result == 0` | `unsupported_form` |
+| `raises` `"valid"` | `undeclared_call` |
+| `raises` on a form `history` entry | `unsupported_form` |
+| `raises` at a class scope, and on a callable with no declared return | `unsupported_form` |
+| an entry with no `raises` key | as before |
+| the reader's schema | validates an entry with `raises` null and one with a string |
+| `render_proposal` of the admitted entry | shows `when: (age < 0)` and `raises: ValueError`, no body line |
+
+#### 2C unit 1: `brief.py`, the example blocks
+
+Purpose. A brief carries worked examples in doctest form. `brief.py` finds them, and cuts the prose spans around them.
+
+Files. `uroboros/brief.py`, `tests/test_brief.py`. Depends on. L2 (`brief.py`).
+
+Where examples sit. In the brief's text, as blocks of lines, beside the prose. A block is a maximal run of consecutive non-blank lines
+that begins with a prompt line. A blank line ends it, so a prose sentence after a block follows a blank line.
+
+```
+Prices are whole cents.
+
+>>> price_after(1000, 10, 50)
+850
+>>> price_after(100, 100, 0)
+0
+
+pop raises IndexError on an empty stack.
+```
+
+A `>>>` line always begins a block unless a block is open. A prose sentence after a block follows a blank line, as in doctest: a line
+directly after a block's last line is part of the block, as expected output.
+
+Frozen interface (additions; pure).
+
+```
+ExampleLine(kind: str, text: str, start: int, end: int)      # frozen
+    kind: "prompt" (a line that begins, after its indentation, with ">>>" and then a space or the end of the line),
+          "continuation" ("..." and then a space or the end of the line, directly after a prompt or another continuation),
+          "expected" (any other non-blank line of the block).
+    text: the line without its indentation and its ">>> " or "... " prefix (an expected line: without its indentation).
+    start, end: half-open offsets into Brief.text of that text.
+ExampleBlock(id: str, start: int, end: int, lines: tuple[ExampleLine, ...])    # frozen
+    id: "x1", "x2", ... in text order. start: the offset of the first line's own text (its ">>>"), end: the end of the last line's text.
+cut_example_blocks(text: str) -> tuple[ExampleBlock, ...]
+cut_prose_spans(text: str, blocks: tuple[ExampleBlock, ...]) -> tuple[Span, ...]
+line_of(text: str, offset: int) -> int          # the 1-based line number of an offset
+Brief(text, spans, declarations, examples=())     # a fourth field with the default ()
+read_brief(text, module, declarations_source) -> Brief      # examples = cut_example_blocks(text); spans = cut_prose_spans(text, examples)
+```
+
+Rules.
+
+1. `cut_example_blocks`: split at "\n". A line whose stripped text starts with ">>>" followed by a space or the end of the line opens a
+   block, unless a block is open, when it is a prompt line of that block. Inside a block, a line is a prompt, a continuation or expected
+   as defined above; a `...` line after an expected line is expected. A blank line (empty or only whitespace) closes the block. A `>>>`
+   line is never expected output. Indentation is free and may differ between lines.
+2. `cut_prose_spans`: with no blocks it is `cut_spans(text)`. Otherwise each maximal stretch of text outside the blocks is cut by
+   `cut_spans` on its own, offsets shifted back into `text`, and the spans are numbered `s1`, `s2`, ... in text order across the stretches.
+   A block is masked, not removed: the text is unchanged, so `span.text == text[span.start:span.end]` for every span, and no span
+   overlaps a block.
+3. `cut_spans(text)` keeps its signature and behaviour. A brief with no `>>>` line reads exactly as before.
+
+Tests that must fail before the unit exists (`tests/test_brief.py`):
+
+| Text | Expected |
+|---|---|
+| `"A.\n\n>>> f(1)\n2\n\nB.\n"` | one block `x1`: lines prompt `f(1)`, expected `2`; spans `A.` and `B.`, ids `s1`, `s2` |
+| `">>> s = S()\n... \n>>> s.get()\n1"` (a continuation line after a prompt) | one block, lines prompt, continuation, prompt, expected |
+| `">>> f(1)\n2\n>>> f(2)\n3"` | one block of four lines; the second prompt is in the same block |
+| `"  >>> f(1)\n  2"` | one block; the prompt's `text` is `f(1)`, its `start` the offset of `f` |
+| `">>>f(1)"` (no space) | no block; the line is prose |
+| `"A.\n>>> f(1)\n2\nB."` | one block of three lines: prompt `f(1)`, expected `2`, expected `B.` (no blank line ends it); one span, `A.` |
+| a brief with no `>>>` | `examples == ()` and `spans == cut_spans(text)` |
+| every case above | `span.text == text[span.start:span.end]`; no span overlaps a block; `Brief("t", (), decl)` still builds |
+| `line_of("a\nb\nc", 4)` | 3 |
+
+(The sixth row fixes a rule that is easy to read the other way. Prose after an example needs a blank line.)
+
+#### 2C unit 2: `lifting.check_literals`
+
+Purpose. An example's literals stay literal, so the compiler needs the type check of lifting without its lifting.
+
+Files. `uroboros/lifting.py`, `tests/test_lifting.py`. Depends on. L2 (`lifting.py`). `lift` and its tests do not change.
+
+Frozen interface (addition; pure).
+
+```
+check_literals(history: histories.History, decl: brief.Declarations) -> tuple[str, str]
+    (code, detail): code is one of "admitted", "type_mismatch", "undeclared_call"; detail is "" when admitted.
+```
+
+Algorithm. For each call in order, with the callable found as `_Lifter._callable` finds it (a receiver is a constructed instance, else the
+function or class by name):
+
+1. The callable is not declared, or its receiver is not a constructed instance: `undeclared_call`, the call and the name.
+2. More positional arguments than declared parameters: `undeclared_call`, "more positional arguments than declared parameters".
+3. A parameter without a default that no positional argument and no keyword fills: `undeclared_call`, "argument <name> is missing" (the
+   lead to confirm: the checker's codes have no arity code, and a call the signature cannot take could never run).
+4. For each literal argument (a `Lit`) and its declared parameter: a sort `""` accepts any literal; a sort in `values.SORTS` that differs
+   from the literal's sort is `type_mismatch` with the message of `_check_sort` (an int literal for a float parameter is accepted; a
+   bool is never an int); a literal for which `values.sort_of` raises ValueError is `type_mismatch` naming the value.
+5. The first refusal in call order is returned.
+
+Tests that must fail before the unit exists, on `def price_after(price: int, percent_off: int, coupon: int) -> int` and a class
+`Store` with `def put(self, key: str, value: int) -> None`:
+
+| History | Expected |
+|---|---|
+| `price_after(1000, 10, 50)` | `admitted` |
+| `price_after(1000, 10, "50")` | `type_mismatch`, naming `coupon` and `str` |
+| `price_after(1000, 10)` | `undeclared_call`, "argument coupon is missing" |
+| `price_after(1, 2, 3, 4)` | `undeclared_call`, "more positional arguments" |
+| `price_after(price=1, percent_off=2, coupon=3)` | `admitted` |
+| a parameter annotated `float` given `3` | `admitted` |
+| a parameter annotated `int` given `True` | `type_mismatch` |
+| an unannotated parameter given any literal | `admitted` |
+| a method call on a name no earlier call constructed | `undeclared_call` |
+| every existing test of `lift` | passes unchanged |
+
+#### 2C unit 3: `example_compiler.py`
+
+Purpose. Each example block becomes a known obligation (a point obligation or a history) with no model call, or a refusal that names its line.
+
+Files. `uroboros/example_compiler.py`, `uroboros/codes.py`, `tests/test_example_compiler.py`, `tests/test_codes.py` (the five rows of Example
+compiler in The code table, the source `example_compiler`, count 108). Depends on. Units 0a, 1 and 2; `proposal_history.py`.
+
+Frozen interface.
+
+```
+SOURCE = "example_compiler"
+Group(line: int, source: str, expected: tuple[str, ...], expected_line: int)    # frozen
+    line: the 1-based line number of the group's first prompt line. source: the prompt line and its continuations, joined by "\n".
+    expected: the group's expected lines, in order. expected_line: the 1-based line number of the first expected line, else 0.
+Compiled(block_id: str, code: str, obligation: Obligation | HistoryObligation | None, history: History | None, detail: str, line: int)    # frozen
+    code: a code of codes.codes_of("example_compiler"): compiled, syntax, undeclared_call, type_mismatch (contradiction is unit 4's).
+    obligation: the point obligation or the HistoryObligation when compiled; history: the parsed history, kept for both forms. detail: "" when compiled. line: 0 when compiled, else the refused line.
+groups(block: ExampleBlock, text: str) -> tuple[Group, ...]
+lower(groups: tuple[Group, ...]) -> str                  # the straight-line Python; ValueError(line, detail) names a lowering refusal
+compile_block(block: ExampleBlock, brief: Brief) -> Compiled
+compile_all(brief: Brief) -> tuple[Compiled, ...]        # one per block, in block order
+```
+
+Algorithm of `compile_block`.
+
+1. `groups`: a group is a prompt line and the continuation lines after it; the expected lines that follow, up to the next prompt, are its
+   expected.
+2. `lower` (the lead's decision S4: one history grammar). For each group, in order:
+   - no expected lines: the source as it stands.
+   - the first expected line starts with `Traceback`: the exception is the last expected line, read as `Name` or `Name: message`
+     (`Name` an identifier, or dotted, of which the last part is taken); the message is ignored (S3). The lowered text is
+     `with raises(Name):` and then the source indented by four spaces. The source must be one call (no assignment): else `syntax`.
+   - otherwise: the expected lines joined by "\n" must be accepted by `ast.literal_eval`, else `syntax` at the first expected line
+     ("an expected value is a Python literal"). The source must be one expression (not an assignment, not a statement with no value),
+     else `syntax` ("an expected value follows a statement that has no value"). The lowered text is `assert <source> == <expected>`.
+   Expected `None` is `== None`.
+3. A block with no expected line and no Traceback in any group states nothing: `syntax`, "an example states nothing: no expected
+   value and no Traceback", at the block's first line (S2).
+4. The text is parsed with `proposal_history.parse_history(text, brief.declarations)`. Its refusals: `syntax`, `undeclared_call` and
+   `type_mismatch` pass through with their detail; `unsupported_form` is reported as `syntax` with its detail (the doctest form has no
+   statement outside calls, assignments of calls and expressions). Then `lifting.check_literals` on the history; its refusal passes through.
+5. The refused line is that of the first group at which a prefix of the block's groups is refused (parse the first k groups lowered
+   alone, for k = 1, 2, ...; the first k that refuses names group k); a lowering refusal carries its own line.
+6. **The point obligation** (decision 9). A block that is exactly one group, whose source is a call, as an expression statement, of a declared
+   top-level function that has a declared return sort, with every declared parameter given as a literal (by position or by keyword) and an
+   expected value or a Traceback, is a point obligation: `Obligation(block.id, "required", eq(Role(result_role, return_sort), Lit(expected)),
+   Scope(Unit("function", (module, name))), "known", Provenance("brief", (block.start, block.end)), applicability=A)`, where `A` is
+   `eq(Role(p, sort), Lit(v))` for the parameters in declared order, joined by `and` when there are two or more, and `Lit(True)` for none.
+   For a Traceback the expected value is `Raised(Name)`, the class of step 2 (S15), so the body is `eq(Role(result_role, return_sort),
+   Lit(Raised(Name)))`: the example says the call raises that class at those inputs. `result_role` is `brief.roles_for`'s return role. It is
+   built from the parsed history, whose arguments are literals; their types were checked by `check_literals`. Every other block is a history
+   (step 7): several groups, a method, a class, and a function with no declared return, a Traceback included (S19).
+7. The unit of the scope of a history. The history's calls are scanned: a constructor call of a declared class, or a call whose receiver is a result of
+   one, names that class. Exactly one class named: `Scope(Unit("class", (module, Class)))`. None, or more than one: `Scope(Unit("module", (module,)))`.
+8. The history obligation: `HistoryObligation(block.id, "required", history, (), (), scope, "known", Provenance("brief", (block.start, block.end)))`.
+   The id is the block's id, `x1`, `x2`, ... Literals stay literal: the history is the parsed one, with `params == ()`.
+
+Tests that must fail before the unit exists. Declarations of the stress corpus: `discount_price` (the function `price_after` above) and
+`min_stack` (the class `MinStack` with `push`, `pop`, `peek`, `smallest`, `size`).
+
+| Block | Expected |
+|---|---|
+| `>>> price_after(1000, 10, 50)` then `850` | `compiled`; id `x1`; a point `Obligation`: required, body `result == 850`, applicability `price == 1000 and percent_off == 10 and coupon == 50`, scope function `("discount_price","price_after")`, status `known`, provenance the block's span; `history` is the one-call history |
+| the same with keyword arguments in another order | the same obligation (applicability in declared order) |
+| a call that leaves a defaulted parameter out | a `HistoryObligation`, scope `module`, params `()` |
+| two calls of `price_after` in one block, each with a result | a `HistoryObligation`, scope `module` |
+| `price_after(1, 2, 3)` with a Traceback `ValueError` | a point `Obligation`: required, body `result == raises(ValueError)`, applicability `price == 1 and percent_off == 2 and coupon == 3`, scope function, status `known`; `history` is the one-call history with its raise expectation |
+| a declared top-level function with no return annotation, with a Traceback | a `HistoryObligation` with a raise expectation (S19) |
+| `price_after(1, 2, 3)` then a Traceback, and a second call in the block | a `HistoryObligation` with a raise expectation |
+| a method call on `MinStack`, a value or a Traceback | a `HistoryObligation` (never a point obligation) |
+| `>>> s = MinStack()`, `>>> s.push(5)`, `>>> s.size()` then `1`, `>>> s.pop()` then `5`, `>>> s.pop()` then `Traceback (most recent call last):` then `IndexError` | `compiled`; scope `class` `("min_stack", "MinStack")`; lowers to `s = MinStack()`, `s.push(5)`, `assert s.size() == 1`, `assert s.pop() == 5`, `with raises(IndexError):` / `    s.pop()` |
+| `>>> s.push(5)` then `>>> s.size()` then `1` (no constructor line) | `compiled`; the implicit constructor event `e0` of `proposal_history` |
+| a Traceback with `  File "x", line 1` between header and `IndexError: empty stack` | `compiled`; the message is ignored |
+| `>>> price_after(1000, 10, "50")` then `850` | `type_mismatch`, line 1 |
+| `>>> price_after(1000, 10)` then `850` | `undeclared_call`, line 1, "argument coupon is missing" |
+| `>>> mystery(1)` then `2` | `undeclared_call`, line 1 |
+| `>>> price_after(1, 2, 3` then `4` | `syntax`, line 1 |
+| `>>> price_after(1, 2, 3)` with no expected line | `syntax`, "an example states nothing" |
+| `>>> price_after(1000, 10, 50)` then `thirty` | `syntax`, the line of `thirty` |
+| two groups, the second refused | the line is the second group's prompt line |
+| `>>> x = price_after(1, 2, 3)` then `4` | `syntax`, "an expected value follows a statement that has no value" |
+| `compile_all` on a brief with no example block | `()` |
+| every compiled obligation | `status == "known"`, authority `brief`, the span equals `(block.start, block.end)`, no model call (the unit imports no model module) |
+
+#### 2C unit 4: `example_conflicts.py`
+
+Purpose. Two examples that make the same calls and expect different results contradict the brief. "Only conflicting expectations after
+identical prefixes contradict the contract" (the earlier system's rule, `state_contract`).
+
+Files. `uroboros/example_conflicts.py`, `tests/test_example_conflicts.py`. Depends on. Unit 3. The code `contradiction` is unit 3's row.
+
+Frozen interface.
+
+```
+Conflict(first: str, second: str, event: str, detail: str)      # frozen: the two block ids, the event of the first, one sentence
+conflicts(compiled: tuple[Compiled, ...], brief: Brief) -> tuple[Conflict, ...]
+```
+
+Algorithm. A point obligation is keyed by `Compiled.history`, the one-call history it was built from, so the two forms compare. For each compiled block and each expectation of its history (a return or assert of the form `result == literal`, or a raise)
+at event `e_k`, the key is the calls of the history up to and including `e_k`, each as (the class and name called, the arguments as
+literal values, the keyword arguments as sorted pairs); a role standing for an earlier call's result is written `r<position>` by the
+position of that call, so equal sequences have equal keys. The expected is ("value", v) or ("raise", ClassName). Two expectations with
+equal keys and unequal expecteds (values compared by `values.same`; a value and a raise are unequal) are a Conflict, in the order of the
+blocks. Blocks that are not compiled are skipped. `detail` names both blocks and their first lines: `x1 (line 3) and x3 (line 9) make
+the same calls and expect 3 and 4`.
+
+Tests that must fail before the unit exists:
+
+| Compiled blocks | Expected |
+|---|---|
+| `price_after(1,2,3) == 4` and `price_after(1,2,3) == 5` | one Conflict |
+| the same two with equal expecteds | none |
+| `s.push(1); s.size() == 1` and `s.push(1); s.push(2); s.size() == 2` | none: different calls |
+| `s.size() == 0` and `s.push(1); s.size() == 1` | none |
+| `s.pop()` raises IndexError and `s.pop() == 3` on a fresh receiver | one Conflict (a raise and a value) |
+| `1` against `True` | one Conflict (`values.same` is exact-typed) |
+| a refused block among them | skipped |
+
+#### 2C unit 5: the examples at the start of a run
+
+Purpose. The examples are compiled before any model call. A refused one stops the run before it starts.
+
+Files. `uroboros/cli.py`, `uroboros/run.py`, `uroboros/record.py`, `tests/test_cli.py`, `tests/test_acceptance.py`,
+`tests/test_record.py`. Depends on. Units 3 and 4. An exception to "one unit is one module" for the reason of Phase 2S's: a refusal, a
+field and a record kind cannot land without their call sites. One commit.
+
+Frozen interface.
+
+- `cli._intake` compiles `example_compiler.compile_all(brief)` and `example_conflicts.conflicts`. Any refused block, and any conflict, is
+  collected, and `ValueError` is raised naming every one, one per line: `brief line 12: syntax: <detail>` or `brief lines 3 and 9:
+  contradiction: <detail>`. The run does not start (exit 2: Starting). The compiled obligations are returned with the brief.
+- A point example is a premise like any other: `run._plan_rivals` varies it and `op_repair` may offer "the example yields". Nothing excludes it.
+- `run.Run` takes `examples: tuple[Compiled, ...] = ()`. `run._obligations` returns the prose obligations, then the compiled examples'
+  obligations in block order, then `run.added`. An example is never replaced by an answer (`run.replaced` has no key of an example id).
+- `record.KINDS` gains `examples`. `cli._start` appends one `examples` entry after `ceiling` and before any model call, payload
+  `{"blocks": [{"id", "line", "code", "obligation"}, ...]}` (`obligation` the id, or null).
+- `uroboros --help` is unchanged.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| a brief with a `price_after(1000, 10, "50")` block | `cli.main` returns 2; stderr names the line and `type_mismatch`; the `--out` directory holds no record |
+| two contradicting blocks | exit 2; stderr names both lines and `contradiction` |
+| a brief of examples only, with fake instruments that fail the test if any model instrument is called | the `examples` entry is in the record before any other kind but `ceiling`; no `reply`, `question` or `request` entry is a model call of reading; the examples' obligations are in the State's confirmed set; a point example is in the solver's premises |
+| a brief with prose and examples | `state.confirmed` holds the examples' obligations, ids `x1`..., and the prose obligations come before them in `State.obligations` |
+
+#### 2C unit 6: withdrawn (no basis layer)
+
+The draft had a basis layer (`gse_code_basis.py`: banks, primes, a fingerprint). The lead's decision 12 removes it: nothing in this phase
+consumes it, and the lexicon's entries carry no decomposition. GSE's HDC substrate is a floor under similarity, which this phase does not
+use (Communicating Determinism §9 item 2). A later phase that needs similarity builds it with its consumer. The unit number is kept so the
+others keep theirs.
+
+#### 2C unit 5a: `example_check.py`
+
+Purpose. Every proposed reading is checked against the examples before it is confirmed, deterministically (decision 10). Rohan,
+2026-12-05: "What they propose needs to be checked to ensure it does not violate a requirement that has been established". An example is
+brief authority, so a reading that cannot give an example's stated outcome at its input is refused, by name, with the example's lines.
+
+Files. `uroboros/example_check.py`, `uroboros/codes.py`, `tests/test_example_check.py`, `tests/test_codes.py` (the four rows of Example
+check, the source `example_check`, count 112). Depends on. Units 0c, 3 and 5; `solver.py`, `separators.py`. Tier Sonnet.
+
+Frozen interface.
+
+```
+SOURCE = "example_check"
+Finding(example_id: str, code: str, deciding: tuple[str, ...], detail: str)       # frozen
+    code: a code of codes.codes_of("example_check"): consistent, contradicts_example, bounded, unsupported_query. deciding: the ids of the prose obligations that decide it.
+check(unit_obligations: tuple, examples: tuple, brief: Brief, ceiling: int) -> tuple[Finding, ...]      # one per example, in block order
+```
+
+Rules. `unit_obligations` are the unit's prose obligations, proposed or known, and the answer-made ones; `examples` are the compiled
+obligations of the brief (units 3), never part of `unit_obligations`. An example whose scope is not the unit's is skipped.
+
+1. A point example: the solver is asked `decide(query = the example's body, premises = unit_obligations + one extra premise, a required
+   obligation whose body is the example's applicability, which pins its inputs)`, with the planner's domains and the ceiling. The verdict
+   `refuted` (the readings force a result other than the example's at that input) is `contradicts_example`, `deciding` the prose ids among
+   the verdict's deciding premises, `detail` "contradicts the example at brief line a to b". `inconsistent` is
+   a collision between the readings themselves and is Phase 2S's, so it is `consistent`. `bounded` and `unsupported_query` are their own
+   codes (the lead's decision, 2026-12-06, on Rohan's 2026-12-05 "What they propose needs to be checked to ensure it does not violate a
+   requirement that has been established", and the rule that a bound "stays open and is never treated as settled"): the example's outcome is
+   not checked, so the readings are not passed. `detail` names the solver's code and the example's lines. Every other verdict is `consistent`. An example whose
+   outcome is a raise is checked the same way: its body is `result == raises(E)`, the solver names the raise (unit 0b), and a reading that
+   returns a value at that input refutes it, as a reading that raises another class does.
+2. A history example: the outcomes the unit's readings allow at the example's probe, `Probe(("history", id), (), "history", events)`, by
+   `separators.outcomes_at` (the existing prediction over the example's calls); the example's stated outcome must be among them, else
+   `contradicts_example`. Where the separators cannot take the readings' expression obligations at a history probe's calls, the unit stops and
+   reports (Tiers); it adds no mechanism.
+3. The lead's rule, "with the unit's known premises", is read as the unit's readings, proposed or known. A reading is checked alone only
+   when the unit has one: a faithful "the percentage is taken off first, then the coupon" formula contradicts the example `(1000, 50, 600) -> 0`
+   until the sentence "The result is never below zero." is among the premises, so the check runs once every span of the unit is read.
+
+Tests that must fail before the unit exists, on `def band(n: int) -> int`, with the example `band(11) -> 7`:
+
+| Readings | Expected |
+|---|---|
+| `n < 12 -> result == 5` | `contradicts_example`, deciding that reading's id |
+| `n < 10 -> result == 5` and `n >= 10 -> result == 7` | `consistent` |
+| `n < 5 -> result == 1` (silent at 11) | `consistent` |
+| on `price_after`, `result == price - price * percent_off // 100 - coupon` with the example `(1000, 50, 600) -> 0` | `contradicts_example` |
+| the same plus `result >= 0` | `consistent` (the readings are inconsistent at that input: Phase 2S's collision) |
+| a history example against a reading that forbids its stated outcome | `contradicts_example` |
+| with the example `band(-1)` raising `ValueError`: the reading `n < 0 -> result == 0` | `contradicts_example`, deciding that reading's id |
+| the same example: the reading `n < 0 -> result == raises(ValueError)` | `consistent` |
+| the same example: the reading `n < 0 -> result == raises(KeyError)` | `contradicts_example` |
+| the same example: the reading `result >= 0` alone | `consistent` (S16: it says nothing at a raise) |
+| the example `band(11) -> 7` and the reading `n > 10 -> result == raises(ValueError)` | `contradicts_example` |
+| a bound reached | `bounded`, not `consistent`; the detail names the example's lines |
+| the solver's `unsupported_query` for the example's body | `unsupported_query` |
+| no example | `()` |
+
+#### 2C unit 7: `gse_code_lexicon.py` and `gse_code_seed.py`, L1 of the reader
+
+Purpose. Forms to entries, under a Merkle root. The mechanism and the format, whatever the entries are (the entries are unit 15a's). After GSE's lexicon lookup
+(longest form from a position, multiword forms first-class, a word's operator metadata: label, arity, position), with no word-scale
+decomposition: nothing in this phase reads one. The labels and roles are what the intent language can state: COMPARE maps to `lt`, `le`,
+`eq`, `ne`, `ge`, `gt` of `terms.OPS`, AND and OR to `and` and `or`, RETURN and RAISE to an outcome (`eq` of the result role with a value, or
+with a raise: S15; a RAISE with `signs` `{-1}` is a prohibition, the sign carried by the operand and never an operator), a negation word is a sign on its operand (never an operator).
+
+Files. `uroboros/gse_code_lexicon.py`, `uroboros/gse_code_seed.py` (the module with `ENTRIES = ()`, filled by unit 15a), `tests/gse_code_fixtures.py`,
+`tests/test_gse_code_lexicon.py`. Depends on. Nothing (the basis layer is withdrawn: unit 6).
+
+Frozen interface (pure).
+
+```
+POSITIONS = ("prefix", "postfix", "infix")
+LABELS = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR")     # IMPLIES and OTHERWISE are structural: unit 11 gives them no operation
+ROLES = ("comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
+         "complement", "then", "negation", "type")
+REGISTERS = ("first",)       # the registers built; a later register is added with its own unit and its question (Q11)
+Operator(label: str | None, arity: int, signs: frozenset | None, position: str | None, role: str | None)     # frozen
+    label: one of LABELS, or None for a word with a sentence role but no operation of its own.
+    signs: for a comparator or a sign word its disjunctive truth set (frozenset({0, 1}) for "at least"); for a range or inclusivity word
+           the sign it adds to each end (frozenset({0}): the end is included; frozenset(): it is not); else None (unstated).
+Entry(form: tuple[str, ...], operator: Operator | None, sources: tuple[str, ...], register: str = "first")   # frozen
+    form: lowercase words; a multiword form is first-class ("at", "least"). sources: ids with a prefix "curated:", "stdlib:", "brief-reader" or "gse:".
+Lexicon(entries: tuple[Entry, ...])
+    ValueError for: two entries with the same form and register; a label not None and not in LABELS; a role not None and not in ROLES; signs outside {-1,0,1};
+    a position not None and not in POSITIONS; a register not in REGISTERS; a source id with no known prefix.
+    lookup(words: tuple[str, ...], start: int, registers: tuple[str, ...]) -> tuple[Entry, int] | None     # the longest form at start, within registers
+    root() -> str                # the Merkle root over canonical(entry), in form order: pairs hashed upward, an odd one carried up; changes iff an entry changes
+canonical(entry: Entry) -> str   # sorted-key JSON; sign sets as sorted lists
+seed() -> Lexicon                # Lexicon(gse_code_seed.ENTRIES)
+gse_code_seed.ENTRIES: tuple[Entry, ...] = ()      # empty in this unit; unit 15a fills it (Rohan, Q1, 2026-12-06)
+```
+
+The fixture lexicon, `tests/gse_code_fixtures.py`: `FIXTURE_ENTRIES` and `fixture_lexicon()`. It is a test fixture, not Rohan's lexicon, and
+no module of `uroboros/` imports it. Entries (form, role, label, arity, signs, position):
+
+| Forms | Role | Label, arity, signs, position |
+|---|---|---|
+| at least | comparator | COMPARE, 2, {0, 1}, prefix |
+| at most | comparator | COMPARE, 2, {-1, 0}, prefix |
+| less than, under, below | comparator | COMPARE, 2, {-1}, prefix |
+| more than, greater than, over, above | comparator | COMPARE, 2, {1}, prefix |
+| equal to | comparator | COMPARE, 2, {0}, prefix |
+| other than | comparator | COMPARE, 2, {-1, 1}, prefix |
+| or older, or more | postfix_bound | COMPARE, 2, {0, 1}, postfix |
+| or fewer, or less | postfix_bound | COMPARE, 2, {-1, 0}, postfix |
+| negative | sign | SIGN, 1, {-1}, None |
+| positive | sign | SIGN, 1, {1}, None |
+| nonnegative | sign | SIGN, 1, {0, 1}, None |
+| through | range_link | BETWEEN, 3, {0}, infix |
+| to | range_link | BETWEEN, 3, None, infix |
+| from | range_from | BETWEEN, 3, None, prefix |
+| between | range_between | BETWEEN, 3, None, prefix |
+| inclusive | inclusivity | None, 0, {0}, postfix |
+| exclusive | inclusivity | None, 0, {}, postfix |
+| the result is, returns, it returns | outcome | RETURN, 1, None, prefix |
+| raises, raise, it raises, the function raises | outcome | RAISE, 1, None, prefix |
+| does not raise, do not raise, never raises, never raise, must not raise | outcome | RAISE, 1, {-1}, prefix |
+| is, are | none (role None) | None, 0, None, None |
+| if, when | connective | IMPLIES, 2, None, infix |
+| and | connective | AND, 2, None, infix |
+| or | connective | OR, 2, None, infix |
+| otherwise | complement | OTHERWISE, 1, None, prefix |
+| then | then | None, 0, None, prefix |
+| not | negation | None, 0, None, prefix |
+| integer, integers, an integer | type | None, 0, None, None |
+
+Tests that must fail before the unit exists: the fixture builds; `lookup(("at","least","13"), 0, ("first",))` returns the entry for
+"at least" and length 2; `lookup(("at",), 0, ...)` is None; the longest form wins ("or older" over "or"); a lookup in a register not named
+is None; two entries of one form raise; `root()` is the same for the same entries in any
+order of construction and different when one `signs` changes; `Lexicon(()).root()` is the hash of the empty string (the seed has entries
+from unit 15a, so this test builds the empty lexicon itself); `lookup(("raises","ValueError"), 0, ("first",))` returns the entry for
+"raises" and length 1; the longest form wins for "the function raises"; every entry of the fixture round-trips through
+`canonical`; a label `RAISE` is accepted and a label `RAISES` is a ValueError.
+
+#### 2C unit 8: `gse_code_tokens.py`, L2 of the reader
+
+Purpose. Prose to typed tokens with exact spans.
+
+Files. `uroboros/gse_code_tokens.py`, `tests/test_gse_code_tokens.py`. Depends on. Unit 7; `brief.py`.
+
+Frozen interface (pure).
+
+```
+KINDS = ("WORD", "NUMBER", "STRING", "BOOL", "NONE", "EXCEPTION", "INPUT", "FUNCTION", "PUNCT")
+Token(text: str, kind: str, span: tuple[int, int], value: object)      # frozen
+    span: half-open offsets into the text read; text == text_read[span[0]:span[1]].
+Frame(path: tuple[str, ...], kind: str, roles: tuple[tuple[str, str], ...], inputs: tuple[str, ...], callables: tuple[str, ...], result_role: str, registers: tuple[str, ...] = ("first",))   # frozen
+    path: the callable's declared path (a function, a method or a class); kind: "function", "method" or "class"; roles: (name, sort) of
+    every role of `brief.roles_for(decl, path)`, in order; inputs: the parameters' names; callables: the names of every declared
+    callable (functions, classes, methods); result_role: the return role's name, "" for a class or a callable with no declared return.
+frame_for(brief: Brief, path: tuple[str, ...]) -> Frame        # KeyError when the path is not declared (decision 13: any declared callable)
+tokenize(text: str, frame: Frame) -> tuple[Token, ...]
+```
+
+Rules. Deterministic. The text is read left to right. NUMBER: an integer or decimal numeral, a leading `-` only when it follows a space or
+the start and a digit follows it; `value` is an int, or a `Fraction` exactly when the numeral has a decimal point (`"5.0"` stays a
+Fraction), made through `decimal.Decimal`. STRING: a quoted literal with `'` or `"`, `value` the str; a possessive apostrophe never
+opens a string; an unclosed quote is a PUNCT. BOOL: `True` or `False`. NONE: `None`. EXCEPTION: a CamelCase name that is a built-in
+exception or ends in `Error` or `Exception`; `value` the name. INPUT: a parameter's name as written, the same with its first letter
+capitalised, or its plural (the name lowercased then `s`); `value` the parameter's name. FUNCTION: a declared callable's name (function, method or class). WORD: any other run
+of letters, digits and `_` and `-` inside it (hyphenated words stay one word); `value` lowercased. PUNCT: every other mark, with `<=`, `>=`, `==`, `!=` as
+one token.
+
+Tests that must fail before the unit exists, with `Frame(("m","age_group"), "function", (("age","int"),("result","str")), ("age",), ("age_group",), "result")`:
+
+| Text | Tokens (kind: text) |
+|---|---|
+| `If age is under 13.` | WORD If, INPUT age, WORD is, WORD under, NUMBER 13 (value 13), PUNCT . |
+| `Ages are below 5.0` | INPUT Ages (value `age`), WORD are, WORD below, NUMBER 5.0 (value `Fraction(5)`) |
+| `the result is 'child'` | WORD the, WORD result, WORD is, STRING 'child' (value `child`) |
+| `it's -5` | WORD it's, NUMBER -5 |
+| `x-5` | WORD x-5 |
+| `raises ValueError` | WORD raises, EXCEPTION ValueError |
+| `True or None` | BOOL, WORD or, NONE |
+| `age_group(3)` | FUNCTION age_group, PUNCT (, NUMBER 3, PUNCT ) |
+| `a <= b` | WORD a, PUNCT <=, WORD b |
+| every case | `tokens[i].text == text[span[0]:span[1]]`; the tokens in order cover no overlap |
+| `frame_for` on a method of `MinStack` | kind `method`, roles the parameters and the result role; on the class: kind `class`, `result_role == ""`; on an undeclared path: KeyError |
+
+#### 2C unit 9: `gse_code_parse.py`, L3 of the reader: conditions and outcomes
+
+Purpose. Tokens to the trees of one condition or one outcome. After GSE's symbolic evaluator (`from_trace`, `resolve`): a tree of operators
+over operands, each lexicon operator carrying its label, arity and sign set; NOT is a sign carried by an operand and never an operator
+(GSE's own rule); argument swap and clause order stay distinct; what cannot be read is left unread and named, never guessed.
+
+Files. `uroboros/gse_code_parse.py`, `tests/test_gse_code_parse.py`. Depends on. Unit 8; unit 7's fixture. Tier Sonnet: the machine is a
+judgment inside a fixed target.
+
+The target is what the intent language can state (`terms.py`, `obligations.py`), not a grammar borrowed from elsewhere. A condition is a
+term over the callable's roles and literals built from `terms.OPS`: a comparison (`lt le gt ge eq ne`) of a role with a literal or with another role of
+the callable; a range as the `and` of two comparisons; a sign word as a comparison with 0; conditions joined by `and`, or by `or`; `not` as a
+sign. An outcome is `eq(result role, X)` where X is a literal or another role, or a raise: `eq(result role, raises(E))` (S15). Operands that are arithmetic (`add sub mul floordiv`),
+membership, quantifiers and the other ops of `terms.OPS` are a later register (Q11): the unit reads none, and a sentence that holds one is refused.
+
+Frozen interface (pure).
+
+```
+Atom(token: Token, entry: Entry | None)                      # frozen; entry None for a literal, a role or a name
+Op(label: str, operands: tuple, sign: int, span: tuple[int, int], signs: frozenset | None)    # frozen
+    sign: +1 or -1 (NOT folded into the operand). signs: the entry's sign set, never narrowed ("at least 65" is {0, +1}).
+Unread(span: tuple[int, int], why: str)                      # frozen; why is a name of gse_code_claims.WHYS
+parse_condition(tokens, start: int, lexicon, frame) -> tuple[Op | Unread, int]    # the condition read from start, and the index after it
+parse_outcome(tokens, start: int, lexicon, frame) -> tuple[Op | Unread, int]
+```
+
+Rules.
+
+- Conditions are joined by `and`, or by `or`, never both in one condition (`and_or_mixed`, abstain rather than guess).
+- The subject of a comparison is a role of the callable named by an INPUT token, or the one role of the operand's sort when the comparison
+  names none and exactly one fits (`subject_unread` or `subject_ambiguous` otherwise). A comparison with nothing after the subject that a
+  predicate can read is `unparsed`.
+- A comparison after `and` or `or` with no subject of its own is about the subject before it.
+- A range whose words state no inclusivity ("to", "between ... and", "from ... to") is `range_unspecified` unless the word `inclusive` follows;
+  "through" states both ends included. A condition nothing satisfies, decided over the integers for comparisons with literals only, is
+  `empty_condition`.
+- The sorts of the two sides must agree as `proposal_expr`'s type check says (`type_mismatch`).
+- An outcome is `the result is X`, `it returns X`, `return X`, or `<callable name> returns X` for the frame's own callable; or a raise:
+  `raises E`, `raise E`, `it raises E`, `the function raises E` or `<callable name> raises E`, with E one EXCEPTION token, read as
+  `Op("RAISE", (E,), +1, span, None)`; and its prohibition, `does not raise E`, `never raises E` and the like, `Op("RAISE", (E,), -1, span, {-1})`
+  (the lead's decision, 2026-12-06: the negative specification of the two-sign design, INTENT_LANGUAGE.md, A raise). A raise whose operand is
+  no EXCEPTION token ("raises an error") is `unparsed`. A callable with no result role has
+  no outcome to read, a raise included (`no_outcome`: S19, Q10).
+- Anything the machine cannot read is an `Unread` over the exact span, never dropped, never partly read.
+
+Tests that must fail before the unit exists, with the fixture lexicon, `age: int` and, where a second role is named, `weight: int`:
+
+| Text | Expected |
+|---|---|
+| `age is under 13` | `Op("COMPARE", (role age, literal 13), +1, span, {-1})` |
+| `age is not under 13` | the same Op with sign -1 |
+| `age is at least 13 and at most 19` | an AND of two COMPARE ops over `age` |
+| `age is 20 or older` | COMPARE with {0, +1} |
+| `age is from 0 through 12` | BETWEEN with the sign set {0} |
+| `age is between 0 and 12` | `Unread(range_unspecified)` |
+| `age is between 0 and 12 inclusive` | BETWEEN with {0} |
+| `age is from 12 through 0` | `Unread(empty_condition)` |
+| `a negative age` | SIGN over `age`, {-1} |
+| `age is under 13 and over 5 or equal to 2` | `Unread(and_or_mixed)` |
+| `age is under weight` | `COMPARE(age, weight)`: another role is an operand the language can state |
+| `age is under heft` (`heft` not a role) | `Unread(unread_token)` |
+| `age is under 'x'` | `Unread(type_mismatch)` |
+| `the result is 'child'` (outcome) | `Op("RETURN", (literal 'child',), +1, ...)` |
+| `the function raises ValueError` (outcome) | `Op("RAISE", (exception ValueError,), +1, span, None)` |
+| `it raises ValueError` and `age_group raises ValueError` (the frame's own callable) | the same Op |
+| `raises an error` (outcome) | `Unread(unparsed)` |
+| `does not raise ValueError`, `never raises ValueError` (outcome) | `Op("RAISE", (exception ValueError,), -1, span, {-1})` |
+| `does not raise an error` (outcome) | `Unread(unparsed)` |
+| `the function raises ValueError` on a frame with no result role | `Unread(no_outcome)` |
+
+#### 2C unit 10: `gse_code_sentence.py`, L3 of the reader: statements and linkers
+
+Purpose. Conditions and outcomes to statements: the linkers `if`, `when`, `otherwise`, `then`, and a fronted condition.
+
+Files. `uroboros/gse_code_sentence.py`, `tests/test_gse_code_sentence.py`. Depends on. Unit 9. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+Clause(kind: str, parts: tuple, span: tuple[int, int])         # frozen; kind: "statement", "condition", "consequent", "otherwise", "heading"
+Linked(linker: str, clauses: tuple, span: tuple[int, int])     # frozen; linker: "IMPLIES", "OTHERWISE", "AND", "OR"
+parse_sentence(tokens, lexicon, frame) -> Linked | Clause | Unread     # one tree per sentence
+```
+
+The statement forms. A sentence is an optional heading before a colon, then statements joined by commas, semicolons and `and`. A statement is
+`<outcome> if|when <condition>`, `If|When <condition>, <outcome>`, a fronted condition `<condition>, <outcome>`, or `Otherwise, <outcome>`
+(an OTHERWISE linker over what precedes). A statement must commit its outcome under a condition: an outcome whose condition cannot be read
+is `consequent_unattached`; an `if` clause with no outcome is `antecedent_unattached`; two `if` clauses on one outcome are
+`antecedent_twice`. A heading whose list was read and which holds no operator, constant or bearing word is a `heading`.
+
+Tests that must fail before the unit exists:
+
+| Sentence | Expected |
+|---|---|
+| `If age is under 13, the result is 'child'.` | `Linked("IMPLIES", (condition clause, consequent clause), span)` |
+| `The result is 'child' if age is under 13.` | the same IMPLIES, clauses in the same roles |
+| `The result is 'child' when age is under 13.` | the same |
+| `The function raises ValueError when age is negative.` | `Linked("IMPLIES", (condition clause, consequent clause), span)`, the consequent a RAISE |
+| `If age is negative, it raises ValueError.` | the same |
+| `The function raises ValueError.` | `Unread(consequent_unattached)` |
+| `The function never raises ValueError when age is negative.` | `Linked("IMPLIES", ...)`, the consequent a negated RAISE |
+| `The function never raises ValueError.` | a `Clause("statement", ...)` over a negated RAISE with no condition: a prohibition stands without one |
+| `Age is under 13, the result is 'child'.` (fronted) | the same |
+| `Otherwise, the result is 'adult'.` | `Linked("OTHERWISE", ...)` |
+| `The result is 'child'.` | `Unread(consequent_unattached)` |
+| `If age is under 13.` | `Unread(antecedent_unattached)` |
+| `If age is under 13, if age is over 5, the result is 'x'.` | `Unread(antecedent_twice)` |
+| two statements joined by `;` | a `Linked("AND", ...)` of two IMPLIES |
+| a sentence with a word outside the lexicon | `Unread(unread_token)` over that word's span |
+
+#### 2C unit 11: `gse_code_operators.py`, L4 of the reader
+
+Purpose. One pure function per operator label. Each yields a term of the intent language, or a refusal name. There is no layer of predicate
+types of its own: `terms.py` is the predicate language (INTENT_LANGUAGE.md).
+
+Files. `uroboros/gse_code_operators.py`, `tests/test_gse_code_operators.py`. Depends on. Unit 10; `terms.py`, `values.py` (unit 0a).
+
+Frozen interface (pure).
+
+```
+OPERATIONS: dict[str, Callable[[tuple, int, frozenset | None], Term | str]]     # keys COMPARE, BETWEEN, SIGN, RETURN, RAISE, AND, OR; (operands, sign, signs) -> a term, or a name of WHYS
+                                                                                 # IMPLIES and OTHERWISE have none: they are structure (units 10 and 13)
+evaluate(tree, frame) -> Term | str      # a parse tree to a term, or a refusal name; never a guess
+```
+
+Rules. COMPARE: the entry's truth set maps exactly to one operator (`{-1}` lt, `{-1,0}` le, `{0}` eq, `{-1,1}` ne, `{0,1}` ge, `{1}` gt); a sign -1
+takes the complement set (`{-1,0,1}` minus `signs`), which must be non-empty and not the whole set (else `empty_condition`). The subject
+is `Role(input, sort)`, the constant `Lit`. BETWEEN: `and(<lower end>, <upper end>)`, each end `ge`/`le` when its sign set holds 0, else `gt`/`lt`; a sign
+set of None is `range_unspecified`. SIGN: COMPARE against `Lit(0)` with the sign word's set. RETURN: `eq(Role(result_role, sort), Lit(value))`. RAISE:
+`eq(Role(result_role, sort), Lit(Raised(name)))` for its one EXCEPTION operand, the result role of the frame (S15), whatever its sign (the
+sign stays on the tree and becomes the claim's sign: unit 12); a frame with no result role is `no_outcome`. AND and OR:
+`and`/`or` of the terms. Satisfiability of a conjunction of comparisons on one input is decided over the integers
+(`empty_condition` when nothing satisfies it, such as "13 and 14").
+
+Tests that must fail before the unit exists: each row of unit 9's table, as a term: `age is under 13` is `lt(Role("age","int"), Lit(13))`; `at least 13
+and at most 19` is `and(ge(age, 13), le(age, 19))`; `not under 13` is `ge(age, 13)`; `from 0 through 12` is `and(ge(age,0), le(age,12))`; `age is 13 and
+14` is `empty_condition`; `the result is 'child'` is `eq(Role("result","str"), Lit("child"))`; `raises ValueError` is `eq(Role("result","str"), Lit(Raised("ValueError")))`, and
+`no_outcome` on a frame with no result role; `never raises ValueError` is the same term with the sign -1 kept on the tree; `positive` is `gt(age, 0)`; a label outside `OPERATIONS` is
+a ValueError, and `OPERATIONS` has no key outside the lexicon's `LABELS`.
+
+#### 2C unit 12: `gse_code_claims.py`, L5 of the reader: claims and the commitment gate
+
+Purpose. Propositions with their commitment: what a tree may become in the intent language, a conditional raise among them (S15). An obligation there has a body under an
+applicability (`obligations.py`), so a conditional is committed as one rule, neither arm alone, and an outcome with no condition we can read
+is not committed on its guess. This layer also holds the coverage gate (every token accounted for, GSE's abstain-rather-than-guess) and the
+names a refusal can take.
+
+Files. `uroboros/gse_code_claims.py`, `tests/test_gse_code_claims.py`. Depends on. Unit 11. Tier Sonnet.
+
+Frozen interface (pure). Built on `terms.Term` and `obligations`.
+
+```
+COMMITMENTS = ("obligation", "rule", "non_bearing", "unresolved")
+WHYS: tuple[str, ...]      # the names a refusal can take
+Claim(condition: Term | None, outcome: Term | None, commitment: str, span: tuple[int, int], why: str, sign: str = "required")     # frozen
+    sign: "required", or "forbidden" for a negated raise (the outcome term is then the raise itself: `forbidden`, body `result == raises(E)`)
+    rule: condition and outcome set. non_bearing: why is "heading" or "type_restatement". unresolved: why is a name of WHYS and span is the refused span.
+claims(trees, tokens, frame) -> tuple[Claim, ...]       # every tree's claims, in order; an Unread becomes unresolved with its span
+```
+
+`WHYS`, derived from what the layers above can fail to read in the intent language (the lead's draft; a unit adds no name that no test of
+its own exercises, and a name a test needs that is not here stops the unit, Tiers): `no_rule` (nothing read and nothing refused),
+`no_outcome` (the callable has no result role to state, a raise included: S19), `unread_token` (a token no layer accounted for),
+`unparsed` (a sentence the machine could not read), `antecedent_unattached`, `consequent_unattached`, `antecedent_twice`,
+`range_unspecified`, `empty_condition`, `and_or_mixed`, `type_mismatch`, `subject_unread`, `subject_ambiguous`, `complement_scope`,
+`complement_of_unread`, `complement_empty`, `after_complement`.
+
+Rules.
+
+1. A tree that is a `Linked("IMPLIES")` is a `rule` claim. A heading set aside is `non_bearing` with why `heading`. A sentence that restates the
+   declared sorts of the inputs and agrees with them ("Age is an integer.", `type` role entries) is `non_bearing` with why `type_restatement`;
+   one that disagrees is `unresolved` `type_mismatch`. Only these two rules set a span aside.
+2. **The coverage gate.** After the trees, every token of the text that no claim accounted for (not inside any claim's span, not a
+   punctuation mark between statements) makes an `unresolved` claim `unread_token` over that token. A reading with one is never partial.
+3. A sentence naming a word the lexicon does not hold, as a WORD that is no part of any entry used, is `unread_token`. A statement
+   with an outcome and no condition is `consequent_unattached`: the first build does not commit it. The exception is a negated raise: a
+   prohibition stands without a condition, a rule claim of sign `forbidden` with condition `Lit(True)`.
+4. Claims keep the order of the text.
+
+Tests that must fail before the unit exists:
+
+| Input | Expected |
+|---|---|
+| `If age is under 13, the result is 'child'.` | one `rule` claim; condition `lt(age, 13)`, outcome `eq(result, 'child')`, the span of the sentence |
+| `If age is negative, the function raises ValueError.` | one `rule` claim; condition `lt(age, 0)`, outcome `eq(result, raises(ValueError))`, the span of the sentence |
+| `The function raises ValueError.` | `unresolved`, `consequent_unattached` (rule 3: an outcome with no condition) |
+| `If age is negative, the function never raises ValueError.` | one `rule` claim, sign `forbidden`; condition `lt(age, 0)`, outcome `eq(result, raises(ValueError))` |
+| `The function never raises ValueError.` | one `rule` claim, sign `forbidden`, condition `Lit(True)` |
+| `Age is an integer.` with `age: int` | one `non_bearing`, `type_restatement` |
+| `Age is a string.` with `age: int` | `unresolved`, `type_mismatch` |
+| `Pricing rules:` followed by a read list | the heading `non_bearing` |
+| `Whatever the age, the result is 'x'.` | `unresolved`, `unread_token`, span over `Whatever` |
+| a sentence with every token accounted for | no `unread_token` |
+| `claims(())` | `()` |
+
+#### 2C unit 13: `gse_code_complement.py`, L5 of the reader: "otherwise"
+
+Purpose. "Otherwise" and "anything else" mean what the earlier rules leave. That needs the earlier rules, so it is its own layer. It reads
+within one sentence: the reader reads one span at a time (the approved L2 design), so an `otherwise` that opens a span has no earlier rule to
+complement (S14, Q8).
+
+Files. `uroboros/gse_code_complement.py`, `tests/test_gse_code_complement.py`. Depends on. Unit 12. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+resolve(claims: tuple[Claim, ...], trees: tuple, frame: Frame) -> tuple[Claim, ...]    # each OTHERWISE claim given its condition, or refused
+```
+
+Rules (the earlier reader's, in the terms of the intent language, and within one sentence). An `otherwise` outcome becomes a `rule` claim
+whose condition is `not(or(c1, ..., cn))` (`not(c1)` for one) over the conditions of the rules that come before it in its own sentence,
+when it is the last statement of that sentence. Else the claim is `unresolved`: `complement_scope` (no rule before it in its own sentence: it
+opens the sentence, or the rules are in other sentences), `complement_of_unread` (a statement before it in its sentence was refused),
+`complement_empty` (the earlier conditions cover every input of the sort, decided over the integers), `after_complement` (a statement
+after it in its sentence).
+
+Tests that must fail before the unit exists:
+
+| Sentences | Expected |
+|---|---|
+| `If age is under 13, the result is 'child'; otherwise, the result is 'adult'.` | the second claim's condition is `not(lt(age, 13))` |
+| `If age is under 13, the result is 'c'; if age is over 64, the result is 'o'; otherwise, the result is 'a'.` | condition `not(or(lt(age,13), gt(age,64)))` |
+| `Otherwise, the result is 'adult'.` alone | `complement_scope` |
+| `If age is under 13, the result is 'c'. Otherwise, the result is 'a'.` (two sentences) | `complement_scope` for the second |
+| a refused statement before `otherwise` in its sentence | `complement_of_unread` |
+| `If age is under 13, the result is 'c'; if age is at least 13, the result is 'a'; otherwise, the result is 'x'.` | `complement_empty` (the two conditions cover every int) |
+| a statement after `otherwise, ...` in the sentence | `after_complement` |
+
+#### 2C unit 14: `gse_code_emit.py`, L6 of the reader
+
+Purpose. Committed claims to proposed obligations of the current intent language, each with the clause it came from. A reading is never
+partial.
+
+Files. `uroboros/gse_code_emit.py`, `tests/test_gse_code_emit.py`. Depends on. Unit 13; `obligations.py`, `scope.py`.
+
+Frozen interface (pure).
+
+```
+Origin(obligation_id: str, start: int, end: int, text: str)          # frozen: the exact words of the text read that the obligation came from (its clause)
+Emitted(obligations: tuple[Obligation, ...], origins: tuple[Origin, ...], refused: tuple[tuple[int, int, str], ...], non_bearing: tuple[tuple[int, int, str], ...])
+emit(claims: tuple[Claim, ...], text: str, frame: Frame, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Emitted
+```
+
+Rules. Each `rule` claim is one `Obligation(f"{id_prefix}.{n}", claim.sign, outcome, Scope(Unit(frame.kind, frame.path)), "proposed",
+Provenance("brief", span), applicability=condition)`, numbered from `number_from` in claim order. Its `Origin` is `text[claim.span]`.
+`refused` and `non_bearing` list `(start, end, why)` over exact spans of `text`. If any claim is `unresolved`, `obligations` and `origins` are `()`
+(a reading is never partial: nothing the text said is silently dropped).
+
+Tests that must fail before the unit exists: one rule claim gives one required, proposed obligation with provenance the span given and the
+origin the claim's words; a rule claim whose outcome is a raise gives the same, its body `eq(result, raises(E))` and its applicability the
+condition, scoped to the frame's callable; two rules give ids `s1.1`, `s1.2`; with `number_from=3`, `s1.3`; one unresolved claim among rules gives
+no obligations and one `refused` entry; only `non_bearing` claims give no obligations and one `non_bearing` entry; every `refused` span is an
+exact substring of the text.
+
+#### 2C unit 15: `gse_code.py`, the reader's entry
+
+Purpose. The reader as one function: tokenize, parse, evaluate, claim, complement, emit. And the choice of the declared function a sentence is
+about.
+
+Files. `uroboros/gse_code.py`, `uroboros/codes.py`, `tests/test_gse_code.py`, `tests/test_codes.py` (the three rows of Deterministic reader, the
+source `code_reader`, count 115). Depends on. Units 7 to 14.
+
+Frozen interface (pure).
+
+```
+SOURCE = "code_reader"
+Refusal(start: int, end: int, text: str, why: str)       # frozen; why is a name of gse_code_claims.WHYS; text an exact substring of the text read
+Reading(code: str, obligations: tuple, origins: tuple, refused: tuple[Refusal, ...], non_bearing: tuple, trace: dict)     # frozen
+    code: a code of codes.codes_of("code_reader"): read, non_bearing, refused.
+    trace: {"lexicon": the Merkle root, "tokens": the token count}; its sha256 is stable.
+read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading
+read_span(brief: Brief, span: Span, lexicon: Lexicon | None = None, *, number_from: int = 1) -> Reading
+```
+
+Rules of `read`. `lexicon` None is `gse_code_lexicon.seed()`. Any refusal: code `refused`, no obligations. Else some obligations: `read`. Else something
+set aside: `non_bearing`. Nothing read and nothing refused: `refused`, `no_rule`, over the whole text. A malformed frame is the caller's
+fault: ValueError, never a refusal.
+
+Rules of `read_span` (decision 13). The span is offered to each declared callable (function, method, class) by `frame_for`. A callable reads it
+only if every INPUT token of the span is that callable's parameter and, when the span holds a FUNCTION token, it is that callable's. Exactly one callable
+`read`: that Reading. None reads: when every function's reading is `non_bearing`, the first function's `non_bearing` reading; else the refusal of the first
+callable, in declaration order, whose reading is `refused`; and `refused`, `no_rule`, over the whole span when nothing is declared. More than one reads: `refused`, `subject_ambiguous`.
+
+Tests that must fail before the unit exists, with the fixture lexicon and `def age_group(age: int) -> str`:
+
+| Text | Expected |
+|---|---|
+| `If age is under 13, the result is 'child'.` | `read`; one obligation `s1.1`, required, proposed, applicability `lt(age,13)`, body `eq(result,'child')`, scope function `("m","age_group")`, provenance the span; origin the sentence |
+| the first sentence plus `If age is at least 13 and at most 19, the result is 'teen'.` | `read`, two obligations |
+| `If age is under 13, the result is 'child'; otherwise, the result is 'adult'.` | `read`, two obligations; the second's applicability is `not(lt(age,13))` |
+| `If age is under 13, the result is 'child'. Otherwise, the result is 'adult'.` | `refused`, `complement_scope` (the reader reads within a sentence; S14) |
+| `The function raises ValueError when age is negative.` | `read`; one obligation `s1.1`, required, proposed, applicability `lt(age,0)`, body `eq(result, raises(ValueError))`, scope function `("m","age_group")`; origin the sentence |
+| `If age is under 13, the result is 'child'; if age is negative, it raises ValueError.` | `read`, two obligations, the second a raise |
+| `If age is negative, the function raises ValueError; otherwise, the result is 'adult'.` | `read`, two obligations; the second's applicability is `not(lt(age,0))` |
+| `The function raises ValueError.` (no condition) | `refused`, `consequent_unattached` |
+| `The function never raises ValueError when age is negative.` | `read`; one obligation, sign `forbidden`, applicability `lt(age,0)`, body `eq(result, raises(ValueError))` |
+| `The function never raises ValueError.` | `read`; one obligation, sign `forbidden`, applicability `Lit(True)` |
+| `If age is negative, the function raises an error.` | `refused`, `unparsed` |
+| `If age is negative, the function raises ValueError.` on a callable with no declared return | `refused`, `no_outcome` |
+| `Age is an integer.` | `non_bearing` |
+| `Whatever the age, the result is 'x'.` | `refused`, `unread_token`, the refusal's text is `Whatever` |
+| `` (empty) | `refused`, `no_rule` |
+| `Lexicon(())` on any sentence | `refused` |
+| a brief of two functions; a span naming only the first's input | the first function's reading |
+| a span naming both functions' inputs | `subject_ambiguous` |
+| `trace` | the same sha256 for the same text and lexicon, a different one for a lexicon with one entry changed |
+| `class Store` with `def get(self, key: str) -> int` and the span `If key is 'a', get returns 1.` | `read`; one obligation scoped to the method `("m","Store","get")` |
+| a class constructor's parameter in a span with an outcome | `refused`, `no_outcome` |
+| every `Refusal.text` | `text[start:end]` |
+
+#### 2C unit 15a: `gse_code_seed.py`, the first lexicon's entries
+
+Rohan, 2026-12-06: "You can bootstrap from the old one, use it as a "cheat sheet", but the point is to build it right/afresh. So, both,
+essentially".
+
+Purpose. The entries the reader ships with, in the format of unit 7. The old lexicon (`git show d0973f54:uroboros/semantics/lexicon.py`: its
+`_REGISTER`, which ported the brief reader's, and its `_WORDS`) is a cheat sheet for which forms are worth covering. No entry is copied from it:
+each is derived for the intent language as it is now and for the layers of units 8 to 15, and is kept only with its own test. It is built
+after unit 15 because each test reads a sentence through the reader; it completes the lexicon of unit 7.
+
+Files. `uroboros/gse_code_seed.py`, `tests/test_gse_code_seed.py`. Depends on. Units 7 and 15. Haiku. The lead reads the entries against the
+cheat sheet (a worker does not judge its own unit).
+
+Rules.
+
+1. **Register `first` only.** `REGISTERS` is `("first",)`: a later register is its own unit with its own question (Q11).
+2. **Which forms are entered.** A form of the cheat sheet is entered only when all three hold. Its role and label are in unit 7's `ROLES`
+   and `LABELS`. Units 9 to 13 have a rule that reads it. A sentence using it, read by `gse_code.read` with the seed, gives the obligation the
+   entry says. The roles that qualify: comparator (prefix), postfix_bound, sign, range_link, range_from, range_between, inclusivity, outcome
+   (RETURN, and RAISE in its prefix forms), connective (IMPLIES, OTHERWISE, AND, OR), complement ("any other", "anything else" and the
+   like), then, negation, type, and the verb "is" and "are" with no operation. The `type` forms are derived from `values.SORTS`, one noun and its
+   plural per sort a brief names a parameter by ("integer", "string", "boolean", "float", "list", ...), each with the source
+   `stdlib:builtins.<sort>`.
+3. **Which are not entered**, each listed by name in the test file as "not read in this build" so that an absence is never mistaken for an
+   omission: the quantifiers (any, every, each, no), the indefinite and count words, the connectives UNLESS and EXCEPT, the infix RAISE forms
+   ("is refused with", "is rejected with"), the symbol comparators (`<`, `<=`, `==`, `!=`), the datum and action words of `_WORDS`, and every
+   register beyond the first. A form that names a quantity of one problem ("older", "younger") is not entered either: no mechanism exists
+   for one example (AGENTS.md), so only the neutral forms of its group are ("or more", "or less", "or fewer", "or greater", "or higher", "or
+   lower", "or above", "or below", "or over", "or under").
+4. **Each entry is derived, not copied.** Its `Operator` facts follow unit 7's format: a comparator's `signs` is the truth set of its
+   relation and nothing else; "through" states both ends included and the other range links do not; a sign word is a comparison with zero;
+   RETURN and RAISE are prefix with arity 1. Its sources are `curated:<note naming the role>` or `stdlib:...`; the cheat sheet is not a source.
+5. **No entry without its test, and no test without its entry.** `tests/test_gse_code_seed.py` holds `ENTRY_TESTS`, a table from each form to
+   one sentence that uses it, its frame and the obligation terms the sentence must give. A structural test asserts that every form of
+   `ENTRIES` is a key of `ENTRY_TESTS` and every key is a form of `ENTRIES`, and that the keys of the not-entered list are in no entry. The
+   sentence of an entry is not one of unit 9's or unit 15's table rows.
+6. **The root is pinned.** The test records `seed().root()`, so that a change of an entry fails the test until the test is changed on purpose.
+
+Tests that must fail before the unit exists (illustrative rows of `ENTRY_TESTS`, on `age: int` and `-> str` unless the row says; the worker
+writes one row for every entry):
+
+| Form | Sentence | Expected |
+|---|---|---|
+| `at least` | `If age is at least 13, the result is 'a'.` | `ge(age, 13)` |
+| `fewer than` | `If age is fewer than 5, the result is 'a'.` | `lt(age, 5)` |
+| `no more than` | `If age is no more than 5, the result is 'a'.` | `le(age, 5)` |
+| `or more` | `If age is 65 or more, the result is 'a'.` | `ge(age, 65)` |
+| `negative` | `If age is negative, the result is 'a'.` | `lt(age, 0)` |
+| `through` | `If age is from 0 through 12, the result is 'a'.` | `and(ge(age,0), le(age,12))` |
+| `between` | `If age is between 0 and 12 inclusive, the result is 'a'.` | the same |
+| `when` | `The result is 'a' when age is under 13.` | `lt(age, 13)` |
+| `raises` | `If age is negative, the function raises ValueError.` | applicability `lt(age,0)`, body `eq(result, raises(ValueError))` |
+| `never raises` | `The function never raises ValueError when age is negative.` | sign `forbidden`, the same body and applicability |
+| `does not raise` | `If age is negative, it does not raise ValueError.` | the same |
+| `it raises` | `If age is negative, it raises ValueError.` | the same |
+| `anything else` | `If age is under 13, the result is 'c'; anything else, the result is 'a'.` | the second's applicability `not(lt(age, 13))` |
+| `integer` | `Age is an integer.` | `non_bearing` |
+| `older` (not entered) | `If age is 65 or older, the result is 'a'.` | `refused` (no obligation), a refusal whose text holds `older` |
+| `every` (not entered) | `Every age under 13 gives 'c'.` | `refused`, no obligation |
+| `is refused with` (not entered) | `A negative age is refused with ValueError.` | `refused` |
+| the structural test | | every entry has its row, every row its entry, none of the not-entered forms is an entry |
+| the root | | equals the pinned constant |
+
+#### 2C unit 16: `clauses.py`, the 4B's plain-English clauses
+
+Purpose. For a span the deterministic reader refused, the 4B restates it as short plain-English clauses, each citing exact words of the
+span. Each clause then goes through the deterministic reader. The 4B writes no formula here. The earlier system did this (`_revise_reading`).
+
+Files. `uroboros/clauses.py`, `uroboros/codes.py`, `tests/test_clauses.py`, `tests/test_codes.py` (the three rows of Clauses, the source
+`clauses`, count 118). Depends on. Unit 15; `reader.py` (`declaration_headers`), `model_client.py`.
+
+Frozen interface.
+
+```
+SOURCE = "clauses"
+Restated(source: str, text: str)                                 # frozen: one clause, and the words of the span it cites
+ClausesResult(source: str, code: str, clauses: tuple[Restated, ...], reply: object)    # frozen
+    source "clauses" for a reading (code proposed, abstained or unattested) or "writer" on an instrument fault (the model client's code).
+clauses_messages(brief, span, *, previous=()) -> list[dict]    # the system message, then the user message; no example turns
+clauses_schema() -> dict                                        # required "clauses" (objects with source and text) and "abstain"
+propose(brief, span, *, num_predict, timeout, chat=model_client.chat, previous=()) -> ClausesResult
+read_clauses(result: ClausesResult, brief, span, lexicon=None) -> gse_code.Reading
+```
+
+The system message (the lead's draft; no example turns; kept only by the held-out rule):
+
+> You restate one sentence of a request for Python code as short plain-English clauses. Each clause states one thing the code must do or
+> must not do, in the plainest words, naming the declared inputs. For each clause give `source`: the exact words of the sentence it comes
+> from, copied unchanged. Write only what the sentence states. Do not add a requirement, a bound, a rounding rule or an example the sentence
+> does not state. If restating the sentence would require deciding something it leaves open, return no clauses and set abstain to true. If
+> the sentence states no requirement, return no clauses and set abstain to true. Return only the JSON the schema asks for.
+
+The user message holds the span text, the declarations as Python headers (`reader.declaration_headers`), the roles and sorts of each
+callable, and, when `previous` is non-empty, "Your last restatement for this sentence was not accepted:" and those lines. Nothing else: no
+other span, no example block, no earlier reply (Q7).
+
+Rules. A reply that is not `replied` is a writer fault with that code; a reply that is not valid JSON of the schema's shape is an
+instrument fault, source `writer`, code `unavailable`. No clauses is `abstained`. Every clause's `source` must be a substring of the span's text,
+else the whole result is `unattested` (a restatement is not partly accepted) and the clauses are kept for the record. `read_clauses` reads each
+clause's text with `gse_code.read(text, frame, lexicon, span=(span.start, span.end), id_prefix=span.id, number_from=<the next number>)` for the
+one callable `read_span` would choose; the Reading it returns is the clauses' obligations together, or the first refusal's. A refusal of any clause
+refuses the span at this rung (never partly read). Clauses all `non_bearing` are `non_bearing`.
+
+Tests that must fail before the unit exists, with a scripted `chat`:
+
+| Case | Expected |
+|---|---|
+| a reply with two clauses, each `source` in the span | `proposed`; `read_clauses` with the fixture lexicon reads each |
+| one clause with a `source` not in the span | `unattested`, no clause read |
+| `abstain: true` and no clauses | `abstained` |
+| a `reply_incomplete` reply | `source == "writer"`, code `reply_incomplete` |
+| a reply that is not JSON | `source == "writer"`, code `unavailable` |
+| `previous` given | the user message ends with the header and the lines; without it, no header |
+| the messages | contain the span, the headers and no other brief text; no example turn |
+| two clauses where the second is refused by the reader | `read_clauses` is `refused`, no obligation |
+| a clause `It raises ValueError when age is negative.` whose `source` is in the span | `proposed`; `read_clauses` with the fixture lexicon gives one obligation, applicability `lt(age,0)`, body `eq(result, raises(ValueError))` |
+| obligations from two clauses | ids `s2.1`, `s2.2`, provenance the whole span |
+
+#### 2C unit 17: `restatement.py`, a unit's obligations in plain English
+
+Purpose. The confirmer compares the brief with words, not with Python-shaped lines. A deterministic renderer turns a unit's obligations
+into plain English: one derivation, N renderers (Communicating Determinism §9 item 8). `review.render_proposal` is the renderer for the
+per-span reviewer; this is the renderer for the unit's confirmer. They differ in wording, never in what the obligation says.
+
+Files. `uroboros/restatement.py`, `tests/test_restatement.py`. Depends on. L1; unit 0a; `proposal_expr.py` (its structure), `review.py`
+(`input_names`), `brief.py`.
+
+Frozen interface (pure).
+
+```
+GLOSSARY: tuple[str, ...]          # the fixed glossary lines, below
+Line(id: str, obligation_ids: tuple[str, ...], start: int, end: int)      # frozen: id "L1", "L2", ...; offsets of the line in Restatement.text
+Restatement(unit: str, text: str, lines: tuple[Line, ...], digest: str)   # frozen; digest is the sha256 hex of text
+unit_key(obligation) -> str        # the scope path cut to its first two names, dotted; a module-scope obligation: the module
+words(term: Term) -> str           # a term in English, below
+restate(unit: str, obligations: tuple, brief: Brief) -> Restatement
+```
+
+`words(term)` has the structure of `proposal_expr.render_term`, with each infix operator in words, and the outermost parentheses removed.
+Every nested binary, comparison and boolean sub-term stays parenthesized. A role is its name; a literal is its `repr`; a role at an event is
+"<role> as of <event>".
+
+| Op | Words |
+|---|---|
+| add, sub, mul | plus, minus, times |
+| truediv, floordiv, mod | divided by, divided by and rounded down, modulo |
+| neg | minus (prefix) |
+| eq, ne | equals, differs from |
+| lt, le, gt, ge | is less than, is at most, is greater than, is at least |
+| in, not_in | is among, is not among |
+| and, or, not | and, or, not |
+| ifelse | `if T then X otherwise Y` |
+| getitem | `element I of X` |
+| len, abs, sum | the length of X, the absolute value of X, the sum of X |
+| sorted, distinct | X in order, the distinct values of X |
+| min, max | the smallest of, the largest of |
+| round | X rounded (to N places) |
+| Quant all, any | `every x in D: B`, `some x in D: B` |
+| `eq` or `ne` of the result role with a `Raised` literal (either order) | `the call raises E`, `the call does not raise E` (S15) |
+| a `Raised` literal anywhere else | `a raise of E` |
+| any other op (the L3-internal ones) | ValueError naming it, as `render_term` does |
+
+The text of a restatement, in this order. Lines are separated by "\n".
+
+```
+Callable: <unit>
+Declared: <the header of each declared callable of the unit, one per line; for the module: the module's name>
+Glossary of this restatement's own terms (what the system means by them; not guidance on reading any brief):
+- A statement says something only for calls where its "where" part holds. For other calls it says nothing.
+- "must hold" is required: a result that violates it is wrong. "must never hold" is forbidden. "may hold" is permitted: the brief allows it and it requires nothing. "left undecided" is the brief's own doubt: it requires nothing.
+- "Assumes" is a condition on the inputs that the brief takes for granted. Calls outside it are not decided.
+- "result" is the value the call returns.
+- "the call raises E" is that the call ends by raising an exception of class E, so that it returns nothing. A statement that only bounds "result" (such as "result is at least 0") says nothing of a call that raises.
+- "<role> as of <event>" is the value of a role at that point of a sequence of calls.
+Statements, each followed by the brief's own words:
+<n>. [<obligation ids>] <statement> The brief: "<clause>"
+...
+Nothing else is decided. Where no statement applies, the brief is read as saying nothing.
+```
+
+The statement of an obligation, `S` its scope path dotted, `A` the words of its applicability (omitted when it is `Lit(True)`), `B` the words of
+its body:
+
+| Obligation | Statement |
+|---|---|
+| a precondition (`obligations.is_precondition` with the scope's input names) | `For S, assumes B. Calls outside it are not decided.` (forbidden: `assumes not B`; with `A`: `where A, ` after `For S,`) |
+| required | `For S, where A, it must hold that B.` |
+| forbidden | `For S, where A, it must never hold that B.` |
+| permitted | `For S, where A, it may hold that B. This requires nothing.` |
+| open | `For S, where A, this is left undecided: B. This requires nothing.` |
+| a `HistoryObligation` | `For S, for any <role (sort), ...> (the brief's example used <role = witness>, ...), the calls in order <e1: call; e2: call; ...> give: <e2 returns X; e3 raises E; after e2, <words(term)>>.` Each call is written as Python, `receiver.name(args)` with its result role as `role = ` when it has one. |
+
+`<clause>` is the brief text of the obligation's provenance span with every run of whitespace made one space, quoted with `json.dumps(...,
+ensure_ascii=False)`. An obligation with no span, or whose authority is not `brief`, has no statement: a restatement is of the brief's own
+reading, and answers and examples are not in it (the examples are shown to the confirmer in the brief itself). The statements are in the
+obligations' order, numbered from 1. With no statement the line `There are no statements.` stands in their place. `Line.start` and `Line.end`
+are the offsets of each numbered line in `text`.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `words(eq(Role result, sub(Role price, Lit 5)))` | `result equals (price minus 5)`: no outer parentheses on the root, one pair on the nested |
+| every op of the table | the words shown; an L3-internal op raises ValueError |
+| a required obligation with applicability `ge(percent_off, 0)` on `discount_price.price_after`, span "The result is never below zero." | one numbered line `1. [s5.1] For discount_price.price_after, where percent_off is at least 0, it must hold that result is at least 0. The brief: "The result is never below zero."` (the `where` and the body from the obligation) |
+| a forbidden, a permitted and an open obligation | the three statements of the table |
+| a precondition `0 <= percent_off <= 100` | `assumes ...`, no "must hold" |
+| a `HistoryObligation` with a lifted role and a raise expectation | the history statement, with the roles, the witness and `raises` |
+| a required obligation, applicability `lt(age, 0)`, body `eq(result, raises(ValueError))`, span "The function raises ValueError when age is negative." | `1. [s1.1] For m.age_group, where age is less than 0, it must hold that the call raises ValueError. The brief: "The function raises ValueError when age is negative."` |
+| a forbidden obligation with the same body | `... it must never hold that the call raises ValueError.` |
+| `ne(result, raises(E))` as a body | `the call does not raise E` |
+| `words(Lit(Raised("E")))` | `a raise of E` |
+| the glossary | holds the line for "the call raises E" |
+| an answer-made obligation (authority `person`) | no statement |
+| no obligation | `There are no statements.` and the closing line |
+| the digest | equal for equal obligations; different when one statement changes |
+| `unit_key` of scope paths `("m","f")`, `("m","C","push")`, `("m",)` | `m.f`, `m.C`, `m` |
+| every `Line` | `text[line.start:line.end]` starts with its number |
+
+#### 2C unit 18: `confirm.py`, the confirmer
+
+Purpose. One fresh 4B call per unit sees the whole brief, the declarations and the restatement, never the reader's prompt. It confirms,
+dissents with a class and checked quotes, or abstains. A quote is checked by substring before the dissent is acted on.
+
+Files. `uroboros/confirm.py`, `uroboros/codes.py`, `tests/test_confirm.py`, `tests/test_codes.py` (the eight rows of Confirmer, the source
+`confirmer`, count 126). Depends on. Unit 17; `model_client.py`, `reader.declaration_headers`.
+
+Frozen interface.
+
+```
+SOURCE = "confirmer"
+CLASSES = ("addition", "omission", "contradiction", "decided_but_open", "open_but_decided")
+INSTRUCTIONS: str                                         # below
+Dissent(kind: str | None, brief_quote: str | None, restatement_quote: str | None, reason: str)    # frozen
+Attested(spans: tuple[str, ...], examples: tuple[str, ...], lines: tuple[Line, ...])  # frozen: the prose span ids and the example block ids the brief quote lies in; the restatement lines the other lies in
+ConfirmResult(source: str, code: str, reason: str, dissent: Dissent | None, attested: Attested | None, reply: object)    # frozen
+    source "confirmer" for a verdict (code confirmed, abstained, unattested or a class) or "writer" on an instrument fault (the model client's code).
+confirm_messages(brief, unit: str, restatement: Restatement) -> list[dict]
+confirm_schema() -> dict
+locate(quote: str, text: str) -> tuple[tuple[int, int], ...]
+check_quotes(dissent: Dissent, brief: Brief, restatement: Restatement) -> Attested | None
+confirm(brief, unit, restatement, *, num_predict, timeout, chat=model_client.chat) -> ConfirmResult
+```
+
+`INSTRUCTIONS`, the lead's draft in the spirit of the earlier confirmer's (`d0973f54:uroboros/harness/confirmation.py`, `INSTRUCTIONS`); kept
+only by the held-out rule (Prompt text), with no example turn:
+
+> You are an independent confirmer for Uroboros. You are a fresh, separate call, and you did not write the restatement. You are given a
+> request for Python code in full, with its sentences and its worked examples, the declared interface, and a restatement of what one
+> callable must do, written by a program from a reading of the request. Compare the whole request with the restatement, using only this
+> sheet. Rejecting is a correct and useful outcome wherever the restatement does not say what the request means. A sentence about another
+> callable is not a missing statement. A worked example is part of the request.
+> Confirm only if every statement agrees with the request, nothing the request states about this callable is missing, and nothing
+> contradicts it.
+> Otherwise dissent, with one class. addition: a statement says something the request does not say. omission: the request states
+> something about this callable that no statement covers. contradiction: a statement says the opposite of the request, or something
+> incompatible with it. decided_but_open: a statement decides something the request leaves open. open_but_decided: a statement leaves
+> open, or only permits, something the request decides.
+> A dissent quotes. restatement_quote is words copied exactly from the restatement. brief_quote is words copied exactly from the request.
+> addition needs restatement_quote. omission needs brief_quote. The other three need both. A quote that is not in the text is refused.
+> Abstain when the text does not settle a material distinction.
+> Return only the JSON the schema asks for.
+
+The user message: `The request, in full:` and `brief.text` verbatim; `Declared interface:` and the declarations as Python headers; `Restatement of
+<unit>:` and `restatement.text`. Nothing else. `confirm_schema()`: an object, all of these required: `decision` (confirm, dissent, abstain),
+`kind` (one of CLASSES or null), `brief_quote` (string or null), `restatement_quote` (string or null), `reason` (string).
+
+Rules.
+
+1. `locate(quote, text)`: every non-overlapping match of the quote's words, taken one by one and joined by runs of whitespace, in `text`
+   (an exact match up to whitespace); `()` for an empty quote.
+2. `check_quotes`: every quote present must be located in its text (the brief quote in `brief.text`, the other in `restatement.text`), else
+   None. The restatement quote must overlap at least one numbered line of the restatement (a quote in the header or the glossary selects no line).
+   The brief quote must overlap at least one prose span or example block (decision 11: the confirmer sees the examples, and a quote from an example block is attested). The quotes a class
+   needs: addition the restatement quote; omission the brief quote; the other three both. A missing one is None. A `kind` that is None or not in
+   CLASSES is None.
+3. `confirm`: a reply that is not `replied` is a writer fault with that code; a reply that is not valid JSON of the schema's shape is an
+   instrument fault, source `writer`, code `unavailable`. `confirm` is `confirmed`; `abstain` is `abstained`; a `dissent` whose quotes `check_quotes`
+   returns None for is `unattested` (it is not acted on); else the code is its class, with `attested` set. The reason is kept in the result and
+   the record, and is never shown to a reader (rulings, 2026-12-05: a reviewer's dissent reaches the reader only as a fact).
+4. A quote that selects every numbered line of the restatement is attested, and the record names it `broad` (Q5).
+
+Tests that must fail before the unit exists, with a scripted `chat`:
+
+| Case | Expected |
+|---|---|
+| `confirm` | `confirmed`, `attested` None |
+| `abstain` | `abstained` |
+| `dissent`, `addition`, a restatement quote that is a substring of a numbered line | `addition`; `attested.lines` holds that line |
+| the same with a quote that is not in the restatement | `unattested` |
+| the same with a quote inside the glossary | `unattested` |
+| `dissent`, `omission`, brief quote inside prose span `s2` | `omission`; `attested.spans == ("s2",)` |
+| `omission` with the brief quote inside an example block only | `omission`; `attested.spans == ()`, `attested.examples == ("x1",)` |
+| `contradiction` with only one of the two quotes | `unattested` |
+| `addition` with a restatement quote and also a brief quote that is not in the brief | `unattested` (a quote present must be found) |
+| a quote with different whitespace (a newline for a space) | located |
+| `kind` null on a dissent | `unattested` |
+| a quote that occurs on two lines | both lines in `attested.lines` |
+| `reply_incomplete`; a reply that is not JSON | `source == "writer"`, the code `reply_incomplete`; `unavailable` |
+| the messages | contain `brief.text` verbatim, the headers, the restatement, and no other text; no example turn; none of the reader's prompt |
+
+#### 2C unit 19: `confirm_acts.py`, what a dissent does
+
+Purpose. Each class of dissent sends spans down the ladder. This unit is that table, as a pure function.
+
+Files. `uroboros/confirm_acts.py`, `tests/test_confirm_acts.py`. Depends on. Unit 18.
+
+Frozen interface (pure).
+
+```
+FACT = "an independent check of the whole brief found that this reading does not say what the brief says"
+Acts(spans: tuple[str, ...], obligations: tuple[str, ...], fact: str, text: str)       # frozen
+acts(result: ConfirmResult, brief: Brief) -> Acts      # ValueError unless result.code is in CLASSES
+```
+
+The table. `L` is the spans that hold the obligations of the attested restatement lines (an obligation's span is the brief span whose offsets
+equal its provenance span); `B` is `attested.spans`.
+
+| Class | Needs | Spans read again, one rung down | The line's obligations |
+|---|---|---|---|
+| addition | restatement quote | `L` | named in the record; replaced by whatever the lower rung reads, or by nothing when the abstention check confirms the span states no requirement |
+| omission | brief quote | `B` | kept until the lower rung's reading replaces them |
+| contradiction | both | `L` and `B` | as addition |
+| decided_but_open | both | `L` | as addition |
+| open_but_decided | both | `B` | kept until replaced |
+
+Addition and decided_but_open act alike on the ladder. They differ in what the dissent had to show (decided_but_open must also quote the
+brief where it leaves the matter open), and in the hand-back text. So there are five codes, because the quotes required and the reports differ, though there are three distinct sets of spans.
+
+`spans` are the ids, in the order of the brief, without repeats. A brief quote that lies only in an example block (decision 11) names no prose span: the spans read again are then every span that holds an obligation of the unit (`L` of all the unit's lines), since the restatement lacks or contradicts what an example states and no sentence is named. The example itself is never changed (it is brief authority, known at compile time). `obligations` are the ids of the attested lines' obligations, in order.
+`fact` is `FACT`: the only thing a reader is ever shown of the dissent (never the reason, never the quotes). `text` is the reason a run
+hands back with when the reading budget ends on this dissent (`ask` with no question):
+
+| Class | `text` |
+|---|---|
+| addition | `the confirmer found a statement the brief does not make ([ids]): "<restatement quote>"` |
+| omission | `the confirmer found something the brief states that the reading lacks: "<brief quote>"` |
+| contradiction | `the confirmer found a statement that contradicts the brief ([ids]): "<restatement quote>" against "<brief quote>"` |
+| decided_but_open | `the confirmer found a statement that decides what the brief leaves open ([ids]): "<restatement quote>"` |
+| open_but_decided | `the confirmer found that the reading leaves open what the brief decides: "<brief quote>"` |
+
+Tests that must fail before the unit exists: each class on a result whose line holds obligation `s1.1` (span `s1`) and whose brief quote lies in
+`s3`: addition `spans == ("s1",)`; omission `("s3",)`; contradiction `("s1", "s3")`; decided_but_open `("s1",)`; open_but_decided `("s3",)`;
+the order follows the brief when the spans are given in the other order; the texts as in the table with the ids and quotes filled in; a code
+`confirmed` is a ValueError; `fact` is `FACT` and holds no quote.
+
+#### 2C unit 20: `state.py` and `next_move.py`, the rung, the pending span and the unit due
+
+Purpose. The controller sees the ladder and the confirmations. Confirmation is part of `read` (S8): no new move.
+
+Files. `uroboros/state.py`, `uroboros/next_move.py`, `uroboros/codes.py` (no row: the codes are unit 3's, 5a's, 15's, 16's and 18's),
+`tests/test_state.py`, `tests/test_next_move.py`, `tests/test_episode.py`, `docs/EPISODE.schema.json` where it lists calls or State fields.
+Depends on. Units 5, 15, 16, 18 and 19. Tier Sonnet. An exception to "one unit is one module", as Phase 2S's units 2, 4, 6 and 8.
+
+Frozen interface.
+
+```
+RUNGS = ("reader", "clauses", "formula")
+next_rung(rung: str) -> str                       # reader to clauses, clauses to formula, formula to formula
+SpanReading gains: rung: str = "reader", code_reading: gse_code.Reading | None = None, clauses: ClausesResult | None = None, reread: bool = False
+Confirmation(unit: str, digest: str, result: ConfirmResult, spans: tuple[str, ...])       # frozen
+State gains: confirmations: tuple[Confirmation, ...]     # the last field; every constructor of State in tests gains it
+pending_spans(state) -> tuple[str, ...]           # span ids with at least one proposed prose obligation, no known one, and reread False
+reading_spans(state) -> tuple[str, ...]           # unconfirmed_spans(state) minus pending_spans(state), plus every span with reread True
+units_due(state) -> tuple[str, ...]               # the units to confirm, below
+unit_obligations(state, unit) -> tuple            # the unit's prose obligations, in obligation order
+Move gains: units: tuple[str, ...] = ()
+```
+
+Rules.
+
+1. `unconfirmed_spans` keeps its meaning: no known obligation and no settled abstention. `pending_spans` is the part of it that is waiting for
+   a confirmation and no reading.
+2. `units_due(state)`: empty while `reading_spans(state)` is non-empty (a unit is due only when no span waits to be read). Else the units
+   (by `restatement.unit_key`) of the proposed prose obligations, in first-appearance order, for which no `Confirmation` has `digest ==
+   restatement.restate(unit, unit_obligations(state, unit), state.brief).digest` and a code of `confirmed` or `abstained`. A dissent or an
+   unattested verdict at the current digest leaves the unit due: the confirmer is called again (bounded by the reading budget). A unit with no
+   prose obligation is not confirmed (S7): the abstention check judges its spans.
+3. `next_move`'s `read` rule is eligible when `reading_spans` or `units_due` is non-empty. The move's `spans` are `reading_spans` followed by the
+   spans of the due units' obligations, in brief order; its `units` are `units_due`; its warrant is the codes that caused it: `(reader,
+   abstained)` as now, `(code_reader, refused)` for a refusal at the first rung, `(confirmer, <code>)` for a confirmation that sent spans down or is
+   to be repeated, `(reviewer, dissent)` as now.
+4. `ask` is eligible for a unit whose last `Confirmation` at the current digest is `abstained`, warrant `(confirmer, abstained)`, with no
+   question: the run hands back with the reason `the confirmer could not decide whether the reading of <unit> says what the brief says`. For a
+   dissent the reading budget has ended on, `ask` carries `confirm_acts.acts(...).text` as the reason. These are the existing `_ask_abstained`
+   and `_ask_unread` rules widened; no new ask rule.
+5. A rung is never lowered by `next_move`; `run` sets `reread` and the rung (unit 21).
+6. The episode encodes `Confirmation`, `Reading`, `ClausesResult` and `ConfirmResult` as it encodes every value reachable from State.
+
+Tests that must fail before the unit exists:
+
+| State | Expected |
+|---|---|
+| two spans, neither read | `reading_spans` both; `read` with both |
+| both read at rung `reader`, each with a proposed obligation of unit `m.f`, no confirmation | `pending_spans` both; `reading_spans` empty; `units_due == ("m.f",)`; `read`, `units == ("m.f",)`, spans both |
+| the same with a `Confirmation` of code `confirmed` at the current digest and the obligations known | no `read`; the next rule |
+| a `Confirmation` of code `addition` at the current digest, spans `s1` marked `reread` | `reading_spans == ("s1",)`; `read` with `s1` |
+| a `Confirmation` of code `unattested` at the current digest | `units_due` still holds the unit |
+| a `Confirmation` of code `abstained` at the current digest | `ask`, no question, warrant `(confirmer, abstained)` |
+| a `Confirmation` at a digest the restatement no longer has | the unit is due again |
+| a unit with spans all settled by confirmed abstentions | no unit due |
+| a reading with `reread` and rung `clauses` | `next_rung == "formula"` |
+| every code in a warrant | in the code table (the `Move` validator) |
+| `State` and `SpanReading` built as before | still build (the defaults) |
+
+#### 2C unit 21: `run.py` and `cli.py`, the ladder, the confirmation and the statuses
+
+Purpose. `run` walks a span down the ladder, confirms the units that are due, and gives the statuses of Status.
+
+Files. `uroboros/run.py`, `uroboros/cli.py`, `uroboros/record.py`, `uroboros/codes.py` (the remedy text of four rows, no new row),
+`tests/test_acceptance.py`, `tests/test_two_sign_acceptance.py`, `tests/test_two_sign_answers.py`, `tests/test_cli.py`, `tests/test_record.py`. Depends on. Unit 20. Tier
+Sonnet. An exception to "one unit is one module".
+
+Frozen interface.
+
+- `run.Instruments` gains `read_code(brief, span, *, number_from) -> gse_code.Reading`, `clauses(brief, span, *, num_predict, timeout, previous) ->
+  ClausesResult` and `confirm(brief, unit, restatement, *, num_predict, timeout) -> ConfirmResult`. `cli.real_instruments()` gives
+  `gse_code.read_span` with `gse_code_seed.seed()`, `clauses.propose` and `confirm.confirm`. A test gives fakes.
+- `run._read_span(run, span)` walks the ladder from the span's start rung (`reader`, or the rung below the last when the span is `reread`):
+  1. rung `reader`: `read_code`. `read`: the obligations are proposed; `non_bearing` is an abstention; `refused` goes to the next rung.
+  2. rung `clauses`: `clauses` then `clauses.read_clauses`. `proposed` and read: the obligations are proposed. `abstained`, or every clause
+     `non_bearing`: an abstention. `unattested`, or a refusal of any clause: the next rung. A writer fault is the instrument's `remeasure`.
+  3. rung `formula`: the existing sequence, unchanged: `propose`, the checker, `gse_code`'s GSE call (`read_gse`), the per-span reviewer on each
+     admitted entry (`_review_one`). An entry the reviewer confirmed has its per-span check.
+  4. An abstention at any rung is judged by `_review_abstention` (unchanged): confirmed, the span is settled; dissent, the span is
+     marked `reread` and its rung is the next one; abstained, `ask`.
+  5. The `SpanReading` records the rung, `code_reading` and `clauses`. The calls are recorded as `gse_code` and `clauses` in `_took`.
+- `run._confirm(run, unit)`: first `example_check.check` over the unit's prose obligations and the brief's examples. A `contradicts_example` finding
+  marks the spans of its deciding obligations `reread`, one rung down, and shows the next call of each span the refusal in full (the checker's
+  refusals are shown in full, being deterministic: the example's lines and the outcome); the confirmer is not called on that pass. A `bounded` or
+  `unsupported_query` finding (the lead's decision, 2026-12-06) is not a pass: the confirmer is not called, the unit's obligations stay `proposed`,
+  no span is marked `reread` (re-reading would give the same readings), the finding is recorded as a named residual (the example's lines and
+  the solver's code) in the record and the report, as a `bounded` region is, the unit stays due, and the pass counts one against the reading
+  budget like a refusal; when the budget ends the run hands back (`ask` with no question) with the residual's text. Else `restatement.restate(unit, unit_obligations, brief)`, `confirm.confirm`, a `Confirmation`, and a `confirmation`
+  record entry (`unit`, `digest`, `code`, `reason`, the quotes, `broad`, the acts). `confirmed`: the unit's obligations become known. A class: `confirm_acts.acts`; each
+  span it names is marked `reread` with its rung moved one down, and `FACT` is added to what the next call of that span shows (the clauses
+  `previous` lines and the reader's, as `_ABSTENTION_FACT` is). `unattested`: nothing is marked; the unit stays due. `abstained`: `ask`. A writer fault
+  is `remeasure` of the confirmer.
+- `run._read(run, current, move)`: reads `move.spans` that need it (not the pending ones), then confirms `move.units`. The reading budget
+  counts the pass as a re-read when any of its spans was read before, and its progress is more confirmed spans (unchanged).
+- Status (`run._span_obligations` and `run._obligations`): a prose obligation is `known` when its unit's `Confirmation` at the current digest is
+  `confirmed` and, when its span's rung is `formula`, the per-span reviewer confirmed it. Else `proposed`. An example is `known` already.
+- The four remedy texts and consumers of The code table named in Codes Phase 2C adds are changed, in the table and in `codes.py`.
+
+Test defaults, so that the existing end-to-end tests keep their move sequences. `tests/test_cli.py`'s `instruments(...)` and the bases of
+`tests/test_acceptance.py`, `tests/test_two_sign_acceptance.py` and `tests/test_two_sign_answers.py` give the three new instruments these
+fakes: `read_code` returns a `refused` Reading (`unread_token`); `clauses` returns an `unattested` result (never `abstained`: an abstention would
+reach the abstention check and settle the span before the formula rung ran, and every scripted reading would disappear); `confirm` returns
+`confirmed`. A `read` move reads its spans and then assembles the State again and confirms the units then due, in the same move, so a
+first reading and its confirmation are one `read` move. With these defaults every existing end-to-end test passes with its moves unchanged;
+a test that asserts the whole record's kinds is updated for the `confirmation` entries and the new calls, and each such change is
+reported. These test files are in this unit's Files.
+
+Tests that must fail before the unit exists (scripted instruments):
+
+| Case | Expected |
+|---|---|
+| a span the fixture lexicon reads; the confirmer confirms | one `read_code` call, no `clauses` and no `reader` call; the obligation `known` after the confirmation; the record has a `confirmation` entry |
+| a span the lexicon refuses; the clauses are read | no `reader.propose` call; the clauses' obligations `known` after the confirmation |
+| a span refused at both | the formula rung runs, `read_gse` and the per-span reviewer are called; the obligation is `proposed` until the confirmation, and not `known` when the reviewer dissents |
+| a confirmer `addition` quoting the line of a `reader`-rung obligation | the span is marked `reread` at rung `clauses`; the next read calls `clauses`, not `read_code`; the dissent's reason is in no model message |
+| a span at rung `formula` and a dissent | the span is re-proposed with the fact line |
+| an example check `bounded` or `unsupported_query` on a unit | the confirmer is not called; the obligations stay `proposed`; one pass is counted against the budget; at the budget's end the run hands back naming the residual |
+| a confirmer `unattested` | no span marked; the confirmer is called again; after the reading budget the run hands back |
+| a confirmer `abstained` | `ask`, no question; hand back with the text of unit 20 rule 4 |
+| a reading that contradicts an example | `contradicts_example`; its deciding spans are `reread` one rung down; the confirmer is not called on that pass; the next call of the span shows the refusal in full |
+| a unit whose obligations changed after a confirmation | confirmed again |
+| `reader.propose` | is not called for a span the first or second rung read |
+| `review.review` | is not called for any entry of the first two rungs |
+| `review.review_abstention` | is called for a `non_bearing` reading |
+
+#### 2C unit 22: the brief's words in the request
+
+Purpose. The writer sees the brief's words, verbatim, beside the checks. The earlier writer's request put the brief's whole prose first
+(`interface_build._message`); the writer here sees only checks rendered as Python.
+
+Files. `uroboros/render_enforcement.py`, `uroboros/render_request.py`, `tests/test_render_enforcement.py`, `tests/test_render_request.py`.
+Depends on. L7.
+
+The rule is one derivation, N renderers: both renderers already take the `brief`. `Enforcement` gains `words: str`, which is `brief.text` verbatim
+(prose and examples). `request` has a new second section, after the instruction and before the functions, in every kind that has a request:
+
+```
+The brief, in the person's own words (read-only; the checks below come from it):
+```text
+<brief.text, verbatim, with its trailing whitespace removed>
+```
+```
+
+It is read-only context and not a check: the compiler enforces tests, slots and exclusions, and reads none of the brief's prose, as it reads
+none of `Move.context`. So the rule "differ in wording, never in content" holds: what is enforced is all in the request, and the request's
+one addition is words that nothing enforces. The run record logs `Enforcement.words` with each request. A pass count is still never shown;
+an example is the person's words, not a score.
+
+Tests that must fail before the unit exists: for each of the five kinds, `request(...)` contains `enforcement.words` verbatim as its second
+section; the brief with examples is in it with its `>>>` lines; `enforce(...).words == brief.text`; the sections after it are as before and in
+the same order; the request digest changes when the brief's text changes and nothing else does; a brief with no prose (examples only) renders; no
+section carries a count of passing tests.
+
+#### 2C unit 23: the corpus's briefs
+
+Purpose. The stress corpus's worked examples move into its briefs, in doctest form. `intent.md` keeps them as the runner's answer key, unchanged.
+
+Files. `experiments/stress-20261205/tasks/*/brief.txt` and the briefs of the levels, `tests/test_corpus_examples.py`,
+`tests/fixtures/discount_price/brief.txt` and `tests/fixtures/discount_price/decl.py`, `tests/test_two_sign_acceptance.py`. Depends on. Units 3, 4,
+5 and 21. Haiku, with the lead reading each brief's diff against its `intent.md` (a worker does not judge its own unit).
+
+Rule of transcription. An example is transcribed only where `intent.md` gives a concrete call and its concrete result, in the form
+`name(args) -> value` or `name(args) raises E`, as an intended example. Not transcribed: a result `intent.md` marks as not intended ("Coupon
+first would have given 200: that is NOT intended"), a prose consequence with no call, an "open point". A call that `intent.md` gives as
+`name(args) raises E` is transcribed as a block with a Traceback of that class (`Traceback (most recent call last):` then `E`); on a declared
+function with a return annotation it compiles to a point obligation (S15), on any other callable to a history. A sequence on a class
+(`push(5); push(3); size() -> 2`) is one block on a fresh receiver; a block that `intent.md` says continues from an earlier state is the same block.
+Each block follows a blank line and is followed by one. Prose is not changed. A call with no stated result is not transcribed.
+
+Example (discount_price):
+
+```
+Prices and coupons are whole cents.
+The percent off is a whole number from 0 to 100.
+The percentage is taken off the price first, and then the coupon is taken off what is left.
+The amount taken off by the percentage is rounded down to a whole cent.
+The result is never below zero.
+
+>>> price_after(1000, 10, 50)
+850
+>>> price_after(1000, 50, 600)
+0
+>>> price_after(999, 15, 0)
+850
+>>> price_after(199, 33, 0)
+134
+>>> price_after(100, 0, 500)
+0
+>>> price_after(100, 100, 0)
+0
+```
+
+`tests/test_corpus_examples.py`: every brief of `MANIFEST.json` that has a `>>>` line compiles with no refusal and no conflict
+(`example_compiler.compile_all`, `example_conflicts.conflicts`) against its own `decl.py`; every brief without one is listed in the test as having
+none, so a brief that loses its examples is seen. The two-sign acceptance test is edited to read its brief and declarations from
+`tests/fixtures/discount_price/`, copies of the files as they were before this unit: its checks (the sequence `read`, `read`, `ask`, the
+`E` answer, the delivery) describe that brief, and the examples change what a run of the new brief does. `tests/test_manifest.py` still
+passes. The fleet job and `RUN.md` are not changed.
+
+#### 2C unit 24: the documents
+
+Purpose. The approved text in the documents.
+
+Files. `docs/SEMANTIC_COMPUTER.md` (part 2, The controller's moves' `read` row, What the writer sees, Rival resolution's worked-example bullet, The
+two-sign partition's region table and its note on the domain, The contract from the brief, the source table), `docs/INTENT_LANGUAGE.md`
+(Obligations, with rule 2, Histories' outcome channels, The solver, The reader, Proposal forms, Examples, Checker codes),
+`docs/BUILD_SPEC.md` (this section and the rows of the module tables), and `docs/SEMANTIC_OPERATORS.md` (the Realization table's rows for
+`return_or_raise` and `exception_class`, which say they act on histories only: they now also act on an expression obligation that states a
+raise, unit 0d). `docs/THESIS.md` holds no claim that this phase changes and is not touched. Built by the lead's commit that writes them;
+this row is `built` then.
+
+#### 2C unit 25: the acceptance of the phase
+
+Purpose. The checks below, in `tests/test_contract_acceptance.py`.
+
+Files. `tests/test_contract_acceptance.py`. Depends on. Units 21 and 22. Tier Sonnet.
+
+#### Acceptance of Phase 2C
+
+Deterministic, in the manner of `tests/test_acceptance.py` and `tests/test_two_sign_acceptance.py` (the lead's decision): the readings of the
+4B, the reviewer, the clauses and the confirmer are scripted; the reader's lexicon is the fixture lexicon (so no check depends on the seed's
+entries, which unit 15a tests on their own); the
+writer is scripted; `--no-detective`; everything else is real. Each check asserts on `<out>/record/run.jsonl`, the episode and the report.
+The unit tests use synthetic contracts and not the corpus briefs.
+
+1. **(c) Every example in a brief becomes a known obligation with no model call.** A brief of examples only on `price_after`, and one on
+   `MinStack` with the receiver implicit, with instruments that fail the test when any model instrument is called: the `examples` entry names
+   each block with `compiled`; every example's obligation is in the confirmed set from the first state; tests enrolled for them are the
+   examples' histories; the point examples are in the solver's premises; a scripted writer's right reply is delivered; and a brief with a refused example exits 2 and writes no record.
+2. **(a) Prices and coupons.** The `discount_price` brief with its examples (the corpus's, unit 23), readings scripted. Sentence 1, "Prices
+   and coupons are whole cents.": the fixture lexicon refuses it, the clauses are scripted to abstain, the formula proposal is scripted to the
+   pilot's own miss (`result == price - price * percent_off // 100 - coupon`), the per-span reviewer scripted to confirm. The unit's
+   confirmer is scripted to dissent with class `addition` and a restatement quote taken from that line. The quote is attested; sentence 1 is
+   marked `reread`; the formula rung's re-proposal is scripted to abstain; the abstention check to confirm; the second confirmation to confirm.
+   (With the example check on, the readings of sentences 1, 3 and 5 are inconsistent among themselves at `(1000, 50, 600)`, so the check
+   passes them, `consistent`: that collision is Phase 2S's. The confirmer is what removes sentence 1.) Then: the run holds no obligation from sentence 1; no `answer`; and with the other sentences read as in the Phase 2S check 1 the run's
+   first `ask` carries a question whose readings include one that predicts 0 at the witness `(100, 100, 100)`, or the run delivers. With
+   the confirmer scripted to confirm at once instead, the obligation from sentence 1 is known: that is the pilot's miss, and the check
+   shows the confirmer is what removes it.
+3. **(b) Changing the contract changes what is derived, tested and repaired** (prompt 246), on a variation the system has not seen. Two
+   briefs on `def band(n: int) -> int` read by the fixture lexicon. Brief A is the sentence `If n is under 10, the result is 5; otherwise,
+   the result is 7.`, a blank line, and the block `>>> band(11)` then `7`. Brief B is `If n is under 12, the result is 5; otherwise, the
+   result is 7.`, a blank line, and the block `>>> band(11)` then `5`. They differ in one clause and in one example: the restatement text differs in that clause only; the obligations'
+   applicability differs; the separating history and the writer request differ (the request holds the changed brief text verbatim, and the
+   changed test); a scripted writer right for the first is refused by the second's test and repaired by a request that names the step.
+3b. **A reading that contradicts an example is refused, by the solver, with no model.** On `band` with the example `band(11) -> 7`, a reader
+   rung scripted to read "If n is under 12, the result is 5." alone: `contradicts_example`, naming the example's lines; the span moves to the
+   `clauses` rung; the confirmer is not called on that pass. With the sentence read as `n < 10 -> 5` and `n >= 10 -> 7` it is `consistent` and goes on.
+   A point example pins its input: the partition class at `n = 11` is `dof_plus`; and an example against a prose collision reaches Phase 2S's
+   repair question, in which "the example yields" is among the rivals.
+3c. **A conditional raise is stated, partitioned, tested and repaired like a returned value** (Rohan, 2026-12-06: "Yes it should"). On `def
+   band(n: int) -> int`, the fixture lexicon, a brief of the sentence `If n is negative, the function raises ValueError.` then `If n is
+   under 10, the result is 5; otherwise, the result is 7.` and the block `>>> band(-1)` with a Traceback `ValueError`. (i) The example is a
+   known point obligation, `result == raises(ValueError)` at `n == -1`, with no model call; the sentence is read by the first rung into a
+   required obligation of the same body under `n < 0`. (ii) At `n = -1` the partition class is `dof_plus` with the one allowed outcome the
+   raise, and so at every probe with `n < 0`; at a probe with `0 <= n < 10` the allowed outcome is `5`. (iii) The example check on a reading of `If n is
+   negative, the result is 0.` is `contradicts_example`; with both that sentence and the raising one the partition at every probe with `n < 0` is a
+   `collision`, which reaches Phase 2S's repair question, whose readings include one that predicts `raises ValueError` and one that predicts
+   `0`, with the text `raises ValueError` and never `Raised(...)`. (iv) The tests the plan enrols for the raise are rendered with
+   `pytest.raises(ValueError)`; a scripted writer that returns 5 at `n = -1` is `contradicted` by the observer, naming the step, and a
+   repaired reply that raises is `passed`. (v) A reading `result >= 0`, scripted into the formula rung for a sentence of the brief, beside the raising sentence
+   leaves every probe with `n < 0` `dof_plus`, not a collision (S16). (vi) No `Raised` object appears in any text sent to a model or shown to the person.
+4. **(d) A planted addition in a restatement is dissented with a checked quote.** A reading of `band` that carries one obligation the
+   brief does not state (scripted into the reader's rung); the confirmer scripted to dissent `addition`, quoting the added line: attested, the
+   span `reread`, the obligation not known. The same with a quote that is in neither the brief nor the restatement: code `unattested`, no span
+   marked, the unit confirmed again. A `contradiction` with only one quote: `unattested`. An omission quoting an example line only: attested, every span that holds an obligation of the unit read again, the example untouched.
+5. **Consistency, on every run of the checks above.** No `reader.propose` call for a span the first two rungs read; no `review.review` call for
+   an entry of the first two rungs; every `confirmation` entry's `digest` equals the digest of the restatement text of its unit at that time; the
+   brief's words are the second section of every writer request; the reason of a dissent is in no message to a model; the record has no
+   `answer` that no `question` preceded.
+6. **The procedure, not a gate (run by the lead on a live 4B).** (i) The held-out evaluation of Prompt text on fresh briefs and sentences. (ii)
+   The corpus: `discount_price` and the `room_booking` levels, as the Phase 2S procedure ran them, with the examples in the briefs; the report
+   states how many spans each rung read and how many confirmations dissented.
+
 ### L8 composition
 
 After the single-module core works. The same obligations, scoped to the export and the unit.
@@ -1248,7 +3232,7 @@ After the single-module core works. The same obligations, scoped to the export a
 
 ## Order
 
-L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
+L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
 
 Scope of the first build: functions, modules, and supplied classes (behaviour across calls). Multi-module work is
 specified here and built after, as the composition family on the working core (rulings, scope of the first
@@ -1261,7 +3245,9 @@ The haiku workflow (rulings, 2026-12-04).
 - Haiku builds each unit whose row and interface the lead has fixed.
 - The Sonnet coder builds the units that need judgment within a fixed design: `lifting.py`, `separators.py`,
   `form_plan.py`, `next_move.py`, `render_enforcement.py`, `render_request.py`, and, in Phase 2S, `partition.py` and the two-sign
-  `detective_adapter.py` (units 2 and 7).
+  `detective_adapter.py` (units 2 and 7). In Phase 2C: the reader's `gse_code_parse.py`, `gse_code_sentence.py`, `gse_code_claims.py` and
+  `gse_code_complement.py` (units 9, 10, 12 and 13), the conditional raise's solver and partition (units 0b and 0c), the wiring of
+  `state.py`, `next_move.py`, `run.py` and `cli.py` (units 20 and 21) and the acceptance (unit 25). The other Phase 2C units are Haiku's.
 - Anything a unit's row does not cover stops and escalates to the lead. That includes a new code, and a source
   claiming something outside its column of the source table. The lead checks it against Rohan's words and
   records a ruling if one is needed.
@@ -1282,7 +3268,7 @@ measure of complexity". And earlier (prompt 164): "The link to complexity should
 well-calibrated to complexity".
 
 σ is the budget. There are no fixed counts.
-
+ Confirmed: the field is built (unit 0f).
 - **Histories checked:** σ, exact or its bound.
 - **Questions to the person:** they stop at κ → 0.
 - **Construction:** it continues while each attempt makes progress (`rung_up` or `gained`). It stops after as many
