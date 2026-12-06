@@ -136,8 +136,27 @@ class _Blockers:
             self.items.add(f"undefined:{ident}:{reason}")
 
 
+_MEMO: dict[str, Decision] = {}
+_MEMO_LIMIT = 200_000
+
+
 def decide(query, premises: tuple[Obligation, ...], context: Unit, domains: dict[str, Domain], ceiling: int,
            relations: dict[str, Relation] | None = None) -> Decision:
+    """The decision, remembered by its exact arguments: decide_fresh is pure in them, so the same query over the same premises,
+    context, domains, ceiling and relations is answered once. The key is their repr, which tells 1, 1.0 and True apart
+    where equality would not. A call that raises is not remembered."""
+    key = repr((query, premises, context, sorted(domains.items()), ceiling, None if relations is None else sorted(relations.items())))
+    found = _MEMO.get(key)
+    if found is None:
+        found = decide_fresh(query, premises, context, domains, ceiling, relations)
+        if len(_MEMO) >= _MEMO_LIMIT:
+            _MEMO.clear()
+        _MEMO[key] = found
+    return found
+
+
+def decide_fresh(query, premises: tuple[Obligation, ...], context: Unit, domains: dict[str, Domain], ceiling: int,
+                 relations: dict[str, Relation] | None = None) -> Decision:
     _refuse_bad_ids(premises)
     rels = relations or {}
     query = expand(query, rels)
