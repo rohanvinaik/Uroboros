@@ -139,3 +139,11 @@ def test_examples_is_a_record_kind_and_its_entry_is_appended_like_any_other(tmp_
     opened = record.open_record(tmp_path)
     entry = record.append(opened, "examples", {"blocks": [{"id": "x1", "line": 3, "code": "compiled", "obligation": "x1"}]})
     assert entry.kind == "examples" and entry.payload["blocks"][0]["obligation"] == "x1"
+
+
+def test_a_confirmation_entry_is_a_kind_and_keeps_its_payload(tmp_path):
+    opened = record.open_record(tmp_path)
+    payload = {"unit": "m.f", "digest": "d", "code": "addition", "reason": "why", "brief_quote": None, "restatement_quote": "q",
+               "broad": ["L1", "L2"], "acts": {"spans": ["s1"], "fact": "f"}}
+    entry = record.append(opened, "confirmation", payload)
+    assert "confirmation" in record.KINDS and entry.kind == "confirmation" and entry.payload == payload

@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 from unittest import mock
 
+import ladder_fakes
 from uroboros import cli, detective_adapter, gse_reader, model_client, report, run, writer
 from uroboros.state import pending_questions
 from uroboros.checker import Entry
@@ -58,7 +59,7 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
     base = cli.real_instruments()
     tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "review_abstention": dissent,
                                "write": write, "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
-                               **silent_banks(), **instruments})
+                               **ladder_fakes.defaults(), **silent_banks(), **instruments})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
             "--out", str(out), "--ceiling", str(ceiling), "--authority", "operator", "--test-timeout", "5", *extra]
     stdout = io.StringIO()
@@ -86,7 +87,7 @@ def test_check_1_a_collision_reaches_a_repair_question_and_e_makes_r_never_occur
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
     built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
-                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40)
+                  writes=[DISCOUNT_WRITE], stdin="E\n", ceiling=40, review_abstention=abstentions((SPAN_1,), (SPAN_4,)))
     questions = [q["text"] for q in built.of("question") if "allows no outcome for these calls" in q["text"]]
     assert questions, [q["text"] for q in built.of("question")]
     assert all(f"{letter}:" in questions[0] for letter in ("B", "C", "D", "E"))
@@ -129,7 +130,7 @@ def test_check_1_a_keeps_the_brief_and_hands_back(tmp_path):
     brief = (TASK / "brief.txt").read_text(encoding="utf-8")
     declarations = (TASK / "decl.py").read_text(encoding="utf-8")
     built = build(tmp_path, module="discount_price", brief=brief, declarations=declarations, readings=DISCOUNT_READINGS,
-                  writes=[DISCOUNT_WRITE], stdin="A\n", ceiling=40)
+                  writes=[DISCOUNT_WRITE], stdin="A\n", ceiling=40, review_abstention=abstentions((SPAN_1,), (SPAN_4,)))
     assert built.code == 1
     assert "the person kept the brief as written" in built.stdout
 

@@ -12,7 +12,8 @@ Frozen interface (L7, cli.py; the lead's brief for the build loop):
         [--model-timeout S] [--test-timeout S] [--detective-deadline S] [--no-detective]
     main(argv=None, *, stdin=None, stdout=None, instruments=None) -> int. The exit code: 0 delivered, 1 handed back, 2 a refusal
         to start. instruments is a run.Instruments (a test gives fakes); None gives real_instruments().
-    real_instruments() -> run.Instruments: the real reader, reviewer, GSE, writer, observer, Detective adapter and banks.
+    real_instruments() -> run.Instruments: the real reader, reviewer, GSE, the deterministic reader (gse_code.read_span with the seed lexicon),
+        the 4B's clauses, the confirmer, writer, observer, Detective adapter and banks.
     The ceiling is budget.ceiling(flag): without the flag or UROBOROS_CEILING it is a ValueError, printed, and exit 2. --out must
         not exist or be empty. The run record is <out>/record/run.jsonl; the episode is <out>/episode/episode.jsonl with its objects/
         store (episode.py): the header first, each step with its calls and consequence, the outcome last, also for a fault.
@@ -23,7 +24,7 @@ Frozen interface (L7, cli.py; the lead's brief for the build loop):
 The lead's decisions, not Rohan's rulings: the authored bounds are the `# bound: <class>` comments of the declarations file
 (brief.py), each measured on every accepted incumbent (run.py); the values of
 the three limits are recorded with the ceiling at the start of the run; an ask with no question (a brief conflict, spans
-left unread after the reading budget, a reviewer that abstained) is printed and the run hands back with its text as the
+left unread after the reading budget, a reviewer that abstained, a confirmer that abstained or whose dissent the reading budget ended on) is printed and the run hands back with its text as the
 reason, so the person revises the brief; a Detective residual is a question (run.py). The defaults of the three limits below (MODEL_TIMEOUT, TEST_TIMEOUT,
 DETECTIVE_DEADLINE) are properties of the instruments, not task budgets, which are σ's; lint_fixable reads ruff's own fix report
 (a region whose findings all carry a safe fix).
@@ -34,6 +35,7 @@ Standard library and the package's own sources.
 import argparse
 import ast
 import dataclasses
+import functools
 import json
 import subprocess
 import sys
@@ -54,10 +56,14 @@ from uroboros import (
     brief,
     budget,
     detective_adapter,
+    clauses,
+    confirm,
     detective_banks,
     episode as episodes,
     example_compiler,
     example_conflicts,
+    gse_code,
+    gse_code_lexicon,
     gse_reader,
     observer,
     reader,
@@ -267,6 +273,9 @@ def real_instruments() -> run.Instruments:
         review=review.review,
         review_abstention=review.review_abstention,
         read_gse=gse_reader.read_span,
+        read_code=functools.partial(gse_code.read_span, lexicon=gse_code_lexicon.seed()),
+        clauses=clauses.propose,
+        confirm=confirm.confirm,
         write=writer.write,
         observe=observer.observe,
         standing=detective_adapter.standing,

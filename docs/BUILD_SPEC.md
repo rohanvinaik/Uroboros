@@ -49,7 +49,7 @@ table and the source table there.
 | Brief | open | the site is open; its rivals go to the person | `ask` |
 | Brief | conflict | resolve the conflict with the person | `ask` |
 | Reader | proposed | check the proposal | `checker.py` |
-| Reader | abstained | propose again for the span | `read` |
+| Reader | abstained | check the abstention | `review.py` |
 | Proposal checker | admitted | review the proposal against its span | `review.py` |
 | Proposal checker | syntax | re-propose for the span | `read` |
 | Proposal checker | undeclared_call | re-propose for the span | `read` |
@@ -59,8 +59,8 @@ table and the source table there.
 | GSE reader | structured | show a disagreement between GSE's structure and the proposal to the reviewer | independent reviewer |
 | GSE reader | unread | none: carries no evidence (the informational zero) | none |
 | GSE reader | partial | none: carries no evidence (the informational zero) | none |
-| Independent reviewer | confirmed | the obligation becomes known, with the brief span as authority; it may be a premise | solver |
-| Independent reviewer | dissent | re-propose for the span | `read` |
+| Independent reviewer | confirmed | the obligation is confirmed by this check; with its unit's confirmation it becomes known, with the brief span as authority; it may be a premise | solver |
+| Independent reviewer | dissent | the span is read again, one rung down | `read` |
 | Independent reviewer | abstained | the proposal stays proposed, never a premise; the span's obligation is open intent | `ask` |
 | Solver | entailed | use the consequence to settle rivals | structure resolver |
 | Solver | refuted | use the consequence to settle rivals | structure resolver |
@@ -129,7 +129,7 @@ table and the source table there.
 | Transition comparator | same_rung | change approach: repair with the previous realization excluded | `repair` |
 | Transition comparator | rung_down | reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded | `repair`, `hand_back` |
 | Run record | repeated_request | change the move: repair with the previous realization excluded, else hand back | `repair`, `hand_back` |
-| Controller | read | the 4B proposes or re-proposes for the span | `reader.py` |
+| Controller | read | the span is read, or read again one rung down (the deterministic reader, else the 4B's clauses, else the 4B's formula proposal); the units that are due are confirmed | `gse_code.py`, `clauses.py`, `reader.py`, `confirm.py` |
 | Controller | ask | put the highest-κ question to the person | `questions.py` |
 | Controller | construct | issue the first request | `render_enforcement.py`, `render_request.py` |
 | Controller | repair | name the semantic step in the request | `render_enforcement.py`, `render_request.py` |
@@ -1578,7 +1578,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | built |
 | `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | built |
 | `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | built |
-| `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | not built |
+| `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | built |
 | `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | not built |
 | the corpus's briefs | the worked examples in doctest form | Haiku | not built |
 | the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | not built |
@@ -3023,7 +3023,7 @@ Tests that must fail before the unit exists, with a scripted `chat`:
 | `reply_incomplete`; a reply that is not JSON | `source == "writer"`, the code `reply_incomplete`; `unavailable` |
 | the messages | contain `brief.text` verbatim, the headers, the restatement, and no other text; no example turn; none of the reader's prompt |
 
-Built: `uroboros/confirm.py`, `tests/test_confirm.py` (34 tests, the parametrized rows included). `Attested` gains `broad` (the lead's ruling, 2026-12-06): the ids of the restatement lines a quote selected when it selects every numbered line, `()` when none, no bool, and `()` for a one-line restatement whatever the quote (the lead's ruling, 2026-12-06); unit 21 records it., the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Not built here: the record's naming of a `broad` quote (rule 4): `Attested` has no field for it, and no record module is in this unit.
+Built: `uroboros/confirm.py`, `tests/test_confirm.py` (34 tests, the parametrized rows included). `Attested` gains `broad` (the lead's ruling, 2026-12-06): the ids of the restatement lines a quote selected when it selects every numbered line, `()` when none, no bool, and `()` for a one-line restatement whatever the quote (the lead's ruling, 2026-12-06); unit 21 records it., the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Unit 21 records it: the `confirmation` entry's `broad` field is `Attested.broad`.
 
 #### 2C unit 19: `confirm_acts.py`, what a dissent does
 
@@ -3206,6 +3206,15 @@ Tests that must fail before the unit exists (scripted instruments):
 | `reader.propose` | is not called for a span the first or second rung read |
 | `review.review` | is not called for any entry of the first two rungs |
 | `review.review_abstention` | is called for a `non_bearing` reading |
+
+Built: `uroboros/run.py`, `uroboros/cli.py`, `uroboros/record.py`, `uroboros/codes.py` (the four remedy texts and the Controller read consumers, and the main code table's four rows), `uroboros/next_move.py` (a settled span marked `reread` is read again; the due units' spans are the pending ones), `tests/ladder_fakes.py` (the three default fakes), `tests/test_cli.py` (the unit's rows), `tests/test_record.py`, and the existing tests whose fixtures or counts changed (below). Readings of the lead, where the text left the choice, each to be confirmed:
+- The record: a new kind `confirmation` (the unit, digest, source, code, reason, both quotes, `broad`, the spans, the acts). The rungs' replies, the skipped clauses rung (`reply`, source `clauses`, code `skipped`, detail "no callable to read the clauses for"), the example check's findings (`reply`, source `example_check`) and the abstention check's verdict are `reply` entries with their source; no other kind is added.
+- A finding of the example check that kept the confirmer from being called is held in State as a `Confirmation` whose result has source `example_check` (unit 20's reading); a `bounded` or `unsupported_query` finding marks no span, a `contradicts_example` finding marks the spans of its deciding obligations (none when it has none: the unit then stays due and the budget ends it).
+- A formula-rung span none of whose entries the per-span reviewer confirmed, the last of which it dissented from, is marked `reread` (rung `formula`: the same rung again); this keeps the old behaviour that a dissented span is read again, within the rule that a span with a proposed obligation is pending unless `reread`.
+- A teacher's answer that replaces a reading changes its unit's digest, since the replaced reading leaves the restatement (it no longer has authority `brief`). Without more, the unit's other readings would revert to proposed and be confirmed again after every answer, which changes the end-to-end moves the unit says must not change. `run._replace` carries each `confirmed` Confirmation of the unit from the old digest to the new, and the record names it (`confirmation`, source `answer`, code `carried`).
+- `run._chosen_callable` takes a ValueError of `gse_code.chosen_callable` (a declaration with a parameter that has no annotation has no sort, and `gse_code` refuses such a frame) as "no callable": the clauses rung is skipped with the same detail. The real `read_code` is unguarded.
+- A span that stays unread (a reader's abstention the abstention check keeps dissenting from) holds every unit unconfirmed, by unit 20's rule 2, so a collision among the other spans is not asked while it is read again. The two Phase 2S acceptance checks that met this (check 1: the collision, and A keeps the brief) are given the scripted abstentions their sibling check 1 already uses.
+Existing tests whose expectations changed: `tests/test_episode.py` (the call names of a plain run gain `gse_code`, `clauses` and two `confirmer` calls; the delta test reads the `gse_code` call), `tests/test_episode_paths.py` (a plain run replays 18 calls, not 12), `tests/test_cli.py` (the abstention reply is the one whose source is `reader`; a test that reads one span of two confirms its unit by hand, since no unit is due while a span is unread), `tests/test_two_sign_acceptance.py` (the scripted abstentions in two checks).
 
 #### 2C unit 22: the brief's words in the request
 

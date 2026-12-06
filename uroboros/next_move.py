@@ -132,6 +132,7 @@ from uroboros.state import (
     confirmed,
     constructive_regions,
     pending_questions,
+    pending_spans,
     refuted_on_incumbent,
     unconfirmed_spans,
     unit_obligations,
@@ -461,9 +462,10 @@ def _spans_needing_reading(state: State) -> dict[str, tuple[Pair, ...]]:
     readings = {reading.span_id: reading for reading in state.readings}
     found: dict[str, tuple[Pair, ...]] = {}
     for span in state.brief.spans:
-        if (span.start, span.end) in settled:
-            continue
-        reasons = _reading_need(readings.get(span.id), state)
+        reading = readings.get(span.id)
+        if (span.start, span.end) in settled and not (reading is not None and reading.reread):
+            continue  # a settled span is read again only when a verdict marked it so (a dissent may name a span of a confirmed unit)
+        reasons = _reading_need(reading, state)
         if reasons is not None:
             found[span.id] = reasons
     return found
@@ -545,9 +547,10 @@ def _due_pairs(state: State, units: tuple[str, ...]) -> list[Pair]:
 
 
 def _unit_spans(state: State, units: tuple[str, ...]) -> tuple[str, ...]:
-    """The spans of the units' obligations, in the brief's order."""
+    """The pending spans of the units' obligations (the spans waiting for the units' confirmation), in the brief's order."""
     held = {ob.provenance.span for unit in units for ob in unit_obligations(state, unit)}
-    return tuple(span.id for span in state.brief.spans if (span.start, span.end) in held)
+    waiting = set(pending_spans(state))
+    return tuple(span.id for span in state.brief.spans if (span.start, span.end) in held and span.id in waiting)
 
 
 def _read(state: State) -> Verdict:

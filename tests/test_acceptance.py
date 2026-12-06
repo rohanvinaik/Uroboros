@@ -23,6 +23,7 @@ from typing import Any
 
 import pytest
 
+import ladder_fakes
 from uroboros import cli, detective_adapter, detective_banks, gse_reader, model_client, run, writer
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
@@ -105,6 +106,7 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
     tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "review_abstention": dissent,
                                "write": write,
                                "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
+                               **ladder_fakes.defaults(),
                                **silent_banks(), **instruments})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
             "--out", str(out), "--ceiling", "20000", "--authority", authority, "--test-timeout", "5"]

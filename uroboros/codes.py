@@ -78,8 +78,8 @@ TABLE: dict[tuple[str, str], Row] = {
     ('reader', 'abstained'): Row(
         'reader',
         'abstained',
-        'propose again for the span',
-        'read',
+        'check the abstention',
+        'review.py',
     ),
     ('checker', 'admitted'): Row(
         'checker',
@@ -138,13 +138,13 @@ TABLE: dict[tuple[str, str], Row] = {
     ('reviewer', 'confirmed'): Row(
         'reviewer',
         'confirmed',
-        'the obligation becomes known, with the brief span as authority; it may be a premise',
+        "the obligation is confirmed by this check; with its unit's confirmation it becomes known, with the brief span as authority; it may be a premise",
         'solver',
     ),
     ('reviewer', 'dissent'): Row(
         'reviewer',
         'dissent',
-        're-propose for the span',
+        'the span is read again, one rung down',
         'read',
     ),
     ('reviewer', 'abstained'): Row(
@@ -540,8 +540,8 @@ TABLE: dict[tuple[str, str], Row] = {
     ('controller', 'read'): Row(
         'controller',
         'read',
-        'the 4B proposes or re-proposes for the span',
-        'reader.py',
+        "the span is read, or read again one rung down (the deterministic reader, else the 4B's clauses, else the 4B's formula proposal); the units that are due are confirmed",
+        'gse_code.py, clauses.py, reader.py, confirm.py',
     ),
     ('controller', 'ask'): Row(
         'controller',

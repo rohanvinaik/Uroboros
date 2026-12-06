@@ -312,8 +312,8 @@ def test_every_call_holds_its_instrument_inputs_outputs_the_state_after_it_and_t
     out = delivered(tmp_path)
     calls = [entry for entry in entries_of(out) if entry["kind"] == "call"]
     names = [call["instrument"] for call in calls]
-    assert names == ["reader", "gse", "reviewer", "reader", "gse", "reviewer", "writer", "compiler", "observer", "votes", "lint",
-                     "admission"]
+    assert names == ["gse_code", "clauses", "reader", "gse", "reviewer", "gse_code", "clauses", "reader", "gse", "reviewer",
+                     "confirmer", "confirmer", "writer", "compiler", "observer", "votes", "lint", "admission"]
     state_fields = set(State.__dataclass_fields__)
     for call in calls:
         assert isinstance(call["inputs"], dict) and isinstance(call["outputs"], dict)
@@ -330,7 +330,7 @@ def test_every_call_holds_its_instrument_inputs_outputs_the_state_after_it_and_t
 def test_a_delta_names_the_items_added_and_removed_of_a_tuple_field_and_the_two_values_of_any_other(tmp_path):
     out = delivered(tmp_path)
     calls = {call["instrument"]: call for call in entries_of(out) if call["kind"] == "call"}
-    added = calls["reader"]["delta"]["readings"]
+    added = calls["gse_code"]["delta"]["readings"]
     assert len(added["added"]) == 1 and added["removed"] == []
     changed = calls["writer"]["delta"]["writer_reply"]
     assert changed["before"] is None and changed["after"] is not None

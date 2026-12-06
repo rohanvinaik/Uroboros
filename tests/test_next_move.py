@@ -1195,3 +1195,11 @@ def test_the_warrant_of_a_move_names_only_codes_in_the_table_and_a_move_carries_
 
 def test_next_rung_is_exported_for_the_run():
     assert next_rung("reader") == "clauses"
+
+
+def test_a_span_marked_reread_is_read_again_though_a_confirmed_obligation_holds_its_span():
+    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
+    held = dataclasses.replace(two, status="known")
+    current = two_read(obligations=(one, held), readings=(code_reading(one, "s1"), code_reading(held, "s2", rung="clauses", reread=True)))
+    move = next_move(current)
+    assert (move.kind, move.spans) == ("read", ("s2",))

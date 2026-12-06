@@ -8,8 +8,11 @@ about Urobros itself": the person is read from a stream, and an answer carries t
 "A teacher answer is `known`, with the person, or the operator in their place, as authority" (BUILD_SPEC, Lead's decisions).
 
 Frozen interface (L7, run.py; the lead's brief for the build loop):
-    Instruments(propose, review, review_abstention, read_gse, write, observe, standing, grounded, votes, measure, lint_fixable, lint_fix, decompose): every
-        source the loop calls, as a parameter object. cli.real_instruments() gives the real ones; a test gives fakes.
+    Instruments(propose, review, review_abstention, read_gse, read_code, clauses, confirm, write, observe, standing, grounded, votes, measure,
+        lint_fixable, lint_fix, decompose): every source the loop calls, as a parameter object. cli.real_instruments() gives the real
+        ones; a test gives fakes. read_code(brief, span, *, number_from) -> gse_code.Reading is the deterministic reader (2C unit 21);
+        clauses(brief, span, *, num_predict, timeout, previous) -> ClausesResult is the 4B's clauses; confirm(brief, unit, restatement,
+        *, num_predict, timeout) -> ConfirmResult is the unit's confirmer.
     Options(module, authority, ceiling, model_timeout, test_timeout, detective_deadline, detective).
     Run: the facts accumulated so far, private and mutable. A fresh State is assembled from them on each step.
         Run.examples: tuple[example_compiler.Compiled, ...] = (): the brief's compiled example blocks (2C unit 5). _obligations
@@ -21,8 +24,15 @@ Frozen interface (L7, run.py; the lead's brief for the build loop):
     jsonable(value): a value as JSON, for a record payload.
 
 What the loop derives (the lead's decisions, not Rohan's rulings):
-    - A span's admitted entries that the reviewer confirmed are known; the others stay proposed. An answer replaces an
+    - The ladder (2C unit 21; BUILD_SPEC, The reading of a span): _read_span walks a span down reader, clauses, formula, one rung when
+      the rung refuses or is dissented from; every reading the reader or the clauses emit is proposed. A prose obligation is known
+      when its unit's Confirmation at the digest the unit's restatement has now is `confirmed` and, for a formula-sourced
+      obligation, the per-span reviewer confirmed that entry; else it stays proposed. An answer replaces an
       obligation by the rival's obligation (same id, status known, the answer's authority, the span kept).
+    - A read move reads the spans that need it, then confirms the units then due, in the same move (no twelfth move). _confirm
+      checks the unit's readings against the examples first (example_check): a contradiction sends the spans that decide it one rung
+      down and the confirmer is not called; bounded and unsupported_query keep the readings proposed, name a residual and count
+      against the reading budget; not_decidable is recorded and does not block.
     - Answers that no longer name an open_question rival (the replaced obligation's rivals were regenerated) stay in the record
       and are not passed to resolvers.resolve, which refuses them.
     - A rival's state is read per separation in the scope unit of its own target; a fence rival whose test ran on the incumbent is
@@ -67,9 +77,13 @@ from typing import Any, TextIO
 
 from uroboros import (
     admission,
+    clauses as clauses_module,
     codes,
+    confirm as confirm_module,
+    confirm_acts,
     detective_adapter,
     budget,
+    example_check,
     example_compiler,
     checker,
     episode as episodes,
@@ -77,6 +91,7 @@ from uroboros import (
     form_moves,
     form_plan,
     graft,
+    gse_code,
     next_move,
     observer,
     op_point,
@@ -89,6 +104,7 @@ from uroboros import (
     render_enforcement,
     render_request,
     resolvers,
+    restatement,
     review,
     rival_state,
     rivals,
@@ -107,7 +123,7 @@ from uroboros.python_compiler import Compiled
 from uroboros.record import Record
 from uroboros.render_enforcement import Enforcement
 from uroboros.resolvers import Answer
-from uroboros.state import Candidate, SpanReading, State
+from uroboros.state import Candidate, Confirmation, SpanReading, State
 from uroboros.transition import COMPILER_ADMITTED, Attempt, Outcome, Transition
 
 DELIVERED = "delivered"
@@ -122,6 +138,9 @@ class Instruments:
     review: Callable[..., Any]
     review_abstention: Callable[..., Any]
     read_gse: Callable[..., Any]
+    read_code: Callable[..., Any]
+    clauses: Callable[..., Any]
+    confirm: Callable[..., Any]
     write: Callable[..., Any]
     observe: Callable[..., Any]
     standing: Callable[..., Any]
@@ -194,6 +213,7 @@ class Run:
     planned: tuple[Any, Any] | None = None  # the last (inputs, result) of _rivals_and_plan: it is pure in its inputs
     outcomed: tuple[Any, Any] | None = None  # the last (key, outcomes) of _outcomes: pure in its inputs
     answer_conditions: set[str] = field(default_factory=set)  # ids of the input conditions an answer made ("R never occurs")
+    confirmations: list[Confirmation] = field(default_factory=list)  # each unit's verdicts, in order (2C unit 21)
 
 
 # The record.
@@ -319,7 +339,7 @@ def assemble(run: Run) -> State:
         survivors=tuple(run.survivors),
         partition=split,
         repairs=op_repair.repair_rivals(obligations, split.collisions, run.brief, run.options.ceiling.value),
-        confirmations=(),
+        confirmations=tuple(run.confirmations),
     )
 
 
@@ -334,24 +354,50 @@ def _outcomes(run: Run, obligations: tuple, generated: tuple) -> tuple:
 
 
 def _obligations(run: Run) -> tuple:
-    """The prose obligations, then the examples' obligations in block order (known, and never replaced), then run.added."""
-    found = []
+    """The prose obligations, then the examples' obligations in block order (known, and never replaced), then run.added. A prose
+    obligation is known when its unit's Confirmation at the digest the unit's restatement has now is `confirmed` and, for an entry
+    of the formula rung, its per-span reviewer confirmed it (BUILD_SPEC, Status); the restatement does not read the status, so
+    its digest is the same before and after."""
+    prose = _prose(run)
+    confirmed_units = _confirmed_units(run, tuple(ob for ob, _passed in prose))
+    settled = tuple(dataclasses.replace(ob, status="known") if passed and ob.status == "proposed" and restatement.unit_key(ob) in confirmed_units
+                    else ob for ob, passed in prose)
+    examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
+    return settled + examples + tuple(run.added)
+
+
+def _prose(run: Run) -> list[tuple[Any, bool]]:
+    """The prose obligations in obligation order, replaced ones as they stand, each with whether its own rung's check passed."""
+    found: list[tuple[Any, bool]] = []
     for span in run.brief.spans:
         reading = run.readings.get(span.id)
         if reading is not None:
             found.extend(_span_obligations(reading))
-    examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
-    return tuple(run.replaced.get(ob.id, ob) for ob in found) + examples + tuple(run.added)
+    return [(run.replaced.get(ob.id, ob), passed) for ob, passed in found]
 
 
-def _span_obligations(reading: SpanReading) -> list:
+def _confirmed_units(run: Run, prose: tuple) -> frozenset[str]:
+    """The units whose last Confirmation at their current digest is `confirmed`."""
+    confirmed_units: set[str] = set()
+    for unit in dict.fromkeys(restatement.unit_key(ob) for ob in prose):
+        digest = restatement.restate(unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit), run.brief).digest
+        if any(c.unit == unit and c.digest == digest and c.result.code == "confirmed" for c in run.confirmations):
+            confirmed_units.add(unit)
+    return frozenset(confirmed_units)
+
+
+def _span_obligations(reading: SpanReading) -> list[tuple[Any, bool]]:
+    """The span's proposed obligations, each with whether its own rung's check passed: a reader's or the clauses' obligation has no
+    check but its unit's confirmation; a formula entry passed when the checker admitted it and the per-span reviewer confirmed it."""
+    if reading.reader is None:
+        read = reading.code_reading
+        return [(ob, True) for ob in read.obligations] if read is not None and read.code == "read" else []
     admitted = [checked for checked in reading.checked if checked.code == "admitted"]
     found = []
     for index, checked in enumerate(admitted):
         verdict = reading.reviews[index] if index < len(reading.reviews) else None
-        confirmed = verdict is not None and verdict.source == "reviewer" and verdict.code == "confirmed"
-        obligation: Any = checked.obligation
-        found.append(dataclasses.replace(obligation, status="known") if confirmed else obligation)
+        passed = verdict is not None and verdict.source == "reviewer" and verdict.code == "confirmed"
+        found.append((checked.obligation, passed))
     return found
 
 
@@ -461,7 +507,7 @@ def drive(run: Run) -> Finish:
         move = next_move.next_move(current)
         _begin_step(run, current, move)
         _log(run, "move", kind=move.kind, warrant=move.warrant, slots=[_dotted(s.path) for s in move.slots],
-             spans=move.spans, residuals=move.residuals, exclusions=len(move.exclusions))
+             spans=move.spans, units=move.units, residuals=move.residuals, exclusions=len(move.exclusions))
         _log_conflicts(run, current, move)
         run.repeated = False
         if move.kind != next_move.REMEASURE:
@@ -516,16 +562,29 @@ def _log_observations(run: Run, observations) -> None:
 
 # read.
 
+NO_CALLABLE = "no callable to read the clauses for"
+_CONFIRMER_FAULT = "writer"
+
+
 def _read(run: Run, current: State, move: next_move.Move) -> Finish | None:
     before = _confirmed_spans(current)
     spans = {span.id: span for span in run.brief.spans}
     again = any(span_id in run.readings for span_id in move.spans)
+    pending = set(state.pending_spans(current))
     for span_id in move.spans:
-        _read_span(run, spans[span_id])
+        if span_id not in pending:  # a pending span waits for its unit's confirmation, not for a reading
+            _read_span(run, spans[span_id])
+    _confirm_due(run)
     if again:  # the reading budget counts re-reads after the first reading (the lead's decision, 2026-12-05)
         progressed = _confirmed_spans(assemble(run)) > before
         _set_counters(run, "reading", budget.after_reading(run.counters, progressed), progressed)
     return None
+
+
+def _confirm_due(run: Run) -> None:
+    """The units due on the State assembled after the reading: a first reading and its confirmation are one read move."""
+    for unit in state.units_due(assemble(run)):
+        _confirm(run, unit)
 
 
 def _confirmed_spans(current: State) -> int:
@@ -539,55 +598,151 @@ def _allowance(messages: list[dict]) -> int:
 
 
 def _read_span(run: Run, span: Span) -> None:
+    """Walk the span down the ladder from the rung it starts at (BUILD_SPEC, The reading of a span): the deterministic reader, then the
+    4B's clauses read by it, then the 4B's formula proposal; an abstention at any rung is judged by the abstention check."""
+    prior = run.readings.get(span.id)
+    rung = "reader" if prior is None else prior.rung
+    previous = _previous_lines(prior, run.confirmations, run.brief)
+    refused: gse_code.Reading | None = None
+    asked: Any = None
+    reading: SpanReading | None = None
+    if rung == "reader":
+        reading, refused = _rung_reader(run, span)
+        rung = "clauses"
+    if reading is None and rung == "clauses":
+        reading, refused, asked = _rung_clauses(run, span, previous, refused)
+    if reading is None:
+        _rung_formula(run, span, previous, refused, asked)
+    current = run.readings[span.id]
+    if state.abstained(current) and current.abstention is None:
+        _judge_abstention(run, span)
+
+
+def _judge_abstention(run: Run, span: Span) -> None:
+    """The abstention check: confirmed settles the span, a dissent marks it read again one rung down, abstained goes to ask."""
+    verdict = _review_abstention(run, span)
+    if (verdict.source, verdict.code) == ("reviewer", "dissent"):
+        _mark_reread(run, span.id)
+
+
+def _mark_reread(run: Run, span_id: str) -> None:
+    """The span is read again, one rung down: its next reading starts at the rung below the one it stands on."""
+    reading = run.readings[span_id]
+    run.readings[span_id] = dataclasses.replace(reading, reread=True, rung=state.next_rung(reading.rung))
+
+
+def _code_log(run: Run, source: str, span: Span, result: gse_code.Reading) -> None:
+    _log(run, "reply", source=source, span=span.id, code=result.code, obligations=[ob.id for ob in result.obligations],
+         refused=[(r.text, r.why) for r in result.refused], non_bearing=result.non_bearing)
+
+
+def _rung_reader(run: Run, span: Span) -> tuple[SpanReading | None, gse_code.Reading | None]:
+    """The deterministic reader reads the span (rung reader). read: proposed obligations; non_bearing: an abstention; refused: the
+    next rung (no reading, the refused Reading kept for the record)."""
+    result = run.instruments.read_code(run.brief, span, number_from=1)
+    run.readings[span.id] = SpanReading(span.id, None, (), (), None, rung="reader", code_reading=result)
+    _took(run, "gse_code", {"span": span.id, "number_from": 1}, {"result": result})
+    _code_log(run, gse_code.SOURCE, span, result)
+    return (None, result) if result.code == "refused" else (run.readings[span.id], None)
+
+
+def _chosen_callable(brief: Brief, span: Span) -> Any:
+    """The callable the deterministic reader reads the span as, None when there is none to choose or the declarations give the reader
+    no frame to read in (a parameter with no annotation has no sort, and gse_code refuses a malformed frame with a ValueError)."""
+    try:
+        return gse_code.chosen_callable(brief, span)
+    except ValueError:
+        return None
+
+
+def _rung_clauses(run: Run, span: Span, previous: tuple[str, ...], refused: gse_code.Reading | None
+                  ) -> tuple[SpanReading | None, gse_code.Reading | None, Any]:
+    """The 4B's clauses, each read by the deterministic reader (rung clauses). A span with no callable to read it skips the rung and
+    the record names the skip. proposed and read: proposed obligations; abstained, or every clause non_bearing: an abstention;
+    unattested, or a clause refused: the next rung; a writer fault stands at this rung (the instrument's remeasure)."""
+    if _chosen_callable(run.brief, span) is None:
+        _log(run, "reply", source=clauses_module.SOURCE, span=span.id, code="skipped", detail=NO_CALLABLE)
+        return None, refused, None
     opts = run.options
-    previous = _previous_lines(run.readings.get(span.id))
+    asked = clauses_module.clauses_messages(run.brief, span, previous=previous)
+    result = run.instruments.clauses(run.brief, span, num_predict=_allowance(asked), timeout=opts.model_timeout, previous=previous)
+    stands = SpanReading(span.id, None, (), (), None, rung="clauses", code_reading=refused, clauses=result)
+    run.readings[span.id] = stands
+    _took(run, "clauses", {"span": span.id, "num_predict": _allowance(asked), "timeout": opts.model_timeout, "previous": previous,
+                           "messages": _messages(result.reply), "temperature": _temperature(result.reply)},
+          {"result": result, "reply": _reply_record(result.reply)})
+    _log(run, "reply", source=result.source, span=span.id, code=result.code, clauses=[(c.source, c.text) for c in result.clauses])
+    if result.source == "writer" or result.code == "abstained":
+        return stands, refused, result
+    if result.code != "proposed":
+        return None, refused, result
+    read = clauses_module.read_clauses(result, run.brief, span)
+    run.readings[span.id] = dataclasses.replace(stands, code_reading=read)
+    _took(run, "gse_code", {"span": span.id, "number_from": 1, "clauses": result.clauses}, {"result": read})
+    _code_log(run, gse_code.SOURCE, span, read)
+    return (None, read, result) if read.code == "refused" else (run.readings[span.id], refused, result)
+
+
+def _rung_formula(run: Run, span: Span, previous: tuple[str, ...], refused: gse_code.Reading | None, clauses_result: Any) -> None:
+    """The existing sequence, unchanged (rung formula): the 4B proposes, the checker checks, GSE reads, the per-span reviewer reviews each
+    admitted entry. A span none of whose entries the reviewer confirmed, and the last of which it dissented from, is read again."""
+    opts = run.options
     messages = reader.reader_messages(run.brief, span, previous=previous)
     proposed = run.instruments.propose(run.brief, span, num_predict=_allowance(messages), timeout=opts.model_timeout,
                                        previous=previous)
     checked = tuple(checker.check(entry, run.brief, number) for number, entry in enumerate(proposed.entries, start=1))
-    run.readings[span.id] = SpanReading(span.id, proposed, checked, (), None)
+    run.readings[span.id] = SpanReading(span.id, proposed, checked, (), None, rung="formula", code_reading=refused, clauses=clauses_result)
     _took(run, "reader", {"span": span.id, "num_predict": _allowance(messages), "timeout": opts.model_timeout,
                           "previous": previous, "messages": _messages(proposed.reply),
                           "temperature": _temperature(proposed.reply)},
           {"result": proposed, "checked": checked, "reply": _reply_record(proposed.reply)})
     gse = run.instruments.read_gse(span.text, timeout=opts.model_timeout)
-    run.readings[span.id] = SpanReading(span.id, proposed, checked, (), gse)
+    run.readings[span.id] = dataclasses.replace(run.readings[span.id], gse=gse)
     _took(run, "gse", {"text": span.text, "timeout": opts.model_timeout}, {"result": gse})
     held: list[Any] = []
     for c in checked:
         if c.code == "admitted":
-            held.append(_review_one(run, span, c, gse, proposed, checked, tuple(held)))
+            held.append(_review_one(run, span, c, gse, tuple(held)))
     reviews = tuple(held)
     abstained = (proposed.source, proposed.code) == ("reader", "abstained")
-    abstention = _review_abstention(run, span, proposed, checked, gse) if abstained else None
+    abstention = _review_abstention(run, span) if abstained else None
+    if _dissented(reviews) or (abstention is not None and (abstention.source, abstention.code) == ("reviewer", "dissent")):
+        _mark_reread(run, span.id)
     _log(run, "reply", source="reader", span=span.id, code=proposed.code, entries=proposed.entries,
          checked=[(c.code, c.detail) for c in checked], reviews=[(r.source, r.code, r.reason) for r in reviews],
          abstention=None if abstention is None else (abstention.source, abstention.code, abstention.reason),
          gse=(gse.code, gse.detail))
 
 
-def _review_abstention(run: Run, span: Span, proposed: Any, checked: tuple, gse: Any) -> Any:
-    """A reader's abstention is the proposal "this sentence states no requirement on the code"; a fresh reviewer call checks it
+def _dissented(reviews: tuple) -> bool:
+    """No entry was confirmed by the per-span reviewer and the last review is a dissent: the span is read again."""
+    confirmed = any(r.source == "reviewer" and r.code == "confirmed" for r in reviews)
+    return bool(reviews) and not confirmed and (reviews[-1].source, reviews[-1].code) == ("reviewer", "dissent")
+
+
+def _review_abstention(run: Run, span: Span) -> Any:
+    """A rung's abstention is the proposal "this sentence states no requirement on the code"; a fresh reviewer call checks it
     (Rohan, 2026-12-05: "anything that the small agent does should be checked"; the lead's decision). Its verdict joins the span's
     reading the moment it is returned."""
     opts = run.options
     asked = review.abstention_messages(run.brief, span)
     verdict = run.instruments.review_abstention(run.brief, span, timeout=opts.model_timeout, num_predict=_allowance(asked))
-    run.readings[span.id] = SpanReading(span.id, proposed, checked, (), gse, verdict)
+    run.readings[span.id] = dataclasses.replace(run.readings[span.id], abstention=verdict)
     _took(run, "reviewer", {"span": span.id, "obligation": None, "proposal": "this sentence states no requirement on the code",
                             "num_predict": _allowance(asked), "timeout": opts.model_timeout,
                             "messages": _messages(verdict.reply), "temperature": _temperature(verdict.reply)},
           {"result": verdict, "reply": _reply_record(verdict.reply)})
+    _log(run, "reply", source="reviewer", span=span.id, code=verdict.code, abstention=True, reason=verdict.reason)
     return verdict
 
 
-def _review_one(run: Run, span: Span, c: Any, gse: Any, proposed: Any, checked: tuple, held: tuple) -> Any:
+def _review_one(run: Run, span: Span, c: Any, gse: Any, held: tuple) -> Any:
     """One reviewer call on an admitted entry; its verdict joins the span's reading the moment it is returned."""
     opts = run.options
     asked = review.review_messages(run.brief, span, c.obligation, gse)
     verdict = run.instruments.review(run.brief, span, c.obligation, timeout=opts.model_timeout, gse=gse,
                                      num_predict=_allowance(asked))
-    run.readings[span.id] = SpanReading(span.id, proposed, checked, held + (verdict,), gse)
+    run.readings[span.id] = dataclasses.replace(run.readings[span.id], reviews=held + (verdict,))
     _took(run, "reviewer", {"span": span.id, "obligation": c.obligation, "num_predict": _allowance(asked),
                             "timeout": opts.model_timeout, "messages": _messages(verdict.reply),
                             "temperature": _temperature(verdict.reply)},
@@ -598,11 +753,24 @@ def _review_one(run: Run, span: Span, c: Any, gse: Any, proposed: Any, checked: 
 _ABSTENTION_FACT = "an independent check found that this sentence does state a requirement"
 
 
-def _previous_lines(reading: SpanReading | None) -> tuple[str, ...]:
-    """The last proposal's refusals and dissents, one line each, for the re-read (lead's decision on Rohan's ruling of
-    2026-12-05). A checker refusal is shown in full; a reviewer's dissent only as a fact, never with its reason."""
-    if reading is None or reading.reader is None:
+def _previous_lines(reading: SpanReading | None, confirmations: Any = (), brief: Brief | None = None) -> tuple[str, ...]:
+    """The last reading's refusals and dissents, one line each, for the re-read (lead's decision on Rohan's ruling of
+    2026-12-05). A checker refusal is shown in full; a reviewer's dissent only as a fact, never with its reason. A confirmer's
+    dissent is shown as its fact alone (confirm_acts.FACT), the reason never; an example check's refusal is shown in full, being
+    deterministic: the reading, the example's lines and the example."""
+    if reading is None:
         return ()
+    lines: list[str] = []
+    if reading.reader is not None:
+        lines.extend(_formula_lines(reading))
+    elif reading.abstention is not None and (reading.abstention.source, reading.abstention.code) == ("reviewer", "dissent"):
+        lines.append(_ABSTENTION_FACT)
+    lines.extend(_verdict_lines(reading, confirmations, brief))
+    return tuple(lines)
+
+
+def _formula_lines(reading: SpanReading) -> list[str]:
+    assert reading.reader is not None
     refused = [
         f"{_one_line(entry.body)} — refused: {checked.code}: {checked.detail}"
         for entry, checked in zip(reading.reader.entries, reading.checked) if checked.code != "admitted"
@@ -616,7 +784,41 @@ def _previous_lines(reading: SpanReading | None) -> tuple[str, ...]:
         for checked, verdict in zip(admitted, reading.reviews)
         if (verdict.source, verdict.code) == ("reviewer", "dissent")
     ]
-    return tuple(refused + dissented + abstention_dissent)
+    return refused + dissented + abstention_dissent
+
+
+def _verdict_lines(reading: SpanReading, confirmations: Any, brief: Brief | None) -> list[str]:
+    """What the last verdict that sent this span down adds to its next call (only for a span marked reread)."""
+    named = [c for c in confirmations if reading.span_id in c.spans] if reading.reread else []
+    if not named:
+        return []
+    last = named[-1]
+    if last.result.source == "confirmer":
+        return [confirm_acts.FACT]
+    return _example_lines(reading, last, brief)
+
+
+def _example_lines(reading: SpanReading, last: Confirmation, brief: Brief | None) -> list[str]:
+    """One line per reading of this span that decided the contradicted example: the reading, the refusal in full, the example."""
+    findings = last.result.reply if isinstance(last.result.reply, tuple) else ()
+    deciding = {oid for finding in findings for oid in finding.deciding}
+    held = _reading_obligations(reading)
+    found = []
+    for ob in held:
+        if ob.id in deciding:
+            example = "; ".join(_example_text(brief, f.example_id) for f in findings if ob.id in f.deciding)
+            found.append(f"{_proposal_text(ob)} — refused: contradicts_example: {last.result.reason}: {example}")
+    return found
+
+
+def _example_text(brief: Brief | None, example_id: str) -> str:
+    block = next((b for b in brief.examples if b.id == example_id), None) if brief is not None else None
+    return _one_line(brief.text[block.start:block.end]) if block is not None and brief is not None else example_id
+
+
+def _reading_obligations(reading: SpanReading) -> list:
+    """The obligations a reading proposed, whichever rung it was read at."""
+    return [ob for ob, _passed in _span_obligations(reading)]
 
 
 def _one_line(text: str) -> str:
@@ -626,6 +828,87 @@ def _one_line(text: str) -> str:
 def _proposal_text(obligation: object) -> str:
     assert isinstance(obligation, (Obligation, HistoryObligation)), "an admitted entry carries an obligation"
     return _one_line(review.render_proposal(obligation))
+
+
+# The confirmation (2C unit 21): the example check, then the unit's confirmer.
+
+def _confirm(run: Run, unit: str) -> None:
+    current = assemble(run)
+    held = state.unit_obligations(current, unit)
+    restated = restatement.restate(unit, held, run.brief)
+    examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
+    findings = example_check.check(held, examples, run.brief, run.options.ceiling.value)
+    noted = tuple(f for f in findings if f.code != "consistent")
+    if noted:
+        _log(run, "reply", source=example_check.SOURCE, unit=unit, findings=[(f.example_id, f.code, f.deciding, f.detail) for f in noted])
+    contradicted = tuple(f for f in findings if f.code == "contradicts_example")
+    undecided = tuple(f for f in findings if f.code in ("bounded", "unsupported_query"))
+    if contradicted:
+        _contradicted(run, unit, restated, held, contradicted)
+    elif undecided:
+        _undecided(run, unit, restated, undecided)
+    else:
+        _confirmer(run, unit, restated, held)
+
+
+def _verdict_of(code: str, findings: tuple) -> confirm_module.ConfirmResult:
+    """A finding of the example check, in the shape of a verdict, so that State holds it (BUILD_SPEC, unit 20's reading)."""
+    return confirm_module.ConfirmResult(example_check.SOURCE, code, "; ".join(f.detail for f in findings), None, None, findings)
+
+
+def _contradicted(run: Run, unit: str, restated: Any, held: tuple, findings: tuple) -> None:
+    """A reading that contradicts an example: the spans of the obligations that decide it are read again, one rung down; the
+    confirmer is not called on this pass."""
+    deciding = {oid for finding in findings for oid in finding.deciding}
+    spans = _spans_of_obligations(run, tuple(ob for ob in held if ob.id in deciding))
+    for span_id in spans:
+        _mark_reread(run, span_id)
+    _took_verdict(run, unit, restated, _verdict_of("contradicts_example", findings), spans)
+
+
+def _undecided(run: Run, unit: str, restated: Any, findings: tuple) -> None:
+    """bounded or unsupported_query: not a pass. The confirmer is not called, the readings stay proposed, no span is read again (the
+    same readings would come back), the residual is named, and the unit stays due; the pass counts against the reading budget."""
+    _took_verdict(run, unit, restated, _verdict_of(findings[0].code, findings), ())
+
+
+def _spans_of_obligations(run: Run, obligations: tuple) -> tuple[str, ...]:
+    held = {ob.provenance.span for ob in obligations}
+    return tuple(span.id for span in run.brief.spans if (span.start, span.end) in held)
+
+
+def _confirmer(run: Run, unit: str, restated: Any, held: tuple) -> None:
+    opts = run.options
+    asked = confirm_module.confirm_messages(run.brief, unit, restated)
+    result = run.instruments.confirm(run.brief, unit, restated, num_predict=_allowance(asked), timeout=opts.model_timeout)
+    spans: tuple[str, ...] = ()
+    acts = None
+    if result.code in confirm_module.CLASSES:
+        acts = confirm_acts.acts(result, run.brief, held)
+        spans = acts.spans
+        for span_id in spans:
+            _mark_reread(run, span_id)
+    _took_verdict(run, unit, restated, result, spans, acts, call=(asked, result))
+
+
+def _took_verdict(run: Run, unit: str, restated: Any, result: confirm_module.ConfirmResult, spans: tuple[str, ...], acts: Any = None,
+                  call: tuple | None = None) -> None:
+    """The verdict joins the run's facts, is written to the record as a `confirmation` entry (the unit, its digest, the code, the reason,
+    the quotes, `broad`, the acts), and, for a model call, to the episode."""
+    run.confirmations.append(Confirmation(unit, restated.digest, result, spans))
+    dissent, attested = result.dissent, result.attested
+    _log(run, "confirmation", unit=unit, digest=restated.digest, source=result.source, code=result.code, reason=result.reason,
+         brief_quote=None if dissent is None else dissent.brief_quote,
+         restatement_quote=None if dissent is None else dissent.restatement_quote,
+         broad=[] if attested is None else list(attested.broad), spans=list(spans), acts=acts)
+    if call is not None:
+        asked, reply = call
+        opts = run.options
+        _took(run, "confirmer", {"unit": unit, "digest": restated.digest, "num_predict": _allowance(asked), "timeout": opts.model_timeout,
+                                 "messages": _messages(reply.reply), "temperature": _temperature(reply.reply)},
+              {"result": reply, "reply": _reply_record(reply.reply)})
+    else:
+        _took(run, "example_check", {"unit": unit, "digest": restated.digest}, {"result": result})
 
 
 # ask.
@@ -732,8 +1015,8 @@ def _settle_repair(run: Run, current: State, repair: op_repair.Repair, letter: s
         run.answer_conditions.add(condition.id)
         return
     original = next(ob for ob in current.obligations if ob.id == rival.obligation_id)
-    run.replaced[rival.obligation_id] = dataclasses.replace(
-        rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(authority, original.provenance.span))
+    _replace(run, rival.obligation_id, dataclasses.replace(
+        rival.rival, id=rival.obligation_id, status="known", provenance=Provenance(authority, original.provenance.span)))
 
 
 def _take_residual_answer(run: Run, current: State, residual: Residual, letter: str, text: str) -> Finish | None:
@@ -830,8 +1113,34 @@ def _settle_reading(run: Run, current: State, question: questions.Question, lett
         reading = chosen.get(target_id, target)
         if letter == FIRST_LETTER and target.sign != "open":
             continue
-        run.replaced[target_id] = dataclasses.replace(reading, id=target_id, sign="required", status="known",
-                                                      provenance=Provenance(run.options.authority, target.provenance.span))
+        _replace(run, target_id, dataclasses.replace(reading, id=target_id, sign="required", status="known",
+                                                     provenance=Provenance(run.options.authority, target.provenance.span)))
+
+
+def _replace(run: Run, obligation_id: str, replacement: Any) -> None:
+    """A teacher's answer replaces a reading with its own (known, the answer's authority). The unit's restatement no longer holds
+    that reading, so its digest changes; the unit's other readings were confirmed and the answer does not unconfirm them, so each
+    confirmation of the unit at the old digest is carried to the new one, in the record (the lead's reading; it is what keeps
+    an answer from sending the unit back to its confirmer)."""
+    before = _unit_digests(run)
+    run.replaced[obligation_id] = replacement
+    after = _unit_digests(run)
+    for unit, old in before.items():
+        new = after.get(unit)
+        if new is None or new == old:
+            continue
+        for held in [c for c in run.confirmations if c.unit == unit and c.digest == old and c.result.code == "confirmed"]:
+            run.confirmations.append(Confirmation(unit, new, held.result, ()))
+            _log(run, "confirmation", unit=unit, digest=new, source="answer", code="carried",
+                 reason=f"the answer replaced the reading {obligation_id}; the confirmation at {old} stands for the rest of the unit",
+                 brief_quote=None, restatement_quote=None, broad=[], spans=[], acts=None)
+
+
+def _unit_digests(run: Run) -> dict[str, str]:
+    """Each unit's digest now: its prose obligations, replaced ones as they stand, in obligation order."""
+    prose = tuple(ob for ob, _passed in _prose(run))
+    return {unit: restatement.restate(unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit), run.brief).digest
+            for unit in dict.fromkeys(restatement.unit_key(ob) for ob in prose)}
 
 
 # The writer: construct, reconstruct, repair, repair_prerequisite and a form move whose mechanism is a request.
@@ -1233,9 +1542,13 @@ def _faulted(run: Run, move: next_move.Move) -> tuple[str, ...]:
         found.append("observer")
     if run.writer_reply is not None and run.writer_reply.code == "unavailable":
         found.append("writer")
+    if move.units:
+        found.append("confirmer")
     for span_id in move.spans:
         reading = run.readings.get(span_id)
-        if reading is not None and reading.reader is not None and (reading.reader.source, reading.reader.code) == ("writer", "unavailable"):
+        if reading is not None and reading.clauses is not None and (reading.clauses.source, reading.clauses.code) == ("writer", "unavailable"):
+            found.append("clauses")
+        elif reading is not None and reading.reader is not None and (reading.reader.source, reading.reader.code) == ("writer", "unavailable"):
             found.append("reader")
         elif reading is not None and reading.reviews and (reading.reviews[-1].source, reading.reviews[-1].code) == ("writer", "unavailable"):
             found.append("reviewer")
@@ -1254,6 +1567,8 @@ def _remeasure(run: Run, current: State, move: next_move.Move) -> Finish | None:
     _log(run, "move", kind=move.kind, remeasured=list(faulted))
     for span in (s for s in run.brief.spans if s.id in move.spans):
         _read_span(run, span)
+    for unit in move.units:
+        _confirm(run, unit)
     if "writer" in faulted and run.enforcement is not None and run.attempt is not None:
         return _send(run, run.attempt, run.enforcement, run.request)
     _reobserve(run, move)
