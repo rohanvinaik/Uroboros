@@ -12,6 +12,9 @@ Frozen interface (L7, run.py; the lead's brief for the build loop):
         source the loop calls, as a parameter object. cli.real_instruments() gives the real ones; a test gives fakes.
     Options(module, authority, ceiling, model_timeout, test_timeout, detective_deadline, detective).
     Run: the facts accumulated so far, private and mutable. A fresh State is assembled from them on each step.
+        Run.examples: tuple[example_compiler.Compiled, ...] = (): the brief's compiled example blocks (2C unit 5). _obligations
+        returns the prose obligations, then the examples' obligations in block order (known, never replaced by an answer), then
+        run.added; a point example is a premise like any other, so the partition and op_repair see it.
     Finish(outcome, reason, state): outcome is "delivered" or "handed_back"; state is the State the last move was chosen on.
     assemble(run) -> State: pure in the facts. drive(run) -> Finish: assemble, next_move, record, carry out, until deliver or
         hand_back.
