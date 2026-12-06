@@ -3,15 +3,33 @@ docs/SEMANTIC_COMPUTER.md, The controller: "Its inputs are the outputs of every 
 
 Frozen interface (L7, unit 4). State is a frozen value: every field is set by the caller, with no defaults. The helpers
 are pure and read the state only.
-    SpanReading(span_id, reader, checked, reviews, gse, abstention). abstention is the reviewer's verdict on a reader's abstention
-        (the proposal "this sentence states no requirement on the code"), None when the reader did not abstain or the abstention
-        has not been judged (the lead's decision; Rohan, 2026-12-05: "anything that the small agent does should be checked").
+    SpanReading(span_id, reader, checked, reviews, gse, abstention, rung, code_reading, clauses, reread). abstention is the reviewer's
+        verdict on a reader's abstention (the proposal "this sentence states no requirement on the code"), None when the reader did not
+        abstain or the abstention has not been judged (the lead's decision; Rohan, 2026-12-05: "anything that the small agent does
+        should be checked"). 2C unit 20, the ladder (BUILD_SPEC, The reading of a span): rung is the rung the span stands on, or, when
+        reread is True, the rung its next reading starts at (the rung below); code_reading is the deterministic reading that stands
+        (the reader's at rung reader, the clauses' at rung clauses, the refused one beneath rung formula); clauses is the 4B's clauses
+        result; reader, checked, reviews and gse are the formula rung's. A span whose reader is not None is formula-sourced.
+    Confirmation(unit, digest, result, spans): one verdict on a unit's restatement at its digest (2C unit 20). result is a
+        confirm.ConfirmResult: the confirmer's verdict, a writer fault of the confirmer (source "writer"), or, in the lead's reading,
+        a finding of the example check that kept the confirmer from being called (source "example_check", the code the finding's);
+        spans are the spans that verdict marked to be read again.
+    RUNGS, next_rung(rung): reader to clauses, clauses to formula, formula to formula.
+    pending_spans(state), reading_spans(state), units_due(state), unit_obligations(state, unit): below.
     Candidate(source, digest, compiled, attempt, observations, standings, verdicts, moves): an attempt at the candidate
         bytes, with its digest (admission.digest of its bytes).
     State(...): the fields are those of the L7 interface, in order.
     confirmed(state) -> tuple: obligations with status known or interpolated.
     unconfirmed_spans(state) -> tuple[str, ...]: span ids with no confirmed obligation and no confirmed abstention.
-    abstention_settled(reading) -> bool: the reader abstained and the reviewer confirmed that the sentence states no requirement.
+    pending_spans(state): the unconfirmed spans waiting for a confirmation and no reading: a proposed prose obligation, no known one,
+        reread False and (for a formula-sourced span) a per-span review that confirmed an entry.
+    reading_spans(state): unconfirmed_spans minus pending_spans, plus every span with reread True.
+    units_due(state): empty while reading_spans is non-empty; else the units (restatement.unit_key) of the proposed prose obligations,
+        in first-appearance order, with no Confirmation of code confirmed or abstained at the digest the unit's restatement has now.
+    unit_obligations(state, unit): the unit's prose obligations (those whose provenance span is a brief span), in obligation order.
+    abstained(reading) -> bool: the rung's own result is an abstention (the reader abstained; the clauses abstained; or a rung that
+        reads code found the sentence non_bearing).
+    abstention_settled(reading) -> bool: the reading abstained and the reviewer confirmed that the sentence states no requirement.
     pending_questions(state) -> tuple[Question, ...]: the questions with kappa > 0, highest kappa first.
     constructive_regions(state) -> int: the incumbent's verdicts with code constructive; 0 with no incumbent.
 
@@ -47,12 +65,14 @@ Standard library and the source modules' types only.
 
 from dataclasses import dataclass
 
-from uroboros import observer
+from uroboros import gse_code, observer, restatement
 from uroboros.admission import Admission
 from uroboros.bank_budget import AuthoredBound
 from uroboros.brief import Brief
 from uroboros.budget import Ceiling, Counters
 from uroboros.checker import Checked
+from uroboros.clauses import ClausesResult
+from uroboros.confirm import ConfirmResult
 from uroboros.detective_adapter import Fate, Residual, Standing
 from uroboros.form_controller import Verdict
 from uroboros.form_moves import Move
@@ -73,6 +93,8 @@ from uroboros.transition import Attempt, Transition
 from uroboros.writer import WriterReply
 
 CONFIRMED_STATUSES = ("known", "interpolated")
+RUNGS: tuple[str, ...] = ("reader", "clauses", "formula")
+_DONE_CODES = ("confirmed", "abstained")
 _ABSTAINED = "abstained"
 _CONSTRUCTIVE = "constructive"
 
@@ -85,6 +107,18 @@ class SpanReading:
     reviews: tuple[ReviewResult, ...]
     gse: GseResult | None
     abstention: ReviewResult | None = None
+    rung: str = "reader"
+    code_reading: gse_code.Reading | None = None
+    clauses: ClausesResult | None = None
+    reread: bool = False
+
+
+@dataclass(frozen=True)
+class Confirmation:
+    unit: str
+    digest: str
+    result: ConfirmResult
+    spans: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -131,15 +165,31 @@ class State:
     survivors: tuple[Fate, ...]
     partition: Partition
     repairs: tuple[Repair, ...]
+    confirmations: tuple[Confirmation, ...]
+
+
+def next_rung(rung: str) -> str:
+    """The rung below: reader to clauses, clauses to formula, formula to formula (a rung is never lowered by next_move)."""
+    return RUNGS[min(RUNGS.index(rung) + 1, len(RUNGS) - 1)]
 
 
 def confirmed(state: State) -> tuple:
     return tuple(ob for ob in state.obligations if ob.status in CONFIRMED_STATUSES)
 
 
+def abstained(reading: SpanReading) -> bool:
+    """The rung's own result is an abstention: the formula reader abstained, the 4B's clauses abstained, or a rung that reads code
+    found the sentence non_bearing (an abstention is the proposal "this sentence states no requirement on the code")."""
+    if reading.reader is not None:
+        return reading.reader.code == _ABSTAINED
+    if reading.clauses is not None and reading.clauses.source == "clauses" and reading.clauses.code == _ABSTAINED:
+        return True
+    return reading.code_reading is not None and reading.code_reading.code == "non_bearing"
+
+
 def abstention_settled(reading: SpanReading) -> bool:
-    """The reader abstained and the reviewer confirmed the abstention: the sentence states no requirement on the code."""
-    return (reading.reader is not None and reading.reader.code == _ABSTAINED and reading.abstention is not None
+    """The reading abstained and the reviewer confirmed the abstention: the sentence states no requirement on the code."""
+    return (abstained(reading) and reading.abstention is not None
             and (reading.abstention.source, reading.abstention.code) == ("reviewer", "confirmed"))
 
 
@@ -151,6 +201,63 @@ def unconfirmed_spans(state: State) -> tuple[str, ...]:
         for span in state.brief.spans
         if (span.start, span.end) not in settled and span.id not in abstained
     )
+
+
+def _prose_spans(state: State) -> dict[tuple[int, int], str]:
+    return {(span.start, span.end): span.id for span in state.brief.spans}
+
+
+def unit_obligations(state: State, unit: str) -> tuple:
+    """The unit's prose obligations in obligation order: those whose provenance span is a brief span, whatever their status. An
+    example's obligation (its span is a block's) and an answer's (no span) are not prose."""
+    prose = _prose_spans(state)
+    return tuple(ob for ob in state.obligations if ob.provenance.span in prose and restatement.unit_key(ob) == unit)
+
+
+def _passed(reading: SpanReading | None) -> bool:
+    """Nothing but the unit's confirmation is awaited: a formula-sourced span needs an entry its per-span reviewer confirmed."""
+    if reading is None or reading.reader is None:
+        return True
+    return any(review.source == "reviewer" and review.code == "confirmed" for review in reading.reviews)
+
+
+def pending_spans(state: State) -> tuple[str, ...]:
+    prose = _prose_spans(state)
+    readings = {reading.span_id: reading for reading in state.readings}
+    proposed = {prose[ob.provenance.span] for ob in state.obligations if ob.provenance.span in prose and ob.status == "proposed"}
+    known = {prose[ob.provenance.span] for ob in state.obligations if ob.provenance.span in prose and ob.status in CONFIRMED_STATUSES}
+    return tuple(
+        span.id
+        for span in state.brief.spans
+        if span.id in proposed and span.id not in known
+        and not (span.id in readings and readings[span.id].reread) and _passed(readings.get(span.id))
+    )
+
+
+def reading_spans(state: State) -> tuple[str, ...]:
+    waiting = set(unconfirmed_spans(state)) - set(pending_spans(state))
+    reread = {reading.span_id for reading in state.readings if reading.reread}
+    return tuple(span.id for span in state.brief.spans if span.id in waiting | reread)
+
+
+def confirmation_at(state: State, unit: str) -> Confirmation | None:
+    """The last Confirmation of the unit at the digest its restatement has now, or None."""
+    digest = restatement.restate(unit, unit_obligations(state, unit), state.brief).digest
+    found = [c for c in state.confirmations if c.unit == unit and c.digest == digest]
+    return found[-1] if found else None
+
+
+def units_due(state: State) -> tuple[str, ...]:
+    if reading_spans(state):
+        return ()
+    prose = _prose_spans(state)
+    units = dict.fromkeys(restatement.unit_key(ob) for ob in state.obligations if ob.provenance.span in prose and ob.status == "proposed")
+    due = []
+    for unit in units:
+        digest = restatement.restate(unit, unit_obligations(state, unit), state.brief).digest
+        if not any(c.unit == unit and c.digest == digest and c.result.code in _DONE_CODES for c in state.confirmations):
+            due.append(unit)
+    return tuple(due)
 
 
 def pending_questions(state: State) -> tuple[Question, ...]:

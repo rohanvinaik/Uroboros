@@ -1577,7 +1577,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | built |
 | `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | built |
 | `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | built |
-| `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | not built |
+| `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | built |
 | `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | not built |
 | `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | not built |
 | the corpus's briefs | the worked examples in doctest form | Haiku | not built |
@@ -3132,6 +3132,14 @@ Tests that must fail before the unit exists:
 | a reading with `reread` and rung `clauses` | `next_rung == "formula"` |
 | every code in a warrant | in the code table (the `Move` validator) |
 | `State` and `SpanReading` built as before | still build (the defaults) |
+
+Built: `uroboros/state.py`, `uroboros/next_move.py`, `tests/test_state.py`, `tests/test_next_move.py`, `tests/test_episode.py` (the encoding of the new values), `tests/test_report.py` (the State fixture gains the field). The interface as frozen: `RUNGS`, `next_rung`, `SpanReading`'s four fields, `Confirmation`, `State.confirmations` (the last field, no default), `pending_spans`, `reading_spans`, `units_due`, `unit_obligations`, `Move.units`. Readings of the lead, where the text left the choice, each to be confirmed:
+- `unit_obligations` takes the prose obligations by their provenance span being a brief span (never by authority: an example's obligation has authority `brief` too).
+- `pending_spans` adds one condition to the text's: a formula-sourced span (its `reader` is not None) is pending only when some admitted entry's per-span review confirmed it. Without it a span whose reviewer dissented or abstained would be pending and its unit due.
+- `next_move`'s `read` rule takes the spans that need reading by the criteria it had (an unread span, a reader's abstention, a dissent, `reply_incomplete`, a checker refusal, `state.unsupported`), plus every span marked `reread`, then the spans of the due units. It does not take every member of `reading_spans`, which holds a span whose reviewer abstained: that span goes to `ask` as before.
+- A `Confirmation`'s `result` is also the shape of a finding that kept the confirmer from being called (`ConfirmResult` with source `example_check` and the finding's code, its detail as the reason) and of a confirmer's writer fault (source `writer`). That is how `ask` carries the text of an example check left undecided, and how `remeasure` names a unit.
+- `ask` names the dissent's own text (`confirm_acts.acts(...).text`) for a span a current dissent sent down, once the reading budget has ended on it; the text the table gives as `([ids])` is the ids joined, as unit 19's decision (2) says.
+- `run.assemble` passes `confirmations=()` in this commit (unit 21's file; one line) so that State still builds.
 
 #### 2C unit 21: `run.py` and `cli.py`, the ladder, the confirmation and the statuses
 

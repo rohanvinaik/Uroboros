@@ -865,3 +865,19 @@ def test_a_raised_outcome_round_trips_in_a_probe_outcome_and_a_region_and_keeps_
         assert again == value and type(again) is type(value)
     assert episode.decode(json.loads(episode.dumps(episode.encode(region)))).allowed[0] == Raised("E")
     assert episode.encode(Raised("E"))["type"].endswith("Raised")
+
+
+def test_the_ladder_s_values_encode_and_decode_as_every_value_reachable_from_state_does():
+    from uroboros import gse_code
+    from uroboros.clauses import ClausesResult, Restated
+    from uroboros.confirm import Attested, ConfirmResult, Dissent
+    from uroboros.restatement import Line
+    from uroboros.state import Confirmation, SpanReading
+
+    reading = gse_code.Reading("read", (), (), (), (), {"lexicon": "root", "tokens": 3})
+    clauses = ClausesResult("clauses", "proposed", (Restated("a b", "a is b"),), None)
+    result = ConfirmResult("confirmer", "addition", "why", Dissent("addition", None, "q", "why"),
+                           Attested(("s1",), (), (Line("L1", ("s1.1",), 0, 5),), ("L1",)), None)
+    value = (SpanReading("s1", None, (), (), None, rung="clauses", code_reading=reading, clauses=clauses, reread=True),
+             Confirmation("m.f", "d", result, ("s1",)))
+    assert episode.decode(json.loads(episode.dumps(episode.encode(value)))) == value

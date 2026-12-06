@@ -75,6 +75,7 @@ def _state(**overrides) -> State:
         survivors=(),
         partition=Partition((), ()),
         repairs=(),
+        confirmations=(),
     )
     fields.update(overrides)
     return State(**fields)
@@ -83,7 +84,8 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 30
+    assert len(dataclasses.fields(State)) == 31
+    assert dataclasses.fields(State)[-1].name == "confirmations"
 
 
 def test_state_is_frozen():
@@ -224,3 +226,145 @@ def test_questions_with_equal_kappa_follow_the_order_of_kappas():
     kappas = ((c.probe, 2), (a.probe, 2))
     pending = state.pending_questions(_state(questions=(a, c), kappas=kappas))
     assert [q.rival_ids for q in pending] == [("c",), ("a",)]
+
+
+# 2C unit 20: the rung, the pending span and the unit due.
+
+from uroboros import gse_code, restatement  # noqa: E402
+from uroboros.brief import read_brief  # noqa: E402
+from uroboros.clauses import ClausesResult  # noqa: E402
+from uroboros.confirm import ConfirmResult  # noqa: E402
+from uroboros.state import Confirmation, next_rung, pending_spans, reading_spans, unit_obligations, units_due  # noqa: E402
+from uroboros.terms import Op, Role  # noqa: E402
+
+M_BRIEF_TEXT = "f returns n. f never exceeds n."
+M_DECLARATIONS = "def f(n: int) -> int: ...\ndef g(n: int) -> int: ...\n"
+M_REPLY = Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={}, error=None)
+
+
+def _mbrief() -> Brief:
+    return read_brief(M_BRIEF_TEXT, "m", M_DECLARATIONS)
+
+
+def _prose(oid: str, span: str, status: str = "proposed", unit: str = "f") -> Obligation:
+    s = {s.id: s for s in _mbrief().spans}[span]
+    body = Op("eq", (Role("result", "int"), Role("n", "int")))
+    return Obligation(oid, "required", body, Scope(Unit("function", ("m", unit))), status, Provenance("brief", (s.start, s.end)))
+
+
+def _code_reading(*obligations: Obligation, code: str = "read", rung: str = "reader", reread: bool = False, span: str = "s1") -> SpanReading:
+    found = gse_code.Reading(code, tuple(obligations), (), (), (), {})
+    return SpanReading(span, None, (), (), None, rung=rung, code_reading=found, reread=reread)
+
+
+def _confirmation(unit: str, digest: str, code: str, spans: tuple[str, ...] = (), source: str = "confirmer") -> Confirmation:
+    return Confirmation(unit, digest, ConfirmResult(source, code, "", None, None, None), spans)
+
+
+def _digest(obligations: tuple, unit: str = "m.f") -> str:
+    return restatement.restate(unit, obligations, _mbrief()).digest
+
+
+def _both_read(**overrides) -> State:
+    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
+    fields: dict[str, Any] = dict(brief=_mbrief(), obligations=(one, two), readings=(_code_reading(one), _code_reading(two, span="s2")))
+    fields.update(overrides)
+    return _state(**fields)
+
+
+def test_the_rungs_are_three_and_next_rung_never_lowers_one():
+    assert state.RUNGS == ("reader", "clauses", "formula")
+    assert [next_rung(rung) for rung in state.RUNGS] == ["clauses", "formula", "formula"]
+
+
+def test_span_reading_built_as_before_gains_the_defaults():
+    reading = _reader("s1", "proposed")
+    assert (reading.rung, reading.code_reading, reading.clauses, reading.reread) == ("reader", None, None, False)
+
+
+def test_a_confirmation_is_a_frozen_value_of_unit_digest_result_and_spans():
+    value = _confirmation("m.f", "d", "confirmed", ("s1",))
+    assert (value.unit, value.digest, value.result.code, value.spans) == ("m.f", "d", "confirmed", ("s1",))
+    assert dataclasses.is_dataclass(value) and value.__dataclass_params__.frozen  # type: ignore[attr-defined]
+
+
+def test_two_spans_neither_read_are_both_reading_spans_and_none_is_pending():
+    current = _state(brief=_mbrief())
+    assert reading_spans(current) == ("s1", "s2") and pending_spans(current) == () and units_due(current) == ()
+
+
+def test_spans_read_at_rung_reader_with_a_proposed_obligation_are_pending_and_the_unit_is_due():
+    current = _both_read()
+    assert pending_spans(current) == ("s1", "s2") and reading_spans(current) == ()
+    assert units_due(current) == ("m.f",)
+    assert unit_obligations(current, "m.f") == current.obligations
+
+
+def test_a_unit_whose_confirmation_is_current_and_confirmed_or_abstained_is_not_due():
+    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
+    digest = _digest((one, two))
+    for code in ("confirmed", "abstained"):
+        assert units_due(_both_read(confirmations=(_confirmation("m.f", digest, code),))) == ()
+
+
+def test_a_dissent_or_an_unattested_verdict_at_the_current_digest_leaves_the_unit_due():
+    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
+    digest = _digest((one, two))
+    assert units_due(_both_read(confirmations=(_confirmation("m.f", digest, "unattested"),))) == ("m.f",)
+    assert units_due(_both_read(confirmations=(_confirmation("m.f", digest, "bounded", source="example_check"),))) == ("m.f",)
+
+
+def test_a_dissent_that_marked_a_span_reread_makes_it_a_reading_span_and_no_unit_is_due_while_it_waits():
+    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
+    digest = _digest((one, two))
+    current = _both_read(readings=(_code_reading(one, reread=True, rung="clauses"), _code_reading(two, span="s2")),
+                         confirmations=(_confirmation("m.f", digest, "addition", ("s1",)),))
+    assert reading_spans(current) == ("s1",) and pending_spans(current) == ("s2",)
+    assert units_due(current) == ()
+
+
+def test_a_confirmation_at_a_digest_the_restatement_no_longer_has_leaves_the_unit_due_again():
+    assert units_due(_both_read(confirmations=(_confirmation("m.f", "stale", "confirmed"),))) == ("m.f",)
+
+
+def test_a_unit_whose_obligations_are_known_and_confirmed_is_not_due_and_its_spans_are_not_pending():
+    one, two = _prose("s1.1", "s1", "known"), _prose("s2.1", "s2", "known")
+    current = _both_read(obligations=(one, two), readings=(_code_reading(one), _code_reading(two, span="s2")))
+    assert pending_spans(current) == () and reading_spans(current) == () and units_due(current) == ()
+
+
+def test_a_unit_with_no_prose_obligation_is_not_due_and_its_spans_settled_by_abstention_are_not_reading_spans():
+    settled = [dataclasses.replace(_code_reading(code="non_bearing", span=sid), abstention=ReviewResult("reviewer", "confirmed", "", M_REPLY))
+               for sid in ("s1", "s2")]
+    current = _state(brief=_mbrief(), readings=tuple(settled))
+    assert units_due(current) == () and reading_spans(current) == () and pending_spans(current) == ()
+
+
+def test_units_are_in_first_appearance_order_and_a_unit_is_its_own_digest():
+    f1, g1 = _prose("s1.1", "s1"), _prose("s2.1", "s2", unit="g")
+    current = _state(brief=_mbrief(), obligations=(f1, g1), readings=(_code_reading(f1), _code_reading(g1, span="s2")))
+    assert units_due(current) == ("m.f", "m.g")
+    only = (_confirmation("m.f", _digest((f1,)), "confirmed"),)
+    assert units_due(dataclasses.replace(current, confirmations=only)) == ("m.g",)
+
+
+def test_unit_obligations_are_the_prose_ones_by_their_span_never_an_example_or_an_answer_without_one():
+    one = _prose("s1.1", "s1")
+    example = Obligation("x1.1", "required", Op("eq", (Role("result", "int"), Lit(1))), Scope(Unit("function", ("m", "f"))), "known",
+                         Provenance("brief", (100, 120)))
+    answer = Obligation("p1.1", "required", Op("eq", (Role("result", "int"), Lit(2))), Scope(Unit("function", ("m", "f"))), "known",
+                        Provenance("person", None))
+    current = _state(brief=_mbrief(), obligations=(one, example, answer), readings=(_code_reading(one),))
+    assert unit_obligations(current, "m.f") == (one,)
+
+
+def test_a_formula_span_is_pending_only_when_some_admitted_entry_was_confirmed_by_the_per_span_reviewer():
+    from uroboros.checker import Checked
+
+    one = _prose("s1.1", "s1")
+    admitted = Checked("admitted", one, "")
+    for verdict, pending in (("confirmed", ("s1",)), ("dissent", ()), ("abstained", ())):
+        reading = SpanReading("s1", ReaderResult("reader", "proposed", (), M_REPLY), (admitted,),
+                              (ReviewResult("reviewer", verdict, "", M_REPLY),), None)
+        current = _state(brief=_mbrief(), obligations=(one,), readings=(reading,))
+        assert pending_spans(current) == pending

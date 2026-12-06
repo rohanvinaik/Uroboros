@@ -319,6 +319,7 @@ def assemble(run: Run) -> State:
         survivors=tuple(run.survivors),
         partition=split,
         repairs=op_repair.repair_rivals(obligations, split.collisions, run.brief, run.options.ceiling.value),
+        confirmations=(),
     )
 
 

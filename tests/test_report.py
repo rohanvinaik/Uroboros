@@ -32,6 +32,7 @@ def state(**overrides) -> State:
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
         partition=Partition((), ()),
         repairs=(),
+        confirmations=(),
     )
     fields.update(overrides)
     return State(**fields)
