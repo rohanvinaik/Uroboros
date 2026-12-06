@@ -14,7 +14,9 @@ from uroboros.histories import Call, Expect
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.operators import Generated, Rival
 from uroboros.scope import Scope, Unit
+from uroboros.brief import read_brief
 from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 INT = "int"
 
@@ -174,3 +176,50 @@ def test_an_input_condition_has_no_point_rival():
     assert (entry.code, entry.detail) == ("inapplicable", "an input condition has no outcome")
     ordinary = expression_obligation(body=Op("eq", (Role("result", INT), Role("n", INT))))
     assert [e.code for e in op_point.point_rivals((ordinary,), (expression_probe(n=1),), docstore_brief())] == ["generated"]
+
+
+# 2C unit 0d: a raise body is an expression unit, so its point rival changes the body at the probed input (S20).
+
+def _f_brief():
+    return read_brief("Ages below zero raise.", "docs", "def f(age: int) -> int: ...")
+
+
+def _f_probe(**assignment):
+    return separators.Probe(("docs", "f"), tuple(assignment.items()), "expression", ())
+
+
+def _raise_outcome():
+    """age < 0 -> result == raises(ValueError)."""
+    return Obligation(
+        id="r1",
+        sign="required",
+        body=Op("eq", (Role("result", INT), Lit(Raised("ValueError")))),
+        scope=Scope(Unit("function", ("docs", "f"))),
+        status="known",
+        provenance=Provenance("brief", (0, 5)),
+        applicability=Op("lt", (Role("age", INT), Lit(0))),
+    )
+
+
+def test_a_raise_body_has_one_point_rival_at_the_probed_input_with_its_body_changed_there():
+    ob = _raise_outcome()
+    entries = op_point.point_rivals((ob,), (_f_probe(age=-1),), _f_brief())
+    [entry] = generated(entries)
+    assert _rival(entry).site == "point/age=-1"
+    assert _rival(entry).operator == "point_outcome"
+    assert _obligation(entry).body == Op(
+        "ifelse", (Op("eq", (Role("age", INT), Lit(-1))), Op("not", (ob.body,)), ob.body)
+    )
+
+
+def test_a_precondition_has_one_inapplicable_entry_as_now():
+    ob = Obligation(
+        id="p1",
+        sign="required",
+        body=Op("ge", (Role("age", INT), Lit(0))),
+        scope=Scope(Unit("function", ("docs", "f"))),
+        status="known",
+        provenance=Provenance("brief", (0, 5)),
+    )
+    entries = op_point.point_rivals((ob,), (_f_probe(age=-1),), _f_brief())
+    assert [e.code for e in entries] == ["inapplicable"]

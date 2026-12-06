@@ -6,6 +6,8 @@ result_relation act on literal and equality terms. The exception classes an oper
 ValueError, IndexError and TypeError, plus those the history names. Standard library only.
 """
 
+import dataclasses
+
 from uroboros import histories, obligations, terms, values
 from uroboros.operators import (
     Generated,
@@ -16,7 +18,8 @@ from uroboros.operators import (
     term_sites,
     vary_terms,
 )
-from uroboros.terms import Lit, Op, Term
+from uroboros.terms import Lit, Op, Role, Term
+from uroboros.values import Raised
 
 FAMILY = "Outcome and type"
 STANDARD_EXCEPTIONS = ("KeyError", "ValueError", "IndexError", "TypeError")
@@ -57,10 +60,86 @@ def _add(variants: list, skipped: list, outcome) -> None:
         variants.append(outcome)
 
 
+def _raised_of(arg: object) -> Raised | None:
+    """The Raised a literal operand holds, or None."""
+    if isinstance(arg, Lit) and isinstance(arg.value, Raised):
+        return arg.value
+    return None
+
+
+def _raise_literal_index(args: tuple) -> int | None:
+    """The position of the raise literal among an eq or ne's operands, or None."""
+    for index, arg in enumerate(args):
+        if _raised_of(arg) is not None:
+            return index
+    return None
+
+
+def raise_body(ob) -> tuple[str, str] | None:
+    """(operator, exception) when an expression obligation's body is eq or ne of a role and a raise literal, in either
+    order (S20); None for any other obligation or body."""
+    if not isinstance(ob, obligations.Obligation):
+        return None
+    body = ob.body
+    if not (isinstance(body, Op) and body.name in ("eq", "ne") and len(body.args) == 2):
+        return None
+    if not any(isinstance(arg, Role) for arg in body.args):
+        return None
+    index = _raise_literal_index(body.args)
+    if index is None:
+        return None
+    raised = _raised_of(body.args[index])
+    assert raised is not None
+    return body.name, raised.exception
+
+
+def _raise_body_variant(ob, body: Op, site: str, description: str):
+    """(site, description, varied) with the body replaced; a ValueError from the obligation is the one refusal."""
+    try:
+        return (site, description, dataclasses.replace(ob, body=body))
+    except ValueError as exc:
+        return f"{site}: {exc}"
+
+
+def _return_or_raise_on_raise_body(ob) -> tuple[Generated, ...]:
+    footprint = ("raise", "return")
+    found = raise_body(ob)
+    if found is None:
+        return results("return_or_raise", FAMILY, footprint, ob, ())
+    op, exception = found
+    flipped = "ne" if op == "eq" else "eq"
+    variants: list = []
+    skipped: list[str] = []
+    description = f"body: {op} -> {flipped} (raises {exception})"
+    _add(variants, skipped, _raise_body_variant(ob, Op(flipped, ob.body.args), "body", description))
+    return results("return_or_raise", FAMILY, footprint, ob, tuple(variants), skipped)
+
+
+def _exception_class_on_raise_body(ob) -> tuple[Generated, ...]:
+    found = raise_body(ob)
+    if found is None:
+        return results("exception_class", FAMILY, ("raise",), ob, ())
+    _op, current = found
+    index = _raise_literal_index(ob.body.args)
+    assert index is not None
+    names: list[str] = list(STANDARD_EXCEPTIONS)
+    if current not in names:
+        names.append(current)
+    variants: list = []
+    skipped: list[str] = []
+    for name in names:
+        if name == current:
+            continue
+        args = ob.body.args[:index] + (Lit(Raised(name)),) + ob.body.args[index + 1 :]
+        description = f"body: raise {current} -> {name}"
+        _add(variants, skipped, _raise_body_variant(ob, Op(ob.body.name, args), "body", description))
+    return results("exception_class", FAMILY, ("raise",), ob, tuple(variants), skipped)
+
+
 def return_or_raise(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
     footprint = ("raise", "return")
     if not isinstance(ob, obligations.HistoryObligation):
-        return results("return_or_raise", FAMILY, footprint, ob, ())
+        return _return_or_raise_on_raise_body(ob)
     variants: list = []
     skipped: list[str] = []
     expects = ob.history.expects
@@ -80,6 +159,8 @@ def return_or_raise(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
 
 
 def exception_class(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    if isinstance(ob, obligations.Obligation):
+        return _exception_class_on_raise_body(ob)
     variants: list = []
     skipped: list[str] = []
     expects = _history_expects(ob)
