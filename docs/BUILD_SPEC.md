@@ -642,7 +642,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 | `run.py` | the answers to both questions; acceptance checks 1 and 2 | Haiku | built |
 | `report.py` | the two-sign counts per unit; survivors by sign | Haiku | built |
 | `cli.py`, `run.py`, `episode.py` | `build --from`; acceptance checks 3 and 5 | Haiku | built; check 5 is xfail on check 1's two runs (a pending question's probe has no partition region: unit 2) |
-| the corpus's RUN.md and MANIFEST.json | the levels chained | Haiku | |
+| the corpus's RUN.md and MANIFEST.json | the levels chained | Haiku | built |
 | the documents | THESIS, SEMANTIC_COMPUTER, SEMANTIC_OPERATORS and these rows | Haiku | built |
 
 The twelve rows are units 1 to 12, in the order of the approved list. A unit's commit marks its own row `built`. Unit 12 is built by the commits that wrote the four documents.

@@ -17,23 +17,30 @@ For each entry of `MANIFEST.json` whose `needs` is `null`, in the order listed, 
 
 ## 2. The command
 
-For each manifest entry `E` with `needs` null, the command is exactly this, with `E.brief`, `E.decl`, `E.module` and `E.out` copied from the entry:
+For each manifest entry `E` with `needs` null, the command is this, with `E.brief`, `E.decl`, `E.module` and `E.out` copied from the entry, and with `<FROM>` replaced as step 1 or step 2 below says:
 
 ```
-uv run uroboros build --brief <E.brief> --declarations <E.decl> --module <E.module> --out <E.out> --ceiling 20000 --authority operator
+uv run uroboros build --brief <E.brief> --declarations <E.decl> --module <E.module> --out <E.out> --ceiling 20000 --authority operator<FROM>
 ```
 
-Never change a flag. Never add a flag. The `--out` directory must not exist before the run (see section 6 if it does).
+How `<FROM>` is decided. Every entry has a `from` key in `MANIFEST.json`.
+
+1. If `E.from` is `null`, `<FROM>` is empty. This is the case for every level 1 entry and every entry of a single-level task or a multi-module task.
+2. If `E.from` is not `null`, `E` is level 2, 3 or 4 of a progressive task. Its previous level is the entry of the same task with the level one lower; its name is `P`, written `<task>-L<n-1>` (see section 3). Read the first line of the file `experiments/stress-20261205/runs/_io/P.exit`.
+   - If that line is exactly `0`, `<FROM>` is one space, then `--from`, then one space, then `E.from` copied from the entry. Example: ` --from experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.py`.
+   - Otherwise, `<FROM>` is empty, and the `note` of this entry's line in `SUMMARY.md` is exactly `no earlier level to start from`.
+
+Never change a flag. The only flag you may add is `--from`, and only by step 2 above. The `--out` directory must not exist before the run (see section 6 if it does).
 
 ## 3. How to run one entry, so that you can answer its questions
 
 Uroboros reads its questions' answers from standard input, one letter per line, and it waits for them. A shell that cannot type into a running command needs the answers file below. Use this method for every entry. Name the entry `X`: for a single-level task `X` is the task name; for a progressive task it is `<task>-L<n>`; for a module of a multi-module task it is the `out` directory's last component.
 
-Start the run (one command, from the repository root; replace the four `<...>` values and `X`):
+Start the run (one command, from the repository root; replace the four `<...>` values, `X`, and `<FROM>` with the text section 2 decides for the entry):
 
 ```
 : > experiments/stress-20261205/runs/_io/X.answers
-nohup bash -c 'uv run uroboros build --brief <E.brief> --declarations <E.decl> --module <E.module> --out <E.out> --ceiling 20000 --authority operator < <(tail -f -n +1 "$0"); echo $? > "$1"' experiments/stress-20261205/runs/_io/X.answers experiments/stress-20261205/runs/_io/X.exit > experiments/stress-20261205/runs/_io/X.log 2>&1 &
+nohup bash -c 'uv run uroboros build --brief <E.brief> --declarations <E.decl> --module <E.module> --out <E.out> --ceiling 20000 --authority operator<FROM> < <(tail -f -n +1 "$0"); echo $? > "$1"' experiments/stress-20261205/runs/_io/X.answers experiments/stress-20261205/runs/_io/X.exit > experiments/stress-20261205/runs/_io/X.log 2>&1 &
 ```
 
 If you have a real interactive terminal where you can type into the running command, you may instead run the command of section 2 directly and type each letter and press Enter. Both methods are the same command; the first only feeds its standard input from the answers file.
@@ -74,10 +81,10 @@ Then go to the next entry. Do not look at the delivered code except as part of `
 ## 6. Rules
 
 - Entries run in the order of `MANIFEST.json`, one at a time. Never run two builds at once. Never start the next before the previous `X.exit` exists (or it was killed under section 3).
-- A progressive task's levels (`level` 1, 2, 3, 4) run in that order. Each level is a separate run from scratch with its own complete brief and declarations: do not copy anything from one level's output into the next. Run all four levels even if an earlier level was handed back or refused.
+- A progressive task's levels (`level` 1, 2, 3, 4) run in that order. Each level keeps its own complete brief and declarations. A level 2 to 4 starts from its previous level's delivered module only through `--from` (section 2); copy nothing else from one level's output into the next. Run all four levels even if an earlier level was handed back or refused.
 - Entries whose `needs` is `"L8"` are not run now. Add one line for each to `SUMMARY.md`: `<task> | - | not run | needs L8 | |`.
 - Edit nothing outside `experiments/stress-20261205/runs/` and `experiments/stress-20261205/SUMMARY.md`. Never edit `tasks/`, `MANIFEST.json`, `RUN.md`, `intent.md`, or any file of the repository.
-- Never change the command's flags.
+- Never change the command's flags. Section 2 is the only place a flag is added, and the only one it adds is `--from`.
 - If an `--out` directory already exists, do not run into it and do not delete it on your own. Stop and report which one it is.
 - A run may be repeated only when the exit code is 2 or 3 and the message in the log names Ollama, a connection, or a timeout of the model service, which is a failure of the environment and not of the run. To repeat it: move its log files (`runs/_io/X.*`) to names with the suffix `.first`, delete only that run's `--out` directory (`rm -r <E.out>`, nothing else), run it again, and put the words `REPEAT of X, first attempt: <the message>` in the note of the SUMMARY line. Repeat each run at most once. Never repeat a run because you dislike its outcome.
 - The question answers come only from `intent.md` and the rules in section 4. If `intent.md` does not settle a question, answer `A` and note it. Never ask the lead for help in the middle of a run; note and answer `A`.
