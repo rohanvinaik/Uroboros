@@ -23,12 +23,16 @@ For each manifest entry `E` with `needs` null, the command is this, with `E.brie
 uv run uroboros build --brief <E.brief> --declarations <E.decl> --module <E.module> --out <E.out> --ceiling 20000 --authority operator<FROM>
 ```
 
-How `<FROM>` is decided. Every entry has a `from` key in `MANIFEST.json`.
+How `<FROM>` is decided. Every entry has the keys `from_delivered` and `from_handed_back` in `MANIFEST.json`.
 
-1. If `E.from` is `null`, `<FROM>` is empty. This is the case for every level 1 entry and every entry of a single-level task or a multi-module task.
-2. If `E.from` is not `null`, `E` is level 2, 3 or 4 of a progressive task. Its previous level is the entry of the same task with the level one lower; its name is `P`, written `<task>-L<n-1>` (see section 3). Read the first line of the file `experiments/stress-20261205/runs/_io/P.exit`.
-   - If that line is exactly `0`, `<FROM>` is one space, then `--from`, then one space, then `E.from` copied from the entry. Example: ` --from experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.py`.
-   - Otherwise, `<FROM>` is empty, and the `note` of this entry's line in `SUMMARY.md` is exactly `no earlier level to start from`.
+1. If `E.from_delivered` is `null`, `E` is not a level 2, 3 or 4, and `<FROM>` is empty. This is the case for every level 1 entry and every entry of a single-level task or a multi-module task.
+2. Otherwise `E` is level 2, 3 or 4 of a progressive task. Its previous level is the entry of the same task with the level one lower; its name is `P`, written `<task>-L<n-1>` (see section 3). Read the first line of the file `experiments/stress-20261205/runs/_io/P.exit`. Then choose the first of these that holds:
+   - (a) that line is exactly `0`: `<FROM>` is one space, then `--from`, then one space, then `E.from_delivered` copied from the entry. The file it names is the delivered module of `P`. The `note` of this entry's line in `SUMMARY.md` is empty for this case.
+   - (b) the line is anything else, and the file `E.from_handed_back` exists: `<FROM>` is one space, then `--from`, then one space, then `E.from_handed_back` copied from the entry. The file it names is the handed-back module of `P`. The `note` of this entry's line in `SUMMARY.md` is exactly `from the handed-back module of P`, with `P` replaced by its name.
+   - (c) neither holds: `<FROM>` is empty, and the `note` of this entry's line in `SUMMARY.md` is exactly `no earlier level to start from`.
+   Check (a), then (b), then (c). Use the file's existence as stated; do not open or judge the file.
+
+Example for (a): ` --from experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.py`. Example for (b): ` --from experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.handed_back.py`.
 
 Never change a flag. The only flag you may add is `--from`, and only by step 2 above. The `--out` directory must not exist before the run (see section 6 if it does).
 
@@ -81,7 +85,7 @@ Then go to the next entry. Do not look at the delivered code except as part of `
 ## 6. Rules
 
 - Entries run in the order of `MANIFEST.json`, one at a time. Never run two builds at once. Never start the next before the previous `X.exit` exists (or it was killed under section 3).
-- A progressive task's levels (`level` 1, 2, 3, 4) run in that order. Each level keeps its own complete brief and declarations. A level 2 to 4 starts from its previous level's delivered module only through `--from` (section 2); copy nothing else from one level's output into the next. Run all four levels even if an earlier level was handed back or refused.
+- A progressive task's levels (`level` 1, 2, 3, 4) run in that order. Each level keeps its own complete brief and declarations. A level 2 to 4 starts from its previous level's code whatever that level's exit code: its delivered module, else its handed-back module, else nothing, as section 2 decides and only through `--from`; copy nothing else from one level's output into the next. Run all four levels even if an earlier level was handed back or refused.
 - Entries whose `needs` is `"L8"` are not run now. Add one line for each to `SUMMARY.md`: `<task> | - | not run | needs L8 | |`.
 - Edit nothing outside `experiments/stress-20261205/runs/` and `experiments/stress-20261205/SUMMARY.md`. Never edit `tasks/`, `MANIFEST.json`, `RUN.md`, `intent.md`, or any file of the repository.
 - Never change the command's flags. Section 2 is the only place a flag is added, and the only one it adds is `--from`.
@@ -91,7 +95,7 @@ Then go to the next entry. Do not look at the delivered code except as part of `
 
 ## 7. At the end
 
-Report: the number of entries run, and the count for each exit code (0, 1, 2, 3, killed); the list of entries not run (needs L8); the list of every exit 2 and every exit 3 with its full message, one after the other; the count of guessed answers per task; and the output of `git status --short` now.
+Report: the number of entries run, and the count for each exit code (0, 1, 2, 3, killed); the list of entries not run (needs L8); the list of every exit 2 and every exit 3 with its full message, one after the other; the count of guessed answers per task; the count of level 2 to 4 runs by how they started: with `--from` of a delivered module (section 2 case a), with `--from` of a handed-back module (case b), and with no `--from` (case c), each count listed per task; and the output of `git status --short` now.
 
 ## 8. The check after the first run: where the episode record lands
 

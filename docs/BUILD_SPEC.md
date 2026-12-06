@@ -619,6 +619,10 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 - `--from` takes the path of a Python file, not a module name: the text becomes the incumbent of `--module`, whose name differs from the
   earlier level's. A seeded incumbent is not taken through `run._adopt`: its votes, form moves and standing are not run until the first
   accepted candidate replaces it, and its bounds are measured by the existing `remeasure` rule.
+- A level starts from the previous level's code whatever its exit code (the lead's decision, 2026-12-05, on Rohan's "Should work on prior
+  states ... preserve earlier work while *changing* the spec"): the delivered `<out>/<module>.py` when the previous level exited 0, else the
+  handed-back `<out>/<module>.handed_back.py` when that file exists, else no `--from`. This supersedes unit 11's step 2, which chained only
+  after exit 0. The corpus's MANIFEST carries both candidate paths (`from_delivered`, `from_handed_back`), and RUN.md section 2 chooses between them.
 - The acceptance of the phase is deterministic, in the manner of `tests/test_acceptance.py` (readings supplied, writer scripted, the
   rest real). A live run of the 4B is not a gate. The unit tests use synthetic contracts, not the corpus briefs.
 - A premise with no span of the brief (one an answer added, so with no span) is shown in the repair question as its claim rendered by `proposal_expr.render_term`, then its id in brackets, and does not raise (the lead's decision, 2026-12-05). It supersedes unit 5's row "a premise with no span | its id alone". The wrapper of an applicability-`True` claim is dropped in the rendering (see the bullet on `not True` below).

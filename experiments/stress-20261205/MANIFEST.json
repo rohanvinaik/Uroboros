@@ -8,7 +8,8 @@
     "intent": "experiments/stress-20261205/tasks/discount_price/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/discount_price",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "bill_total",
@@ -19,7 +20,8 @@
     "intent": "experiments/stress-20261205/tasks/bill_total/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/bill_total",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "score_band",
@@ -30,7 +32,8 @@
     "intent": "experiments/stress-20261205/tasks/score_band/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/score_band",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "word_counts",
@@ -41,7 +44,8 @@
     "intent": "experiments/stress-20261205/tasks/word_counts/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/word_counts",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "distinct_in_order",
@@ -52,7 +56,8 @@
     "intent": "experiments/stress-20261205/tasks/distinct_in_order/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/distinct_in_order",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "most_frequent",
@@ -63,7 +68,8 @@
     "intent": "experiments/stress-20261205/tasks/most_frequent/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/most_frequent",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "initials",
@@ -74,7 +80,8 @@
     "intent": "experiments/stress-20261205/tasks/initials/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/initials",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "compress_runs",
@@ -85,7 +92,8 @@
     "intent": "experiments/stress-20261205/tasks/compress_runs/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/compress_runs",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "text_buffer",
@@ -96,7 +104,8 @@
     "intent": "experiments/stress-20261205/tasks/text_buffer/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/text_buffer",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "min_stack",
@@ -107,7 +116,8 @@
     "intent": "experiments/stress-20261205/tasks/min_stack/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/min_stack",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "parse_quantity",
@@ -118,7 +128,8 @@
     "intent": "experiments/stress-20261205/tasks/parse_quantity/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/parse_quantity",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "int_sqrt",
@@ -129,7 +140,8 @@
     "intent": "experiments/stress-20261205/tasks/int_sqrt/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/int_sqrt",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "closest_to",
@@ -140,7 +152,8 @@
     "intent": "experiments/stress-20261205/tasks/closest_to/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/closest_to",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "adjust_value",
@@ -151,7 +164,8 @@
     "intent": "experiments/stress-20261205/tasks/adjust_value/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/adjust_value",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "has_duplicates",
@@ -162,7 +176,8 @@
     "intent": "experiments/stress-20261205/tasks/has_duplicates/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/has_duplicates",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "normalize_scores",
@@ -173,7 +188,8 @@
     "intent": "experiments/stress-20261205/tasks/normalize_scores/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/normalize_scores",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "library_desk",
@@ -184,7 +200,8 @@
     "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/library_desk-L1",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "library_desk",
@@ -195,7 +212,8 @@
     "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/library_desk-L2",
-    "from": "experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.py"
+    "from_delivered": "experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.py",
+    "from_handed_back": "experiments/stress-20261205/runs/library_desk-L1/library_desk_l1.handed_back.py"
   },
   {
     "task": "library_desk",
@@ -206,7 +224,8 @@
     "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/library_desk-L3",
-    "from": "experiments/stress-20261205/runs/library_desk-L2/library_desk_l2.py"
+    "from_delivered": "experiments/stress-20261205/runs/library_desk-L2/library_desk_l2.py",
+    "from_handed_back": "experiments/stress-20261205/runs/library_desk-L2/library_desk_l2.handed_back.py"
   },
   {
     "task": "library_desk",
@@ -217,7 +236,8 @@
     "intent": "experiments/stress-20261205/tasks/library_desk/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/library_desk-L4",
-    "from": "experiments/stress-20261205/runs/library_desk-L3/library_desk_l3.py"
+    "from_delivered": "experiments/stress-20261205/runs/library_desk-L3/library_desk_l3.py",
+    "from_handed_back": "experiments/stress-20261205/runs/library_desk-L3/library_desk_l3.handed_back.py"
   },
   {
     "task": "session_cache",
@@ -228,7 +248,8 @@
     "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/session_cache-L1",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "session_cache",
@@ -239,7 +260,8 @@
     "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/session_cache-L2",
-    "from": "experiments/stress-20261205/runs/session_cache-L1/session_cache_l1.py"
+    "from_delivered": "experiments/stress-20261205/runs/session_cache-L1/session_cache_l1.py",
+    "from_handed_back": "experiments/stress-20261205/runs/session_cache-L1/session_cache_l1.handed_back.py"
   },
   {
     "task": "session_cache",
@@ -250,7 +272,8 @@
     "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/session_cache-L3",
-    "from": "experiments/stress-20261205/runs/session_cache-L2/session_cache_l2.py"
+    "from_delivered": "experiments/stress-20261205/runs/session_cache-L2/session_cache_l2.py",
+    "from_handed_back": "experiments/stress-20261205/runs/session_cache-L2/session_cache_l2.handed_back.py"
   },
   {
     "task": "session_cache",
@@ -261,7 +284,8 @@
     "intent": "experiments/stress-20261205/tasks/session_cache/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/session_cache-L4",
-    "from": "experiments/stress-20261205/runs/session_cache-L3/session_cache_l3.py"
+    "from_delivered": "experiments/stress-20261205/runs/session_cache-L3/session_cache_l3.py",
+    "from_handed_back": "experiments/stress-20261205/runs/session_cache-L3/session_cache_l3.handed_back.py"
   },
   {
     "task": "task_scheduler",
@@ -272,7 +296,8 @@
     "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/task_scheduler-L1",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "task_scheduler",
@@ -283,7 +308,8 @@
     "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/task_scheduler-L2",
-    "from": "experiments/stress-20261205/runs/task_scheduler-L1/task_scheduler_l1.py"
+    "from_delivered": "experiments/stress-20261205/runs/task_scheduler-L1/task_scheduler_l1.py",
+    "from_handed_back": "experiments/stress-20261205/runs/task_scheduler-L1/task_scheduler_l1.handed_back.py"
   },
   {
     "task": "task_scheduler",
@@ -294,7 +320,8 @@
     "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/task_scheduler-L3",
-    "from": "experiments/stress-20261205/runs/task_scheduler-L2/task_scheduler_l2.py"
+    "from_delivered": "experiments/stress-20261205/runs/task_scheduler-L2/task_scheduler_l2.py",
+    "from_handed_back": "experiments/stress-20261205/runs/task_scheduler-L2/task_scheduler_l2.handed_back.py"
   },
   {
     "task": "task_scheduler",
@@ -305,7 +332,8 @@
     "intent": "experiments/stress-20261205/tasks/task_scheduler/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/task_scheduler-L4",
-    "from": "experiments/stress-20261205/runs/task_scheduler-L3/task_scheduler_l3.py"
+    "from_delivered": "experiments/stress-20261205/runs/task_scheduler-L3/task_scheduler_l3.py",
+    "from_handed_back": "experiments/stress-20261205/runs/task_scheduler-L3/task_scheduler_l3.handed_back.py"
   },
   {
     "task": "stock_room",
@@ -316,7 +344,8 @@
     "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/stock_room-L1",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "stock_room",
@@ -327,7 +356,8 @@
     "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/stock_room-L2",
-    "from": "experiments/stress-20261205/runs/stock_room-L1/stock_room_l1.py"
+    "from_delivered": "experiments/stress-20261205/runs/stock_room-L1/stock_room_l1.py",
+    "from_handed_back": "experiments/stress-20261205/runs/stock_room-L1/stock_room_l1.handed_back.py"
   },
   {
     "task": "stock_room",
@@ -338,7 +368,8 @@
     "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/stock_room-L3",
-    "from": "experiments/stress-20261205/runs/stock_room-L2/stock_room_l2.py"
+    "from_delivered": "experiments/stress-20261205/runs/stock_room-L2/stock_room_l2.py",
+    "from_handed_back": "experiments/stress-20261205/runs/stock_room-L2/stock_room_l2.handed_back.py"
   },
   {
     "task": "stock_room",
@@ -349,7 +380,8 @@
     "intent": "experiments/stress-20261205/tasks/stock_room/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/stock_room-L4",
-    "from": "experiments/stress-20261205/runs/stock_room-L3/stock_room_l3.py"
+    "from_delivered": "experiments/stress-20261205/runs/stock_room-L3/stock_room_l3.py",
+    "from_handed_back": "experiments/stress-20261205/runs/stock_room-L3/stock_room_l3.handed_back.py"
   },
   {
     "task": "room_booking",
@@ -360,7 +392,8 @@
     "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/room_booking-L1",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "room_booking",
@@ -371,7 +404,8 @@
     "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/room_booking-L2",
-    "from": "experiments/stress-20261205/runs/room_booking-L1/room_booking_l1.py"
+    "from_delivered": "experiments/stress-20261205/runs/room_booking-L1/room_booking_l1.py",
+    "from_handed_back": "experiments/stress-20261205/runs/room_booking-L1/room_booking_l1.handed_back.py"
   },
   {
     "task": "room_booking",
@@ -382,7 +416,8 @@
     "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/room_booking-L3",
-    "from": "experiments/stress-20261205/runs/room_booking-L2/room_booking_l2.py"
+    "from_delivered": "experiments/stress-20261205/runs/room_booking-L2/room_booking_l2.py",
+    "from_handed_back": "experiments/stress-20261205/runs/room_booking-L2/room_booking_l2.handed_back.py"
   },
   {
     "task": "room_booking",
@@ -393,7 +428,8 @@
     "intent": "experiments/stress-20261205/tasks/room_booking/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/room_booking-L4",
-    "from": "experiments/stress-20261205/runs/room_booking-L3/room_booking_l3.py"
+    "from_delivered": "experiments/stress-20261205/runs/room_booking-L3/room_booking_l3.py",
+    "from_handed_back": "experiments/stress-20261205/runs/room_booking-L3/room_booking_l3.handed_back.py"
   },
   {
     "task": "gift_cards",
@@ -404,7 +440,8 @@
     "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/gift_cards-L1",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "gift_cards",
@@ -415,7 +452,8 @@
     "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/gift_cards-L2",
-    "from": "experiments/stress-20261205/runs/gift_cards-L1/gift_cards_l1.py"
+    "from_delivered": "experiments/stress-20261205/runs/gift_cards-L1/gift_cards_l1.py",
+    "from_handed_back": "experiments/stress-20261205/runs/gift_cards-L1/gift_cards_l1.handed_back.py"
   },
   {
     "task": "gift_cards",
@@ -426,7 +464,8 @@
     "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/gift_cards-L3",
-    "from": "experiments/stress-20261205/runs/gift_cards-L2/gift_cards_l2.py"
+    "from_delivered": "experiments/stress-20261205/runs/gift_cards-L2/gift_cards_l2.py",
+    "from_handed_back": "experiments/stress-20261205/runs/gift_cards-L2/gift_cards_l2.handed_back.py"
   },
   {
     "task": "gift_cards",
@@ -437,7 +476,8 @@
     "intent": "experiments/stress-20261205/tasks/gift_cards/intent.md",
     "needs": null,
     "out": "experiments/stress-20261205/runs/gift_cards-L4",
-    "from": "experiments/stress-20261205/runs/gift_cards-L3/gift_cards_l3.py"
+    "from_delivered": "experiments/stress-20261205/runs/gift_cards-L3/gift_cards_l3.py",
+    "from_handed_back": "experiments/stress-20261205/runs/gift_cards-L3/gift_cards_l3.handed_back.py"
   },
   {
     "task": "shipping_quote",
@@ -448,7 +488,8 @@
     "intent": "experiments/stress-20261205/tasks/shipping_quote/intent.md",
     "needs": "L8",
     "out": "experiments/stress-20261205/runs/shipping_quote-zone_rates",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "shipping_quote",
@@ -459,7 +500,8 @@
     "intent": "experiments/stress-20261205/tasks/shipping_quote/intent.md",
     "needs": "L8",
     "out": "experiments/stress-20261205/runs/shipping_quote-quote",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "word_report",
@@ -470,7 +512,8 @@
     "intent": "experiments/stress-20261205/tasks/word_report/intent.md",
     "needs": "L8",
     "out": "experiments/stress-20261205/runs/word_report-tokenizer",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   },
   {
     "task": "word_report",
@@ -481,6 +524,7 @@
     "intent": "experiments/stress-20261205/tasks/word_report/intent.md",
     "needs": "L8",
     "out": "experiments/stress-20261205/runs/word_report-word_report",
-    "from": null
+    "from_delivered": null,
+    "from_handed_back": null
   }
 ]
