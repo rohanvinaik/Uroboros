@@ -11,6 +11,7 @@ from uroboros.histories import Call, Expect, History
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.scope import Scope, Unit
 from uroboros.terms import Lit, Op, Role
+from uroboros.values import Raised
 
 MODULE = "store"
 DECLARATIONS = '''
@@ -521,3 +522,87 @@ def test_a_test_id_includes_the_claim_so_a_reading_replaced_under_the_same_id_is
     probe = separators.Probe(("docs", "size"), (("n", 0),), "expression", ())
     assert observer.test_id(_claiming("o1", 1), probe) != observer.test_id(_claiming("o1", 2), probe)
     assert observer.test_id(_claiming("o1", 1), probe) == observer.test_id(_claiming("o1", 1), probe)
+
+
+# 2C unit 0e: a raise is an outcome. The claim is judged with the result role bound to the raise (S16).
+# Fixture: def f(age: int) -> int, with the source given in each test.
+
+F_PATH = (MODULE, "f")
+F_DECLARATIONS = "def f(age: int) -> int: ...\n"
+
+
+def _f_source(body):
+    return f"def f(age):\n    {body}\n"
+
+
+def _f_test(body, assignment, applicability=None, sign="required"):
+    ob = dataclasses.replace(expression_ob(F_PATH, body, sign=sign), applicability=applicability or Lit(True))
+    return observer.Test("t1", ob, expression_probe(F_PATH, assignment))
+
+
+def _f_one(test, source):
+    return one(test, source, F_DECLARATIONS)
+
+
+def _raises(name):
+    return Lit(Raised(name))
+
+
+def test_a_raise_of_the_claimed_class_where_applicable_is_passed():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", -1),),
+                   applicability=Op("lt", (Role("age", "int"), Lit(0))))
+    observation = _f_one(test, _f_source("raise ValueError('x')"))
+    assert observation.code == "passed", observation.detail
+
+
+def test_a_return_where_a_raise_is_claimed_is_contradicted():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", -1),),
+                   applicability=Op("lt", (Role("age", "int"), Lit(0))))
+    observation = _f_one(test, _f_source("return 0"))
+    assert observation.code == "contradicted", observation.detail
+
+
+def test_a_raise_of_another_class_is_contradicted_with_the_class_named():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", -1),),
+                   applicability=Op("lt", (Role("age", "int"), Lit(0))))
+    observation = _f_one(test, _f_source("raise KeyError('x')"))
+    assert observation.code == "contradicted"
+    assert observation.detail == "the call raised KeyError"
+
+
+def test_a_raise_under_a_value_claim_says_nothing_and_is_passed():
+    test = _f_test(Op("ge", (result(), Lit(0))), (("age", -1),))
+    observation = _f_one(test, _f_source("raise ValueError('x')"))
+    assert observation.code == "passed", observation.detail
+    assert "says nothing of a raise" in observation.detail
+
+
+def test_a_return_that_breaks_a_value_claim_is_contradicted():
+    test = _f_test(Op("ge", (result(), Lit(0))), (("age", -1),))
+    observation = _f_one(test, _f_source("return -1"))
+    assert observation.code == "contradicted", observation.detail
+
+
+def test_a_forbidden_raise_claim_that_the_call_does_not_realize_is_passed():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", 150),), sign="forbidden")
+    observation = _f_one(test, _f_source("return 3"))
+    assert observation.code == "passed", observation.detail
+
+
+def test_a_forbidden_raise_claim_that_the_call_realizes_is_contradicted():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", 150),), sign="forbidden")
+    observation = _f_one(test, _f_source("raise ValueError('x')"))
+    assert observation.code == "contradicted", observation.detail
+
+
+def test_a_value_claim_false_at_a_raise_is_contradicted():
+    test = _f_test(Op("eq", (result(), Lit(5))), (("age", 3),))
+    observation = _f_one(test, _f_source("raise ValueError('x')"))
+    assert observation.code == "contradicted", observation.detail
+
+
+def test_a_raise_where_the_applicability_is_false_is_passed():
+    test = _f_test(Op("eq", (result(), _raises("ValueError"))), (("age", 5),),
+                   applicability=Op("lt", (Role("age", "int"), Lit(0))))
+    observation = _f_one(test, _f_source("return 0"))
+    assert observation.code == "passed", observation.detail

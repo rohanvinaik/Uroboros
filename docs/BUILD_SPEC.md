@@ -1529,7 +1529,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `solver.py` | 0b: a raise among the named values of a role (S17) | Sonnet | built |
 | `separators.py`, `partition.py`, `questions.py`, `episode.py` | 0c: the outcome domain, the predictions, the regions and the question text with a raise; the episode encoding | Sonnet | built |
 | `op_outcome.py`, `op_point.py`, `operators.py` | 0d: `return_or_raise` and `exception_class` on a raise obligation; every other operator leaves it alone | Haiku | built |
-| `observer.py`, `render_enforcement.py` | 0e: a raise observed as an outcome, judged by the claim; a raise test rendered as `pytest.raises` | Haiku | not built |
+| `observer.py`, `render_enforcement.py` | 0e: a raise observed as an outcome, judged by the claim; a raise test rendered as `pytest.raises` | Haiku | built |
 | `checker.py`, `reader.py`, `review.py` | 0f: the proposal's `raises` field (S18) | Haiku | not built |
 | `brief.py` | `ExampleBlock`, `Brief.examples`, the prose spans cut around the blocks | Haiku | not built |
 | `lifting.py` | `check_literals`: the types of a history's literals, with no lifting | Haiku | not built |

@@ -19,6 +19,7 @@ from uroboros.python_compiler import Slot, realization_key
 from uroboros.render_enforcement import Enforcement, enforce, histories_as_python, python_value
 from uroboros.scope import Scope, Unit
 from uroboros.terms import AtEvent, Lit, Op, Role
+from uroboros.values import Raised
 
 SPAN = (0, 5)
 KV = '''
@@ -291,3 +292,38 @@ def test_the_pytest_source_with_non_finite_values_runs():
         scope["test_1"]()
     finally:
         del sys.modules["kv"]
+
+
+# 2C unit 0e: a raise test is rendered as the Python a test would be (S15, S16). The clamp fixture is in KV.
+
+def _raise_test(body, sign="required", applicability=None):
+    return expression_test(("kv", "clamp"), (("x", -1), ("lo", 0), ("hi", 1)), body, sign=sign,
+                           applicability=applicability)
+
+
+def test_a_raise_claim_is_rendered_as_pytest_raises_around_the_call_with_no_assert():
+    test = _raise_test(Op("eq", (Role("result", "int"), Lit(Raised("ValueError")))),
+                       applicability=Op("lt", (Role("x", "int"), Lit(0))))
+    source = only([test])
+    assert "with pytest.raises(ValueError):" in source
+    assert "clamp(-1, 0, hi=1)" in source
+    assert "assert" not in source
+    assert "result =" not in source
+
+
+def test_a_forbidden_raise_claim_is_rendered_as_try_except_ending_in_pytest_fail():
+    test = _raise_test(Op("eq", (Role("result", "int"), Lit(Raised("ValueError")))), sign="forbidden")
+    source = only([test])
+    assert "try:" in source
+    assert "except ValueError:" in source
+    assert 'pytest.fail("the call raised ValueError")' in source
+    assert "assert" not in source
+
+
+def test_a_raise_inside_a_disjunction_is_refused_naming_the_term():
+    body = Op("or", (
+        Op("eq", (Role("result", "int"), Lit(Raised("ValueError")))),
+        Op("eq", (Role("result", "int"), Lit(0))),
+    ))
+    with pytest.raises(ValueError, match="ValueError"):
+        only([_raise_test(body)])

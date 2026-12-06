@@ -50,7 +50,9 @@ from uroboros import histories, obligations, observer, proposal_expr, python_com
 from uroboros.brief import Brief, Callable, roles_for
 from uroboros.evaluate import evaluate
 from uroboros.next_move import Move, Step
+from uroboros.operators import term_sites
 from uroboros.python_compiler import Slot
+from uroboros.values import Raised
 
 _RESULT_LINE = "{result} = {call}"
 
@@ -169,8 +171,13 @@ def _expression_source(test: observer.Test, module: str, brief: Brief) -> str:
         raise ValueError("a class is not an expression target; a constructor has no claim")
     mapping = _mapping(probe)
     returns = _return_role(brief, target)
-    lines = _call_lines(target, module, returns, _arguments(target, probe))
-    lines.append(f"assert {_term_text(_checked_claim(test.obligation, probe), mapping)}")  # type: ignore[arg-type]
+    arguments = _arguments(target, probe)
+    claim = _checked_claim(test.obligation, probe)  # type: ignore[arg-type]
+    shape = _raise_shape(claim)
+    if shape is not None:
+        return _raise_source(target, module, arguments, shape)
+    lines = _call_lines(target, module, returns, arguments)
+    lines.append(f"assert {_term_text(claim, mapping)}")
     return "\n".join(lines)
 
 
@@ -203,15 +210,58 @@ def _arguments(target: Callable, probe: separators.Probe) -> str:
     return ", ".join(positional + keyword)
 
 
-def _call_lines(target: Callable, module: str, returns: str | None, arguments: str) -> list[str]:
-    lines: list[str] = []
+def _setup_and_call(target: Callable, module: str, arguments: str) -> tuple[list[str], str]:
+    """The lines that build the object a method is called on, and the call itself."""
     if target.kind == "method":
-        lines.append(f"obj = {module}.{target.path[1]}()")
-        call = f"obj.{target.path[2]}({arguments})"
-    else:
-        call = f"{module}.{target.path[1]}({arguments})"
-    lines.append(call if returns is None else _RESULT_LINE.format(result=returns, call=call))
-    return lines
+        return [f"obj = {module}.{target.path[1]}()"], f"obj.{target.path[2]}({arguments})"
+    return [], f"{module}.{target.path[1]}({arguments})"
+
+
+def _call_lines(target: Callable, module: str, returns: str | None, arguments: str) -> list[str]:
+    setup, call = _setup_and_call(target, module, arguments)
+    return setup + [call if returns is None else _RESULT_LINE.format(result=returns, call=call)]
+
+
+# A raise in a claim (S15, S16): the call's outcome is compared with a Raised, and the test asserts it raises (with
+# pytest.raises) or does not raise the class (try, except, and pytest.fail).
+
+def _raised_operand(term: terms.Op) -> str | None:
+    """The exception a comparison of a role with a Raised literal names, in either order; None otherwise."""
+    if len(term.args) != 2:
+        return None
+    for role, literal in (term.args, term.args[::-1]):
+        if isinstance(role, terms.Role) and isinstance(literal, terms.Lit) and isinstance(literal.value, Raised):
+            return literal.value.exception
+    return None
+
+
+def _names_raise(term: terms.Term) -> bool:
+    return any(isinstance(sub, terms.Lit) and isinstance(sub.value, Raised) for _path, sub in term_sites(term))
+
+
+def _raise_shape(claim: terms.Term) -> tuple[str, str] | None:
+    """("raises", E) for result == raises(E); ("not", E) for result != raises(E) or not(result == raises(E)); None when
+    the claim names no raise; ValueError for any other shape that names one."""
+    if not _names_raise(claim):
+        return None
+    if isinstance(claim, terms.Op):
+        if claim.name == "eq" and (exception := _raised_operand(claim)) is not None:
+            return "raises", exception
+        if claim.name == "ne" and (exception := _raised_operand(claim)) is not None:
+            return "not", exception
+        if claim.name == "not" and len(claim.args) == 1:
+            inner = claim.args[0]
+            if isinstance(inner, terms.Op) and inner.name == "eq" and (exception := _raised_operand(inner)) is not None:
+                return "not", exception
+    raise ValueError(f"a raise in this claim has no Python form: {proposal_expr.render_term(claim)}")
+
+
+def _raise_source(target: Callable, module: str, arguments: str, shape: tuple[str, str]) -> str:
+    setup, call = _setup_and_call(target, module, arguments)
+    kind, exception = shape
+    if kind == "raises":
+        return "\n".join(setup + [f"with pytest.raises({exception}):", f"    {call}"])
+    return "\n".join(setup + ["try:", f"    {call}", f"except {exception}:", f'    pytest.fail("the call raised {exception}")'])
 
 
 # A history test.

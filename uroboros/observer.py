@@ -228,7 +228,7 @@ def _judge_expression(run: _Run, claim: terms.Term, sign: str, returns: str | No
     if event.channel == "timeout":
         return CONTRADICTED, "the call timed out"
     if event.channel == "raise":
-        return _judge_raise(claim, sign, event.value, assignment)
+        return _judge_raise(claim, sign, event.value, assignment, returns)
     env = dict(assignment)
     if event.literal and returns is not None:
         env[returns] = event.value
@@ -240,14 +240,21 @@ def _judge_expression(run: _Run, claim: terms.Term, sign: str, returns: str | No
     return CONTRADICTED, "the claim is false at this input"
 
 
-def _judge_raise(claim: terms.Term, sign: str, exception: object, assignment) -> tuple[str, str]:
-    """A raise (the lead's decision): the claim is evaluated without the result. True there means the claim holds
-    without the call's result (the applicability is False at this input): passed. Otherwise a required claim is
-    contradicted, and a forbidden one passes, since a raise does not realize the forbidden body."""
-    if evaluate(claim, dict(assignment)) is True:
-        return PASSED, f"the claim holds without the result (the call raised {exception})"
-    if sign == "forbidden":
-        return PASSED, f"the call raised {exception}; the forbidden body is not realized"
+def _judge_raise(claim: terms.Term, sign: str, exception: object, assignment, returns: str | None) -> tuple[str, str]:
+    """A raise is an outcome (S16): the claim is judged with the result role bound to the raise of that class. True
+    passes (a forbidden body the call does not realize passes too, since the claim is then True); Undefined for the
+    raise itself, which a value claim is, says nothing of a raise and passes; every other verdict contradicts, and
+    the detail names the raise."""
+    env = dict(assignment)
+    if returns is not None:
+        env[returns] = values.Raised(str(exception))
+    verdict = evaluate(claim, env)
+    if verdict is True:
+        if sign == "forbidden":
+            return PASSED, f"the call raised {exception}; the forbidden body is not realized"
+        return PASSED, f"the claim holds with the call raising {exception}"
+    if isinstance(verdict, Undefined) and verdict.reason == "raised":
+        return PASSED, f"the claim says nothing of a raise (the call raised {exception})"
     return CONTRADICTED, f"the call raised {exception}"
 
 
