@@ -6,12 +6,12 @@ from uroboros.gse_code_lexicon import Entry, Lexicon, Operator
 SOURCE = "curated:fixture"
 
 
-def _entry(form: str, role: str | None, label: str | None, arity: int, signs, position: str | None) -> Entry:
+def _entry(form: str, role: str | None, label: str | None, arity: int, signs, position: str | None, sort: str | None = None) -> Entry:
     if signs is not None:
         signs = frozenset(signs)
-    # A copula or type word has no operator at all: absence is None, never an Operator of Nones.
-    bare = role in (None, "type") and label is None and signs is None and position is None
-    operator = None if bare else Operator(label, arity, signs, position, role)
+    # A word with no role has no operator at all: absence is None, never an Operator of Nones. A type word has a role and a sort.
+    bare = role is None and label is None and signs is None and position is None
+    operator = None if bare else Operator(label, arity, signs, position, role, sort)
     return Entry(tuple(form.split()), operator, (SOURCE,))
 
 
@@ -67,9 +67,12 @@ FIXTURE_ENTRIES: tuple[Entry, ...] = (
     _entry("otherwise", "complement", "OTHERWISE", 1, None, "prefix"),
     _entry("then", "then", None, 0, None, "prefix"),
     _entry("not", "negation", None, 0, None, "prefix"),
-    _entry("integer", "type", None, 0, None, None),
-    _entry("integers", "type", None, 0, None, None),
-    _entry("an integer", "type", None, 0, None, None),
+    _entry("integer", "type", None, 0, None, None, "int"),
+    _entry("integers", "type", None, 0, None, None, "int"),
+    _entry("an integer", "type", None, 0, None, None, "int"),
+    _entry("string", "type", None, 0, None, None, "str"),
+    _entry("strings", "type", None, 0, None, None, "str"),
+    _entry("a string", "type", None, 0, None, None, "str"),
 )
 
 

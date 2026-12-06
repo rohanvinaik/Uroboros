@@ -4,7 +4,8 @@ word-scale decomposition: nothing in this phase reads one. The labels and roles 
 
 Frozen interface (2C unit 7, pure):
     POSITIONS, LABELS, ROLES, REGISTERS: the closed sets below.
-    Operator(label, arity, signs, position, role): frozen. label is one of LABELS or None; signs is a frozenset of {-1, 0, 1} or None.
+    Operator(label, arity, signs, position, role, sort=None): frozen. label is one of LABELS or None; signs is a frozenset of {-1, 0, 1} or
+        None; sort is a name of values.SORTS or None: a type word (role "type") names the sort it stands for ("integer" is "int").
     Entry(form, operator, sources, register="first"): frozen. form is a tuple of lowercase words; operator may be None.
     Lexicon(entries): ValueError for two entries with one form and register, a label, role, sign, position or register outside its
         set, or a source id with no known prefix.
@@ -20,6 +21,8 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+
+from uroboros import values
 
 POSITIONS: tuple[str, ...] = ("prefix", "postfix", "infix")
 LABELS: tuple[str, ...] = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR")
@@ -39,6 +42,7 @@ class Operator:
     signs: frozenset[int] | None
     position: str | None
     role: str | None
+    sort: str | None = None
 
 
 @dataclass(frozen=True)
@@ -98,6 +102,7 @@ def canonical(entry: Entry) -> str:
             "signs": None if operator.signs is None else sorted(operator.signs),
             "position": operator.position,
             "role": operator.role,
+            "sort": operator.sort,
         }
     data = {
         "form": list(entry.form),
@@ -133,5 +138,7 @@ def _check_entry(entry: Entry) -> None:
         raise ValueError(f"role {operator.role!r} is not one of {ROLES}")
     if operator.position is not None and operator.position not in POSITIONS:
         raise ValueError(f"position {operator.position!r} is not one of {POSITIONS}")
+    if operator.sort is not None and operator.sort not in values.SORTS:
+        raise ValueError(f"sort {operator.sort!r} is not one of {values.SORTS}")
     if operator.signs is not None and not operator.signs <= SIGNS:
         raise ValueError(f"signs {sorted(operator.signs)} are outside {sorted(SIGNS)}")

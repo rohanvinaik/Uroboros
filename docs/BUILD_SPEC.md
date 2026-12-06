@@ -2227,8 +2227,9 @@ LABELS = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE
 ROLES = ("comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
          "complement", "then", "negation", "type", "subject", "copula", "determiner")
 REGISTERS = ("first",)       # the registers built; a later register is added with its own unit and its question (Q11)
-Operator(label: str | None, arity: int, signs: frozenset | None, position: str | None, role: str | None)     # frozen
+Operator(label: str | None, arity: int, signs: frozenset | None, position: str | None, role: str | None, sort: str | None = None)     # frozen
     label: one of LABELS, or None for a word with a sentence role but no operation of its own.
+    sort: a name of values.SORTS, or None; a type word (role "type") names the sort it stands for. In `canonical` and so in the root.
     signs: for a comparator or a sign word its disjunctive truth set (frozenset({0, 1}) for "at least"); for a range or inclusivity word
            the sign it adds to each end (frozenset({0}): the end is included; frozenset(): it is not); else None (unstated).
 Entry(form: tuple[str, ...], operator: Operator | None, sources: tuple[str, ...], register: str = "first")   # frozen
@@ -2277,7 +2278,8 @@ no module of `uroboros/` imports it. Entries (form, role, label, arity, signs, p
 | otherwise | complement | OTHERWISE, 1, None, prefix |
 | then | then | None, 0, None, prefix |
 | not | negation | None, 0, None, prefix |
-| integer, integers, an integer | type | None, 0, None, None |
+| integer, integers, an integer | type | None, 0, None, None; sort int |
+| string, strings, a string | type | None, 0, None, None; sort str |
 
 Tests that must fail before the unit exists: the fixture builds; `lookup(("at","least","13"), 0, ("first",))` returns the entry for
 "at least" and length 2; `lookup(("at",), 0, ...)` is None; the longest form wins ("or older" over "or"); a lookup in a register not named
@@ -2286,6 +2288,11 @@ order of construction and different when one `signs` changes; `Lexicon(()).root(
 from unit 15a, so this test builds the empty lexicon itself); `lookup(("raises","ValueError"), 0, ("first",))` returns the entry for
 "raises" and length 1; the longest form wins for "the function raises"; every entry of the fixture round-trips through
 `canonical`; a label `RAISE` is accepted and a label `RAISES` is a ValueError.
+
+Decision made in the build (the lead, 2026-12-06, from the stop on unit 12): a type word carries the sort it stands for. `Operator` gains
+`sort: str | None = None`, in `canonical` and the root and checked against `values.SORTS` (a sort outside it is a ValueError); a type entry
+is `Operator(None, 0, None, None, "type", sort=...)`. The earlier "a type word has no operator" held for absence of meaning; a type word does
+carry one, and unit 10's type-restatement tree and unit 12's `type_restatement` and `type_mismatch` compare it with a role's declared sort.
 
 #### 2C unit 8: `gse_code_tokens.py`, L2 of the reader
 

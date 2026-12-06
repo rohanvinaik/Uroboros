@@ -160,11 +160,27 @@ def test_canonical_is_sorted_key_json_with_sign_sets_as_sorted_lists():
     assert json.loads(text)["operator"]["signs"] == [-1, 0, 1]
 
 
-def test_a_type_word_has_no_operator_and_absence_is_none():
+def test_a_type_word_has_the_role_type_and_the_sort_it_stands_for():
     by_form = {entry.form: entry for entry in FIXTURE_ENTRIES}
-    for form in (("integer",), ("an", "integer")):
-        assert by_form[form].operator is None
-    assert canonical(by_form[("integer",)]).count('"operator":null') == 1
+    for form, sort in ((("integer",), "int"), (("an", "integer"), "int"), (("string",), "str"), (("a", "string"), "str")):
+        operator = by_form[form].operator
+        assert operator is not None and operator.role == "type" and operator.sort == sort and operator.label is None
+
+
+def test_a_sort_outside_the_sorts_is_a_value_error():
+    with pytest.raises(ValueError):
+        Lexicon((Entry(("widget",), Operator(None, 0, None, None, "type", "widget"), ("curated:x",)),))
+
+
+def test_the_root_changes_when_a_sort_changes():
+    def one(sort):
+        return Lexicon((Entry(("integer",), Operator(None, 0, None, None, "type", sort), ("curated:x",)),)).root()
+    assert one("int") != one("str")
+
+
+def test_canonical_holds_the_sort():
+    entry = Entry(("integer",), Operator(None, 0, None, None, "type", "int"), ("curated:x",))
+    assert json.loads(canonical(entry))["operator"]["sort"] == "int"
 
 
 def test_the_copulas_and_determiners_are_entries_read_by_role():
