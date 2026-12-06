@@ -1531,7 +1531,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `op_outcome.py`, `op_point.py`, `operators.py` | 0d: `return_or_raise` and `exception_class` on a raise obligation; every other operator leaves it alone | Haiku | built |
 | `observer.py`, `render_enforcement.py` | 0e: a raise observed as an outcome, judged by the claim; a raise test rendered as `pytest.raises` | Haiku | built |
 | `checker.py`, `reader.py`, `review.py` | 0f: the proposal's `raises` field (S18) | Haiku | built |
-| `brief.py` | `ExampleBlock`, `Brief.examples`, the prose spans cut around the blocks | Haiku | not built |
+| `brief.py` | `ExampleBlock`, `Brief.examples`, the prose spans cut around the blocks | Haiku | built |
 | `lifting.py` | `check_literals`: the types of a history's literals, with no lifting | Haiku | not built |
 | `example_compiler.py` | a doctest block to a known point `Obligation` (a single call of a declared function with a declared return, a Traceback included) or a known `HistoryObligation` test (every other block), or a refusal with its line | Haiku | not built |
 | `example_conflicts.py` | two examples with the same calls and different expected results | Haiku | not built |

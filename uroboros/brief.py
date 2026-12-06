@@ -39,7 +39,7 @@ Frozen interface (L2, part 1):
         marker ("-", "*", "•" or "<digits>." followed by a space or tab) is not part of any span. Split after
         ".", "?" or "!" when followed by whitespace or the end of the line. Strip whitespace from both ends of each
         piece, adjusting the offsets; drop empty pieces.
-    Brief(text, spans, declarations): frozen dataclass.
+    Brief(text, spans, declarations, examples=()): frozen dataclass. examples: the example blocks (2C unit 1, below).
     read_brief(text, module, declarations_source) -> Brief.
 
 Standard library only.
@@ -106,10 +106,33 @@ class Declarations:
 
 
 @dataclass(frozen=True)
+class ExampleLine:
+    """One line of an example block (2C unit 1). kind is "prompt", "continuation" or "expected"; text is the line without its
+    indentation and its ">>> " or "... " prefix; start and end are half-open offsets into Brief.text of that text."""
+
+    kind: str
+    text: str
+    start: int
+    end: int
+
+
+@dataclass(frozen=True)
+class ExampleBlock:
+    """A worked example: a run of lines that begins with a prompt. id is "x1", "x2", ... in text order; start is the offset of
+    the first line's ">>>", end the end of the last line's text."""
+
+    id: str
+    start: int
+    end: int
+    lines: tuple[ExampleLine, ...]
+
+
+@dataclass(frozen=True)
 class Brief:
     text: str
     spans: tuple[Span, ...]
     declarations: Declarations
+    examples: tuple[ExampleBlock, ...] = ()
 
 
 _SCALAR_SORTS = frozenset({"int", "bool", "float", "str"})
@@ -159,7 +182,91 @@ def _result_role(params: dict[str, str]) -> str:
 
 
 def read_brief(text: str, module: str, declarations_source: str) -> Brief:
-    return Brief(text, cut_spans(text), read_declarations(module, declarations_source))
+    examples = cut_example_blocks(text)
+    return Brief(text, cut_prose_spans(text, examples), read_declarations(module, declarations_source), examples)
+
+
+# Example blocks (2C unit 1). A block is a maximal run of non-blank lines that begins with a prompt line; it is masked, not removed.
+
+_PROMPT = ">>>"
+_CONTINUATION = "..."
+
+
+def cut_example_blocks(text: str) -> tuple[ExampleBlock, ...]:
+    blocks: list[ExampleBlock] = []
+    open_lines: list[ExampleLine] = []
+    open_start = 0
+    for base, line in _lines(text):
+        stripped = line.strip()
+        if not stripped:
+            if open_lines:
+                blocks.append(_block(len(blocks) + 1, open_start, open_lines))
+                open_lines = []
+            continue
+        kind = _example_kind(stripped, open_lines[-1].kind if open_lines else None)
+        if kind is None:
+            continue
+        if not open_lines:
+            open_start = base + _lead(line)
+        open_lines.append(_example_line(kind, base, line))
+    if open_lines:
+        blocks.append(_block(len(blocks) + 1, open_start, open_lines))
+    return tuple(blocks)
+
+
+def cut_prose_spans(text: str, blocks: tuple[ExampleBlock, ...]) -> tuple[Span, ...]:
+    if not blocks:
+        return cut_spans(text)
+    pieces: list[tuple[int, int]] = []
+    cursor = 0
+    for block in blocks:
+        pieces.extend(_stretch_pieces(text, cursor, block.start))
+        cursor = block.end
+    pieces.extend(_stretch_pieces(text, cursor, len(text)))
+    return tuple(Span(f"s{index}", start, end, text[start:end]) for index, (start, end) in enumerate(pieces, start=1))
+
+
+def line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def _block(number: int, start: int, lines: list[ExampleLine]) -> ExampleBlock:
+    return ExampleBlock(f"x{number}", start, lines[-1].end, tuple(lines))
+
+
+def _example_kind(stripped: str, previous: str | None) -> str | None:
+    """The kind of a non-blank line; None is prose (no block is open and the line is not a prompt)."""
+    if _marks(stripped, _PROMPT):
+        return "prompt"
+    if previous is None:
+        return None
+    if _marks(stripped, _CONTINUATION) and previous in ("prompt", "continuation"):
+        return "continuation"
+    return "expected"
+
+
+def _marks(stripped: str, marker: str) -> bool:
+    return stripped.startswith(marker) and (len(stripped) == len(marker) or stripped[len(marker)] == " ")
+
+
+def _example_line(kind: str, base: int, line: str) -> ExampleLine:
+    content = line.strip()
+    start = base + _lead(line)
+    if kind == "expected":
+        return ExampleLine(kind, content, start, start + len(content))
+    prefix = len(_PROMPT)  # ">>>" and "..." are both three characters
+    body = content[prefix + 1:] if len(content) > prefix else ""
+    text_start = start + prefix + 1 if len(content) > prefix else start + prefix
+    return ExampleLine(kind, body, text_start, text_start + len(body))
+
+
+def _lead(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def _stretch_pieces(text: str, start: int, end: int) -> list[tuple[int, int]]:
+    """The spans cut from text[start:end], as offsets into text."""
+    return [(span.start + start, span.end + start) for span in cut_spans(text[start:end])]
 
 
 _DIRECTIVE = re.compile(r"#\s*(bound|fence):\s*(\S*)\s*$")

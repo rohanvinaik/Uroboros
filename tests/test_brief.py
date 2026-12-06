@@ -2,7 +2,18 @@
 
 import pytest
 
-from uroboros.brief import AuthoredBound, Span, cut_spans, read_brief, read_declarations, roles_for
+from uroboros.brief import (
+    AuthoredBound,
+    Span,
+    cut_example_blocks,
+    cut_prose_spans,
+    cut_spans,
+    line_of,
+    read_brief,
+    read_declarations,
+    roles_for,
+)
+from uroboros.brief import Brief, Declarations
 
 DOC_SOURCE = '''
 from typing import List
@@ -283,3 +294,90 @@ def test_a_misplaced_or_unknown_fence_is_refused_naming_the_line():
         read_declarations("m", "# fence: rename\n\ndef f(n: int) -> int: ...\n")
     with pytest.raises(ValueError, match="line 2: a second fence against rename for m.f"):
         read_declarations("m", "# fence: rename\n# fence: rename\ndef f(n: int) -> int: ...\n")
+
+
+# 2C unit 1: the example blocks of a brief, and the prose spans cut around them.
+
+def _kinds(block):
+    return [line.kind for line in block.lines]
+
+
+def test_a_block_is_a_prompt_and_its_expected_line_and_prose_after_a_blank_line_is_prose():
+    text = "A.\n\n>>> f(1)\n2\n\nB.\n"
+    blocks = cut_example_blocks(text)
+    assert len(blocks) == 1
+    assert blocks[0].id == "x1"
+    assert _kinds(blocks[0]) == ["prompt", "expected"]
+    assert [line.text for line in blocks[0].lines] == ["f(1)", "2"]
+    assert _texts(read_brief(text, "m", "").spans) == ["A.", "B."]
+    assert [span.id for span in read_brief(text, "m", "").spans] == ["s1", "s2"]
+
+
+def test_a_continuation_line_after_a_prompt_is_part_of_the_block():
+    text = ">>> s = S()\n... \n>>> s.get()\n1"
+    blocks = cut_example_blocks(text)
+    assert len(blocks) == 1
+    assert _kinds(blocks[0]) == ["prompt", "continuation", "prompt", "expected"]
+    assert blocks[0].lines[1].text == ""
+
+
+def test_a_second_prompt_is_in_the_same_block():
+    blocks = cut_example_blocks(">>> f(1)\n2\n>>> f(2)\n3")
+    assert len(blocks) == 1
+    assert _kinds(blocks[0]) == ["prompt", "expected", "prompt", "expected"]
+
+
+def test_an_indented_prompt_has_its_text_after_the_prompt_and_the_block_starts_at_the_prompt():
+    text = "  >>> f(1)\n  2"
+    blocks = cut_example_blocks(text)
+    assert len(blocks) == 1
+    prompt = blocks[0].lines[0]
+    assert prompt.text == "f(1)"
+    assert prompt.start == text.index("f(1)")
+    assert prompt.end == prompt.start + len("f(1)")
+    assert blocks[0].start == text.index(">>>")
+    assert blocks[0].end == len(text)
+
+
+def test_a_prompt_with_no_space_after_the_marker_is_prose():
+    text = ">>>f(1)"
+    assert cut_example_blocks(text) == ()
+    assert read_brief(text, "m", "").spans == cut_spans(text)
+
+
+def test_an_expected_line_directly_after_a_block_is_part_of_it_and_no_blank_line_ends_it():
+    text = "A.\n>>> f(1)\n2\nB."
+    blocks = cut_example_blocks(text)
+    assert len(blocks) == 1
+    assert _kinds(blocks[0]) == ["prompt", "expected", "expected"]
+    assert [line.text for line in blocks[0].lines] == ["f(1)", "2", "B."]
+    assert _texts(cut_prose_spans(text, blocks)) == ["A."]
+
+
+def test_a_brief_with_no_prompt_has_no_examples_and_its_spans_are_cut_spans():
+    text = "First one. Second one.\n- a bullet\n\nLast line."
+    brief = read_brief(text, "m", "")
+    assert brief.examples == ()
+    assert brief.spans == cut_spans(text)
+    assert cut_prose_spans(text, ()) == cut_spans(text)
+
+
+def test_every_span_text_is_the_brief_text_at_its_offsets_and_no_span_overlaps_a_block():
+    texts = [
+        "A.\n\n>>> f(1)\n2\n\nB.\n",
+        ">>> s = S()\n... \n>>> s.get()\n1",
+        "  >>> f(1)\n  2\nAfter the block.\n\nBefore? Yes.\n>>> g()\n3\nTail.",
+        "A.\n>>> f(1)\n2\nB.",
+    ]
+    for text in texts:
+        brief = read_brief(text, "m", "")
+        for span in brief.spans:
+            assert span.text == text[span.start:span.end]
+            for block in brief.examples:
+                assert span.end <= block.start or span.start >= block.end
+        assert Brief("t", (), Declarations("m", ())).text == "t"
+
+
+def test_line_of_is_the_one_based_line_number_of_an_offset():
+    assert line_of("a\nb\nc", 4) == 3
+    assert line_of("a\nb\nc", 0) == 1
