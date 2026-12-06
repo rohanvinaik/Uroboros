@@ -164,6 +164,9 @@ table and the source table there.
 | Deterministic reader | read | the obligations are proposed, each with its clause; the unit's confirmer judges them | `confirm.py` |
 | Deterministic reader | non_bearing | the span states no requirement the reader sees: check the abstention | `review.py` |
 | Deterministic reader | refused | the 4B restates the span as clauses | `clauses.py` |
+| Clauses | proposed | each clause goes through the deterministic reader | `gse_code.py` |
+| Clauses | abstained | check the abstention | `review.py` |
+| Clauses | unattested | re-propose for the span: a clause cites words the span does not hold | `read` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1461,6 +1464,7 @@ A prose span is read on a ladder of three rungs. A span at a rung is read by tha
 - GSE (`gse_reader.py`) is called only on the `formula` rung, as the per-span reviewer's cross-check, as now. It is a source with its own
   row. When it produces signed obligations it replaces the deterministic reader's layers; it does not run beside them.
 - The reader and the clauses emit obligations only as `proposed`. The unit's confirmation is what makes them known.
+- A span with no callable to read it (`gse_code.chosen_callable` is `None`) skips the clauses rung: the clauses are not asked for, the span goes to the formula rung, and the run record names the skip with the detail "no callable to read the clauses for", so the skip is never silent. Decision of the lead, 2026-12-06 (option b). Units 20 and 21 consume it.
 
 **Status.** The statuses of INTENT_LANGUAGE's second rule, as they are with this phase:
 
@@ -1561,7 +1565,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | built |
 | `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | built |
 | `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | built |
-| `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | not built |
+| `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | built |
 | `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | not built |
 | `confirm.py` | the confirmer's sheet, reply, quote check and class | Haiku | not built |
 | `confirm_acts.py` | the spans a dissent sends down the ladder | Haiku | not built |
@@ -2767,7 +2771,9 @@ root is pinned in `tests/test_gse_code_seed.py`.
 
 #### 2C unit 16: `clauses.py`, the 4B's plain-English clauses
 
-Decision of the lead, 2026-12-06 (the approved option for the callable): `read_clauses` takes the callable from `gse_code.chosen_callable` (unit 15, decision 6). When it is `None`, the span is refused with the code the spec gives for an unread span, and goes down the ladder.
+Decision of the lead, 2026-12-06 (the approved option for the callable): `read_clauses` takes the callable from `gse_code.chosen_callable` (unit 15, decision 6). When it is `None`, the clauses rung does not run for the span: the span goes to the formula rung, and the run record names the skip (detail "no callable to read the clauses for"). Decision of the lead, 2026-12-06 (option b; no clauses code is added). `read_clauses` raises ValueError when given such a span, so the skip cannot be silent in the caller either.
+
+Built: `uroboros/clauses.py`, `tests/test_clauses.py` (18 rows), the three rows of Clauses in `uroboros/codes.py` and in the code table above (count 119).
 
 Purpose. For a span the deterministic reader refused, the 4B restates it as short plain-English clauses, each citing exact words of the
 span. Each clause then goes through the deterministic reader. The 4B writes no formula here. The earlier system did this (`_revise_reading`).

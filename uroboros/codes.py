@@ -47,6 +47,7 @@ SOURCES: tuple[str, ...] = (
     'example_compiler',
     'example_check',
     'code_reader',
+    'clauses',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -744,6 +745,24 @@ TABLE: dict[tuple[str, str], Row] = {
         'refused',
         'the 4B restates the span as clauses',
         'clauses.py',
+    ),
+    ('clauses', 'proposed'): Row(
+        'clauses',
+        'proposed',
+        'each clause goes through the deterministic reader',
+        'gse_code.py',
+    ),
+    ('clauses', 'abstained'): Row(
+        'clauses',
+        'abstained',
+        'check the abstention',
+        'review.py',
+    ),
+    ('clauses', 'unattested'): Row(
+        'clauses',
+        'unattested',
+        're-propose for the span: a clause cites words the span does not hold',
+        'read',
     ),
 }
 
