@@ -1844,3 +1844,18 @@ def test_the_real_instruments_give_the_code_reader_the_clauses_and_the_confirmer
     assert tools.clauses is clauses_module.propose and tools.confirm is confirm_module.confirm
     read_code = cast(Any, tools.read_code)
     assert read_code.func is gse_code.read_span and read_code.keywords["lexicon"].root() == gse_code_lexicon_seed_root()
+
+
+def test_a_not_decidable_finding_does_not_block_the_confirmation_and_is_held_for_the_report(tmp_path, monkeypatch):
+    finding = example_check.Finding("x1", "not_decidable", ("s1.1",), "not decidable from the example's calls")
+    monkeypatch.setattr(run.example_check, "check", lambda *a, **k: (finding,))
+    entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
+    r = started_for(tmp_path, instruments(Script(DOUBLE), entries), "double returns twice n.", "def double(n: int) -> int: ...\n")
+    read_move(r)
+    assert statuses(r) == {"s1.1": "known"}
+    held = [(c.result.source, c.result.code) for c in run.assemble(r).confirmations]
+    assert held == [("example_check", "not_decidable"), ("confirmer", "confirmed")]
+    from uroboros import report as report_module
+
+    text = report_module.report(run.assemble(r), "delivered", "").residuals
+    assert any(t.startswith("example check not decidable (did not block): unit calc.double:") for t in text)

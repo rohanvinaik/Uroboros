@@ -839,6 +839,8 @@ def _confirm(run: Run, unit: str) -> None:
     examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
     findings = example_check.check(held, examples, run.brief, run.options.ceiling.value)
     noted = tuple(f for f in findings if f.code != "consistent")
+    for finding in (f for f in noted if f.code == "not_decidable"):  # a named residual that does not block: State holds it for the report
+        run.confirmations.append(Confirmation(unit, restated.digest, _verdict_of("not_decidable", (finding,)), ()))
     if noted:
         _log(run, "reply", source=example_check.SOURCE, unit=unit, findings=[(f.example_id, f.code, f.deciding, f.detail) for f in noted])
     contradicted = tuple(f for f in findings if f.code == "contradicts_example")

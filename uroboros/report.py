@@ -44,8 +44,8 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
 import json
 from dataclasses import asdict, dataclass
 
-from uroboros import codes, detective_adapter, questions
-from uroboros.state import State, abstention_settled, pending_questions
+from uroboros import codes, detective_adapter, questions, restatement
+from uroboros.state import State, abstention_settled, pending_questions, unit_obligations
 
 DELIVERED = "delivered"
 HANDED_BACK = "handed_back"
@@ -211,7 +211,29 @@ def _residuals(state: State) -> tuple[str, ...]:
         + tuple(f"partition: bounded at {_probe_text(r.probe)} ({r.detail})"
                 for r in state.partition.regions if r.code == "bounded")
         + _two_sign_unbuilt_texts(state)
+        + _example_check_texts(state)
     )
+
+
+_CHECK_BLOCKS = ("bounded", "unsupported_query", "contradicts_example")
+
+
+def _example_check_texts(state: State) -> tuple[str, ...]:
+    """What the example check could not establish, with the unit and the detail (Communicating Determinism, section 9 item 4): at the
+    digest each unit has now, a bounded, unsupported_query or contradicts_example finding that stands, and a not_decidable one, which
+    did not block the confirmation (2C unit 21)."""
+    if not state.confirmations:
+        return ()
+    found = []
+    for unit in dict.fromkeys(c.unit for c in state.confirmations):
+        here = [c for c in state.confirmations if c.unit == unit and c.digest == restatement.restate(
+            unit, unit_obligations(state, unit), state.brief).digest and c.result.source == "example_check"]
+        found.extend(f"example check not decidable (did not block): unit {unit}: {c.result.reason}" for c in here if c.result.code == "not_decidable")
+        blocking = [c for c in here if c.result.code in _CHECK_BLOCKS]
+        if blocking and not any(c.result.source == "confirmer" and c.result.code == "confirmed"
+                                for c in state.confirmations if c.unit == unit and c.digest == blocking[-1].digest):
+            found.append(f"example check {blocking[-1].result.code}: unit {unit}: {blocking[-1].result.reason}")
+    return tuple(found)
 
 
 def _two_sign_unbuilt_texts(state: State) -> tuple[str, ...]:

@@ -1203,3 +1203,41 @@ def test_a_span_marked_reread_is_read_again_though_a_confirmed_obligation_holds_
     current = two_read(obligations=(one, held), readings=(code_reading(one, "s1"), code_reading(held, "s2", rung="clauses", reread=True)))
     move = next_move(current)
     assert (move.kind, move.spans) == ("read", ("s2",))
+
+
+# The lead's ruling of 2026-12-06 on unit 20: the old behaviours the literal read rule would have dropped are kept, each shown.
+
+def formula_span(ob, span_id, reviews, *, reread=False):
+    from uroboros.checker import Checked
+
+    return SpanReading(span_id, ReaderResult("reader", "proposed", (), REPLY), (Checked("admitted", ob, ""),), reviews, None, reread=reread)
+
+
+def test_a_span_whose_abstention_check_abstained_goes_to_ask_not_to_read_while_another_span_is_pending():
+    one = prose("s1.1", "s1")
+    abstained = dataclasses.replace(SpanReading("s2", None, (), (), None, code_reading=gse_code.Reading("non_bearing", (), (), (), (), {})),
+                                    abstention=review("abstained"))
+    move = next_move(two_read(obligations=(one,), readings=(code_reading(one, "s1"), abstained)))
+    assert (move.kind, move.warrant) == ("ask", (("reviewer", "abstained"),)) and move.spans == ("s2",)
+
+
+def test_a_span_of_a_known_obligation_void_for_unsupported_query_is_still_read_again():
+    one = dataclasses.replace(prose("s1.1", "s1"), status="known")
+    move = next_move(two_read(obligations=(one,), readings=(code_reading(one, "s1"),), unsupported=("s1.1",)))
+    assert move.kind == "read" and move.spans[0] == "s1" and ("solver", "unsupported_query") in move.warrant
+
+
+def test_a_formula_span_the_reviewer_dissented_from_is_read_again_once_marked_reread_and_a_confirmed_sibling_settles_it_otherwise():
+    one = prose("s1.1", "s1")
+    dissented = formula_span(one, "s1", (review("dissent"),), reread=True)
+    move = next_move(two_read(obligations=(one,), readings=(dissented,)))
+    assert move.kind == "read" and move.spans == ("s1", "s2") and move.warrant == (("reviewer", "dissent"),)
+    mixed = formula_span(one, "s1", (review("confirmed"),))
+    assert pending_spans(two_read(obligations=(one,), readings=(mixed,))) == ("s1",)
+
+
+def test_a_formula_span_with_an_unconfirmed_reviewer_verdict_is_not_pending_and_its_unit_is_not_due():
+    one = prose("s1.1", "s1")
+    for verdict_code in ("abstained", "dissent"):
+        held = two_read(obligations=(one,), readings=(formula_span(one, "s1", (review(verdict_code),)),))
+        assert pending_spans(held) == () and units_due(held) == ()

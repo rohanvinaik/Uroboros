@@ -47,7 +47,7 @@ Lead's decisions, not Rohan's rulings (each is also named where it acts):
       and the units due (state.units_due: every span read and waiting only for its unit's confirmation) are confirmed by the same
       move, whose `units` name them (confirmation is part of read: no new move). A clauses result or a confirmer that is the unavailable
       writer is remeasure. The spans a read move names are those that need reading (the criteria above), then the due units' spans:
-      not every state.reading_spans member, since a span whose reviewer abstained goes to ask, not to read (the worker's reading, not yet ruled on).
+      not every state.reading_spans member, since a span whose reviewer abstained goes to ask, not to read (the lead's decision, 2026-12-06).
     - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories; one line per set of
       obligations that allow no outcome, with one example input and the count of the others);
       plan.ruled_out (an obligation whose applicability only holds where a precondition says the function is never called:

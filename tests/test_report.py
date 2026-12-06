@@ -1,6 +1,7 @@
 """Tests for uroboros/report.py: the five quantities, the lists, and the rendering (L7, report.py). Each case is a small
 hand-built State; the fields the report does not read are left empty."""
 
+import dataclasses
 import json
 from typing import Any, cast
 
@@ -324,3 +325,40 @@ def test_a_span_whose_abstention_the_reviewer_confirmed_is_reported_settled_with
 def test_no_settled_span_renders_none():
     assert delivered().settled_spans == ()
     assert "settled: states no requirement: none" in report.render(delivered()).split("\n")
+
+
+# 2C unit 21: what the example check could not establish is named, with its unit and detail.
+
+def _checked_state(*findings):
+    from uroboros import restatement
+    from uroboros.brief import read_brief
+    from uroboros.confirm import ConfirmResult
+    from uroboros.obligations import Obligation, Provenance
+    from uroboros.scope import Scope, Unit
+    from uroboros.state import Confirmation
+    from uroboros.terms import Op, Role
+
+    brief = read_brief("f returns n.", "m", "def f(n: int) -> int: ...\n")
+    ob = Obligation("s1.1", "required", Op("eq", (Role("result", "int"), Role("n", "int"))), Scope(Unit("function", ("m", "f"))),
+                    "proposed", Provenance("brief", (0, 12)))
+    digest = restatement.restate("m.f", (ob,), brief).digest
+    held = tuple(Confirmation("m.f", digest, ConfirmResult(source, code, detail, None, None, None), ()) for source, code, detail in findings)
+    return state(brief=brief, obligations=(ob,), confirmations=held)
+
+
+def test_a_standing_example_check_finding_is_a_named_residual_with_its_unit_and_detail():
+    for code in ("bounded", "unsupported_query", "contradicts_example"):
+        found = report.report(_checked_state(("example_check", code, "the example at brief line 3")), "handed_back", "r").residuals
+        assert f"example check {code}: unit m.f: the example at brief line 3" in found
+
+
+def test_a_not_decidable_finding_is_a_residual_that_did_not_block_and_a_confirmed_unit_keeps_no_blocking_one():
+    held = _checked_state(("example_check", "not_decidable", "not decidable from the example's calls"), ("confirmer", "confirmed", ""))
+    found = report.report(held, "delivered", "").residuals
+    assert found == ("example check not decidable (did not block): unit m.f: not decidable from the example's calls",)
+
+
+def test_a_finding_at_a_digest_the_unit_no_longer_has_is_not_reported():
+    held = _checked_state(("example_check", "bounded", "x"))
+    stale = dataclasses.replace(held, confirmations=tuple(dataclasses.replace(c, digest="old") for c in held.confirmations))
+    assert report.report(stale, "handed_back", "r").residuals == ()
