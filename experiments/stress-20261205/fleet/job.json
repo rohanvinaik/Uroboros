@@ -1,0 +1,224 @@
+{
+  "schema": "fleet.schedule.job/1",
+  "name": "uroboros-stress-20261205",
+  "items": [
+    {
+      "id": "discount_price",
+      "size": 1,
+      "input": {
+        "task": "discount_price"
+      }
+    },
+    {
+      "id": "bill_total",
+      "size": 1,
+      "input": {
+        "task": "bill_total"
+      }
+    },
+    {
+      "id": "score_band",
+      "size": 1,
+      "input": {
+        "task": "score_band"
+      }
+    },
+    {
+      "id": "word_counts",
+      "size": 1,
+      "input": {
+        "task": "word_counts"
+      }
+    },
+    {
+      "id": "distinct_in_order",
+      "size": 1,
+      "input": {
+        "task": "distinct_in_order"
+      }
+    },
+    {
+      "id": "most_frequent",
+      "size": 1,
+      "input": {
+        "task": "most_frequent"
+      }
+    },
+    {
+      "id": "initials",
+      "size": 1,
+      "input": {
+        "task": "initials"
+      }
+    },
+    {
+      "id": "compress_runs",
+      "size": 1,
+      "input": {
+        "task": "compress_runs"
+      }
+    },
+    {
+      "id": "text_buffer",
+      "size": 1,
+      "input": {
+        "task": "text_buffer"
+      }
+    },
+    {
+      "id": "min_stack",
+      "size": 1,
+      "input": {
+        "task": "min_stack"
+      }
+    },
+    {
+      "id": "parse_quantity",
+      "size": 1,
+      "input": {
+        "task": "parse_quantity"
+      }
+    },
+    {
+      "id": "int_sqrt",
+      "size": 1,
+      "input": {
+        "task": "int_sqrt"
+      }
+    },
+    {
+      "id": "closest_to",
+      "size": 1,
+      "input": {
+        "task": "closest_to"
+      }
+    },
+    {
+      "id": "adjust_value",
+      "size": 1,
+      "input": {
+        "task": "adjust_value"
+      }
+    },
+    {
+      "id": "has_duplicates",
+      "size": 1,
+      "input": {
+        "task": "has_duplicates"
+      }
+    },
+    {
+      "id": "normalize_scores",
+      "size": 1,
+      "input": {
+        "task": "normalize_scores"
+      }
+    },
+    {
+      "id": "library_desk",
+      "size": 4,
+      "input": {
+        "task": "library_desk"
+      }
+    },
+    {
+      "id": "session_cache",
+      "size": 4,
+      "input": {
+        "task": "session_cache"
+      }
+    },
+    {
+      "id": "task_scheduler",
+      "size": 4,
+      "input": {
+        "task": "task_scheduler"
+      }
+    },
+    {
+      "id": "stock_room",
+      "size": 4,
+      "input": {
+        "task": "stock_room"
+      }
+    },
+    {
+      "id": "room_booking",
+      "size": 4,
+      "input": {
+        "task": "room_booking"
+      }
+    },
+    {
+      "id": "gift_cards",
+      "size": 4,
+      "input": {
+        "task": "gift_cards"
+      }
+    }
+  ],
+  "worker": {
+    "kind": "batch",
+    "argv": [
+      "python3",
+      "{work}/run_task.py",
+      "--batch",
+      "{batch}",
+      "--out",
+      "{out}"
+    ]
+  },
+  "vars": {
+    "work": "~/uroboros-corpus-20261205",
+    "uro": "~/tools/Uroboros"
+  },
+  "env": {
+    "OLLAMA_HOST": "@OLLAMA_URL@"
+  },
+  "cwd": "{uro}",
+  "params": {
+    "work": "~/uroboros-corpus-20261205"
+  },
+  "memory": {
+    "base_mb": 1536,
+    "per_unit_mb": 0
+  },
+  "timeout": {
+    "base_s": 3600,
+    "per_unit_s": 10800
+  },
+  "max_attempts": 1,
+  "staging": {
+    "schema": "fleet.stage/1",
+    "repos": [
+      {
+        "name": "Uroboros",
+        "path": "/Users/rohanvinaik/tools/Uroboros",
+        "commit": "af923e9155f60fdcd40b9a51ad7b72017f1b78c4",
+        "venv": true,
+        "node_path": "~/tools/Uroboros"
+      },
+      {
+        "name": "Detective",
+        "path": "/Users/rohanvinaik/tools/Detective",
+        "commit": "3e7e77347ae381aef3ef04a7ef3990dff84629ec",
+        "venv": true,
+        "node_path": "~/tools/Detective"
+      },
+      {
+        "name": "Wesker",
+        "path": "/Users/rohanvinaik/tools/Wesker",
+        "commit": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6",
+        "venv": true,
+        "node_path": "~/tools/Wesker"
+      }
+    ],
+    "files": [
+      {
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/stress-20261205/fleet/run_task.py",
+        "node_path": "~/uroboros-corpus-20261205/run_task.py",
+        "sha256": "a453a498fd0f9075da5d688a678261d373dadaadce66a24514a5b885e7e80274"
+      }
+    ]
+  }
+}
