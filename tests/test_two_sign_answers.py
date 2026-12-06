@@ -3,6 +3,7 @@ to a negative survivor's triage question, driven through cli.main with the readi
 tests/test_acceptance.py does. Rohan (2026-12-05): "Agreed, both as rivals to test against the encoded spec, agreed on the
 triage point": B of the triage is acknowledged free, never a pin of the mutant's value."""
 
+import gzip
 import re
 from types import SimpleNamespace
 from typing import cast
@@ -23,7 +24,13 @@ FIVES_MINUS = "def f(n: int) -> int:\n    return n - 5\n"
 
 
 def episode_text(built) -> str:
-    return (built.out / "episode" / "episode.jsonl").read_text(encoding="utf-8")
+    """The episode as text: episode.jsonl and every object, gunzipped (the objects are stored compressed)."""
+    episode = built.out / "episode"
+    parts = [(episode / "episode.jsonl").read_text(encoding="utf-8")]
+    for path in (episode / "objects").iterdir():
+        data = path.read_bytes()
+        parts.append((gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data).decode("utf-8", errors="replace"))
+    return "\n".join(parts)
 
 
 def collision(tmp_path, stdin: str, writes: list[str]):
@@ -141,3 +148,12 @@ def test_resolved_by_person_is_still_reported_as_resolved_by_person_and_acknowle
     shell = cast(run.Run, SimpleNamespace(survivors=[fate], resolved_fates=[other]))
     run._mark_resolved(shell)
     assert shell.survivors[0].fate == "acknowledged_free"
+
+
+def test_after_e_no_question_about_calls_at_zero_is_asked(tmp_path):
+    # The lead's decision (2026-12-05): an input condition whose provenance is an answer (the p<n>.1 that "R never occurs" adds)
+    # is not varied by operators; its region is exact by construction and the person has just chosen it.
+    built = collision(tmp_path, "E\n", [FIVES_MINUS])
+    assert [a for a in built.of("answer") if a["letter"] == "E" and a["choice"] == "chosen"]
+    assert "p1.1" in episode_text(built)
+    assert not [q for q in built.of("question") if "called with n=0?" in q["text"]], [q["text"] for q in built.of("question")]

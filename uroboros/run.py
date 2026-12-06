@@ -97,7 +97,7 @@ from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Fate, Residual
 from uroboros import terms, values
 from uroboros.brief import roles_for
-from uroboros.obligations import HistoryObligation, Obligation, Provenance
+from uroboros.obligations import HistoryObligation, Obligation, Provenance, is_precondition
 from uroboros.scope import Scope, Unit
 from uroboros.python_compiler import Compiled
 from uroboros.record import Record
@@ -186,6 +186,7 @@ class Run:
     episode: episodes.Episode | None = None
     planned: tuple[Any, Any] | None = None  # the last (inputs, result) of _rivals_and_plan: it is pure in its inputs
     outcomed: tuple[Any, Any] | None = None  # the last (key, outcomes) of _outcomes: pure in its inputs
+    answer_conditions: set[str] = field(default_factory=set)  # ids of the input conditions an answer made ("R never occurs")
 
 
 # The record.
@@ -357,12 +358,20 @@ def _rivals_and_plan(run: Run, obligations: tuple, confirmed: tuple):
 
 def _plan_rivals(run: Run, obligations: tuple, confirmed: tuple):
     ceiling = run.options.ceiling.value
-    structured = rivals.generate(confirmed, run.brief)
+    varied = tuple(ob for ob in confirmed if not _answer_condition(run, ob))
+    structured = rivals.generate(varied, run.brief)
     first = separators.plan(obligations, structured, run.brief, ceiling)
     probes = first.cover + tuple(run.probes)
-    points = tuple(entry for entry in op_point.point_rivals(confirmed, probes, run.brief) if entry.code == "generated")
+    points = tuple(entry for entry in op_point.point_rivals(varied, probes, run.brief) if entry.code == "generated")
     generated = structured + points
     return generated, separators.plan(obligations, generated, run.brief, ceiling)
+
+
+def _answer_condition(run: Run, ob: Any) -> bool:
+    """An input condition an answer made (the lead's decision, 2026-12-05): its region is exact by construction and the person
+    has just chosen it, so operators do not vary it and it raises no question about calls."""
+    return (isinstance(ob, Obligation) and ob.id in run.answer_conditions
+            and is_precondition(ob, review.input_names(run.brief, ob)))
 
 
 def _rival_states(plan: separators.Plan, generated: tuple, obligations: tuple, incumbent: Candidate | None) -> tuple:
@@ -674,8 +683,10 @@ def _settle_repair(run: Run, current: State, repair: op_repair.Repair, letter: s
     assert rival is not None and isinstance(rival.rival, Obligation), "a repair rival carries its obligation"
     authority = run.options.authority
     if generated.operator == op_repair.EXCLUDE:
-        run.added.append(dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known",
-                                             provenance=Provenance(authority, None)))
+        condition = dataclasses.replace(rival.rival, id=f"p{len(run.added) + 1}.1", status="known",
+                                        provenance=Provenance(authority, None))
+        run.added.append(condition)
+        run.answer_conditions.add(condition.id)
         return
     original = next(ob for ob in current.obligations if ob.id == rival.obligation_id)
     run.replaced[rival.obligation_id] = dataclasses.replace(

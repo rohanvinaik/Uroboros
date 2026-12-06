@@ -3,6 +3,7 @@ Deterministic, in the manner of tests/test_acceptance.py: readings supplied, the
 scripted, --no-detective except in check 2, everything else real. Each check asserts on <out>/record/run.jsonl, the episode
 and the report."""
 
+import gzip
 import io
 import json
 import re
@@ -62,7 +63,13 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
 
 
 def episode_text(built: Built) -> str:
-    return (built.out / "episode" / "episode.jsonl").read_text(encoding="utf-8")
+    """The episode as text: episode.jsonl and every object, gunzipped (the objects are stored compressed)."""
+    episode = built.out / "episode"
+    parts = [(episode / "episode.jsonl").read_text(encoding="utf-8")]
+    for path in (episode / "objects").iterdir():
+        data = path.read_bytes()
+        parts.append((gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data).decode("utf-8", errors="replace"))
+    return "\n".join(parts)
 
 
 # Check 1. A collision reaches a repair question instead of a hand-back.

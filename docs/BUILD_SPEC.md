@@ -621,6 +621,7 @@ Not Rohan's rulings. Each is also named in the unit that acts on it.
 - With a repair available, the run asks the repair question; at end of input it hands back "no answer" (the lead's decision, 2026-12-05). A collision with no repair stays the conflict ask, which run hands back with its text.
 - A negative residual's `ask` carries `questions.triage_question` as its question, the first negative residual's; a positive residual carries no question and run asks it as `residual_question` (the lead's decision, 2026-12-05). Unit 8 handles the answer.
 - Wherever a claim or a region is rendered for the person, an implication whose antecedent is `not True` is shown as its consequent (the body, or its negation for a forbidden premise), by one helper in `questions.py` (the lead's decision, 2026-12-05). A term is not simplified otherwise.
+- An input condition that an answer made (the `p<n>.1` that "R never occurs" adds, unit 8) is not varied by operators: its region is exact by construction from the brief's own terms and the person has just chosen it, so it raises no question about calls (the lead's decision, 2026-12-05). Only answer-made input conditions are excluded; every other obligation keeps its rivals. `run._answer_condition` and `run._plan_rivals` carry it.
 - Censors (Def 9.1 to 9.5) are an L8 item.
 
 #### Modules
