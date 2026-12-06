@@ -1532,7 +1532,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `observer.py`, `render_enforcement.py` | 0e: a raise observed as an outcome, judged by the claim; a raise test rendered as `pytest.raises` | Haiku | built |
 | `checker.py`, `reader.py`, `review.py` | 0f: the proposal's `raises` field (S18) | Haiku | built |
 | `brief.py` | `ExampleBlock`, `Brief.examples`, the prose spans cut around the blocks | Haiku | built |
-| `lifting.py` | `check_literals`: the types of a history's literals, with no lifting | Haiku | not built |
+| `lifting.py` | `check_literals`: the types of a history's literals, with no lifting | Haiku | built |
 | `example_compiler.py` | a doctest block to a known point `Obligation` (a single call of a declared function with a declared return, a Traceback included) or a known `HistoryObligation` test (every other block), or a refusal with its line | Haiku | not built |
 | `example_conflicts.py` | two examples with the same calls and different expected results | Haiku | not built |
 | `cli.py`, `run.py`, `record.py` | the examples compiled at the start; a refusal is exit 2; the `examples` entry | Haiku | not built |

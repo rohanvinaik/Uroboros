@@ -5,7 +5,7 @@ from typing import cast
 from uroboros import codes
 from uroboros.brief import read_declarations
 from uroboros.histories import Call, Expect, History
-from uroboros.lifting import lift
+from uroboros.lifting import check_literals, lift
 from uroboros.proposal_history import parse_history
 from uroboros.terms import Lit, Op, Role
 
@@ -178,3 +178,115 @@ def test_a_lifted_role_name_that_collides_with_a_result_role_takes_a_suffix():
     assert lifted.code == "admitted"
     assert lifted.params == (("x_e1_", "int"),)
     assert cast(History, lifted.history).calls[0].args == (Role("x_e1_", "int"),)
+
+
+# 2C unit 2: check_literals, the types of a history's literals, with no lifting.
+
+PRICE_SOURCE = '''
+def price_after(price: int, percent_off: int, coupon: int) -> int:
+    return 0
+
+def scale(x: float) -> float:
+    return 0.0
+
+def loose(x) -> int:
+    return 0
+
+def pos_only(a: int, /, b: int) -> int:
+    return 0
+
+def kw_only(a: int, *, b: int) -> int:
+    return 0
+
+class Store:
+    def put(self, key: str, value: int) -> None:
+        pass
+'''
+
+PRICE_DECL = read_declarations("discount", PRICE_SOURCE)
+
+
+def _checked(text):
+    code, history, detail = parse_history(text, PRICE_DECL)
+    assert code == "admitted", detail
+    return check_literals(cast(History, history), PRICE_DECL)
+
+
+def test_a_call_whose_literals_match_its_declared_sorts_is_admitted():
+    assert _checked("price_after(1000, 10, 50)") == ("admitted", "")
+
+
+def test_a_str_literal_for_an_int_parameter_is_a_type_mismatch_naming_the_parameter_and_the_sort():
+    code, detail = _checked('price_after(1000, 10, "50")')
+    assert code == "type_mismatch"
+    assert "coupon" in detail and "str" in detail
+
+
+def test_a_missing_parameter_without_a_default_is_undeclared():
+    code, detail = _checked("price_after(1000, 10)")
+    assert code == "undeclared_call"
+    assert "argument coupon is missing" in detail
+
+
+def test_more_positional_arguments_than_declared_parameters_is_undeclared():
+    code, detail = _checked("price_after(1, 2, 3, 4)")
+    assert code == "undeclared_call"
+    assert "more positional arguments" in detail
+
+
+def test_keyword_arguments_in_any_order_are_admitted():
+    assert _checked("price_after(price=1, percent_off=2, coupon=3)") == ("admitted", "")
+    assert _checked("price_after(coupon=3, price=1, percent_off=2)") == ("admitted", "")
+
+
+def test_an_int_literal_is_accepted_for_a_float_parameter():
+    assert _checked("scale(3)") == ("admitted", "")
+
+
+def test_a_bool_is_never_an_int():
+    code, _detail = _checked("price_after(True, 2, 3)")
+    assert code == "type_mismatch"
+
+
+def test_an_unannotated_parameter_accepts_any_literal():
+    assert _checked('loose("anything")') == ("admitted", "")
+    assert _checked("loose(None)") == ("admitted", "")
+
+
+def test_a_method_call_on_a_name_no_earlier_call_constructed_is_undeclared():
+    history = History((Call("e1", None, "price_after", (Lit(1), Lit(2), Lit(3)), (), "r"),
+                       Call("e2", "r", "put", (Lit("k"), Lit(1)))))
+    code, detail = check_literals(history, PRICE_DECL)
+    assert code == "undeclared_call"
+    assert "not a constructed instance" in detail
+
+
+def test_a_keyword_that_names_no_parameter_is_undeclared():
+    history = History((Call("e1", None, "price_after", (), (("price", Lit(1)), ("percent_off", Lit(2)), ("tax", Lit(3)))),))
+    code, detail = check_literals(history, PRICE_DECL)
+    assert code == "undeclared_call"
+    assert "tax" in detail
+
+
+def test_a_parameter_given_twice_is_undeclared():
+    code, detail = _checked("price_after(1, 2, 3, price=4)")
+    assert code == "undeclared_call"
+    assert "price" in detail
+
+
+def test_a_positional_only_parameter_given_by_keyword_is_undeclared():
+    code, _detail = _checked("pos_only(a=1, b=2)")
+    assert code == "undeclared_call"
+    assert _checked("pos_only(1, b=2)") == ("admitted", "")
+
+
+def test_a_keyword_only_parameter_is_not_filled_by_a_positional_argument():
+    code, _detail = _checked("kw_only(1, 2)")
+    assert code == "undeclared_call"
+    assert _checked("kw_only(1, b=2)") == ("admitted", "")
+
+
+def test_the_first_refusal_in_call_order_is_returned():
+    code, detail = _checked('price_after(1000, 10, "50"); price_after(1, 2)')
+    assert code == "type_mismatch"
+    assert "coupon" in detail

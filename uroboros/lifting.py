@@ -6,6 +6,9 @@ Frozen interface (L2, part 1):
         not admitted. params are the lifted roles (name, sort), in order of first occurrence; grounding is each
         role's witness literal, in params order. detail is "" when admitted, else names the call, argument and reason.
     lift(history, decl) -> Lifted: decl is a brief.Declarations.
+    check_literals(history, decl) -> tuple[str, str]: (code, detail), code one of "admitted", "type_mismatch",
+        "undeclared_call"; detail is "" when admitted (2C unit 2). The types of a history's literals with no lifting: the
+        callable and its arguments are checked against the declarations; nothing is replaced and no role is made.
 
 A proposed history is a witness, not the obligation. The checker lifts it into its relation, and never guesses.
 
@@ -162,6 +165,62 @@ def _same(a: object, b: object) -> bool:
         return values.same(a, b)
     except ValueError:
         return False
+
+
+def check_literals(history: histories.History, decl: brief.Declarations) -> tuple[str, str]:
+    """The first refusal in call order, or admitted. Each call: its callable is declared and its receiver constructed; its
+    arguments fill its declared parameters (not too many positionally, not a keyword that names no parameter or is given
+    twice, not a positional-only parameter given by keyword, not a keyword-only parameter given positionally); every
+    parameter without a default is filled; each literal argument has the sort its parameter declares."""
+    lifter = _Lifter(decl, set())
+    try:
+        for call in history.calls:
+            _check_call(lifter, call)
+    except _Refusal as refusal:
+        return refusal.code, refusal.detail
+    return "admitted", ""
+
+
+def _check_call(lifter: _Lifter, call: histories.Call) -> None:
+    try:
+        callable_ = lifter._callable(call)
+    except _Refusal as refusal:
+        raise _Refusal("undeclared_call", refusal.detail) from None
+    if callable_.kind == "class" and call.result is not None:
+        lifter.classes[call.result] = callable_.path[1]
+    for param, arg in _bindings(call, callable_):
+        if isinstance(arg, terms.Lit) and param.sort != "":
+            try:
+                _check_sort(call, param.name, param.sort, arg.value)
+            except _Refusal as refusal:
+                raise _Refusal("type_mismatch", refusal.detail) from None
+
+
+def _bindings(call: histories.Call, callable_: brief.Callable) -> list[tuple[brief.Param, terms.Term]]:
+    """Each argument of the call with the parameter it fills, in call order; a refusal when the signature cannot take the call."""
+    positional = [param for param in callable_.params if param.kind != "keyword_only"]
+    if len(call.args) > len(positional):
+        raise _undeclared(call, "more positional arguments than declared parameters")
+    pairs = list(zip(positional, call.args))
+    by_name = {param.name: param for param in callable_.params}
+    for name, value in call.kwargs:
+        if name not in by_name:
+            raise _undeclared(call, f"argument {name} is not a declared parameter")
+        if by_name[name].kind == "positional_only":
+            raise _undeclared(call, f"argument {name} is positional only")
+        pairs.append((by_name[name], value))
+    given = [param.name for param, _arg in pairs]
+    for name in given:
+        if given.count(name) > 1:
+            raise _undeclared(call, f"argument {name} is given twice")
+    for param in callable_.params:
+        if not param.has_default and param.name not in given:
+            raise _undeclared(call, f"argument {param.name} is missing")
+    return pairs
+
+
+def _undeclared(call: histories.Call, reason: str) -> _Refusal:
+    return _Refusal("undeclared_call", f"{call.event} ({call.name}): {reason}")
 
 
 def _check_sort(call: histories.Call, param: str, sort: str, value: object) -> None:
