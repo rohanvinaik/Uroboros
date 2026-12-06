@@ -161,6 +161,9 @@ table and the source table there.
 | Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
 | Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
 | Example check | not_decidable | the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not `consistent`, and it does not block confirmation; the confirmer and the observer judge it | `confirm.py` |
+| Deterministic reader | read | the obligations are proposed, each with its clause; the unit's confirmer judges them | `confirm.py` |
+| Deterministic reader | non_bearing | the span states no requirement the reader sees: check the abstention | `review.py` |
+| Deterministic reader | refused | the 4B restates the span as clauses | `clauses.py` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
 the pair.
@@ -1556,7 +1559,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | built |
 | `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | built |
 | `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | built |
-| `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | not built |
+| `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | built |
 | `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | not built |
 | `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | not built |
 | `restatement.py` | a unit's obligations in plain English, with a glossary and each line's clause | Haiku | not built |

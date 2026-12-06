@@ -46,6 +46,7 @@ SOURCES: tuple[str, ...] = (
     'partition',
     'example_compiler',
     'example_check',
+    'code_reader',
 )
 TABLE: dict[tuple[str, str], Row] = {
     ('brief', 'stated'): Row(
@@ -725,6 +726,24 @@ TABLE: dict[tuple[str, str], Row] = {
         'not_decidable',
         "the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not consistent, and it does not block confirmation; the confirmer and the observer judge it",
         'confirm.py',
+    ),
+    ('code_reader', 'read'): Row(
+        'code_reader',
+        'read',
+        "the obligations are proposed, each with its clause; the unit's confirmer judges them",
+        'confirm.py',
+    ),
+    ('code_reader', 'non_bearing'): Row(
+        'code_reader',
+        'non_bearing',
+        'the span states no requirement the reader sees: check the abstention',
+        'review.py',
+    ),
+    ('code_reader', 'refused'): Row(
+        'code_reader',
+        'refused',
+        'the 4B restates the span as clauses',
+        'clauses.py',
     ),
 }
 

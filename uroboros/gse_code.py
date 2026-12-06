@@ -1,0 +1,116 @@
+"""The reader's entry (docs/BUILD_SPEC.md, 2C unit 15): the deterministic reader as one function, tokenize, parse, evaluate, claim,
+complement, emit; and the choice of the declared callable a span is about (decision 13).
+
+Frozen interface (2C unit 15, pure):
+    SOURCE = "code_reader" (the source of its codes in codes.py).
+    Refusal(start, end, text, why): frozen; why is a name of gse_code_claims.WHYS; text is text[start:end] of the text read.
+    Reading(code, obligations, origins, refused, non_bearing, trace): frozen; code is "read", "non_bearing" or "refused" (codes.py).
+        trace is {"lexicon": the lexicon's Merkle root, "tokens": the token count}; its sha256 over json.dumps(trace, sort_keys=True) is stable.
+    read(text, frame, lexicon=None, *, span, id_prefix, number_from=1) -> Reading.
+    read_span(brief, span, lexicon=None, *, number_from=1) -> Reading.
+
+Decisions of the build (the lead's review is the check):
+    - Offsets in a Refusal, and in an Origin, are offsets into the text read (for read_span, into span.text). The obligations' provenance
+      is the brief span (span.start, span.end) as the caller gives it.
+    - read_span's id prefix is span.id.
+    - A callable reads a span when its own reading is `read` and every FUNCTION token of the span names that callable. A span that
+      names another declared callable's input is refused by the callable's own reading (the word is unread in its frame).
+    - Nothing read: when every callable's reading is non_bearing, the first callable's; else the first callable's refused reading. A
+      callable whose reading was `read` but whose span names another callable is refused `subject_unread`, over the whole span.
+    - More than one reads: refused `subject_ambiguous` over the whole span.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from uroboros.brief import Brief, Callable, Span
+from uroboros.gse_code_claims import claims
+from uroboros.gse_code_complement import resolve
+from uroboros.gse_code_emit import emit
+from uroboros.gse_code_lexicon import Lexicon, seed
+from uroboros.gse_code_sentence import parse_sentence
+from uroboros.gse_code_tokens import Frame, Token, frame_for, tokenize
+
+SOURCE = "code_reader"
+
+
+@dataclass(frozen=True)
+class Refusal:
+    start: int
+    end: int
+    text: str
+    why: str
+
+
+@dataclass(frozen=True)
+class Reading:
+    code: str
+    obligations: tuple
+    origins: tuple
+    refused: tuple[Refusal, ...]
+    non_bearing: tuple
+    trace: dict = field(default_factory=dict)
+
+
+def read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading:
+    lexicon = seed() if lexicon is None else lexicon
+    tokens = tokenize(text, frame)
+    trees = tuple(parse_sentence(group, lexicon, frame) for group in _sentences(tokens))
+    found = resolve(claims(trees, tokens, frame), trees, frame)
+    emitted = emit(found, text, frame, span=span, id_prefix=id_prefix, number_from=number_from)
+    trace = {"lexicon": lexicon.root(), "tokens": len(tokens)}
+    if emitted.refused:
+        refusals = tuple(Refusal(start, end, text[start:end], why) for start, end, why in emitted.refused)
+        return Reading("refused", (), (), refusals, emitted.non_bearing, trace)
+    if emitted.obligations:
+        return Reading("read", emitted.obligations, emitted.origins, (), emitted.non_bearing, trace)
+    if emitted.non_bearing:
+        return Reading("non_bearing", (), (), (), emitted.non_bearing, trace)
+    return Reading("refused", (), (), (Refusal(0, len(text), text, "no_rule"),), (), trace)
+
+
+def read_span(brief: Brief, span: Span, lexicon: Lexicon | None = None, *, number_from: int = 1) -> Reading:
+    lexicon = seed() if lexicon is None else lexicon
+    if not brief.declarations.callables:
+        return Reading("refused", (), (), (Refusal(0, len(span.text), span.text, "no_rule"),), (), {"lexicon": lexicon.root(), "tokens": 0})
+    readings = [(c, _reading_of(brief, c, span, lexicon, number_from)) for c in brief.declarations.callables]
+    readers = [(c, reading) for c, reading in readings if _reads(c, reading, brief, span)]
+    if len(readers) == 1:
+        return readers[0][1]
+    if len(readers) > 1:
+        return _refused_whole(readers[0][1], span, "subject_ambiguous")
+    if all(reading.code == "non_bearing" for _c, reading in readings):
+        return readings[0][1]
+    for _c, reading in readings:
+        if reading.code == "refused":
+            return reading
+        if reading.code == "read":   # read by its own frame, but it names another callable's function: gated out (see the header)
+            return _refused_whole(reading, span, "subject_unread")
+    raise AssertionError("every reading is read, refused or non_bearing; none of them was reached")
+
+
+def _reading_of(brief: Brief, c: Callable, span: Span, lexicon: Lexicon, number_from: int) -> Reading:
+    frame = frame_for(brief, c.path)
+    return read(span.text, frame, lexicon, span=(span.start, span.end), id_prefix=span.id, number_from=number_from)
+
+
+def _reads(c: Callable, reading: Reading, brief: Brief, span: Span) -> bool:
+    if reading.code != "read":
+        return False
+    tokens = tokenize(span.text, frame_for(brief, c.path))
+    return all(token.text == c.path[-1] for token in tokens if token.kind == "FUNCTION")
+
+
+def _refused_whole(reading: Reading, span: Span, why: str) -> Reading:
+    return Reading("refused", (), (), (Refusal(0, len(span.text), span.text, why),), (), reading.trace)
+
+
+def _sentences(tokens: tuple[Token, ...]) -> list[tuple[Token, ...]]:
+    """The tokens cut into sentences: each runs to its final stop, and the last one runs to the end of the text."""
+    groups: list[list[Token]] = [[]]
+    for token in tokens:
+        groups[-1].append(token)
+        if token.kind == "PUNCT" and token.text == ".":
+            groups.append([])
+    return [tuple(group) for group in groups if group]
