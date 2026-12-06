@@ -1555,7 +1555,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `gse_code_operators.py` | L4: one pure function per operator label, to the intent language's terms | Haiku | built |
 | `gse_code_claims.py` | L5: claims, the commitment gate, the coverage gate, the refusal names | Sonnet | built |
 | `gse_code_complement.py` | L5: "otherwise" and "anything else" | Sonnet | built |
-| `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | not built |
+| `gse_code_emit.py` | L6: committed claims to proposed obligations | Haiku | built |
 | `gse_code.py` | the entry: `read(text, frame, lexicon)` | Haiku | not built |
 | `gse_code_seed.py` | the first lexicon's entries, built afresh from the old lexicon as a cheat sheet, each with a test that reads a sentence (unit 15a) | Haiku | not built |
 | `clauses.py` | the 4B's plain-English clauses for a refused span, each citing the span's words | Haiku | not built |
