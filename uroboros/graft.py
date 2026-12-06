@@ -14,6 +14,10 @@ Frozen interface (L5, unit 3):
         decorators included) is replaced by the candidate's def text, re-indented to the incumbent's indentation. A path
         only in the candidate is appended at the end of the module, or of its class body. ValueError for a path the
         candidate does not hold, including a path in neither source. Deterministic.
+    add_imports(text, statements) -> source: the import statements (each one source line) added at the module's top: after the last
+        top-level import of text, else after its docstring, else first. A statement whose every imported name is already imported
+        at top level, or was given before in this call, is not added again (the lead's decision, not a ruling of Rohan's; the
+        writer's reply may carry `import X` or `from X import Y` of a standard library module outside its defs). Deterministic.
     experiments(incumbent, candidate, module) -> ((path,), graft(...)) pairs, one per changed procedure, each grafted
         alone, in changed order. The one-at-a-time rule is the lead's decision (not Rohan's): each changed procedure is
         separated from the others.
@@ -133,3 +137,43 @@ def _reindent(lines: list[str], old: str, new: str) -> list[str]:
 
 def _indent_of(line: str) -> str:
     return line[:len(line) - len(line.lstrip())]
+
+
+def add_imports(text: str, statements: tuple[str, ...]) -> str:
+    tree = ast.parse(text)
+    have = {fact for stmt in tree.body for fact in _import_facts(stmt)}
+    added: list[str] = []
+    for statement in statements:
+        node = ast.parse(statement).body[0]
+        facts = _import_facts(node)
+        if facts and facts <= have:
+            continue
+        have |= facts
+        added.append(statement.strip())
+    if not added:
+        return text
+    lines = _split_lines(text)
+    anchor = _import_anchor(tree)
+    if anchor == 0:
+        return "\n".join([*added, "", *lines])
+    return "\n".join(lines[:anchor] + added + lines[anchor:])
+
+
+def _import_facts(stmt: ast.stmt) -> frozenset[tuple]:
+    """What an import statement binds, one fact per imported name, so that spelling and grouping do not matter."""
+    if isinstance(stmt, ast.Import):
+        return frozenset(("import", alias.name, alias.asname) for alias in stmt.names)
+    if isinstance(stmt, ast.ImportFrom):
+        return frozenset(("from", stmt.level, stmt.module, alias.name, alias.asname) for alias in stmt.names)
+    return frozenset()
+
+
+def _import_anchor(tree: ast.Module) -> int:
+    """The line after which new imports go: the last top-level import's last line, else the docstring's, else 0 (the top)."""
+    imports = [stmt.end_lineno or stmt.lineno for stmt in tree.body if isinstance(stmt, (ast.Import, ast.ImportFrom))]
+    if imports:
+        return max(imports)
+    first = tree.body[0] if tree.body else None
+    if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)):
+        return first.end_lineno or first.lineno
+    return 0

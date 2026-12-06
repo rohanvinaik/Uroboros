@@ -182,3 +182,69 @@ def test_the_synthetic_init_slot_fixes_only_the_parameters_so_a_return_annotatio
 def test_a_declared_init_still_needs_its_own_return_annotation():
     declared = Slot(("m", "K", "__init__"), "def __init__(self, n: int) -> None: ...")
     assert compile_reply("def __init__(self, n: int):\n    self.n = n", declared, frozenset()).code == "declaration"
+
+
+# The reply outside its slot defs (the lead's decision; Rohan, 2026-12-05: "anything that the small agent does should be checked").
+
+from uroboros.python_compiler import Outside, compile_slots  # noqa: E402
+
+SIZE = "def size(xs: list[int]) -> int:\n    return len(xs)\n"
+FIRST = Slot(("docs", "first"), "def first(xs: list[int]) -> int: ...")
+FIRST_DEF = "def first(xs: list[int]) -> int:\n    return _head(xs)\n"
+
+
+def code(label, names, source="", owner=None):
+    return Outside("code", label, names, source or label, owner)
+
+
+def judged(defs, slots, outside=(), duplicates=()):
+    return compile_slots(dict(defs), slots, NONE, duplicates, outside)
+
+
+def test_a_slot_def_that_uses_a_name_defined_outside_the_slot_is_refused_as_scope_naming_it_and_the_other_slot_is_admitted():
+    outside = (code("def _head", ("_head",), "def _head(xs):\n    return xs[0]"),)
+    found, judgement = judged({FUNCTION.path: SIZE, FIRST.path: FIRST_DEF}, (FUNCTION, FIRST), outside)
+    assert [c.code for c in found] == ["admitted", "scope"]
+    assert found[1].detail == "`_head` is defined outside the slot" and found[1].path == FIRST.path
+    assert found[1].source is None and judgement.dropped == ()
+
+
+def test_a_name_the_def_binds_itself_is_not_a_use_of_the_outside_name():
+    outside = (code("assignment n", ("n",)),)
+    own = "def size(xs: list[int]) -> int:\n    n = 0\n    for _ in xs:\n        n += 1\n    return n\n"
+    found, judgement = judged({FUNCTION.path: own}, (FUNCTION,), outside)
+    assert found[0].code == "admitted" and [d[0] for d in judgement.dropped] == ["assignment n"]
+
+
+def test_outside_code_no_slot_def_uses_is_dropped_and_recorded_with_its_text():
+    outside = (code("def helper", ("helper",), "def helper():\n    return 1"), code("expression", (), "print('hi')"))
+    found, judgement = judged({FUNCTION.path: SIZE}, (FUNCTION,), outside)
+    assert found[0].code == "admitted"
+    assert judgement.dropped == (("def helper", "def helper():\n    return 1"), ("expression", "print('hi')"))
+    assert judgement.imports == ()
+
+
+def test_a_standard_library_import_is_kept_and_recorded_and_it_is_not_a_name_outside_the_slot():
+    outside = (Outside("import", "import math", ("math",), "import math"),)
+    use = "def size(xs: list[int]) -> int:\n    return math.floor(len(xs))\n"
+    found, judgement = judged({FUNCTION.path: use}, (FUNCTION,), outside)
+    assert found[0].code == "admitted" and judgement.imports == ("import math",) and judgement.dropped == ()
+
+
+def test_two_defs_for_one_slot_are_refused_as_scope_naming_the_slot():
+    found, _ = judged({FUNCTION.path: SIZE}, (FUNCTION,), duplicates=(FUNCTION.path,))
+    assert found[0].code == "scope" and found[0].detail == "two definitions of docs.size"
+
+
+def test_a_method_slot_that_uses_a_member_of_its_class_defined_outside_the_slot_through_self_is_refused():
+    outside = (code("def _h", ("_h",), "def _h(self):\n    return 1", "Store"),)
+    use = "def get(self, key: str) -> int:\n    return self._h()\n"
+    found, _ = judged({METHOD.path: use}, (METHOD,), outside)
+    assert found[0].code == "scope" and found[0].detail == "`_h` is defined outside the slot"
+    other = "def get(self, key: str) -> int:\n    return _h()\n"  # a bare name is not the class member
+    assert judged({METHOD.path: other}, (METHOD,), outside)[0][0].code == "admitted"
+
+
+def test_a_slot_with_no_def_is_compiled_as_before_and_an_empty_reply_is_a_syntax_or_scope_refusal():
+    found, _ = judged({}, (FUNCTION,))
+    assert found[0].code != "admitted" and found[0].path == FUNCTION.path

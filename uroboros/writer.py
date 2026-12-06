@@ -20,6 +20,11 @@ Lead's decisions (not rulings of Rohan's):
     - A reply cut by the allowance (reply_incomplete) whose closed fenced blocks parse and hold a def for some slot is taken for
       those slots, the rest missing, with code replied; it stays reply_incomplete only when no slot has a complete def.
     - A def's source includes its body and its signature and excludes its decorators (ast.get_source_segment).
+    - Everything at top level outside the slot defs is kept in view, never dropped silently (Rohan, 2026-12-05: "anything that the
+      small agent does should be checked"): WriterReply.outside holds each such statement as a python_compiler.Outside, in source
+      order (an `import X` or `from X import Y` of a standard library module as kind "import", anything else as kind "code"), and
+      the members of the class that holds a method slot that are not slot defs, with that class as owner. The compiler judges
+      them (python_compiler.compile_slots). A slot with two defs in the reply takes the first, and WriterReply.duplicates names it.
 """
 
 import ast
@@ -34,6 +39,7 @@ from uroboros import codes, model_client, python_compiler
 SOURCE = "writer"
 _FENCE = re.compile(r"```[^\n]*\n(.*?)```", re.DOTALL)
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_Def = ast.FunctionDef | ast.AsyncFunctionDef
 
 
 # One generic worked example, a prior user and assistant turn (the lead's decision, 2026-12-05): the user turn is in the real
@@ -55,6 +61,8 @@ class WriterReply:
     defs: tuple[tuple[tuple[str, ...], str], ...]
     missing: tuple[tuple[str, ...], ...]
     reply: model_client.Reply
+    duplicates: tuple[tuple[str, ...], ...] = ()
+    outside: tuple[python_compiler.Outside, ...] = ()
 
     def __post_init__(self):
         if not codes.is_code(SOURCE, self.code):
@@ -91,7 +99,7 @@ def _cut(reply: model_client.Reply, slots: tuple[python_compiler.Slot, ...]) -> 
     if blocks:
         taken = _extract(dataclasses.replace(reply, text="```python\n" + "\n".join(blocks) + "\n```"), slots)
         if taken.defs:
-            return WriterReply("replied", reply.text, taken.defs, taken.missing, reply)
+            return WriterReply("replied", reply.text, taken.defs, taken.missing, reply, taken.duplicates, taken.outside)
     return WriterReply(reply.code, reply.text, (), paths, reply)
 
 
@@ -103,13 +111,19 @@ def _extract(reply: model_client.Reply, slots: tuple[python_compiler.Slot, ...])
         return WriterReply("replied", reply.text, (), tuple(slot.path for slot in slots), reply)
     found: list[tuple[tuple[str, ...], str]] = []
     missing: list[tuple[str, ...]] = []
+    duplicates: list[tuple[str, ...]] = []
+    taken: list[ast.AST] = []
     for slot in slots:
-        text = _find(source, tree, slot.path)
-        if text is None:
+        nodes = _nodes(tree, slot.path)
+        if not nodes:
             missing.append(slot.path)
-        else:
-            found.append((slot.path, text))
-    return WriterReply("replied", reply.text, tuple(found), tuple(missing), reply)
+            continue
+        found.append((slot.path, _segment(source, nodes[0])))
+        taken.extend(nodes)
+        if len(nodes) > 1:
+            duplicates.append(slot.path)
+    return WriterReply("replied", reply.text, tuple(found), tuple(missing), reply, tuple(duplicates),
+                       _outside(source, tree, {id(node) for node in taken}))
 
 
 def _python(text: str) -> str:
@@ -118,25 +132,68 @@ def _python(text: str) -> str:
     return "\n".join(blocks) if blocks else text
 
 
-def _find(source: str, tree: ast.Module, path: tuple[str, ...]) -> str | None:
+def _nodes(tree: ast.Module, path: tuple[str, ...]) -> list[_Def]:
+    """The defs of the slot: for a method slot the defs of that name in the top-level classes of its class, else (and for a function
+    slot) the top-level defs of that name. More than one is a duplicate."""
     name = path[-1]
     if len(path) == 3:
-        method = _method(source, tree, path[1], name)
-        if method is not None:
-            return method
-    for node in tree.body:
-        if isinstance(node, _DEFS) and node.name == name:
-            return _segment(source, node)
-    return None
+        methods = [item for node in tree.body if isinstance(node, ast.ClassDef) and node.name == path[1]
+                   for item in node.body if isinstance(item, _DEFS) and item.name == name]
+        if methods:
+            return methods
+    return [node for node in tree.body if isinstance(node, _DEFS) and node.name == name]
 
 
-def _method(source: str, tree: ast.Module, class_name: str, name: str) -> str | None:
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef) and node.name == class_name:
-            for item in node.body:
-                if isinstance(item, _DEFS) and item.name == name:
-                    return _segment(source, item)
-    return None
+def _outside(source: str, tree: ast.Module, taken: set[int]) -> tuple[python_compiler.Outside, ...]:
+    """Each top-level statement that is not a slot def, in source order; the members of a class that holds a slot def, other than
+    the slot defs, with the class as owner."""
+    found: list[python_compiler.Outside] = []
+    for stmt in tree.body:
+        if id(stmt) in taken:
+            continue
+        holds = isinstance(stmt, ast.ClassDef) and any(id(member) in taken for member in stmt.body)
+        if holds:
+            assert isinstance(stmt, ast.ClassDef)
+            found.extend(_outside_one(source, member, stmt.name) for member in stmt.body if id(member) not in taken)
+        else:
+            found.append(_outside_one(source, stmt, None))
+    return tuple(found)
+
+
+def _outside_one(source: str, stmt: ast.stmt, owner: str | None) -> python_compiler.Outside:
+    text = _segment(source, stmt)
+    if owner is None and python_compiler.stdlib_import(stmt):
+        return python_compiler.Outside("import", ast.unparse(stmt), _bound(stmt), text, None)
+    return python_compiler.Outside("code", _label(stmt), _bound(stmt), text, owner)
+
+
+def _label(stmt: ast.stmt) -> str:
+    if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+        return ast.unparse(stmt)
+    if isinstance(stmt, ast.AsyncFunctionDef):
+        return f"async def {stmt.name}"
+    if isinstance(stmt, ast.FunctionDef):
+        return f"def {stmt.name}"
+    if isinstance(stmt, ast.ClassDef):
+        return f"class {stmt.name}"
+    if isinstance(stmt, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+        return "assignment " + ", ".join(_bound(stmt))
+    return "expression" if isinstance(stmt, ast.Expr) else type(stmt).__name__
+
+
+def _bound(stmt: ast.stmt) -> tuple[str, ...]:
+    """The names the statement binds at its own level."""
+    if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+        return tuple((alias.asname or alias.name).split(".")[0] for alias in stmt.names if alias.name != "*")
+    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return (stmt.name,)
+    if isinstance(stmt, ast.Assign):
+        targets = stmt.targets
+    elif isinstance(stmt, (ast.AnnAssign, ast.AugAssign)):
+        targets = [stmt.target]
+    else:
+        return ()
+    return tuple(node.id for target in targets for node in ast.walk(target) if isinstance(node, ast.Name))
 
 
 def _segment(source: str, node: ast.AST) -> str:

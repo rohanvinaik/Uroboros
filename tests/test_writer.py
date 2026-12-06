@@ -184,3 +184,52 @@ def test_a_cut_reply_stays_incomplete_when_no_closed_block_holds_a_def_for_any_s
 def test_a_cut_reply_with_an_unparseable_closed_block_stays_incomplete():
     result, _ = _write("```python\ndef f(:\n```\ncut", (_slot("m", "f"),), code="reply_incomplete")
     assert result.code == "reply_incomplete" and result.defs == ()
+
+
+# What the reply holds at top level outside the slot defs is kept in view, never dropped silently (the lead's decision; Rohan,
+# 2026-12-05: "anything that the small agent does should be checked").
+
+def _outside(text: str, *slots):
+    result, _ = _write(text, slots)
+    return result.outside
+
+
+def test_a_standard_library_import_is_an_outside_import_and_anything_else_at_top_level_is_outside_code():
+    text = ("import math\nfrom os import path\nimport numpy as np\nRATE = 5\n\ndef helper(x):\n    return x\n\n"
+            "class Box:\n    pass\n\nprint('hi')\n\ndef f(x):\n    return math.floor(x)\n")
+    found = _outside(text, _slot("m", "f"))
+    assert [(o.kind, o.label, o.names, o.owner) for o in found] == [
+        ("import", "import math", ("math",), None),
+        ("import", "from os import path", ("path",), None),
+        ("code", "import numpy as np", ("np",), None),
+        ("code", "assignment RATE", ("RATE",), None),
+        ("code", "def helper", ("helper",), None),
+        ("code", "class Box", ("Box",), None),
+        ("code", "expression", (), None),
+    ]
+    assert found[0].source == "import math" and found[4].source == "def helper(x):\n    return x"
+
+
+def test_the_slot_defs_are_not_outside_and_a_reply_of_only_slot_defs_has_nothing_outside():
+    assert _outside("def f():\n    return 1\n\ndef g():\n    return 2\n", _slot("m", "f"), _slot("m", "g")) == ()
+
+
+def test_the_class_that_holds_a_method_slot_is_not_outside_but_its_other_members_are():
+    text = "class Store:\n    LIMIT = 3\n\n    def get(self, key):\n        return self.LIMIT\n\n    def _h(self):\n        return 1\n"
+    found = _outside(text, _slot("m", "Store", "get"))
+    assert [(o.kind, o.label, o.names, o.owner) for o in found] == [
+        ("code", "assignment LIMIT", ("LIMIT",), "Store"), ("code", "def _h", ("_h",), "Store")]
+
+
+def test_two_defs_for_one_slot_are_named_and_the_first_is_the_slot_def():
+    result, _ = _write("def f():\n    return 1\n\ndef f():\n    return 2\n", (_slot("m", "f"),))
+    assert result.duplicates == (("m", "f"),)
+    assert result.defs == ((("m", "f"), "def f():\n    return 1"),)
+    assert result.outside == ()
+
+
+def test_a_cut_reply_keeps_what_its_closed_blocks_held_outside_the_slots():
+    result, _ = _write("```python\nimport math\ndef f():\n    return math.pi\n```\n```python\ndef g(", (_slot("m", "f"),),
+                       code="reply_incomplete")
+    assert result.code == "replied"
+    assert [o.label for o in result.outside] == ["import math"]

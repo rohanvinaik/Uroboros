@@ -1200,6 +1200,29 @@ be overruled by a ruling. Built, in two commits.
   `percent_off` within 0 to 100, the brief's second sentence). The strict xfail is removed. Check 1's text above (stdin `E\n`) is
   that of the run before the abstentions were checked.
 
+**The writer's reply outside its slot defs is checked, never dropped silently (built).**
+
+- `writer.py` reads everything at top level that is not a slot def into `WriterReply.outside`, in source order, each a
+  `python_compiler.Outside` (kind, label, the names it binds, its source, and for a member of the class that holds a method slot,
+  that class as owner). An `import X` or `from X import Y` where X is in `sys.stdlib_module_names` is kind `import`; anything else
+  (a helper def, a class, an assignment, an expression, a non-standard-library import) is kind `code`. A slot with two defs in the
+  reply takes the first and is named in `WriterReply.duplicates`. `WriterReply` gains both fields, with default `()`.
+- `python_compiler.compile_slots(defs, slots, excluded, duplicates, outside)` replaces the per-slot loop of `run._compile`. For each
+  slot: two defs, refused, code `scope`, detail "two definitions of <slot>" (the compiler has no code for an ambiguous reply;
+  `scope` is the one that already refuses a reply of the wrong shape); a def that uses a name that `code` outside defines (a bare
+  name, or `self.<name>` / `cls.<name>` for a member of a class; a name the def binds itself is not a use), refused, code `scope`,
+  detail "`<name>` is defined outside the slot"; else `compile_reply` as before. The refusal reaches the writer as any compiler refusal
+  does, through the `Refused:` section of `render_request`, which already prints each refusal's detail. Code outside that no slot def
+  uses is dropped and recorded: `Judged.dropped`, (label, source) each. A kept import is in `Judged.imports`.
+- `graft.add_imports(text, statements)` puts the kept imports at the module's top, after its last top-level import (else after its
+  docstring, else first), not again where every name of a statement is already imported. `run.Run.imports` holds them while the
+  slots' defs accumulate over replies (cleared where `kept` is), and `run._module_source` adds them after grafting the defs.
+- The record has an `outside` entry (`imports`, `dropped`) for each reply that kept or dropped anything, and the episode's `compiler`
+  call carries `duplicates` and `outside` as inputs and `judged` as an output. `record.KINDS` gains `outside`.
+- Not detected: a name used from outside code that the def reaches only through an attribute of something other than `self` or
+  `cls`, a `from X import *`, and names bound by a statement nested in outside code (`if`, `for`); such outside code is dropped and
+  recorded, and a def that uses what it gave fails in the observer, as before.
+
 ### L8 composition
 
 After the single-module core works. The same obligations, scoped to the export and the unit.

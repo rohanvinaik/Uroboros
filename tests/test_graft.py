@@ -182,3 +182,33 @@ def test_a_crlf_method_is_grafted_and_its_line_endings_kept():
     candidate = "class Store:\n    def get(self):\n        return 9\n"
     result = graft.graft(incumbent, candidate, MODULE, ((MODULE, "Store", "get"),))
     assert result == "class Store:\r\n    def get(self):\n        return 9\n\r\n    def put(self):\r\n        return 2\r\n"
+
+
+# Imports the writer's reply carried outside its defs, grafted at the module's top (the lead's decision).
+
+def test_an_import_goes_after_the_existing_imports_and_before_the_code():
+    text = "import os\nimport sys\n\n\ndef f():\n    return 1\n"
+    assert graft.add_imports(text, ("import math",)) == "import os\nimport sys\nimport math\n\n\ndef f():\n    return 1\n"
+
+
+def test_an_import_already_there_is_not_added_again_whatever_its_spelling_of_whitespace():
+    text = "import os, sys\nfrom math import floor\n\ndef f():\n    return 1\n"
+    assert graft.add_imports(text, ("import sys", "from math import  floor", "import os")) == text
+
+
+def test_an_import_with_a_new_name_is_added_and_the_same_one_given_twice_once():
+    text = "from math import floor\n\ndef f():\n    return 1\n"
+    got = graft.add_imports(text, ("from math import ceil", "from math import ceil"))
+    assert got == "from math import floor\nfrom math import ceil\n\ndef f():\n    return 1\n"
+
+
+def test_with_no_import_it_goes_after_the_module_docstring_else_at_the_top():
+    assert graft.add_imports('"""Doc."""\n\ndef f():\n    return 1\n', ("import math",)) == (
+        '"""Doc."""\nimport math\n\ndef f():\n    return 1\n')
+    assert graft.add_imports("def f():\n    return 1\n", ("import math",)) == "import math\n\ndef f():\n    return 1\n"
+
+
+def test_no_imports_leave_the_text_as_it_is_and_the_result_parses():
+    text = "def f():\n    return 1\n"
+    assert graft.add_imports(text, ()) == text
+    ast.parse(graft.add_imports(text, ("import math", "from os import path")))

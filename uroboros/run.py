@@ -178,6 +178,7 @@ class Run:
     repeated: bool = False
     last_move: str | None = None
     kept: dict[Path, str] = field(default_factory=dict)
+    imports: list[str] = field(default_factory=list)  # the standard library imports the writer's replies carried outside their defs
     pending: dict[Path, python_compiler.Slot] = field(default_factory=dict)
     request: str = ""
     enforcement: Enforcement | None = None
@@ -234,7 +235,7 @@ def _took(run: Run, instrument: str, inputs: dict, outputs: dict) -> State | Non
 
 def _facts(run: Run) -> dict:
     """The run's facts outside the State that steer its behaviour: the loop's own memory."""
-    return {"remeasured": run.remeasured, "asked": sorted(run.asked), "kept": run.kept, "pending": run.pending,
+    return {"remeasured": run.remeasured, "asked": sorted(run.asked), "kept": run.kept, "imports": run.imports, "pending": run.pending,
             "resolved": run.resolved, "resolved_fates": run.resolved_fates, "request": run.request,
             "attempt": None if run.attempt is None else run.attempt.kind}
 
@@ -859,6 +860,7 @@ def _begin_attempt(run: Run, move: next_move.Move) -> None:
     run.attempt = move
     if move.kind != next_move.RECONSTRUCT or not run.pending:
         run.kept.clear()
+        run.imports.clear()
         run.pending = {slot.path: slot for slot in move.slots}
 
 
@@ -896,9 +898,11 @@ def _took_writer(run: Run, move: next_move.Move, enforcement: Enforcement, reply
                           "enforcement": enforcement}, {"result": reply, "reply": _reply_record(reply.reply)})
 
 
-def _took_compile(run: Run, enforcement: Enforcement, reply: Any, compiled: tuple[Compiled, ...]) -> None:
+def _took_compile(run: Run, enforcement: Enforcement, reply: Any, compiled: tuple[Compiled, ...],
+                  judged: python_compiler.Judged) -> None:
     _took(run, "compiler", {"defs": reply.defs, "slots": [_dotted(slot.path) for slot in enforcement.slots],
-                            "excluded": sorted(enforcement.excluded)}, {"compiled": compiled})
+                            "excluded": sorted(enforcement.excluded), "duplicates": reply.duplicates, "outside": reply.outside},
+          {"compiled": compiled, "judged": judged})
 
 
 def _take_reply(run: Run, move: next_move.Move, enforcement: Enforcement, reply) -> Finish | None:
@@ -912,26 +916,33 @@ def _take_reply(run: Run, move: next_move.Move, enforcement: Enforcement, reply)
         _took_writer(run, move, enforcement, reply)
         return None
     _took_writer(run, move, enforcement, reply)
-    compiled = _compile(run, reply, enforcement)
+    compiled, judged = _compile(run, reply, enforcement)
     fresh = any(c.code == "admitted" and c.path not in run.kept for c in compiled)
     run.kept.update({c.path: c.source for c in compiled if c.code == "admitted" and c.source is not None})
     run.pending = {path: slot for path, slot in run.pending.items() if path not in run.kept}
     if run.pending or any(c.code != "admitted" for c in compiled):
         _refused(run, move, enforcement, compiled, fresh)
-        _took_compile(run, enforcement, reply, compiled)
+        _took_compile(run, enforcement, reply, compiled, judged)
         return None
     source = _module_source(run, run.kept)
     run.kept.clear()
-    _took_compile(run, enforcement, reply, compiled)
+    run.imports.clear()
+    _took_compile(run, enforcement, reply, compiled, judged)
     return _observe_and_settle(run, move, enforcement, source, compiled)
 
 
-def _compile(run: Run, reply, enforcement: Enforcement) -> tuple[Compiled, ...]:
-    defs = dict(reply.defs)
-    found = tuple(python_compiler.compile_reply(defs.get(slot.path, ""), slot, enforcement.excluded) for slot in enforcement.slots)
+def _compile(run: Run, reply, enforcement: Enforcement) -> tuple[tuple[Compiled, ...], python_compiler.Judged]:
+    """Each slot's def compiled, and what the reply held outside the slot defs judged: a standard library import is kept (held for the
+    module's top), anything else is refused where a def uses it and dropped, and recorded, where none does (Rohan, 2026-12-05:
+    "anything that the small agent does should be checked"; the lead's decision)."""
+    found, judged = python_compiler.compile_slots(dict(reply.defs), enforcement.slots, enforcement.excluded, reply.duplicates,
+                                                  reply.outside)
     for c in found:
         _log(run, "compile", path=_dotted(c.path), code=c.code, detail=c.detail)
-    return found
+    run.imports.extend(text for text in judged.imports if text not in run.imports)
+    if judged.imports or judged.dropped:
+        _log(run, "outside", imports=list(judged.imports), dropped=[list(item) for item in judged.dropped])
+    return found, judged
 
 
 def _refused(run: Run, move: next_move.Move, enforcement: Enforcement, compiled: tuple[Compiled, ...], fresh: bool) -> None:
@@ -952,7 +963,7 @@ def _module_source(run: Run, defs: dict[Path, str]) -> str:
     base = run.incumbent.source if run.incumbent is not None else run.declarations_source
     if not defs:
         return base
-    return graft.graft(base, _defs_module(defs), run.options.module, tuple(defs))
+    return graft.add_imports(graft.graft(base, _defs_module(defs), run.options.module, tuple(defs)), tuple(run.imports))
 
 
 def _defs_module(defs: dict[Path, str]) -> str:
@@ -1038,6 +1049,7 @@ def _adopt(run: Run, candidate: Candidate, changed: Transition, called: Called |
         o.code == observer.CONTRADICTED for o in candidate.observations)
     run.incumbent, run.candidate, run.transition = candidate, None, None
     run.kept.clear()
+    run.imports.clear()
     run.pending = {}
     _took_called(run, called)
     _vote(run, previous, candidate, behaviour_preserved)

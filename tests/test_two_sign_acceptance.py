@@ -10,8 +10,6 @@ import re
 from pathlib import Path
 from unittest import mock
 
-import pytest
-
 from uroboros import cli, detective_adapter, gse_reader, model_client, report, run, writer
 from uroboros.state import pending_questions
 from uroboros.checker import Entry

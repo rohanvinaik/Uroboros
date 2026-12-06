@@ -1317,3 +1317,59 @@ def test_the_re_read_of_a_dissented_abstention_is_shown_the_fact_alone():
     for code in ("confirmed", "abstained"):
         quiet = dataclasses.replace(abstained, abstention=ReviewResult("reviewer", code, SENTINEL, REPLY))
         assert run._previous_lines(quiet) == ()
+
+
+# The reply outside its slot defs is checked, never dropped silently (the lead's decision; Rohan, 2026-12-05: "anything that the
+# small agent does should be checked").
+
+HELPER_FIRST = "def _twice(n: int) -> int:\n    return n * 2\n\ndef double(n: int) -> int:\n    return _twice(n)\n\n" + INC
+HELPER_UNUSED = "def _unused(n: int) -> int:\n    return n\n\n" + DOUBLE + "\n" + INC
+USES_MATH = "import math\n\ndef double(n: int) -> int:\n    return math.floor(n * 2)\n\n" + INC
+TWO_DEFS = "def double(n: int) -> int:\n    return n + n\n\ndef double(n: int) -> int:\n    return n * 2\n\n" + INC
+
+
+def test_a_def_that_calls_a_helper_defined_outside_its_slot_is_refused_and_the_next_request_says_why(tmp_path):
+    script = Script(HELPER_FIRST, DOUBLE + "\n" + INC)
+    code, out, stdout = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0, stdout
+    assert len(script.requests) == 2
+    assert "Refused:\ncalc.double: `_twice` is defined outside the slot" in script.requests[1]
+    assert "_twice" not in (out / "calc.py").read_text(encoding="utf-8")
+
+
+def test_a_standard_library_import_outside_the_def_is_grafted_at_the_top_and_the_build_passes(tmp_path):
+    script = Script(USES_MATH)
+    code, out, stdout = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0, stdout
+    delivered = (out / "calc.py").read_text(encoding="utf-8")
+    assert delivered.startswith("import math\n") and "math.floor(n * 2)" in delivered and delivered.count("import math") == 1
+    outside = [e["payload"] for e in entries_of(out) if e["kind"] == "outside"]
+    assert outside and outside[0]["imports"] == ["import math"] and outside[0]["dropped"] == []
+
+
+def test_two_defs_for_one_slot_are_refused_and_the_next_request_says_so(tmp_path):
+    script = Script(TWO_DEFS, DOUBLE + "\n" + INC)
+    code, out, stdout = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0, stdout
+    assert "calc.double: two definitions of calc.double" in script.requests[1]
+
+
+def test_a_helper_no_def_uses_is_dropped_and_recorded_and_the_build_goes_on(tmp_path):
+    script = Script(HELPER_UNUSED)
+    code, out, stdout = build(tmp_path, instruments(script, REQUIRED))
+    assert code == 0, stdout
+    assert "_unused" not in (out / "calc.py").read_text(encoding="utf-8")
+    outside = [e["payload"] for e in entries_of(out) if e["kind"] == "outside"]
+    assert outside[0]["dropped"] == [["def _unused", "def _unused(n: int) -> int:\n    return n"]]
+
+
+def test_the_episode_shows_the_kept_imports_and_the_dropped_top_level_code_on_the_compile_call(tmp_path):
+    reply = HELPER_UNUSED.replace("def _unused", "import math\n\ndef _unused")
+    code, out, stdout = build(tmp_path, instruments(Script(reply), REQUIRED))
+    assert code == 0, stdout
+    lines = (out / "episode" / "episode.jsonl").read_text(encoding="utf-8").splitlines()
+    compiler = [json.loads(line) for line in lines if json.loads(line).get("instrument") == "compiler"]
+    assert len(compiler) == 1
+    judged = compiler[0]["outputs"]["judged"]["fields"]
+    assert judged["imports"]["items"] == ["import math"]
+    assert judged["dropped"]["items"][0]["items"] == ["def _unused", "def _unused(n: int) -> int:\n    return n"]
