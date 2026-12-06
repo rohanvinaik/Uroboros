@@ -263,6 +263,15 @@ def test_a_quote_on_some_numbered_lines_is_not_broad_and_names_none():
     assert result.attested.broad == ()
 
 
+def test_a_quote_on_the_only_numbered_line_of_a_one_line_restatement_is_never_broad():
+    restatement = _restatement(("Percent off is at most 100.",))
+    result = _confirm(restatement, _verdict("dissent", "addition", restatement_quote="at most 100"))
+    assert result.code == "addition"
+    assert result.attested is not None
+    assert result.attested.lines == (restatement.lines[0],)
+    assert result.attested.broad == ()
+
+
 def test_a_dissent_with_no_restatement_quote_names_no_broad_line():
     result = _confirm(_restatement(("Percent off is at most 100.",)),
                       _verdict("dissent", "omission", brief_quote="never below zero"))

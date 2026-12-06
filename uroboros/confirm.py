@@ -58,7 +58,7 @@ class Attested:
     spans: tuple[str, ...]  # the prose span ids the brief quote lies in
     examples: tuple[str, ...]  # the example block ids the brief quote lies in
     lines: tuple  # the restatement lines the restatement quote lies in
-    broad: tuple[str, ...] = ()  # the ids of those lines when the restatement quote selects every numbered line (rule 4); else ()
+    broad: tuple[str, ...] = ()  # the ids of those lines when the restatement has two or more numbered lines and the quote selects every one (rule 4); else ()
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,7 @@ def check_quotes(dissent: Dissent, brief: Brief, restatement: Restatement) -> At
     examples = tuple(block.id for block in brief.examples if _overlaps(brief_found, block.start, block.end))
     if dissent.brief_quote is not None and not spans and not examples:
         return None
-    broad = tuple(line.id for line in lines) if set(lines) == set(restatement.lines) else ()
+    broad = tuple(line.id for line in lines) if len(restatement.lines) >= 2 and set(lines) == set(restatement.lines) else ()
     return Attested(spans, examples, lines, broad)
 
 

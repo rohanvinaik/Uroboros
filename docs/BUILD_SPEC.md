@@ -3002,7 +3002,7 @@ Rules.
    instrument fault, source `writer`, code `unavailable`. `confirm` is `confirmed`; `abstain` is `abstained`; a `dissent` whose quotes `check_quotes`
    returns None for is `unattested` (it is not acted on); else the code is its class, with `attested` set. The reason is kept in the result and
    the record, and is never shown to a reader (rulings, 2026-12-05: a reviewer's dissent reaches the reader only as a fact).
-4. A quote that selects every numbered line of the restatement is attested, and the record names it `broad` (Q5).
+4. A quote that selects every numbered line of the restatement is attested, and the record names it `broad` (Q5). A quote is `broad` only when the restatement has two or more numbered lines and the quote selects all of them: a one-line restatement's quote is never broad (the lead's ruling, 2026-12-06).
 
 Tests that must fail before the unit exists, with a scripted `chat`:
 
@@ -3023,7 +3023,7 @@ Tests that must fail before the unit exists, with a scripted `chat`:
 | `reply_incomplete`; a reply that is not JSON | `source == "writer"`, the code `reply_incomplete`; `unavailable` |
 | the messages | contain `brief.text` verbatim, the headers, the restatement, and no other text; no example turn; none of the reader's prompt |
 
-Built: `uroboros/confirm.py`, `tests/test_confirm.py` (33 tests, the parametrized rows included). `Attested` gains `broad` (the lead's ruling, 2026-12-06): the ids of the restatement lines a quote selected when it selects every numbered line, `()` when none, no bool; unit 21 records it., the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Not built here: the record's naming of a `broad` quote (rule 4): `Attested` has no field for it, and no record module is in this unit.
+Built: `uroboros/confirm.py`, `tests/test_confirm.py` (34 tests, the parametrized rows included). `Attested` gains `broad` (the lead's ruling, 2026-12-06): the ids of the restatement lines a quote selected when it selects every numbered line, `()` when none, no bool, and `()` for a one-line restatement whatever the quote (the lead's ruling, 2026-12-06); unit 21 records it., the eight rows of Confirmer in `codes.py` and in the code table (count 127). INSTRUCTIONS is the lead's draft, taken verbatim from this section, with no example turn. Not built here: the record's naming of a `broad` quote (rule 4): `Attested` has no field for it, and no record module is in this unit.
 
 #### 2C unit 19: `confirm_acts.py`, what a dissent does
 
