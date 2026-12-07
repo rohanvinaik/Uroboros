@@ -3502,10 +3502,9 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    one `(span id, unit)` pair for each span, `run._attributed`, made once; the unit is the callable's path cut to two names, as
    `restatement.unit_key` cuts a scope path); where no callable can be chosen it is attributed to none and holds back every unit.
    Confirming a unit while a sentence about it is unread would only draw an omission, and a collision asked before its readings settle may
-   be asked about the wrong premises. `State` gains the required field `attributed` (last). Phase 2S checks 1 and 1A, and the `test_cli`
-   test of a test enrolled after the incumbent, are given scripted abstention confirmations again, each with its reason in the test.
-   Known limit: where no callable reads a span, `chosen_callable` returns the first callable whose frame refused it, so a refused span of a
-   brief of several callables is attributed to that one.
+   be asked about the wrong premises. `State` gains the required field `attributed` (last). Phase 2S checks 1 and 1A are given scripted
+   abstention confirmations again, with their reason in the tests (the abstaining sentences of `discount_price` are about its one callable).
+   Decision 6 below corrects the attribution of a span nothing reads.
 4. **The brief of check 3c does not collide with its own raise (the lead, 2026-12-06).** Its sentences are `If n is negative, the function
    raises ValueError.`, `If n is at least 0 and under 10, the result is 5.` and `If n is at least 10, the result is 7.` (no "otherwise",
    which would say 7 at `n < 0` too), then the example. Check 3c (ii) and (iv) pass. Built in `tests/test_contract_acceptance.py`.
@@ -3513,6 +3512,11 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    clauses read passes it to `clauses.read_clauses` (None is the seed, as before); `cli.real_instruments` builds the seed once and gives it
    to both `read_code` and `lexicon`. The acceptance harness hands the fixture lexicon in `lexicon` and patches nothing of `clauses`.
    Built; tested in `tests/test_cli.py`.
+6. **A span nothing reads is attributed to the one callable its FUNCTION tokens name (the lead, 2026-12-06).** In `gse_code._select`, after
+   the `frame_unbuilt` rule and before the first-refused rule, a span whose FUNCTION tokens name exactly one declared callable is that
+   callable's, with its own reading; so `chosen_callable` and `read_span` (the reader) and `State.attributed` (the unit gate) share it. The
+   sentence "inc returns n plus one." is `inc`'s, not `double`'s, and the `test_cli` test of a test enrolled after the incumbent needs no
+   scripted abstention. Built; tested in `tests/test_gse_code.py`.
 
 ### L8 composition
 

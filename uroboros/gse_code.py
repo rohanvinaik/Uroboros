@@ -20,7 +20,8 @@ Decisions of the build (the lead's review is the check):
     - A callable reads a span when its own reading is `read` and every FUNCTION token of the span names that callable. A span that
       names another declared callable's input is refused by the callable's own reading (the word is unread in its frame).
     - Nothing read: when every callable's reading is non_bearing, the first callable's; else the refused reading of the first callable whose frame
-      cannot be built (frame_unbuilt), else the first callable's refused reading. A
+      cannot be built (frame_unbuilt), else the reading of the one declared callable the span's FUNCTION tokens name (the lead's decision,
+      2026-12-06), else the first callable's refused reading. A
       callable whose reading was `read` but whose span names another callable is refused `subject_unread`, over the whole span.
     - More than one reads: refused `subject_ambiguous` over the whole span.
 """
@@ -115,12 +116,24 @@ def _select(brief: Brief, span: Span, lexicon: Lexicon | None, number_from: int)
     for c, reading in readings:  # nothing read: a callable whose frame cannot be built is named first, since that is a cause to fix
         if reading.code == "refused" and reading.refused[0].why == "frame_unbuilt":
             return c, reading
+    named = _named_callable(brief, span, readings)
+    if named is not None:
+        return named
     for c, reading in readings:
         if reading.code == "refused":
             return c, reading
         if reading.code == "read":   # read by its own frame, but it names another callable's function: gated out (see the header)
             return c, _refused_whole(reading, span, "subject_unread")
     raise AssertionError("every reading is read, refused or non_bearing; none of them was reached")
+
+
+def _named_callable(brief: Brief, span: Span, readings: list[tuple[Callable, Reading]]) -> tuple[Callable, Reading] | None:
+    """Where nothing read the span: the one declared callable the span's FUNCTION tokens name, with its own reading (the lead's decision,
+    2026-12-06); None when they name none or more than one. The reader and the unit gate (state.units_due) share this choice."""
+    names = {token.text for token in tokenize(span.text, frame_for(brief, readings[0][0].path)) if token.kind == "FUNCTION"}
+    if len(names) != 1:
+        return None
+    return next(((c, reading) for c, reading in readings if c.path[-1] in names), None)
 
 
 def unbuilt_role(frame: Frame) -> str | None:

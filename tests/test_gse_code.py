@@ -288,6 +288,17 @@ def test_chosen_callable_of_a_span_naming_two_functions_inputs_is_the_first_refu
     assert chosen is not None and chosen.path == ("m", "age_group")
 
 
+def test_chosen_callable_of_an_unread_span_whose_function_tokens_name_one_callable_is_that_callable_not_the_first_refused():
+    """The lead's decision, 2026-12-06: where nothing reads the span, the one declared callable its FUNCTION tokens name is the
+    callable (the reader and the unit gate share it), before the first-refused rule."""
+    brief = read_brief("cap returns an unreadable thing.", "m", BRIEF_TWO)
+    chosen = chosen_callable(brief, brief.spans[0], fixture_lexicon())
+    assert chosen is not None and chosen.path == ("m", "cap")
+    assert read_span(brief, brief.spans[0], fixture_lexicon()).code == "refused"
+    two = read_brief("cap and age_group return unreadable things.", "m", BRIEF_TWO)
+    assert chosen_callable(two, two.spans[0], fixture_lexicon()).path == ("m", "age_group")  # type: ignore[union-attr]
+
+
 def test_chosen_callable_is_none_when_two_callables_read_the_span():
     brief = read_brief(SENTENCE, "m", BRIEF_SHARED)
     assert chosen_callable(brief, brief.spans[0], fixture_lexicon()) is None
