@@ -312,9 +312,15 @@ def _has(value: object, pool: list) -> bool:
 
 
 def _deduplicated(pool: list) -> list:
+    """The pool's values in first-occurrence order, one for each value (values.same): value_key is one canonical text for a value,
+    exact-typed like values.same, so a seen set of keys decides what the pairwise comparison decided (the lead's decision,
+    2026-12-06: the same results, in linear time)."""
+    seen: set[str] = set()
     out: list = []
     for value in pool:
-        if not _has(value, out):
+        key = value_key(value)
+        if key not in seen:
+            seen.add(key)
             out.append(value)
     return out
 
