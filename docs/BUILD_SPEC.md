@@ -3467,6 +3467,18 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    its own witness test. A rival's fence at the same probe of the same obligation is the same test (one id). Built; tested in
    `tests/test_next_move.py`. Check 1's every-example test and check 3's refuse-and-repair test, strict xfails of the acceptance, pass
    and are plain tests; check 3c (iv) stays an xfail (see decision 4).
+1a. **The planner's speed-ups give the same results (the lead, 2026-12-06).** Decision 2 below multiplies the point premises the planner
+   holds, and the planner's cost with them; two changes to `separators.py`, each its own commit, each proved by
+   `tests/test_planner_identity.py` (every plan, outcome list and partition of the scenarios of `tests/test_partition.py` and
+   `tests/test_two_sign_acceptance.py`, and of point-example scenarios of its own, equal to the reference kept in the test, as
+   `tests/test_memo_identity.py` does for the memory).
+   (a) `_deduplicated` keeps a seen set of `value_key`, the exact-typed canonical text, not a pairwise `values.same`. Built.
+   (b) A point premise (a required or forbidden obligation whose applicability is a conjunction of input equalities) that the probe's
+   inputs make false constrains nothing there, so `_Expression.directions` and `.predictions` leave it out of the premises they hand
+   the solver; the domains are still drawn from the whole set. The solver's witness assigns every role of the claim's component, and
+   the value it picks for a role depends on the roles it enumerates, so `directions` drops the premises only when the component,
+   apart from the inputs, is the same without them (else it keeps them all), and puts back into the witness the input roles only the
+   dropped premises joined. Built. On the corpus brief with its six points (ceiling 40) the plan takes 14 seconds, from 44 with (a).
 
 ### L8 composition
 

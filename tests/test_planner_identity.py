@@ -10,6 +10,9 @@ from contextlib import contextmanager
 import pytest
 
 from uroboros import partition, separators, values
+from uroboros.obligations import Obligation, Provenance
+from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit, Op, Role
 from uroboros.values import Raised
 
 import test_partition
@@ -44,6 +47,7 @@ def recorded(monkeypatch, reference: bool):
     with monkeypatch.context() as patch:
         if reference:
             patch.setattr(separators, "_deduplicated", deduplicated_pairwise)
+            patch.setattr(separators, "_live", lambda premises, assignment, claim: (premises, {}))
         patch.setattr(separators, "plan", keep(originals[0]))
         patch.setattr(separators, "outcomes_at", keep(originals[1]))
         patch.setattr(partition, "partition", keep(originals[2]))
@@ -56,7 +60,42 @@ def _scenarios(module):
             and set(inspect.signature(function).parameters) <= {"tmp_path", "monkeypatch"}]
 
 
-SCENARIOS = _scenarios(test_partition) + _scenarios(acceptance)
+def eq(left, right):
+    return Op("eq", (left, right))
+
+
+def point(oid, n, value):
+    """A compiled point example of f(n) (example_compiler's shape): required, result == value where n == the literal."""
+    body = eq(Role("result", "int"), Lit(value))
+    return Obligation(oid, "required", body, Scope(Unit("function", ("m", "f"))), "known", Provenance("brief", (0, 5)),
+                      applicability=eq(Role("n", "int"), Lit(n)))
+
+
+def prose(oid, body, sign="required", applicability=None):
+    extra = {} if applicability is None else {"applicability": applicability}
+    return Obligation(oid, sign, body, Scope(Unit("function", ("m", "f"))), "known", Provenance("brief", (6, 9)), **extra)
+
+
+def test_points_beside_a_prose_reading():
+    test_partition.planned((prose("o1", eq(Role("result", "int"), Op("add", (Role("n", "int"), Lit(1))))), point("x1.1", 3, 4), point("x1.2", 7, 8)))
+
+
+def test_a_point_that_the_prose_contradicts_and_a_raise():
+    reading = prose("o1", Op("ge", (Role("result", "int"), Lit(0))))
+    test_partition.planned((reading, point("x1.1", 3, 4), point("x1.2", -1, Raised("ValueError")), point("x1.3", 5, -2)))
+
+
+def test_points_beside_an_input_condition_and_a_conditioned_prose_reading():
+    condition = prose("o1", Op("ge", (Role("n", "int"), Lit(0))))
+    conditioned = prose("o2", eq(Role("result", "int"), Lit(1)), applicability=Op("lt", (Role("n", "int"), Lit(10))))
+    test_partition.planned((condition, conditioned, point("x1.1", 3, 1), point("x1.2", 12, 5)))
+
+
+def test_points_alone():
+    test_partition.planned((point("x1.1", 3, 4), point("x1.2", 7, 8), point("x1.3", 3, 4)))
+
+
+SCENARIOS = _scenarios(test_partition) + _scenarios(acceptance) + _scenarios(__import__(__name__, fromlist=["x"]))
 
 
 @pytest.mark.parametrize("name,scenario", SCENARIOS, ids=[name for name, _ in SCENARIOS])

@@ -479,12 +479,15 @@ class Answer(NamedTuple):
     cause: str = ""  # why a "void" verdict is void: the solver's code (out_of_scope, unsupported_query) or "undefined"
 
 
-def _holds(premises: tuple[Obligation, ...], claim: Term, context: Unit, domains: dict[str, Domain],
+def _holds(premises: tuple[Obligation, ...], restored: dict[str, object], claim: Term, context: Unit, domains: dict[str, Domain],
            ceiling: int) -> Answer:
-    """The direction's verdict and, where the solver found an assignment on which the claim is false, that one."""
+    """The direction's verdict and, where the solver found an assignment on which the claim is false, that one (with the input roles
+    of the premises left out as vacuous at the probe, `restored`)."""
     decision = solver.decide(claim, premises, context, domains, ceiling)
     assert codes.is_code("solver", decision.code), decision.code
     found = (decision.witness or {}).get("negative")
+    if found is not None and restored:
+        found = {**restored, **found}
     witness: Witness = () if found is None else tuple(sorted(found.items()))
     empty = decision.deciding if decision.code == "inconsistent" else None
     verdict = _VERDICT[decision.code]
@@ -519,6 +522,56 @@ def _swapped(target_set: tuple[Obligation, ...], target_id: str, rival: Obligati
 
 def _closed_singletons(assignment: dict[str, object]) -> dict[str, Domain]:
     return {name: Domain((value,), closed=True) for name, value in assignment.items()}
+
+
+def _pinned(applicability: Term) -> tuple[tuple[str, object], ...] | None:
+    """The inputs a point example's applicability pins: `role == literal`, alone or joined by `and`; None for any other term."""
+    conjuncts = applicability.args if isinstance(applicability, Op) and applicability.name == "and" else (applicability,)
+    pinned = []
+    for conjunct in conjuncts:
+        if not (isinstance(conjunct, Op) and conjunct.name == "eq" and len(conjunct.args) == 2
+                and isinstance(conjunct.args[0], Role) and isinstance(conjunct.args[1], Lit)):
+            return None
+        pinned.append((conjunct.args[0].name, conjunct.args[1].value))
+    return tuple(pinned)
+
+
+def _vacuous(ob: Obligation, assignment: dict[str, object]) -> bool:
+    """A required or forbidden obligation whose applicability is a conjunction of input equalities (a point example's) and is false at
+    the probe's inputs: it holds there whatever the result is."""
+    if ob.sign not in ("required", "forbidden") or ob.applicability == Lit(True):
+        return False
+    pinned = _pinned(ob.applicability)
+    return pinned is not None and any(name in assignment and not values.same(assignment[name], value) for name, value in pinned)
+
+
+def _component(start: frozenset[str], premises: tuple[Obligation, ...]) -> frozenset[str]:
+    """The roles joined to the start by the premises, a premise joining the roles its applicability and body name (the solver's
+    component of the query: its witness assigns exactly these)."""
+    joined = start
+    pending = [_keys_of(_obligation_terms(ob)) for ob in premises]
+    while True:
+        meeting = [keys for keys in pending if keys & joined and not keys <= joined]
+        if not meeting:
+            return joined
+        joined = joined.union(*meeting)
+
+
+def _live(premises: tuple[Obligation, ...], assignment: dict[str, object],
+          claim: Term) -> tuple[tuple[Obligation, ...], dict[str, object]]:
+    """The premises without those a probe makes vacuous (the lead's decision, 2026-12-06), and the input roles only the dropped ones
+    joined to the claim, with their values at the probe. The domains are drawn from the whole set, as before. The solver's witness
+    assigns every role of the claim's component, so the premises are dropped only when the component, apart from the inputs, is the
+    same without them (the value the solver picks for a role depends on the roles it enumerates); else every premise is kept."""
+    vacuous = [ob for ob in premises if _vacuous(ob, assignment)]
+    if not vacuous:
+        return premises, {}
+    live = tuple(ob for ob in premises if ob not in vacuous)
+    start = _keys(claim)
+    whole, kept = _component(start, premises), _component(start, live)
+    if whole - assignment.keys() != kept - assignment.keys():
+        return premises, {}
+    return live, {name: assignment[name] for name in whole - kept if name in assignment}
 
 
 def _pool_at(named: list, env: dict[str, object], term_list: list[Term]) -> list:
@@ -619,15 +672,21 @@ class _Expression:
                    ) -> tuple[Answer, Answer]:
         target, varied, target_set, rival_set = self._readings(rival, target_id)
         domains = self._domains(assignment, (target_set, (varied,), rival_set))
-        forward = _holds(target_set, claim(varied), self.context, domains, self.ceiling)
-        backward = _holds(rival_set, claim(target), self.context, domains, self.ceiling)
+        forward = _holds(*_live(target_set, assignment, claim(varied)), claim(varied), self.context, domains, self.ceiling)
+        backward = _holds(*_live(rival_set, assignment, claim(target)), claim(target), self.context, domains, self.ceiling)
         return forward, backward
 
     def predictions(self, rival: Obligation, assignment: dict[str, object], target_id: str = ""
                     ) -> tuple[Prediction, Prediction]:
         _target, varied, target_set, rival_set = self._readings(rival, target_id)
         domains = self._domains(assignment, (target_set, (varied,), rival_set))
-        return self._prediction(target_set, domains), self._prediction(rival_set, domains)
+        return (self._prediction(self._vacuous_dropped(target_set, assignment), domains),
+                self._prediction(self._vacuous_dropped(rival_set, assignment), domains))
+
+    @staticmethod
+    def _vacuous_dropped(premises: tuple[Obligation, ...], assignment: dict[str, object]) -> tuple[Obligation, ...]:
+        """The premises of a prediction without those the probe makes vacuous: only the allowed outcomes are read from them."""
+        return tuple(ob for ob in premises if not _vacuous(ob, assignment))
 
     def _prediction(self, premises: tuple[Obligation, ...], domains: dict[str, Domain]) -> Prediction:
         if self.output is None:
@@ -768,7 +827,7 @@ class _History:
     def _on(self, premise: Obligation | None, described: Obligation | None, domains: dict[str, Domain]) -> Answer:
         term = Lit(True) if described is None else claim(described)
         premises = () if premise is None else (premise,)
-        return _holds(premises, term, self.context, domains, self.ceiling)
+        return _holds(premises, {}, term, self.context, domains, self.ceiling)
 
     def predictions(self, rival: HistoryObligation, assignment: dict[str, object], target_id: str = ""
                     ) -> tuple[Prediction, Prediction]:
