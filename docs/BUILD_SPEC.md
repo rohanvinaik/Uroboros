@@ -3409,6 +3409,9 @@ The unit tests use synthetic contracts and not the corpus briefs.
 
 ##### Results (2026-12-06, unit 25)
 
+As first written, 25 passed and 6 strict xfail. After the decisions below ("Decisions made after the acceptance") every check passes and no xfail
+of the acceptance file remains; read the paragraphs below with those decisions.
+
 `tests/test_contract_acceptance.py`: 25 passed, 6 strict xfail. Instruments scripted: the 4B's formula proposals, its clauses, the per-span
 reviewer, the abstention check, the confirmer's chat and the writer. Real: the deterministic reader over the fixture lexicon, the example
 compiler, the example check, the restatement, the confirmer's parse and quote check, the solver, the partition, the planner, the
@@ -3436,8 +3439,9 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
   `returns -100` (D). With the confirmer confirming at once there is one call, `confirmed`; `s1.1` is `known`, its body equal to
   `s3.1`'s, and the first question (at `(100, 100, 100)`) has no reading that returns 0: the confirmer is what removes the miss.
   Decision 2 after the acceptance: the corpus's six `>>>` lines are six point examples `x1.1` to `x1.6`, and the example check's findings
-  are six `consistent`. Strict xfail: the witness `(100, 100, 100)` for the question with the reading that returns 0: that question is at
-  `(0, 0, 100)`; `(100, 100, 100)` is the first ask on the confirm-at-once path.
+  are six `consistent`. The witness of the first ask is path-dependent by design (decision 7): on the dissent path it is `(0, 0, 100)`,
+  and the question's `yield_nearest` reading (C, the minimal yield) returns 0, which is what the corpus's examples state wherever the
+  stated formula is below zero; the check asserts that and is a plain test. `(100, 100, 100)` is the first ask on the confirm-at-once path.
 - Check 3: the restatements of `band` A and B differ only in `10` and `12`; the obligations' applicability, the enrolled tests
   (`band.band(10)` against `band.band(12)`) and the request differ; each request holds its own brief verbatim. Strict xfail: a writer right for A
   refused by B's tests and repaired. B's tests are at n = 5, 12 and 13, none at n = 11, so A's writer is delivered for B and fails B's own
@@ -3517,6 +3521,10 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    callable's, with its own reading; so `chosen_callable` and `read_span` (the reader) and `State.attributed` (the unit gate) share it. The
    sentence "inc returns n plus one." is `inc`'s, not `double`'s, and the `test_cli` test of a test enrolled after the incumbent needs no
    scripted abstention. Built; tested in `tests/test_gse_code.py`.
+7. **Check 2's witness is path-dependent by design (the lead, 2026-12-06).** The acceptance asks for the collision question with a reading
+   that predicts the outcome the examples state at its witness, wherever the witness is.
+   Built in `tests/test_contract_acceptance.py`: on the dissent path, at `(0, 0, 100)`, the `yield_nearest` reading returns 0 and the
+   examples state 0 wherever the stated formula is below zero.
 
 ### L8 composition
 

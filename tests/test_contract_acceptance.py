@@ -454,12 +454,23 @@ def test_check_2_the_example_check_passes_the_readings_of_sentences_1_3_and_5_as
     assert [(f.example_id, f.code) for f in found] == [(f"x1.{n}", "consistent") for n in range(1, 7)]
 
 
-@pytest.mark.xfail(strict=True, reason="the first ask of the run, once sentence 1 is removed, is at (price=0, percent_off=0, coupon=100) and has the "
-                   "reading that returns 0 (C) there; the partition has no region at (100, 100, 100). (100, 100, 100) is the first ask only "
-                   "on the path where the confirmer confirms at once, and there no reading of the question returns 0")
-def test_check_2_the_first_question_is_at_the_witness_100_100_100(discount_dissented):
+def test_check_2_the_first_question_has_the_minimal_yield_reading_that_predicts_what_the_examples_state_at_its_witness(discount_dissented):
+    """The witness of the first ask is path-dependent by design (the lead's ruling, 2026-12-06): on this path it is (0, 0, 100), where the
+    sentences allow no outcome. The reading that gives way to the nearest allowed value (yield_nearest, the minimal yield) returns 0, and 0
+    is what the corpus's examples state wherever the stated formula is below zero: the question offers the corpus's intent."""
     ran = discount_dissented
-    assert ran.of("question")[0]["text"].startswith("discount_price.price_after(price=100, percent_off=100, coupon=100)\n")
+    asked = ran.of("question")[0]
+    assert asked["text"].startswith("discount_price.price_after(price=0, percent_off=0, coupon=100)\n")
+    letter = next(letter for letter, ids in asked["letters"] if any(rival.startswith("yield_nearest:") for rival in ids))
+    line = next(line for line in asked["text"].splitlines() if line.startswith(f"{letter}: "))
+    assert line.endswith("returns 0"), line
+    below = []
+    for ob in ran.last.obligations:
+        if ob.id.startswith("x"):
+            args = {role.name: lit.value for role, lit in (term.args for term in (ob.applicability.args if ob.applicability.name == "and" else (ob.applicability,)))}
+            if args["price"] - args["price"] * args["percent_off"] // 100 - args["coupon"] < 0:
+                below.append(ob.body.args[1].value)
+    assert below and set(below) == {0}, "wherever the stated formula is below zero the examples state 0"
 
 
 # Check 3 (b). Changing the contract changes what is derived, tested and repaired, on a variation the system has not seen.
