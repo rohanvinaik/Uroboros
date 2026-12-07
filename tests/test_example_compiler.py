@@ -98,10 +98,26 @@ def test_a_call_that_leaves_a_defaulted_parameter_out_is_a_history_on_the_module
     assert obligation.params == ()
 
 
-def test_two_calls_in_one_block_are_a_history_on_the_module():
-    obligation = _compiled(">>> price_after(1000, 10, 50)\n850\n>>> price_after(1000, 10, 50)\n850").obligation
-    assert isinstance(obligation, HistoryObligation)
-    assert obligation.scope == Scope(Unit("module", (PRICE_MODULE,)))
+def test_two_calls_of_a_declared_function_in_one_block_are_one_point_obligation_per_call():
+    """The lead's decision, 2026-12-06: a function has no receiver state for the calls to share."""
+    compiled = _compiled(">>> price_after(1000, 10, 50)\n850\n>>> price_after(100, 0, 5)\n95")
+    assert compiled.code == "compiled" and compiled.block_id == "x1"
+    assert [ob.id for ob in compiled.obligations] == ["x1.1", "x1.2"] and compiled.obligation is compiled.obligations[0]
+    assert all(isinstance(ob, Obligation) and ob.status == "known" and ob.sign == "required" for ob in compiled.obligations)
+    assert [ob.applicability for ob in compiled.obligations] == [_same_applicability(), _same_applicability(100, 0, 5)]
+    assert [ob.body for ob in compiled.obligations] == [Op("eq", (Role("result", "int"), Lit(850))), Op("eq", (Role("result", "int"), Lit(95)))]
+    assert len({ob.provenance for ob in compiled.obligations}) == 1
+    assert len(_history(compiled).calls) == 2
+
+
+def test_a_block_of_calls_of_a_function_with_an_assignment_a_bare_call_or_a_method_stays_a_history():
+    for text in (">>> r = price_after(1, 2, 3)\n>>> price_after(1, 2, 3)\n4",
+                 ">>> price_after(1, 2, 3)\n>>> price_after(1, 2, 3)\n4",
+                 ">>> price_after(1, 2, 3)\n4\n>>> discount(1000)\n1000"):
+        compiled = _compiled(text)
+        assert isinstance(compiled.obligation, HistoryObligation) and compiled.obligations == (compiled.obligation,), text
+    stack = _compiled(">>> s = MinStack()\n>>> s.size()\n0\n>>> s.size()\n0", STACK_MODULE, STACK_SOURCE)
+    assert isinstance(stack.obligation, HistoryObligation) and len(stack.obligations) == 1
 
 
 def test_a_traceback_of_a_single_call_is_a_point_obligation_whose_body_is_a_raise():
@@ -124,10 +140,12 @@ def test_a_traceback_of_a_function_with_no_declared_return_is_a_history_with_a_r
     assert _history(compiled).expects == (Expect("e1", "raise", exception="ValueError"),)
 
 
-def test_a_traceback_and_a_second_call_in_the_block_is_a_history_with_a_raise():
+def test_a_traceback_and_a_second_call_of_a_declared_function_in_the_block_are_two_points_the_first_a_raise():
     text = ">>> price_after(1, 2, 3)\nTraceback (most recent call last):\nValueError\n>>> price_after(1, 2, 3)\n6"
     compiled = _compiled(text)
-    assert isinstance(compiled.obligation, HistoryObligation)
+    first, second = compiled.obligations
+    assert isinstance(first, Obligation) and first.body == Op("eq", (Role("result", "int"), Lit(Raised("ValueError"))))
+    assert isinstance(second, Obligation) and second.body == Op("eq", (Role("result", "int"), Lit(6)))
     assert Expect("e1", "raise", exception="ValueError") in _history(compiled).expects
 
 

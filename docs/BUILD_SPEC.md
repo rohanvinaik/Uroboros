@@ -2061,10 +2061,10 @@ Tests that must fail before the unit exists. Declarations of the stress corpus: 
 | `>>> price_after(1000, 10, 50)` then `850` | `compiled`; id `x1`; a point `Obligation`: required, body `result == 850`, applicability `price == 1000 and percent_off == 10 and coupon == 50`, scope function `("discount_price","price_after")`, status `known`, provenance the block's span; `history` is the one-call history |
 | the same with keyword arguments in another order | the same obligation (applicability in declared order) |
 | a call that leaves a defaulted parameter out | a `HistoryObligation`, scope `module`, params `()` |
-| two calls of `price_after` in one block, each with a result | a `HistoryObligation`, scope `module` |
+| two calls of `price_after` in one block, each with a result | two point `Obligation`s, ids `x1.1` and `x1.2` (decision 2 after the acceptance); a block with an assignment, a bare call, a method or a function with no declared return stays one `HistoryObligation` |
 | `price_after(1, 2, 3)` with a Traceback `ValueError` | a point `Obligation`: required, body `result == raises(ValueError)`, applicability `price == 1 and percent_off == 2 and coupon == 3`, scope function, status `known`; `history` is the one-call history with its raise expectation |
 | a declared top-level function with no return annotation, with a Traceback | a `HistoryObligation` with a raise expectation (S19) |
-| `price_after(1, 2, 3)` then a Traceback, and a second call in the block | a `HistoryObligation` with a raise expectation |
+| `price_after(1, 2, 3)` then a Traceback, and a second call in the block | two point `Obligation`s, the first a raise (decision 2 after the acceptance) |
 | a method call on `MinStack`, a value or a Traceback | a `HistoryObligation` (never a point obligation) |
 | `>>> s = MinStack()`, `>>> s.push(5)`, `>>> s.size()` then `1`, `>>> s.pop()` then `5`, `>>> s.pop()` then `Traceback (most recent call last):` then `IndexError` | `compiled`; scope `class` `("min_stack", "MinStack")`; lowers to `s = MinStack()`, `s.push(5)`, `assert s.size() == 1`, `assert s.pop() == 5`, `with raises(IndexError):` / `    s.pop()` |
 | `>>> s.push(5)` then `>>> s.size()` then `1` (no constructor line) | `compiled`; the implicit constructor event `e0` of `proposal_history` |
@@ -3479,6 +3479,13 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    the value it picks for a role depends on the roles it enumerates, so `directions` drops the premises only when the component,
    apart from the inputs, is the same without them (else it keeps them all), and puts back into the witness the input roles only the
    dropped premises joined. Built. On the corpus brief with its six points (ceiling 40) the plan takes 14 seconds, from 44 with (a).
+2. **Calls of a declared top-level function in one doctest block are point examples.** A block of several groups, each a call of a
+   declared top-level function (no receiver, no assignment) that states a value or a raise, with a declared return and every parameter
+   a literal, compiles to one point `Obligation` per call, ids `x1.1`, `x1.2`, ... (a function has no receiver state for the calls to
+   share); `Compiled.obligations` holds them and `Compiled.obligation` is the first. Any other block (an assignment, a bare call, a
+   method, a function with no declared return, a defaulted parameter left out) stays one history. `Compiled.history` is still the
+   whole block's. Built in `example_compiler.py`; `run.py` and the examples entry of `cli.py` read `obligations`. Check 2: the
+   corpus's six lines are the points `x1.1` to `x1.6`, and the example check's six findings are `consistent`; its strict xfail passes.
 
 ### L8 composition
 

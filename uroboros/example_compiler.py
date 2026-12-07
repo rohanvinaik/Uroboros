@@ -6,9 +6,11 @@ Frozen interface (2C unit 3):
     Group(line, source, expected, expected_line): frozen. line is the 1-based line of the group's first prompt; source is the
         prompt line and its continuation lines, joined by "\\n"; expected is the group's expected lines, in order;
         expected_line is the 1-based line of the first expected line, 0 when there is none.
-    Compiled(block_id, code, obligation, history, detail, line): frozen. code is "compiled", "syntax", "undeclared_call" or
+    Compiled(block_id, code, obligation, history, detail, line, obligations): frozen. code is "compiled", "syntax", "undeclared_call" or
         "type_mismatch". obligation is the point Obligation or the HistoryObligation when compiled, else None; history is
-        the parsed history (literal arguments kept), else None. detail is "" when compiled; line is 0 when compiled.
+        the parsed history (literal arguments kept), else None. detail is "" when compiled; line is 0 when compiled. obligations
+        is every obligation of the block, in order: (obligation,) for a block that compiles to one, the points of a block
+        of calls of declared top-level functions (below) with obligation the first of them, () when refused.
     groups(block, text) -> tuple[Group, ...]
     lower(grouped) -> str: the straight-line Python of the groups. A lowering refusal is ValueError(line, detail).
     compile_block(block, brief) -> Compiled
@@ -22,8 +24,10 @@ by proposal_history.parse_history, and the literals are checked by lifting.check
 A unary minus on a numeric constant in a call's argument or an expectation is folded into the literal (the lead's decision,
 2026-12-06; nothing else is folded), and so is one inside a list, tuple, set or dict literal, which the expression parser reads as
 `ast.literal_eval` does (the lead's ruling, 2026-12-06). A compiled block is a point Obligation when it is one group, a call statement of a declared function with a declared return, its
-every parameter given a literal, and it states a value or a raise (decision 9, S19). Every other compiled block is a HistoryObligation,
-scoped to the one class its calls name, else the module.
+every parameter given a literal, and it states a value or a raise (decision 9, S19). A block of several groups, each of which is such
+a call (no receiver, no assignment), is one point Obligation per call, ids `x1.1`, `x1.2`, ... (the lead's decision, 2026-12-06: a
+function has no receiver state for the calls to share). Every other compiled block is a HistoryObligation, scoped to the one class
+its calls name, else the module.
 
 This module imports no model module: a compiled example makes no model call.
 """
@@ -61,6 +65,11 @@ class Compiled:
     history: histories.History | None
     detail: str
     line: int
+    obligations: tuple[Obligation | HistoryObligation, ...] = ()
+
+    def __post_init__(self):
+        if not self.obligations and self.obligation is not None:
+            object.__setattr__(self, "obligations", (self.obligation,))
 
 
 @dataclass
@@ -156,7 +165,8 @@ def compile_block(block: ExampleBlock, brief: Brief) -> Compiled:
     if history is None:
         raise AssertionError("an example with a group compiles to a history")
     history = _folded(history)
-    return Compiled(block.id, "compiled", _obligation(block, grouped, history, decl), history, "", 0)
+    found = _points(block, grouped, decl) or (_obligation(block, grouped, history, decl),)
+    return Compiled(block.id, "compiled", found[0], history, "", 0, found)
 
 
 def _folded(history: histories.History) -> histories.History:
@@ -207,6 +217,23 @@ def _judge(grouped: tuple[Group, ...], decl: Declarations) -> tuple[str, str, in
     return "compiled", "", 0, history
 
 
+def _points(block: ExampleBlock, grouped: tuple[Group, ...], decl: Declarations) -> tuple[Obligation, ...]:
+    """One point obligation per group, ids `x1.1`, `x1.2`, ..., when the block has several groups and each is a point example read
+    alone (a call of a declared top-level function that states a value or a raise); () otherwise (the lead's decision, 2026-12-06)."""
+    if len(grouped) < 2:
+        return ()
+    found: list[Obligation] = []
+    for number, group in enumerate(grouped, 1):
+        code, _detail, _line, alone = _judge((group,), decl)
+        if code != "compiled" or alone is None:
+            return ()
+        point = _point(block, (group,), _folded(alone), decl, f"{block.id}.{number}")
+        if point is None:
+            return ()
+        found.append(point)
+    return tuple(found)
+
+
 def _obligation(block: ExampleBlock, grouped: tuple[Group, ...], history: histories.History,
                 decl: Declarations) -> Obligation | HistoryObligation:
     point = _point(block, grouped, history, decl)
@@ -217,9 +244,9 @@ def _obligation(block: ExampleBlock, grouped: tuple[Group, ...], history: histor
 
 
 def _point(block: ExampleBlock, grouped: tuple[Group, ...], history: histories.History,
-           decl: Declarations) -> Obligation | None:
+           decl: Declarations, ob_id: str = "") -> Obligation | None:
     """The point obligation of a single call of a declared function with a declared return (decision 9); None otherwise."""
-    if len(grouped) != 1 or len(history.calls) != 1 or not _is_call(grouped[0].source):
+    if len(grouped) != 1 or len(history.calls) != 1 or not grouped[0].expected or not _is_call(grouped[0].source):
         return None
     call = history.calls[0]
     if call.receiver is not None:
@@ -242,7 +269,7 @@ def _point(block: ExampleBlock, grouped: tuple[Group, ...], history: histories.H
     body = Op("eq", (Role(result, declared.returns), Lit(expected)))
     conjuncts = tuple(Op("eq", (Role(param.name, param.sort), args[param.name])) for param in declared.params)
     applicability = _conjunction(conjuncts)
-    return Obligation(block.id, "required", body, Scope(Unit("function", declared.path)), "known",
+    return Obligation(ob_id or block.id, "required", body, Scope(Unit("function", declared.path)), "known",
                       _provenance(block), applicability=applicability)
 
 

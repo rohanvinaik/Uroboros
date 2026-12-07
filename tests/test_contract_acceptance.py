@@ -415,7 +415,7 @@ def test_check_2_the_confirmer_removes_sentence_1_with_an_attested_quote_and_the
     assert dissent["spans"] == ["s1"] and dissent["restatement_quote"].startswith("1. [s1.1] For discount_price.price_after")
     assert dissent["acts"]["obligations"] == ["s1.1"] and dissent["acts"]["spans"] == ["s1"] and dissent["broad"] == []
     assert not [i for i in final_obligations(ran) if i.startswith("s1.")], "the run holds no obligation from sentence 1"
-    assert final_obligations(ran) == {"x1": "known", "s2.1": "known", "s3.1": "known", "s5.1": "known"}
+    assert final_obligations(ran) == {**{f"x1.{n}": "known" for n in range(1, 7)}, "s2.1": "known", "s3.1": "known", "s5.1": "known"}
     final_digest = confirmations_of(ran)[0]["digest"]
     assert [c.digest for c in ran.last.confirmations if c.result.code == "confirmed"] == [final_digest], \
         "the first confirmation stands at the digest the unit has again: no second call is needed"
@@ -446,17 +446,13 @@ def prose_and_examples(ran: Ran) -> tuple[tuple, tuple]:
     return (tuple(ob for ob in ran.last.obligations if not ob.id.startswith("x")), tuple(ob for ob in ran.last.obligations if ob.id.startswith("x")))
 
 
-@pytest.mark.xfail(strict=True, reason="the corpus brief of discount_price puts its six `>>>` lines in one block (no blank line between them), "
-                   "which the example compiler makes one history example, x1; the example check finds nothing to say of a function-scoped "
-                   "reading against a history example, so there is no `consistent` finding at (1000, 50, 600) as the spec's parenthesis "
-                   "says: the examples are tests, and not point premises of the solver")
 def test_check_2_the_example_check_passes_the_readings_of_sentences_1_3_and_5_as_consistent(discount_confirmed):
     from uroboros import example_check
 
     ran = discount_confirmed
     prose, examples = prose_and_examples(ran)
     found = example_check.check(prose, examples, ran.last.brief, 40)
-    assert [(f.example_id, f.code) for f in found] == [("x1", "consistent")]
+    assert [(f.example_id, f.code) for f in found] == [(f"x1.{n}", "consistent") for n in range(1, 7)]
 
 
 @pytest.mark.xfail(strict=True, reason="the first ask of the run, once sentence 1 is removed, is at (price=0, percent_off=0, coupon=100) and has the "

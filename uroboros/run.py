@@ -362,7 +362,7 @@ def _obligations(run: Run) -> tuple:
     confirmed_units = _confirmed_units(run, tuple(ob for ob, _passed in prose))
     settled = tuple(dataclasses.replace(ob, status="known") if passed and ob.status == "proposed" and restatement.unit_key(ob) in confirmed_units
                     else ob for ob, passed in prose)
-    examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
+    examples = tuple(ob for item in run.examples for ob in item.obligations)
     return settled + examples + tuple(run.added)
 
 
@@ -803,7 +803,7 @@ def _example_lines(reading: SpanReading, last: Confirmation, brief: Brief | None
 
 
 def _example_text(brief: Brief | None, example_id: str) -> str:
-    block = next((b for b in brief.examples if b.id == example_id), None) if brief is not None else None
+    block = next((b for b in brief.examples if b.id == example_id.split(".")[0]), None) if brief is not None else None
     return _one_line(brief.text[block.start:block.end]) if block is not None and brief is not None else example_id
 
 
@@ -827,7 +827,7 @@ def _confirm(run: Run, unit: str) -> None:
     current = assemble(run)
     held = state.unit_obligations(current, unit)
     restated = restatement.restate(unit, held, run.brief)
-    examples = tuple(item.obligation for item in run.examples if item.obligation is not None)
+    examples = tuple(ob for item in run.examples for ob in item.obligations)
     findings = example_check.check(held, examples, run.brief, run.options.ceiling.value)
     noted = tuple(f for f in findings if f.code != "consistent")
     for finding in (f for f in noted if f.code == "not_decidable"):  # a named residual that does not block: State holds it for the report

@@ -200,7 +200,8 @@ def _example_problems(parsed: brief.Brief, examples: tuple[example_compiler.Comp
 def _example_blocks(parsed: brief.Brief, examples: tuple[example_compiler.Compiled, ...]) -> dict:
     """The examples entry's payload: each block's id, its line, its code and the id of its obligation (null when refused)."""
     return {"blocks": [{"id": block.id, "line": brief.line_of(parsed.text, block.start), "code": item.code,
-                        "obligation": None if item.obligation is None else item.obligation.id}
+                        "obligation": None if item.obligation is None else item.obligation.id,
+                        **({"obligations": [ob.id for ob in item.obligations]} if len(item.obligations) > 1 else {})}
                        for block, item in zip(parsed.examples, examples)]}
 
 
