@@ -158,7 +158,7 @@ def _tail(reader: Reader, head: _Head, start: int, end: int) -> tuple[Op | Unrea
 
 
 def _starts_value(reader: Reader, i: int, end: int) -> bool:
-    if reader.tokens[i].kind in LITERAL_KINDS:
+    if reader.tokens[i].kind in LITERAL_KINDS or reader.entry_of(i, "rounding") is not None:
         return True
     return refer.input_reference(reader, i, end) is not None or refer.result_reference(reader, i, end) is not None
 

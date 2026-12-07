@@ -285,6 +285,7 @@ def test_the_whys_are_the_names_of_the_spec_in_its_order():
         "no_rule", "no_outcome", "unread_token", "unparsed", "antecedent_unattached", "consequent_unattached", "antecedent_twice",
         "range_unspecified", "empty_condition", "and_or_mixed", "type_mismatch", "subject_unread", "subject_ambiguous",
         "complement_scope", "complement_of_unread", "complement_empty", "after_complement", "frame_unbuilt", "result_misplaced",
+        "arith_chain", "rounding_unread",
     )
     assert len(set(WHYS)) == len(WHYS)
 
@@ -325,7 +326,7 @@ def _refusal_names(module: str) -> set[str]:
     return found
 
 
-@pytest.mark.parametrize("module", ["gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome"])
+@pytest.mark.parametrize("module", ["gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome", "gse_code_arith"])
 def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
     found = _refusal_names(module)
     assert found, f"no refusal name found in {module}: the collector is wrong"
@@ -333,9 +334,9 @@ def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
 
 
 def test_the_collected_names_are_the_ones_the_layers_are_known_to_use():
-    found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome")))
+    found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome", "gse_code_arith")))
     assert {"unread_token", "unparsed", "empty_condition", "range_unspecified", "no_outcome", "and_or_mixed",
-            "consequent_unattached", "type_mismatch", "subject_unread", "subject_ambiguous", "result_misplaced"} <= found
+            "consequent_unattached", "type_mismatch", "subject_unread", "subject_ambiguous", "result_misplaced", "arith_chain", "rounding_unread"} <= found
 
 
 # ---- 2R unit 5a: a precondition clause is a rule claim under Lit(True) ----

@@ -266,18 +266,9 @@ class Reader:
             return self._finish(start, i + 1 + length, "COMPARE", subject, inherited, (Atom(self.tokens[i], None),), entry, sign)
         return self.unread_at(i, start, end), end
 
-    def _operand(self, i: int, end: int, start: int) -> tuple[Atom | Unread, int]:
-        if i >= end:
-            return Unread(self.span(start, end), "unparsed"), end
-        ref = _refer().input_reference(self, i, end)
-        if ref is not None:
-            return ref.atom, ref.next
-        misplaced = _refer().misplaced(self, i, end)
-        if misplaced is not None:
-            return misplaced, end
-        if self.tokens[i].kind in LITERAL_KINDS:
-            return Atom(self.tokens[i], None), i + 1
-        return self.unread_at(i, start, end), end
+    def _operand(self, i: int, end: int, start: int) -> tuple[Atom | Op | Unread, int]:
+        from uroboros import gse_code_arith
+        return gse_code_arith.operand(self, i, end, start)
 
     def _range(self, start: int, i: int, end: int, subject: Atom | None, inherited: Atom | None, sign: int):
         entry, length = self.entry(i)  # type: ignore[misc]
@@ -329,7 +320,10 @@ class Reader:
             return Atom(Token("", "INPUT", (at, at), fits[0]), None)
         return Unread((0, 0), "subject_unread" if not fits else "subject_ambiguous")
 
-    def _sort(self, atom: Atom) -> str | None:
+    def _sort(self, atom: Atom | Op) -> str | None:
+        if isinstance(atom, Op):
+            from uroboros import gse_code_arith
+            return gse_code_arith.sort_of(self, atom)
         token = atom.token
         if token.kind == "INPUT":
             sort = self.roles.get(str(token.value))
@@ -359,7 +353,7 @@ class Reader:
         subject = leaf.operands[0]
         if self.roles.get(str(subject.token.value)) != "int":
             return False
-        return all(x.token.kind == "NUMBER" for x in leaf.operands[1:])
+        return all(isinstance(x, Atom) and x.token.kind == "NUMBER" for x in leaf.operands[1:])
 
     # ---- outcomes ----
 

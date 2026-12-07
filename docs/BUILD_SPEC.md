@@ -3690,7 +3690,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | built |
 | `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | built |
 | `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | built |
-| `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | |
+| `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | built |
 | `gse_code_operators.py` | 7: the operations of the new labels | Haiku | |
 | `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | |
 | `gse_code_sentence.py`, `gse_code_claims.py` | 5a: a modal input-only sentence is a required precondition | Sonnet | built |
@@ -4000,6 +4000,8 @@ Tests that must fail before the unit exists (`fixture_lexicon_second()`; the ter
 | `The result is the integer part of hours plus 2.` | `refused`, `rounding_unread` |
 | `The result is the integer part of hours divided by 2 rounded down.` | `refused`, `arith_chain` (two roundings) |
 | `WHYS` | holds `arith_chain` and `rounding_unread`; the collecting test runs over `gse_code_arith` too and passes |
+
+Decisions recorded here (unit 6 built). The rows are asserted on the tree (and the refusals through `gse_code.read`); the rows that give a term wait for unit 7, as the unit says, so `evaluate` raises on an arithmetic Op until then (nothing in the shipped seed reads one). `Reader._sort` of an Op is `gse_code_arith.sort_of`; `Reader._decidable` reads a leaf with an Op bound as undecidable. `the integer part of` before an atom with no division, and a rounding word after an atom, are `rounding_unread`.
 
 #### 2R unit 7: the operations of the new labels
 
