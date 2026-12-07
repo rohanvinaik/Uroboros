@@ -1585,7 +1585,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | built |
 | `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | built |
 | the corpus's briefs | the worked examples in doctest form | Haiku | built |
-| the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | not built |
+| the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | built |
 | `tests/test_contract_acceptance.py` | the acceptance of the phase | Sonnet | not built |
 
 The Reader's layer modules are named `gse_code_*`, flat in `uroboros/`, so that none collides with `operators.py` (the L3 registry),
@@ -3321,6 +3321,13 @@ two-sign partition's region table and its note on the domain, The contract from 
 `return_or_raise` and `exception_class`, which say they act on histories only: they now also act on an expression obligation that states a
 raise, unit 0d). `docs/THESIS.md` holds no claim that this phase changes and is not touched. Built by the lead's commit that writes them;
 this row is `built` then.
+
+Built: the approved text was written by the lead's spec commit 6c92198a, in SEMANTIC_COMPUTER.md (the read row, What the writer sees, the
+worked-example bullet of Rival resolution, the region table and its domain note, The contract from the brief, the source table) and in
+INTENT_LANGUAGE.md (A raise, the Obligations status rule, the outcome channels, The solver, The reader, Proposal forms, Examples). Unit 24
+checked each listed place against this design and found those in place. It added two rows to SEMANTIC_OPERATORS.md's Realization table
+(`return_or_raise` and `exception_class` also act on a body that states a raise, unit 0d) and two rows to INTENT_LANGUAGE.md's Checker codes
+(`contradiction`, `contradicts_example`). THESIS.md is not touched.
 
 #### 2C unit 25: the acceptance of the phase
 

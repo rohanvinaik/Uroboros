@@ -275,6 +275,8 @@ A proposed history is a witness, not the obligation. The checker lifts it into i
 | unsupported_form | a form outside the two proposal forms |
 | unlifted | a history with a literal that has no declared role |
 | type_mismatch | terms that do not fit their declared sorts |
+| contradiction | (the example compiler, a brief's examples) two examples with the same calls and different expected results: the run does not start, and both lines are named |
+| contradicts_example | (the example check, a reading of the brief) the reading forces an outcome other than an example's at its input: the reading is refused, the example's lines are named, and the spans that decide it go down the ladder |
 
 A proposal entry's `raises` is refused with these codes: `unsupported_form` (with a body, on a history, or at a scope with no result role)
 and `undeclared_call` (a name that is not an exception class).
