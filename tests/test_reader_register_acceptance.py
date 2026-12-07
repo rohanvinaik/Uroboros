@@ -139,6 +139,23 @@ def test_check_1_the_restatement_renders_each_including_the_unconditional_rule_a
     assert "Raised(" not in text and "Raised(" not in forms_ran.stdout
 
 
+# Check 1b. A bound on the value says nothing of a call that raises (S16): "at least 0" beside the raise sentence is no collision.
+
+@pytest.fixture(scope="module")
+def at_least_ran(tmp_path_factory):
+    brief = BRIEF_1.replace("The result must not be negative.", "The result must be at least 0.")
+    return build(tmp_path_factory.mktemp("at_least"), brief=brief, writes=[WRITE_1], **NO_PROPOSAL)
+
+
+def test_check_1b_a_bound_on_the_result_beside_a_raise_sentence_asks_no_collision_question(at_least_ran):
+    ran = at_least_ran
+    assert ran.code == 0, ran.stdout
+    held = {ob.id: (ob.sign, ob.applicability, ob.body) for ob in ran.last.obligations if ob.id.startswith("s")}
+    assert held["s1.1"] == ("required", Lit(True), Op("ge", (RESULT, Lit(0))))
+    assert held["s4.1"] == INTENDED_1["s4.1"]
+    assert not ran.of("question")
+
+
 # Check 2. A refused form still goes down the ladder.
 
 BRIEF_2 = "The result cannot be negative.\nThe code must raise ZeroDivisionError when dividing by zero.\n"
