@@ -1,12 +1,13 @@
 """The first lexicon's entries (docs/BUILD_SPEC.md, 2C unit 15a): the forms the reader ships with, in the format of unit 7. Rohan,
 2026-12-06: "You can bootstrap from the old one, use it as a "cheat sheet", but the point is to build it right/afresh. So, both,
 essentially". The old lexicon (`git show d0973f54:uroboros/semantics/lexicon.py`) chose which forms to cover; each entry here is derived
-for the intent language as it is now, and each has its own test in tests/test_gse_code_seed.py (ENTRY_TESTS). The register is "first"
-only (Q11). Read by gse_code_lexicon.seed().
+for the intent language as it is now, and each has its own test in tests/test_gse_code_seed.py (ENTRY_TESTS). The first register is these
+entries; the second (2R unit 9, Rohan's "yes please", 2026-12-07) is gse_code_seed_second.ENTRIES, appended here. Read by gse_code_lexicon.seed().
 
 Sources: "curated:<role>" for a form the build chose; "stdlib:builtins.<sort>" for a type word (the sort it stands for)."""
 
 from uroboros.gse_code_lexicon import Entry, Operator
+from uroboros.gse_code_seed_second import ENTRIES as SECOND_ENTRIES
 
 SIGN_SETS = {"lt": frozenset({-1}), "le": frozenset({-1, 0}), "gt": frozenset({1}), "ge": frozenset({0, 1}),
              "eq": frozenset({0}), "ne": frozenset({-1, 1})}
@@ -46,7 +47,6 @@ SIGNS: list[Entry] = [
     *_entries("positive", Operator("SIGN", 1, SIGN_SETS["gt"], None, "sign"), "curated:sign"),
     *_entries("nonnegative", Operator("SIGN", 1, SIGN_SETS["ge"], None, "sign"), "curated:sign"),
     *_entries("nonpositive", Operator("SIGN", 1, SIGN_SETS["le"], None, "sign"), "curated:sign"),
-    *_entries("zero", Operator("SIGN", 1, SIGN_SETS["eq"], None, "sign"), "curated:sign"),
     *_entries("nonzero", Operator("SIGN", 1, SIGN_SETS["ne"], None, "sign"), "curated:sign"),
     *_entries("non-negative", Operator("SIGN", 1, SIGN_SETS["ge"], None, "sign"), "curated:sign"),
     *_entries("non-positive", Operator("SIGN", 1, SIGN_SETS["le"], None, "sign"), "curated:sign"),
@@ -106,4 +106,5 @@ TYPES: list[Entry] = _types()
 ENTRIES: tuple[Entry, ...] = (
     *COMPARATORS, *POSTFIX_BOUNDS, *SIGNS, *RANGES, *OUTCOMES, *SUBJECTS, *COPULAS, *DETERMINERS, *CONNECTIVES,
     *COMPLEMENTS, *THEN, *NEGATION, *TYPES,
+    *SECOND_ENTRIES,
 )

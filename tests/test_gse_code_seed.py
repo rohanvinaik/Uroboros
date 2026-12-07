@@ -15,7 +15,7 @@ from uroboros.gse_code_tokens import Frame
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 
-PINNED_ROOT = "26134d2a747f0acdd6b106277fa5c92ddb489a4711412ecb665b96be1d4a278b"
+PINNED_ROOT = "c5791b8b6ec450f1c072df5e15c6fec7de20d9975ee918caa541fc1c02472601"
 
 AGE = terms.Role("age", "int")
 RESULT = terms.Role("result", "str")
@@ -95,7 +95,8 @@ for _form, _name in POSTFIX:
     _row(_form, f"If age is 13 {_form}, the result is 'a'.", (REQ, _is("a"), _cmp(_name, 13)))
 
 # Sign words: a comparison with zero.
-SIGNS = [("negative", "lt", 0), ("positive", "gt", 0), ("nonnegative", "ge", 0), ("nonpositive", "le", 0), ("zero", "eq", 0),
+# "zero" is a number word of the tokenizer since 2R unit 3, so it is no sign word here (2R unit 9, Q5); see NOT_ENTERED.
+SIGNS = [("negative", "lt", 0), ("positive", "gt", 0), ("nonnegative", "ge", 0), ("nonpositive", "le", 0),
          ("nonzero", "ne", 0),
          ("non-negative", "ge", 0), ("non-positive", "le", 0), ("non-zero", "ne", 0)]
 for _form, _name, _bound in SIGNS:
@@ -207,8 +208,7 @@ NOT_ENTERED = [
     ("-", "If age is from 0 - 12 inclusive, the result is 'a'."),
     # Left out of the build: no sentence reads these as the entry says (the reader takes a determiner only before a sign word,
     # gse_code_parse.py, and the clause layer reads only the complement role for "otherwise"). Reported to the lead as not built as written.
-    ("an", "If an age is negative, the result is 'a'."),
-    ("the", "If the age is under 13, the result is 'a'."),
+    ("zero", "If a zero age is under 5, the result is 'a'."),
     ("else", "If age is under 13, the result is 'a'; else, the result is 'b'."),
 ]
 
@@ -218,14 +218,14 @@ def _read(text: str, sort: str = "int"):
 
 
 def _forms() -> set[str]:
-    return {" ".join(entry.form) for entry in seed().entries}
+    # The first register's forms; the second register's are tested in tests/test_gse_code_seed_second.py.
+    return {" ".join(entry.form) for entry in seed().entries if entry.register == "first"}
 
 
-def test_the_seed_builds_and_every_entry_is_in_the_first_register():
+def test_the_seed_builds_and_its_entries_are_in_the_first_and_second_registers():
     lexicon = seed()
     assert len(lexicon.entries) > 0
-    assert all(entry.register == "first" for entry in lexicon.entries)
-    assert REGISTERS == ("first", "second")
+    assert {entry.register for entry in lexicon.entries} == set(REGISTERS) == {"first", "second"}
 
 
 def test_every_entry_has_a_row_and_every_row_has_an_entry():

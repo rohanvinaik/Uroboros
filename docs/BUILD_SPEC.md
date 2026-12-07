@@ -3695,7 +3695,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | built |
 | `gse_code_sentence.py`, `gse_code_claims.py` | 5a: a modal input-only sentence is a required precondition | Sonnet | built |
 | `tests/test_gse_code_conjunction.py` | 8: conjoined conditions, `then`, a trailing `when`, pinned | Haiku | built |
-| `gse_code_seed_second.py`, `gse_code_seed.py` | 9: the second register's entries, each with its test | Haiku | |
+| `gse_code_seed_second.py`, `gse_code_seed.py` | 9: the second register's entries, each with its test | Haiku | built |
 | the documents | 10: these rows and the rule that changed | Haiku | |
 | `tests/test_reader_register_acceptance.py` | 11: the acceptance of the phase | Sonnet | |
 
