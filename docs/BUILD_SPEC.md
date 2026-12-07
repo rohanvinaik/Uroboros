@@ -3459,6 +3459,15 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
   confirmer called again at the same digest. A `contradiction` with one quote: `unattested`. An `omission` quoting `>>> band(11)` only:
   attested to the example, `s1` read again, `x1` unchanged.
 
+##### Decisions made after the acceptance (2026-12-06, the lead's, after unit 25)
+
+1. **Every example is a test.** `next_move.tests_for` enrols each compiled example at its own grounding, whether or not it separates a
+   rival: a point example (a known `Obligation` whose provenance is an example block, its applicability `role == literal`) is the test
+   `observer.test_id(ob, probe)` at the probe of those literals (kind `expression`, the function's path); a history example was already
+   its own witness test. A rival's fence at the same probe of the same obligation is the same test (one id). Built; tested in
+   `tests/test_next_move.py`. Check 1's every-example test and check 3's refuse-and-repair test, strict xfails of the acceptance, pass
+   and are plain tests; check 3c (iv) stays an xfail (see decision 4).
+
 ### L8 composition
 
 After the single-module core works. The same obligations, scoped to the export and the unit.

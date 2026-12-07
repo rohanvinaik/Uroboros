@@ -670,6 +670,36 @@ def test_a_permitted_or_open_history_has_no_witness_test():
     assert enrolled(base(obligations=(history,), generated=(), plan=None, rival_states=())) == ()
 
 
+def example_brief():
+    text = "f returns n.\n\n>>> f(3)\n3\n\n>>> f(-1)\nTraceback (most recent call last):\nValueError\n"
+    return read_brief(text, "docs", DECLARATIONS)
+
+
+def test_every_compiled_point_example_is_a_test_at_its_own_grounding_whether_or_not_it_separates_a_rival():
+    """The lead's decision, 2026-12-06: each compiled example is enrolled as a test at its own grounding."""
+    from uroboros import example_compiler
+    brief_ = example_brief()
+    compiled = example_compiler.compile_all(brief_)
+    examples = tuple(c.obligation for c in compiled if c.obligation is not None)
+    tests = enrolled(base(brief=brief_, obligations=examples, generated=(), plan=None, rival_states=()))
+    assert [t.obligation.id for t in tests] == ["x1", "x2"]
+    assert [t.probe for t in tests] == [Probe(("docs", "f"), (("n", 3),), "expression", ()),
+                                        Probe(("docs", "f"), (("n", -1),), "expression", ())]
+    assert [t.id for t in tests] == [observer.test_id(t.obligation, t.probe) for t in tests]
+
+
+def test_a_point_example_that_a_rival_fences_at_the_same_probe_is_one_test():
+    from uroboros import example_compiler
+    brief_ = example_brief()
+    x1 = example_compiler.compile_all(brief_)[0].obligation
+    assert x1 is not None
+    probe = Probe(("docs", "f"), (("n", 3),), "expression", ())
+    sep = Separation("r1", "separating", "fence", (probe,), (), (), (), "", ("fence",))
+    entry = rival_entry("r1", "x1")
+    tests = enrolled(base(brief=brief_, obligations=(x1,), generated=(entry,), plan=Plan((sep,), (probe,), 1, True)))
+    assert [t.id for t in tests] == [observer.test_id(x1, probe)]
+
+
 def input_condition():
     return dataclasses.replace(target(), body=Op("ge", (Role("n", "int"), Lit(0))))
 

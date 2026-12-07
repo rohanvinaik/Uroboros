@@ -295,9 +295,6 @@ def test_check_1_the_enrolled_tests_are_the_examples_and_the_point_examples_are_
     assert "max(0, price" in ran.delivered("shop")
 
 
-@pytest.mark.xfail(strict=True, reason="at the ceiling this file runs at (150) the plan enrols the test of the first example only: a point example is a "
-                   "test of its own only where it separates a rival, so the second example (999, 15, 0) -> 850 is a known obligation with "
-                   "no enrolled test; with the examples (1000, 10, 50) and (100, 0, 500) and a ceiling of 20000 both were enrolled")
 def test_check_1_every_example_has_an_enrolled_test_at_its_own_inputs(price_ran):
     seen = {o["obligation_id"] for o in price_ran.of("observation")}
     assert seen == {"x1", "x2"}
@@ -516,9 +513,6 @@ def test_check_3_the_obligations_applicability_the_tests_and_the_writer_request_
     assert band_a.code == band_b.code == 0
 
 
-@pytest.mark.xfail(strict=True, reason="the tests the plan enrols for the second brief are at n = 5, 12 and 13: none at n = 11, the changed "
-                   "example's own input (a point example is a known obligation but not a test of its own unless it separates a rival), so "
-                   "the writer right for the first brief is delivered by the second, unrefused and unrepaired")
 def test_check_3_a_writer_right_for_the_first_brief_is_refused_by_the_second_and_repaired_by_a_request_naming_the_step(tmp_path):
     ran = band_run(tmp_path, BAND_B, BAND_WRITE_A, BAND_WRITE_B)
     assert ran.code == 0 and len(ran.requests) == 2

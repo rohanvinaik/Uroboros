@@ -138,6 +138,7 @@ from uroboros.state import (
     unit_obligations,
     units_due,
 )
+from uroboros.terms import Lit, Op, Role, Term
 from uroboros.transition import Transition
 
 SOURCE = "controller"
@@ -281,7 +282,7 @@ def _spans_of(state: State, obligation_ids: tuple[str, ...]) -> tuple[str, ...]:
 
 def tests_for(state: State) -> tuple[observer.Test, ...]:
     found: dict[str, observer.Test] = {}
-    for test in _rival_tests(state) + _witness_tests(state) + _answered_tests(state):
+    for test in _rival_tests(state) + _witness_tests(state) + _example_tests(state) + _answered_tests(state):
         found.setdefault(test.id, test)
     return tuple(found.values())
 
@@ -337,6 +338,32 @@ def _witness_tests(state: State) -> tuple[observer.Test, ...]:
             probe = separators.Probe(("history", ob.id), tuple(ob.grounding), "history", histories.events(ob.history))
             tests.append(observer.Test(observer.test_id(ob, probe), ob, probe))
     return tuple(tests)
+
+
+def _example_tests(state: State) -> tuple[observer.Test, ...]:
+    """Every compiled point example is a test at its own grounding, whether or not it separates a rival (the lead's decision,
+    2026-12-06; Rohan: the worked examples are checked histories). A history example is a witness test already."""
+    blocks = {(block.start, block.end) for block in state.brief.examples}
+    tests = []
+    for ob in confirmed(state):
+        if isinstance(ob, Obligation) and ob.provenance.span in blocks and ob.sign in _TESTED_SIGNS:
+            assignment = _grounding(ob.applicability)
+            if assignment is not None:
+                probe = separators.Probe(ob.scope.unit.path, assignment, "expression", ())
+                tests.append(observer.Test(observer.test_id(ob, probe), ob, probe))
+    return tuple(tests)
+
+
+def _grounding(applicability: Term) -> tuple[tuple[str, object], ...] | None:
+    """The inputs a point example's applicability pins, in its order: `role == literal`, alone or conjoined; None otherwise."""
+    conjuncts = applicability.args if isinstance(applicability, Op) and applicability.name == "and" else (applicability,)
+    pinned = []
+    for conjunct in conjuncts:
+        if not (isinstance(conjunct, Op) and conjunct.name == "eq" and isinstance(conjunct.args[0], Role)
+                and isinstance(conjunct.args[1], Lit)):
+            return None
+        pinned.append((conjunct.args[0].name, conjunct.args[1].value))
+    return tuple(pinned)
 
 
 def _test_for(state: State, test_id: str) -> observer.Test | None:
