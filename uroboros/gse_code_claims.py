@@ -13,7 +13,8 @@ Frozen interface (2C unit 12, pure):
     claims(trees, tokens, frame) -> tuple[Claim, ...]: every tree's claims in the order of the text; an Unread becomes unresolved.
 
 Decisions of the build:
-    - An `otherwise` statement is `unresolved` with why `consequent_unattached` (rule 3: an outcome with no condition) and its outcome
+    - An outcome with no condition is a `rule` claim whose condition is `Lit(True)`, sign by its outcome (2R unit 1, replacing rule 3).
+    - An `otherwise` statement is `unresolved` with why `consequent_unattached` (it has no condition until unit 13) and its outcome
       term set, over the span of its OTHERWISE linker. Unit 13 gives it its condition.
     - The coverage gate exempts the stops between statements (gse_code_parse.STOPS), which also break a run; each maximal run of
       consecutive tokens no claim's span holds is one `unread_token` claim over the run. A sentence the parser refused is accounted for in
@@ -75,7 +76,7 @@ def _of_clause(clause: Clause, frame: Frame) -> Claim:
         return Claim(None, None, "non_bearing", clause.span, "heading")
     if clause.kind == "type":
         return _of_type(clause, frame)
-    (outcome,) = clause.parts      # a statement with no condition: only a negated raise gets here (unit 10)
+    (outcome,) = clause.parts      # a statement with no condition (2R unit 1): a rule under Lit(True)
     term = evaluate(outcome, frame)
     if isinstance(term, str):
         return _refused(term, outcome.span)

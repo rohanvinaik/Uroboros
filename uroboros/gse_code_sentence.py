@@ -3,8 +3,8 @@ statements, by the linkers `if`, `when`, `otherwise`, `then` and a fronted condi
 
 A sentence is an optional heading before a colon, then statements joined by commas, semicolons and `and`. A statement is
 `<outcome> if|when <condition>`, `If|When <condition>, <outcome>`, a fronted condition `<condition>, <outcome>`, or
-`Otherwise, <outcome>`. A statement commits its outcome under a condition: an outcome with no condition is `consequent_unattached`
-(a prohibition, a negated raise, stands without one: INTENT_LANGUAGE.md, A raise), an `if` clause with no outcome is
+`Otherwise, <outcome>`. An outcome with no condition is a statement of its own (2R unit 1; the claims layer commits it under `Lit(True)`:
+INTENT_LANGUAGE.md, A raise), an `if` clause with no outcome is
 `antecedent_unattached`, two `if` clauses on one outcome are `antecedent_twice`. A type restatement `<role> is|are [not] <type>` (roles copula, negation, type of the lexicon) is a statement of its own: a `Clause("type")`
 over an `Op("TYPE", (role atom, type atom), sign, span, None)`, the type atom's entry carrying the sort it stands for (unit 7); unit 12
 sets it aside or refuses it by comparing that sort with the role's declared sort. A condition or an outcome that unit 9 refuses passes its
@@ -188,11 +188,10 @@ class _Sentence:
         return self._implies(condition, outcome, start, k), k
 
     def _without_condition(self, outcome: Op, j: int) -> Clause | Unread:
-        if outcome.label == "RAISE" and outcome.sign == -1:
-            return Clause("statement", (outcome,), outcome.span)
+        """A statement with an outcome and no condition (2R unit 1): the outcome alone, whatever it is. Only a stop or an `and`/`or` may follow."""
         if j < self.n and not self.r.punct(j) and self.r.label(j) not in ("AND", "OR"):
             return self.r.unread_at(j, j, self.n)
-        return Unread(outcome.span, "consequent_unattached")
+        return Clause("statement", (outcome,), outcome.span)
 
     def _implies(self, condition: Op, outcome: Op, start: int, end: int) -> Linked:
         clauses = (Clause("condition", (condition,), condition.span), Clause("consequent", (outcome,), outcome.span))

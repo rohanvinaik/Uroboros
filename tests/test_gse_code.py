@@ -128,10 +128,13 @@ def test_an_otherwise_after_a_raise_is_the_complement_of_the_raise_condition():
     assert reading.obligations[1].applicability == _not(_lt(0))
 
 
-def test_a_raise_with_no_condition_is_refused_consequent_unattached():
+def test_a_raise_with_no_condition_is_read_as_a_required_raise_under_lit_true():
     reading = _read("The function raises ValueError.")
-    assert reading.code == "refused"
-    assert _whys(reading) == ["consequent_unattached"]
+    assert reading.code == "read"
+    (ob,) = reading.obligations
+    assert ob.sign == "required"
+    assert ob.body == _raises("ValueError")
+    assert ob.applicability == terms.Lit(True)
 
 
 def test_a_never_raises_under_a_condition_is_forbidden_with_the_raise_as_body():

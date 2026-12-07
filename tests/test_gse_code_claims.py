@@ -85,11 +85,14 @@ def test_if_age_is_negative_the_function_raises_is_one_rule_claim_with_a_raise_o
     assert claim.span == (0, len(text))
 
 
-def test_a_raise_with_no_condition_is_unresolved_consequent_unattached():
+def test_a_raise_with_no_condition_is_a_required_rule_claim_under_lit_true():
     text = "The function raises ValueError."
     (claim,) = _read(text)
-    _unresolved(claim, "consequent_unattached")
-    assert claim.span == (0, 30)
+    assert claim.commitment == "rule"
+    assert claim.condition == _lit(True)
+    assert claim.outcome == _raises("ValueError")
+    assert claim.sign == "required"
+    assert claim.span == (0, len(text))
 
 
 def test_a_conditional_never_raises_is_a_rule_claim_of_sign_forbidden():
@@ -320,4 +323,4 @@ def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
 def test_the_collected_names_are_the_ones_the_layers_are_known_to_use():
     found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators")))
     assert {"unread_token", "unparsed", "empty_condition", "range_unspecified", "no_outcome", "and_or_mixed",
-            "consequent_unattached", "type_mismatch", "subject_unread", "subject_ambiguous"} <= found
+            "type_mismatch", "subject_unread", "subject_ambiguous"} <= found

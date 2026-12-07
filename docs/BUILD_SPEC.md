@@ -2448,8 +2448,7 @@ parse_sentence(tokens, lexicon, frame) -> Linked | Clause | Unread     # one tre
 
 The statement forms. A sentence is an optional heading before a colon, then statements joined by commas, semicolons and `and`. A statement is
 `<outcome> if|when <condition>`, `If|When <condition>, <outcome>`, a fronted condition `<condition>, <outcome>`, or `Otherwise, <outcome>`
-(an OTHERWISE linker over what precedes). A statement must commit its outcome under a condition: an outcome whose condition cannot be read
-is `consequent_unattached`; an `if` clause with no outcome is `antecedent_unattached`; two `if` clauses on one outcome are
+(an OTHERWISE linker over what precedes). An outcome with no condition is a statement of its own (2R unit 1; unit 12 commits it under `Lit(True)`); an `if` clause with no outcome is `antecedent_unattached`; two `if` clauses on one outcome are
 `antecedent_twice`. A heading whose list was read and which holds no operator, constant or bearing word is a `heading`.
 
 Tests that must fail before the unit exists:
@@ -2461,12 +2460,12 @@ Tests that must fail before the unit exists:
 | `The result is 'child' when age is under 13.` | the same |
 | `The function raises ValueError when age is negative.` | `Linked("IMPLIES", (condition clause, consequent clause), span)`, the consequent a RAISE |
 | `If age is negative, it raises ValueError.` | the same |
-| `The function raises ValueError.` | `Unread(consequent_unattached)` (replaced by Phase 2R unit 1: a rule claim under `Lit(True)`) |
+| `The function raises ValueError.` | a `Clause("statement", ...)` over a RAISE with no condition (2R unit 1; unit 12 commits it under `Lit(True)`) |
 | `The function never raises ValueError when age is negative.` | `Linked("IMPLIES", ...)`, the consequent a negated RAISE |
 | `The function never raises ValueError.` | a `Clause("statement", ...)` over a negated RAISE with no condition: a prohibition stands without one |
 | `Age is under 13, the result is 'child'.` (fronted) | the same |
 | `Otherwise, the result is 'adult'.` | `Linked("OTHERWISE", ...)` |
-| `The result is 'child'.` | `Unread(consequent_unattached)` (replaced by Phase 2R unit 1: a statement under `Lit(True)`) |
+| `The result is 'child'.` | a `Clause("statement", ...)` over a RETURN with no condition (2R unit 1; unit 12 commits it under `Lit(True)`) |
 | `If age is under 13.` | `Unread(antecedent_unattached)` |
 | `If age is under 13, if age is over 5, the result is 'x'.` | `Unread(antecedent_twice)` |
 | two statements joined by `;` | a `Linked("AND", ...)` of two IMPLIES |
@@ -2552,9 +2551,8 @@ Rules.
 2. **The coverage gate.** After the trees, every token of the text that no claim accounted for (not inside any claim's span, not a
    punctuation mark between statements) makes an `unresolved` claim `unread_token` over that token. A reading with one is never partial.
 3. A sentence naming a word the lexicon does not hold, as a WORD that is no part of any entry used, is `unread_token`. A statement
-   with an outcome and no condition is `consequent_unattached`: the first build does not commit it. The exception is a negated raise: a
-   prohibition stands without a condition, a rule claim of sign `forbidden` with condition `Lit(True)`. (Replaced by Phase 2R unit 1, 2026-12-07: every statement
-   with an outcome and no condition is a rule claim under `Lit(True)`; the `otherwise` claim keeps `consequent_unattached`.)
+   with an outcome and no condition is a rule claim whose condition is `Lit(True)` (2R unit 1, 2026-12-07, replacing the first build's `consequent_unattached`), of sign
+   `forbidden` for a negated raise, else `required`; the `otherwise` claim keeps `consequent_unattached`.
 4. Claims keep the order of the text.
 
 Tests that must fail before the unit exists:
@@ -2563,7 +2561,7 @@ Tests that must fail before the unit exists:
 |---|---|
 | `If age is under 13, the result is 'child'.` | one `rule` claim; condition `lt(age, 13)`, outcome `eq(result, 'child')`, the span of the sentence |
 | `If age is negative, the function raises ValueError.` | one `rule` claim; condition `lt(age, 0)`, outcome `eq(result, raises(ValueError))`, the span of the sentence |
-| `The function raises ValueError.` | `unresolved`, `consequent_unattached` (rule 3: an outcome with no condition; replaced by Phase 2R unit 1) |
+| `The function raises ValueError.` | `rule`, condition `Lit(True)`, sign `required` (2R unit 1, rule 3) |
 | `If age is negative, the function never raises ValueError.` | one `rule` claim, sign `forbidden`; condition `lt(age, 0)`, outcome `eq(result, raises(ValueError))` |
 | `The function never raises ValueError.` | one `rule` claim, sign `forbidden`, condition `Lit(True)` |
 | `Age is an integer.` with `age: int` | one `non_bearing`, `type_restatement` |
@@ -2575,7 +2573,7 @@ Tests that must fail before the unit exists:
 
 Decisions made in the build (the lead, 2026-12-06, from the stops on this unit):
 1. The type rows need structure, which is the parse layer's: unit 10 reads `<role> is|are [not] <type>` as a `Clause("type")` and unit 7's type entries carry a sort. `claims` compares the entry's sort with the role's declared sort: equal (unequal when negated) is `non_bearing` `type_restatement`, else `unresolved` `type_mismatch`. The signature stays frozen.
-2. An `otherwise` statement is `unresolved` with why `consequent_unattached` (rule 3: an outcome with no condition), its outcome term set, over the span of its OTHERWISE linker. Unit 13 finds it by that span and gives it its condition.
+2. An `otherwise` statement is `unresolved` with why `consequent_unattached` (it has no condition until unit 13), its outcome term set, over the span of its OTHERWISE linker. Unit 13 finds it by that span and gives it its condition.
 3. Coverage gate: the stops `, ; . :` are exempt and break a run; each maximal run of consecutive uncovered tokens is one `unread_token` claim. A sentence the parser refused (an `Unread` tree) is accounted for in full by its one refusal claim, which keeps the refused span, so no claim follows it from the rest of its sentence; a sentence is cut at the final stop `.`.
 4. A refusal the operators give a rule (`evaluate` returns a name) is claimed over the whole statement (the `Linked` span), so no token of it is left over. A rule claim's `why` is `""`.
 5. Rule 3's first sentence (a WORD that is no part of any entry used) stays with the parser, which refuses it `unread_token` already; `claims` holds no lexicon to read it again.
@@ -2686,7 +2684,7 @@ Tests that must fail before the unit exists, with the fixture lexicon and `def a
 | `The function raises ValueError when age is negative.` | `read`; one obligation `s1.1`, required, proposed, applicability `lt(age,0)`, body `eq(result, raises(ValueError))`, scope function `("m","age_group")`; origin the sentence |
 | `If age is under 13, the result is 'child'; if age is negative, it raises ValueError.` | `read`, two obligations, the second a raise |
 | `If age is negative, the function raises ValueError; otherwise, the result is 'adult'.` | `read`, two obligations; the second's applicability is `not(lt(age,0))` |
-| `The function raises ValueError.` (no condition) | `refused`, `consequent_unattached` (replaced by Phase 2R unit 1: `read`, a required raise under `Lit(True)`) |
+| `The function raises ValueError.` (no condition) | `read`, a required raise under `Lit(True)` (2R unit 1) |
 | `The function never raises ValueError when age is negative.` | `read`; one obligation, sign `forbidden`, applicability `lt(age,0)`, body `eq(result, raises(ValueError))` |
 | `The function never raises ValueError.` | `read`; one obligation, sign `forbidden`, applicability `Lit(True)` |
 | `If age is negative, the function raises an error.` | `refused`, `unparsed` |
@@ -3687,7 +3685,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 
 | Module | Concern | Tier | Built |
 |---|---|---|---|
-| `gse_code_sentence.py`, `gse_code_claims.py` | 1: an outcome with no condition is committed under `Lit(True)` | Sonnet | |
+| `gse_code_sentence.py`, `gse_code_claims.py` | 1: an outcome with no condition is committed under `Lit(True)` | Sonnet | built |
 | `gse_code_lexicon.py` | 2: the register `second`, new roles and labels | Haiku | |
 | `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | |
 | `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | |

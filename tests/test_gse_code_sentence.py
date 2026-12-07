@@ -98,9 +98,13 @@ def test_if_a_condition_it_raises_is_the_same():
     assert _tree(_read("If age is negative, it raises ValueError.")) == _implies(NEGATIVE, RAISE)
 
 
-def test_a_raise_with_no_condition_is_consequent_unattached():
+def test_a_raise_with_no_condition_is_a_statement_whose_outcome_is_the_raise():
     text = "The function raises ValueError."
-    assert _unread(_read(text), "consequent_unattached").span == (0, len("The function raises ValueError"))
+    result = _read(text)
+    assert isinstance(result, Clause)
+    assert result.kind == "statement"
+    assert _tree(result) == ("statement", (RAISE,))
+    assert result.span == (0, len(text))
 
 
 def test_a_prohibition_when_a_condition_is_an_implies_whose_consequent_is_a_negated_raise():
@@ -128,8 +132,13 @@ def test_otherwise_is_an_otherwise_linker_over_what_precedes():
     assert result.span == (0, len(text))
 
 
-def test_an_outcome_with_no_condition_is_consequent_unattached():
-    _unread(_read("The result is 'child'."), "consequent_unattached")
+def test_an_outcome_with_no_condition_is_a_statement_whose_outcome_is_the_return():
+    text = "The result is 'child'."
+    result = _read(text)
+    assert isinstance(result, Clause)
+    assert result.kind == "statement"
+    assert _tree(result) == ("statement", (CHILD,))
+    assert result.span == (0, len(text))
 
 
 def test_an_if_clause_with_no_outcome_is_antecedent_unattached():
