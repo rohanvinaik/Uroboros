@@ -21,12 +21,8 @@ fetch, keys_with and count ignore lifetimes and treat every stored key as presen
 'y'
 >>> cache.fetch("b")
 None
->>> cache.drop("a")
-True
->>> cache.fetch("a")
-None
->>> cache.drop("a")
-False
+
+>>> cache = SessionCache()
 >>> cache.drop("never")
 False
 

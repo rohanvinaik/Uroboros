@@ -15,12 +15,8 @@ count returns how many keys are stored.
 'y'
 >>> cache.fetch("b")
 None
->>> cache.drop("a")
-True
->>> cache.fetch("a")
-None
->>> cache.drop("a")
-False
+
+>>> cache = SessionCache()
 >>> cache.drop("never")
 False
 

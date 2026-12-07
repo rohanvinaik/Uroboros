@@ -14,3 +14,5 @@ An empty list gives an empty list.
 [0]
 >>> normalize_scores([40, 10])
 [100, 0]
+>>> normalize_scores([-10, 0, 10])
+[0, 50, 100]

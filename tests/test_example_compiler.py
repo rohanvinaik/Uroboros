@@ -318,3 +318,23 @@ def test_a_negative_argument_in_a_history_is_a_literal():
 def test_a_negation_of_anything_but_a_numeric_constant_is_not_folded():
     compiled = _compiled(">>> price_after(-(1 + 2), 10, 50)\n850")
     assert isinstance(_obligation(compiled), HistoryObligation)
+
+
+# A unary minus on a numeric constant inside a list, tuple, set or dict literal is the literal too (the lead's ruling,
+# 2026-12-06; as ast.literal_eval reads it). Nothing more is folded.
+
+SCORES_MODULE = "scores"
+SCORES_SOURCE = "def normalize_scores(scores: list[int]) -> list[int]: ...\n"
+TABLE_SOURCE = "def lookup(table: dict[str, int]) -> int: ...\n"
+
+
+def test_a_negative_number_inside_a_list_literal_is_a_literal():
+    compiled = _compiled(">>> normalize_scores([-10, 0, 10])\n[0, 50, 100]", SCORES_MODULE, SCORES_SOURCE)
+    assert compiled.code == "compiled"
+    assert _history(compiled).calls[0].args == (Lit([-10, 0, 10]),)
+
+
+def test_a_negative_number_inside_a_dict_literal_is_a_literal():
+    compiled = _compiled(">>> lookup({'a': -1})\n-1", SCORES_MODULE, TABLE_SOURCE)
+    assert compiled.code == "compiled"
+    assert _history(compiled).calls[0].args == (Lit({"a": -1}),)

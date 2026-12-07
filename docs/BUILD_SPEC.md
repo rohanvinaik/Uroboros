@@ -2049,7 +2049,9 @@ Algorithm of `compile_block`.
 9. **Decision made in the build (the lead, 2026-12-06): a unary minus on a numeric constant is the literal.** After step 4 the parsed
    history's call arguments and expectation terms are folded: `neg` of a `Lit` that is an int or a float (a bool is not a number here) is
    `Lit` of the negated value, as `ast.literal_eval` reads `-1` and `-1.5`; nothing else is folded (`-(1 + 2)`, `-x` and a double
-   negation stay as parsed). So `band(-1)` is a point example (step 6).
+   negation stay as parsed). So `band(-1)` is a point example (step 6). Ruling of the lead, 2026-12-06: the same reading holds inside a list,
+   tuple, set or dict display (`normalize_scores([-10, 0, 10])`), which `proposal_expr` reads as a display element, so the reading of a
+   proposal's display is the same too.
 
 Tests that must fail before the unit exists. Declarations of the stress corpus: `discount_price` (the function `price_after` above) and
 `min_stack` (the class `MinStack` with `push`, `pop`, `peek`, `smallest`, `size`).
@@ -3250,9 +3252,10 @@ section carries a count of passing tests.
 
 Built: `uroboros/render_enforcement.py` (`Enforcement.words`, the last field, `brief.text` verbatim), `uroboros/render_request.py` (the
 section `_words`, after the instruction, `brief.text` with its trailing whitespace removed), `tests/test_render_enforcement.py` (three
-rows added) and `tests/test_render_request.py` (the rows above; the old "nothing to say" row now carries the words section). Not built
-as written: the run record does not log `Enforcement.words` (`run.py`'s `_enforcement_payload` names its keys and is not in this unit's
-files). The request reads `brief.text` directly, not `enforce(...).words`: the same text, without a second enforcement.
+rows added) and `tests/test_render_request.py` (the rows above; the old "nothing to say" row now carries the words section). The run
+record does not log `Enforcement.words`, and `run.py` is not changed: the brief's text is in the episode header and the request itself is
+recorded with each send, so the words are in the record through them (the lead's ruling, 2026-12-06). The request reads `brief.text`
+directly, not `enforce(...).words`: the same text, without a second enforcement.
 
 #### 2C unit 23: the corpus's briefs
 
@@ -3300,15 +3303,17 @@ none, so a brief that loses its examples is seen. The two-sign acceptance test i
 `E` answer, the delivery) describe that brief, and the examples change what a run of the new brief does. `tests/test_manifest.py` still
 passes. The fleet job and `RUN.md` are not changed.
 
-Built: the 43 briefs of MANIFEST.json that have an intended example carry their examples (189 blocks, 801 stated results; the 44th,
+Built: the 43 briefs of MANIFEST.json that have an intended example carry their examples (190 blocks, 787 stated results; the 44th,
 `adjust_value`, has none, its intent gives no intended call), in `tests/test_corpus_examples.py` (compiled with no refusal and no conflict,
-all 43 pass). The two-sign test reads `tests/fixtures/discount_price/` (copies of the pre-unit files). Not built as written, each left out
-or changed and reported: `normalize_scores([-10, 0, 10]) -> [0, 50, 100]` is left out, since the compiler refuses a unary minus inside a
-list literal (its folding covers call arguments and expectations only); `int_sqrt(10**12)` is written as `1000000000000`; a level's brief
-carries the examples of every level up to it, as its prose does (the lead's reading, to confirm); the calls intent.md leaves without a
-stated argument or result are not transcribed (a `restore` or `fetch_at` with no time, a `ship` of a sku whose quantity intent does not
-give, `find_room` with no rooms, the negative `add`, a `put` replacing a key). The `lend` that "fails" in library level 2 is transcribed as
-`-> False`, and the tie in library level 2 names the member `ann`, which intent does not name; both are for the lead to confirm.
+all pass). The two-sign test reads `tests/fixtures/discount_price/` (copies of the pre-unit files), reached as `TASK` by
+`tests/test_solver_memo.py` and `tests/test_memo_identity.py`, which script that run. Decisions of the lead, 2026-12-06, applied: a level's brief carries the examples of every level up to it, as its
+prose does; `normalize_scores([-10, 0, 10]) -> [0, 50, 100]` is carried, the compiler folding a unary minus inside a display (unit 3,
+step 9); the library level 2 tie (Zed and Abe) is dropped, as intent names no member for its lends; `lend("cy", "Emma") -> False` is
+carried, since `lend` is declared to return bool; the session_cache level 1 `drop` sentence keeps only `drop("never") -> False`, as its
+own fresh group, since its other calls need a `put` that intent does not state in that sequence. Not transcribed, as intent states no
+argument or result for them: `int_sqrt`'s `10**12` is written as `1000000000000` (the same value); the `restore` and `fetch_at` calls with no
+time; the `ship` of a sku whose quantity intent does not give; `find_room` with no rooms; the negative `add`; a `put` replacing a key; the
+restore-replaces-everything group.
 
 #### 2C unit 24: the documents
 
@@ -3326,8 +3331,9 @@ Built: the approved text was written by the lead's spec commit 6c92198a, in SEMA
 worked-example bullet of Rival resolution, the region table and its domain note, The contract from the brief, the source table) and in
 INTENT_LANGUAGE.md (A raise, the Obligations status rule, the outcome channels, The solver, The reader, Proposal forms, Examples). Unit 24
 checked each listed place against this design and found those in place. It added two rows to SEMANTIC_OPERATORS.md's Realization table
-(`return_or_raise` and `exception_class` also act on a body that states a raise, unit 0d) and two rows to INTENT_LANGUAGE.md's Checker codes
-(`contradiction`, `contradicts_example`). THESIS.md is not touched.
+(`return_or_raise` and `exception_class` also act on a body that states a raise, unit 0d) and a sentence to INTENT_LANGUAGE.md's Examples on
+`contradicts_example`. The codes `contradiction` and `contradicts_example` belong to their own sources (the example compiler and the example
+check), not to the proposal checker, so they are not in INTENT_LANGUAGE.md's Checker codes (the lead's ruling, 2026-12-06). THESIS.md is not touched.
 
 #### 2C unit 25: the acceptance of the phase
 

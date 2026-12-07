@@ -15,7 +15,7 @@ Node mapping (anything not listed is "unsupported_form", naming the node type):
     Name: a binder of an enclosing all/any is Var(binder); a name in roles is Role(name, sort); otherwise
         "undeclared_call" naming the name. A binder shadows a role of the same name, as in Python.
     Constant of type int, float, str, bool or None is Lit. List, Tuple, Set and Dict displays whose elements are all
-        constants are Lit of that Python value.
+        constants (a unary minus on an int or float constant counts as one, as ast.literal_eval reads it) are Lit of that Python value.
     BinOp Add, Sub, Mult, Div, FloorDiv, Mod -> add, sub, mul, truediv, floordiv, mod. UnaryOp USub -> neg, Not -> not.
     Compare: each pair is eq, ne, lt, le, gt, ge, in, not_in; a chain is an "and" of the pairs.
     BoolOp And, Or -> "and", "or" over all operands. IfExp -> ifelse(test, body, orelse).
@@ -111,12 +111,21 @@ def _op(name: str, *args: terms.Term) -> terms.Term:
 
 
 def _literal(node: ast.expr) -> object:
+    if _negative_number(node):
+        return -node.operand.value  # type: ignore[attr-defined]
     if not isinstance(node, ast.Constant):
         raise _unsupported(node)
     value = node.value
     if value is None or type(value) in _LITERAL_TYPES:
         return value
     raise _Refusal("unsupported_form", f"constant of type {type(value).__name__} is outside the expression subset")
+
+
+def _negative_number(node: ast.expr) -> bool:
+    """A unary minus on an int or float constant, as ast.literal_eval reads it inside a display (2C, the lead's ruling of
+    2026-12-06). Only a display element or key or value takes it here; a top-level unary minus is an Op (neg)."""
+    return (isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant)
+            and type(node.operand.value) in (int, float))
 
 
 def _static_sort(term: terms.Term) -> str | None:

@@ -20,7 +20,8 @@ the source parenthesised unless it is an atom, the expected value parenthesised 
 by proposal_history.parse_history, and the literals are checked by lifting.check_literals.
 
 A unary minus on a numeric constant in a call's argument or an expectation is folded into the literal (the lead's decision,
-2026-12-06; nothing else is folded). A compiled block is a point Obligation when it is one group, a call statement of a declared function with a declared return, its
+2026-12-06; nothing else is folded), and so is one inside a list, tuple, set or dict literal, which the expression parser reads as
+`ast.literal_eval` does (the lead's ruling, 2026-12-06). A compiled block is a point Obligation when it is one group, a call statement of a declared function with a declared return, its
 every parameter given a literal, and it states a value or a raise (decision 9, S19). Every other compiled block is a HistoryObligation,
 scoped to the one class its calls name, else the module.
 

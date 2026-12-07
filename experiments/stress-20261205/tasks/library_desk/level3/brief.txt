@@ -91,14 +91,6 @@ False
 ['Dune', 'Dune', 'Emma']
 
 >>> desk = LibraryDesk()
->>> desk.add_book("Zed", 1)
->>> desk.add_book("Abe", 1)
->>> desk.lend("ann", "Zed")
->>> desk.lend("ann", "Abe")
->>> desk.most_lent(2)
-['Abe', 'Zed']
-
->>> desk = LibraryDesk()
 >>> desk.add_book("A", 5)
 >>> desk.lend("ann", "A")
 >>> desk.lend("ann", "A")
