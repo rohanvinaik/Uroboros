@@ -3384,7 +3384,8 @@ The unit tests use synthetic contracts and not the corpus briefs.
    repair question, in which "the example yields" is among the rivals.
 3c. **A conditional raise is stated, partitioned, tested and repaired like a returned value** (Rohan, 2026-12-06: "Yes it should"). On `def
    band(n: int) -> int`, the fixture lexicon, a brief of the sentence `If n is negative, the function raises ValueError.` then `If n is
-   under 10, the result is 5; otherwise, the result is 7.` and the block `>>> band(-1)` with a Traceback `ValueError`. (i) The example is a
+   at least 0 and under 10, the result is 5.` then `If n is at least 10, the result is 7.` (decision 4 after the acceptance: the first
+   wording, `If n is under 10, the result is 5; otherwise, the result is 7.`, collided with the raise at every `n < 0`) and the block `>>> band(-1)` with a Traceback `ValueError`. (i) The example is a
    known point obligation, `result == raises(ValueError)` at `n == -1`, with no model call; the sentence is read by the first rung into a
    required obligation of the same body under `n < 0`. (ii) At `n = -1` the partition class is `dof_plus` with the one allowed outcome the
    raise, and so at every probe with `n < 0`; at a probe with `0 <= n < 10` the allowed outcome is `5`. (iii) The example check on a reading of `If n is
@@ -3446,16 +3447,15 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
   `n >= 10 -> 7` it is consistent and goes on to delivery. The region at `n = 11` is `dof_plus` (7,), `x1` positive. An example against a
   prose collision (`n < 12 -> 5`, `n > 10 -> 7`, `band(11) -> 7`) reaches the repair question with `yield_on_region:x1` (the example yields)
   among the rivals.
-- Check 3c on the spec's own brief: (i) passes: `x1` is a known point `Obligation` `result == raises ValueError` at `n == -1` in the first
-  State, no model call, and `s1` is read by rung 1 to the same body under `n < 0`. (ii) The probes with `0 <= n < 10` allow 5 (passes);
-  strict xfail: at `n = -1` and every probe with `n < 0` the class is `collision`, not `dof_plus` with the raise, because the spec's second
-  sentence says 5 for every `n` under 10. (iii) passes: `If n is negative, the result is 0.` against the raising example is `contradicts_example`;
-  with both sentences every probe with `n < 0` is a `collision` whose question has `raises ValueError` and `returns 0`. (iv) strict xfail: the
-  run asks and hands back before any request, so no `pytest.raises` test is rendered and no writer is called. (v) passes: with the second
-  sentence read by the formula rung as `result >= 0` every probe with `n < 0` is `dof_plus` with the raise. (vi) passes: no `Raised(` in any
-  request, question, restatement, confirmer message, stdout or report. Run once, not committed (it is not the spec's brief): with the second
-  sentence closed at 0 and no example, the plan enrols `with pytest.raises(ValueError)`, the writer's 5 at `-1` is `contradicted`, the repair
-  request names the step and the repaired reply is `passed`; with the example in that brief no test at `n = -1` is enrolled.
+- Check 3c on the spec's own brief (as reworded by decision 4 after the acceptance): (i) passes: `x1` is a known point `Obligation`
+  `result == raises ValueError` at `n == -1` in the first State, no model call, and `s1` is read by rung 1 to the same body under `n < 0`
+  (and `s2`, `s3` by rung 1). (ii) passes: every probe with `n < 0` is `dof_plus` with the raise as the one allowed outcome, and the probes
+  with `0 <= n < 10` allow 5. (iii) passes: `If n is negative, the result is 0.` against the raising example is `contradicts_example`;
+  with both sentences every probe with `n < 0` is a `collision` whose question has `raises ValueError` and `returns 0`. (iv) passes: the
+  plan enrols `with pytest.raises(ValueError)`, the writer's 5 at `-1` is `contradicted`, the repair request names the step and the repaired
+  reply that raises is `passed`. (v) passes: with the second sentence read by the formula rung as `result >= 0` every probe with `n < 0` is
+  `dof_plus` with the raise. (vi) passes: no `Raised(` in any request, question, restatement, confirmer message, stdout or report; the
+  spec's brief asks no question.
 - Check 4 passes. A planted `s1.3` (`result >= 0`) in the code reader's reading: `addition` quoting its numbered line, attested, `s1` re-read
   at the clauses rung, no construct before the re-read, `s1.3` absent from the end. A quote in neither text: `unattested`, no span marked, the
   confirmer called again at the same digest. A `contradiction` with one quote: `unattested`. An `omission` quoting `>>> band(11)` only:
@@ -3506,6 +3506,9 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    test of a test enrolled after the incumbent, are given scripted abstention confirmations again, each with its reason in the test.
    Known limit: where no callable reads a span, `chosen_callable` returns the first callable whose frame refused it, so a refused span of a
    brief of several callables is attributed to that one.
+4. **The brief of check 3c does not collide with its own raise (the lead, 2026-12-06).** Its sentences are `If n is negative, the function
+   raises ValueError.`, `If n is at least 0 and under 10, the result is 5.` and `If n is at least 10, the result is 7.` (no "otherwise",
+   which would say 7 at `n < 0` too), then the example. Check 3c (ii) and (iv) pass. Built in `tests/test_contract_acceptance.py`.
 5. **The lexicon of the clauses rung is carried by the Instruments.** `run.Instruments` gains `lexicon: Lexicon | None = None`; `run`'s
    clauses read passes it to `clauses.read_clauses` (None is the seed, as before); `cli.real_instruments` builds the seed once and gives it
    to both `read_code` and `lexicon`. The acceptance harness hands the fixture lexicon in `lexicon` and patches nothing of `clauses`.

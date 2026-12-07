@@ -587,17 +587,18 @@ def test_check_3b_an_example_against_a_prose_collision_reaches_the_repair_questi
 # Check 3c. A conditional raise is stated, partitioned, tested and repaired like a returned value.
 
 RAISING = "If n is negative, the function raises ValueError."
-UNDER_TEN = "If n is under 10, the result is 5; otherwise, the result is 7."
+UNDER_TEN = "If n is at least 0 and under 10, the result is 5."
+AT_LEAST_TEN = "If n is at least 10, the result is 7."
 RESULT_ZERO = "If n is negative, the result is 0."
 TRACEBACK_EXAMPLE = "\n>>> band(-1)\nTraceback (most recent call last):\nValueError\n"
-SPEC_3C = RAISING + "\n" + UNDER_TEN + "\n" + TRACEBACK_EXAMPLE
+SPEC_3C = RAISING + "\n" + UNDER_TEN + "\n" + AT_LEAST_TEN + "\n" + TRACEBACK_EXAMPLE
 BAND_WRITE_RAISING = "def band(n: int) -> int:\n    if n < 0:\n        raise ValueError(n)\n    return 5 if n < 10 else 7\n"
 BAND_WRITE_FIVE = "def band(n: int) -> int:\n    return 5 if n < 10 else 7\n"
 
 
 @pytest.fixture(scope="module")
 def spec_3c(tmp_path_factory):
-    """The spec's own brief. Its second sentence says 5 at every n under 10, n = -1 included: the run collides there and asks."""
+    """The spec's own brief: the raise, 5 from 0 up to 10, 7 from 10 up, and the example band(-1) raising; nothing collides."""
     return band_run(tmp_path_factory.mktemp("spec_3c"), SPEC_3C, BAND_WRITE_RAISING)
 
 
@@ -609,16 +610,13 @@ def test_check_3c_i_the_example_is_a_known_point_obligation_of_a_raise_and_the_s
     assert type(x1) is Obligation and x1.status == "known" and ran.first.readings == ()
     assert repr(x1.body) == "Op(name='eq', args=(Role(name='result', sort='int'), Lit(value=Raised(exception='ValueError'))))"
     assert repr(x1.applicability) == "Op(name='eq', args=(Role(name='n', sort='int'), Lit(value=-1)))"
-    assert [(p["span"], p["code"]) for p in replies_of(ran, "code_reader")] == [("s1", "read"), ("s2", "read")]
+    assert [(p["span"], p["code"]) for p in replies_of(ran, "code_reader")] == [("s1", "read"), ("s2", "read"), ("s3", "read")]
     s1 = next(ob for ob in ran.last.obligations if ob.id == "s1.1")
     assert (s1.sign, s1.body, s1.status) == (x1.sign, x1.body, "known") and "Lit(value=0)" in repr(s1.applicability) and "'lt'" in repr(s1.applicability)
     assert not ran.calls["propose"].calls and not ran.calls["review"].calls and not ran.calls["clauses"].calls
     assert not any(isinstance(ob.body, Raised) for ob in ran.last.obligations)
 
 
-@pytest.mark.xfail(strict=True, reason="the spec's own second sentence (`If n is under 10, the result is 5; otherwise, ...`) says 5 at n = -1 "
-                   "too, so at n = -1 the partition class is `collision` of s2.1 and the example (and of s1.1 with s2.1 at every probe with n < 0), "
-                   "never `dof_plus` with the raise as the one allowed outcome; the run asks and hands back")
 def test_check_3c_ii_a_probe_with_n_negative_is_dof_plus_with_the_raise_as_the_one_allowed_outcome(spec_3c):
     from uroboros.values import Raised
 
@@ -661,8 +659,6 @@ def test_check_3c_iii_with_both_sentences_every_probe_with_n_negative_is_a_colli
     assert "raises ValueError" in text and "returns 0" in text and "Raised(" not in text
 
 
-@pytest.mark.xfail(strict=True, reason="the spec's brief collides at n < 0 (see 3c ii), so the run asks and hands back before any request: no "
-                   "`pytest.raises` test is rendered, no writer is called, and the writer's 5 at n = -1 is neither contradicted nor repaired")
 def test_check_3c_iv_the_raise_test_is_rendered_with_pytest_raises_and_a_return_of_5_is_contradicted_and_repaired(tmp_path):
     ran = band_run(tmp_path, SPEC_3C, BAND_WRITE_FIVE, BAND_WRITE_RAISING)
     assert "with pytest.raises(ValueError):\n    band.band(-1)" in ran.requests[0]
@@ -700,7 +696,7 @@ def test_check_3c_vi_no_raised_object_is_in_a_text_sent_to_a_model_or_shown_to_t
         texts = [each.stdout, each.report_text, *each.requests, *question_texts(each), *each.calls["confirm"].messages]
         texts += [args[2].text for args, _kw in each.calls["confirm"].calls]
         assert texts and not [t for t in texts if "Raised(" in t]
-    assert "raises ValueError" in question_texts(spec_3c)[0] and "raises ValueError" in question_texts(raise_against_zero)[0]
+    assert "raises ValueError" in question_texts(raise_against_zero)[0] and not question_texts(spec_3c)
 
 
 # Check 4 (d). A planted addition in a restatement is dissented with a checked quote.
