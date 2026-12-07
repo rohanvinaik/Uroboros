@@ -3688,7 +3688,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `gse_code_sentence.py`, `gse_code_claims.py` | 1: an outcome with no condition is committed under `Lit(True)` | Sonnet | built |
 | `gse_code_lexicon.py` | 2: the register `second`, new roles and labels | Haiku | built |
 | `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | built |
-| `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | |
+| `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | built |
 | `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | |
 | `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | |
 | `gse_code_operators.py` | 7: the operations of the new labels | Haiku | |
@@ -3846,6 +3846,8 @@ Tests that must fail before the unit exists (frame `pay`, unless said; the unit-
 | `If hours is under 10, the result is 5.` on a callable with no result role | `refused`, `no_outcome` |
 | `determiner_before` on `the` followed by an unread word | `i` unchanged |
 | `WHYS` | holds `result_misplaced`; `test_every_refusal_name_a_built_layer_uses_is_in_whys` runs over `gse_code_refer` too and passes |
+
+Decisions recorded here (the lead, 2026-12-07; built). The row `def f(result: int) -> int`, `If result is under 10, the output is 5.` needs an outcome headed by a result reference ("the output is"), which is unit 5's grammar: it moves to unit 5, and unit 4 asserts its condition half only, through `parse_condition` (`lt(result, 10)`). `gse_code_refer` also holds `misplaced(reader, i, end)`, the one place `result_misplaced` is made, so that the refusal-name collector finds it in the module the spec names. A condition's end is found after a leading reference (so that `If pay is under 10` is `result_misplaced`, not an empty condition), and `Reader.unread_at` looks past a determiner no reference follows to the word refused.
 
 #### 2R unit 5: an outcome as a predicate over the result; modal and negative forms
 

@@ -492,3 +492,18 @@ def test_a_copula_before_a_word_outside_the_lexicon_is_still_an_unread_token():
 def test_a_copula_before_a_comparator_still_reads_the_comparator():
     result, _, _ = _condition("age is under 13")
     assert _shape(_op(result)) == ("COMPARE", (("role", "age"), ("lit", 13)), 1, {-1})
+
+
+# ---- 2R unit 4: references and determiners (the rows are in tests/test_gse_code_refer.py; these are the parse layer's) ----
+
+def test_a_determiner_no_reference_follows_is_not_accounted_for_and_the_word_after_it_is_refused():
+    from gse_code_fixtures import fixture_lexicon_second
+    result, _, tokens = _condition("the weather is under 13", lexicon=fixture_lexicon_second())
+    assert _unread(result, "unread_token").span == tokens[1].span
+
+
+def test_a_result_reference_as_a_condition_subject_is_result_misplaced_over_the_reference():
+    from gse_code_fixtures import fixture_lexicon_second
+    frame = Frame(("m", "f"), "function", (("age", "int"), ("result", "int")), ("age",), ("f",), "result")
+    result, _, _ = _condition("the output is under 13", frame, fixture_lexicon_second())
+    assert _unread(result, "result_misplaced").span == (0, len("the output"))

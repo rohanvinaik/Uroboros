@@ -151,6 +151,8 @@ class Reader:
 
     def unread_at(self, i: int, a: int, b: int) -> Unread:
         """The refusal for what stands at i: a word outside the lexicon names itself; anything else is unparsed over a..b."""
+        while i < len(self.tokens) and self.role(i) == "determiner" and self.length(i) and i + self.length(i) < len(self.tokens):
+            i += self.length(i)  # a determiner no reference follows is not accounted for: the word after it is the one refused
         if i < len(self.tokens) and self.tokens[i].kind == "WORD" and self.entry(i) is None:
             return Unread(self.tokens[i].span, "unread_token")
         return Unread(self.span(a, b), "unparsed")
@@ -158,7 +160,7 @@ class Reader:
     # ---- conditions ----
 
     def condition(self, start: int) -> tuple[Op | Unread, int]:
-        end = self.clause_end(start)
+        end = self.clause_end(self._after_reference(start))
         if start >= end:
             return Unread(self.span(start, end), "unparsed"), end
         arms: list[Op] = []
@@ -185,15 +187,25 @@ class Reader:
             return Unread(self.span(start, end), "empty_condition"), end
         return tree, end
 
+    def _after_reference(self, i: int) -> int:
+        """The index after a reference (a parameter or the result) at i, else i: a condition's subject is not an outcome's start."""
+        refer = _refer()
+        ref = refer.input_reference(self, i, len(self.tokens)) or refer.result_reference(self, i, len(self.tokens))
+        return i if ref is None else ref.next
+
     def _comparison(self, i: int, end: int, inherited: Atom | None) -> tuple[Op | Unread, int]:
         first = self._sign_first(i, end, inherited)
         if first is not None:
             return first
         start = i
         subject = None
-        if i < end and self.tokens[i].kind == "INPUT":
-            subject = Atom(self.tokens[i], None)
-            i += 1
+        ref = _refer().input_reference(self, i, end)
+        if ref is not None:
+            subject, i = ref.atom, ref.next
+        else:
+            misplaced = _refer().misplaced(self, i, end)
+            if misplaced is not None:
+                return misplaced, end
         copula = i < end and self.is_copula(i)
         if copula:
             i += self.length(i)
@@ -219,9 +231,10 @@ class Reader:
             return None
         entry, length = self.entry(j)  # type: ignore[misc]
         j += length
-        subject = Atom(self.tokens[j], None) if j < end and self.tokens[j].kind == "INPUT" else None
-        if subject is not None:
-            j += 1
+        ref = _refer().input_reference(self, j, end)
+        subject = None if ref is None else ref.atom
+        if ref is not None:
+            j = ref.next
         return self._finish(i, j, "SIGN", subject, inherited, (), entry, 1)
 
     def _predicate(self, start: int, i: int, end: int, subject: Atom | None, inherited: Atom | None, sign: int):
@@ -247,8 +260,13 @@ class Reader:
     def _operand(self, i: int, end: int, start: int) -> tuple[Atom | Unread, int]:
         if i >= end:
             return Unread(self.span(start, end), "unparsed"), end
-        kind = self.tokens[i].kind
-        if kind in LITERAL_KINDS or (kind == "INPUT"):
+        ref = _refer().input_reference(self, i, end)
+        if ref is not None:
+            return ref.atom, ref.next
+        misplaced = _refer().misplaced(self, i, end)
+        if misplaced is not None:
+            return misplaced, end
+        if self.tokens[i].kind in LITERAL_KINDS:
             return Atom(self.tokens[i], None), i + 1
         return self.unread_at(i, start, end), end
 
@@ -364,6 +382,12 @@ class Reader:
         if not _agree(self.roles.get(self.frame.result_role), self._sort(operand)):
             return Unread(self.span(start, j), "type_mismatch"), j
         return Op("RETURN", (operand,), sign, self.span(start, j), signs), j
+
+
+def _refer():
+    """gse_code_refer, imported when used: it takes Atom from this module."""
+    from uroboros import gse_code_refer
+    return gse_code_refer
 
 
 def _agree(left: str | None, right: str | None) -> bool:
