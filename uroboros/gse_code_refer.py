@@ -31,8 +31,9 @@ class Reference:
 
 
 def determiner_before(reader: Reader, i: int, end: int) -> int:
-    if i < end and reader.role(i) == "determiner":
-        j = i + reader.length(i)
+    found = reader.entry_of(i, "determiner") if i < end else None
+    if found is not None:
+        j = i + found[1]
         if _bare_input(reader, j, end) is not None or _bare_result(reader, j, end, callable_too=False) is not None:
             return j
     return i
@@ -54,8 +55,9 @@ def misplaced(reader: Reader, i: int, end: int) -> Unread | None:
 
 
 def _bare_input(reader: Reader, j: int, end: int) -> Reference | None:
-    if j < end and reader.role(j) == "input_marker":
-        j += reader.length(j)
+    marker = reader.entry_of(j, "input_marker") if j < end else None
+    if marker is not None:
+        j += marker[1]
     if j < end and reader.tokens[j].kind == "INPUT":
         return Reference(Atom(reader.tokens[j], None), j + 1, "input")
     return None
@@ -70,9 +72,10 @@ def _bare_result(reader: Reader, j: int, end: int, *, callable_too: bool) -> Ref
         if callable_too and token.value == reader.frame.path[-1]:
             return Reference(Atom(Token(token.text, "INPUT", token.span, role), None), j + 1, "callable")
         return None
-    if reader.role(j) != "result_ref":
+    found = reader.entry_of(j, "result_ref")
+    if found is None:
         return None
-    entry, length = reader.entry(j)  # type: ignore[misc]
+    entry, length = found
     last = reader.tokens[j + length - 1]
     words = Token(" ".join(t.text for t in reader.tokens[j:j + length]), "INPUT", (token.span[0], last.span[1]), role)
     return Reference(Atom(words, entry), j + length, "result")

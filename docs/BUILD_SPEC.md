@@ -3689,7 +3689,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `gse_code_lexicon.py` | 2: the register `second`, new roles and labels | Haiku | built |
 | `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | built |
 | `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | built |
-| `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | |
+| `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | built |
 | `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | |
 | `gse_code_operators.py` | 7: the operations of the new labels | Haiku | |
 | `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | |
@@ -3925,6 +3925,8 @@ Tests that must fail before the unit exists (`fixture_lexicon_second()`; the ter
 | `The result is at least 0.` on a callable with no result role | `refused`, `no_outcome` |
 | `The result is 'a'.` (band) | `refused`, `type_mismatch` (the sort of the value and the result's) |
 | `The result is at least 0.` read with `fixture_lexicon()` | `refused` (the rule fires from the second register's entries) |
+
+Decisions recorded here (unit 5 built; the lead's rulings of 2026-12-07 and the build's). (1) The row `Hours is at least 0.` is refused `antecedent_unattached`, the built reader's refusal of a fronted condition with no outcome and no linker (`tests/test_gse_code_sentence.py::test_a_fronted_condition_with_no_outcome_is_antecedent_unattached` asserts it), not `unparsed`; a refusal either way (the rows of unit 5 and unit 5a are read so; the lead's word is awaited). (2) The row `If result is under 10, the output is 5.` of unit 4 is asserted here through `read`, with body `eq(result_, 5)`. (3) The rule fires from the second register's entries: `Reader.has_second` is true when the lexicon holds an entry of the register `second`; with none, an outcome entry is followed by a value alone, as in Phase 2C unit 9, so that `The result is at least 0.` is refused under `fixture_lexicon()`. (4) A result reference is found through `Reader.entry_of(i, role)`, the longest entry of a role at a position even where a longer entry of another role stands there ("the result is" is a first-register outcome entry; "the" and "result" are a determiner and a `result_ref`). (5) A statement that opens with a result reference and is no outcome is refused by the outcome's failure (the word after the reference: `unread_token` over `cannot`, `unparsed` over a modal out of its place), not as a condition `result_misplaced`. (6) The grammar's predicate reads `a negative number` (a determiner before a sign word, and a `noun` after it) and a `verb_comparator` with no copula in conditions as in outcomes; the fixture's second register holds `return` and `no more than` for the rows that need them.
 
 #### 2R unit 5a: a modal input-only sentence is a required precondition
 

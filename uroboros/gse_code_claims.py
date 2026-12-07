@@ -25,6 +25,7 @@ Decisions of the build:
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 
 from uroboros import terms
@@ -78,7 +79,7 @@ def _of_clause(clause: Clause, frame: Frame) -> Claim:
     if clause.kind == "type":
         return _of_type(clause, frame)
     (outcome,) = clause.parts      # a statement with no condition (2R unit 1): a rule under Lit(True)
-    term = evaluate(outcome, frame)
+    term = evaluate(_stated(outcome), frame)
     if isinstance(term, str):
         return _refused(term, outcome.span)
     return Claim(terms.Lit(True), term, "rule", clause.span, "", _sign_of(outcome))
@@ -101,7 +102,7 @@ def _of_implies(tree: Linked, frame: Frame) -> Claim:
     condition = evaluate(condition_op, frame)
     if isinstance(condition, str):
         return _refused(condition, tree.span)
-    outcome = evaluate(outcome_op, frame)
+    outcome = evaluate(_stated(outcome_op), frame)
     if isinstance(outcome, str):
         return _refused(outcome, tree.span)
     return Claim(condition, outcome, "rule", tree.span, "", _sign_of(outcome_op))
@@ -110,14 +111,20 @@ def _of_implies(tree: Linked, frame: Frame) -> Claim:
 def _of_otherwise(tree: Linked, frame: Frame) -> Claim:
     (clause,) = tree.clauses
     (outcome_op,) = clause.parts
-    outcome = evaluate(outcome_op, frame)
+    outcome = evaluate(_stated(outcome_op), frame)
     if isinstance(outcome, str):
         return _refused(outcome, clause.span)
     return Claim(None, outcome, "unresolved", tree.span, "consequent_unattached", _sign_of(outcome_op))
 
 
 def _sign_of(outcome: Op) -> str:
-    return "forbidden" if outcome.label == "RAISE" and outcome.sign == -1 else "required"
+    """A negation in an outcome is the brief's sign (2R item 3): any outcome Op of sign -1 is `forbidden`."""
+    return "forbidden" if outcome.sign == -1 else "required"
+
+
+def _stated(outcome: Op) -> Op:
+    """The outcome as stated: evaluated with sign +1, since only a condition's sign complements."""
+    return dataclasses.replace(outcome, sign=1) if outcome.sign == -1 else outcome
 
 
 def _refused(why: str, span: tuple[int, int]) -> Claim:

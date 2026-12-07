@@ -334,3 +334,15 @@ def test_a_comparison_is_not_a_type_restatement():
 
 def test_a_word_after_a_type_restatement_is_unread():
     _unread(_read("Age is an integer banana."), "unread_token")
+
+
+# ---- 2R unit 5: a type restatement of the result or of the callable's own name ----
+
+def test_a_type_restatement_of_the_result_is_a_type_clause_over_the_result_role():
+    from gse_code_fixtures import fixture_lexicon_second
+    frame = Frame(("m", "band"), "function", (("n", "int"), ("result", "int")), ("n",), ("band",), "result")
+    for text in ("The result is an integer.", "band is an integer."):
+        tree = parse_sentence(tokenize(text, frame), fixture_lexicon_second(), frame)
+        assert isinstance(tree, Clause) and tree.kind == "type"
+        (op,) = tree.parts
+        assert op.label == "TYPE" and op.operands[0].token.value == "result"

@@ -77,6 +77,8 @@ class Reader:
         self.frame = frame
         self.words = tuple(str(t.value) if t.kind == "WORD" else f"<{t.kind}>" for t in tokens)
         self.roles = dict(frame.roles)
+        # A rule of the second register fires from the role of an entry it finds: a lexicon with none of its entries reads as before (2R item 10).
+        self.has_second = "second" in frame.registers and any(entry.register == "second" for entry in lexicon.entries)
 
     # ---- what is at a position ----
 
@@ -107,22 +109,19 @@ class Reader:
     def is_copula(self, i: int) -> bool:
         return self.role(i) == "copula"
 
-    def outcome_head(self, i: int) -> tuple[Entry, int] | None:
-        """The outcome entry at i, after the frame's own callable's name or a subject entry when one stands there, and the index after the head."""
-        if i < len(self.tokens) and self.tokens[i].kind == "FUNCTION" and self.tokens[i].value == self.frame.path[-1]:
-            found = self.entry(i + 1) if self.role(i + 1) == "outcome" else None
-            return None if found is None else (found[0], i + 1 + found[1])
-        if self.role(i) == "subject":
-            i += self.length(i)  # a subject entry names this callable itself ("the function", "it")
-            found = self.entry(i)
-            return None if found is None or self.role(i) != "outcome" else (found[0], i + found[1])
-        found = self.entry(i)
-        if found is None or self.role(i) != "outcome":
-            return None
-        return found[0], i + found[1]
+    def entry_of(self, i: int, role: str) -> tuple[Entry, int] | None:
+        """The longest entry of the role at i, within the frame's registers, even where a longer entry of another role stands there."""
+        best: tuple[Entry, int] | None = None
+        for entry in self.lexicon.entries:
+            if entry.register not in self.frame.registers or entry.operator is None or entry.operator.role != role:
+                continue
+            if tuple(self.words[i:i + len(entry.form)]) == entry.form and (best is None or len(entry.form) > best[1]):
+                best = (entry, len(entry.form))
+        return best
 
     def starts_outcome(self, i: int) -> bool:
-        return self.outcome_head(i) is not None
+        from uroboros import gse_code_outcome
+        return gse_code_outcome.starts_outcome(self, i)
 
     def starts_clause(self, i: int) -> bool:
         return self.starts_outcome(i) or self.label(i) == "IMPLIES" or self.role(i) in CLAUSE_ROLES
@@ -151,8 +150,8 @@ class Reader:
 
     def unread_at(self, i: int, a: int, b: int) -> Unread:
         """The refusal for what stands at i: a word outside the lexicon names itself; anything else is unparsed over a..b."""
-        while i < len(self.tokens) and self.role(i) == "determiner" and self.length(i) and i + self.length(i) < len(self.tokens):
-            i += self.length(i)  # a determiner no reference follows is not accounted for: the word after it is the one refused
+        while self.role(i) == "determiner" and i + self.length(i) < len(self.tokens):  # a determiner no reference follows is not accounted for
+            i += self.length(i)  # the word after it is the one refused
         if i < len(self.tokens) and self.tokens[i].kind == "WORD" and self.entry(i) is None:
             return Unread(self.tokens[i].span, "unread_token")
         return Unread(self.span(a, b), "unparsed")
@@ -241,15 +240,21 @@ class Reader:
         if i >= end:
             return Unread(self.span(start, end), "unparsed"), i
         role = self.role(i)
-        if role == "comparator":
+        if role in ("comparator", "verb_comparator"):
             entry, length = self.entry(i)  # type: ignore[misc]
             operand, j = self._operand(i + length, end, start)
             if isinstance(operand, Unread):
                 return operand, j
             return self._finish(start, j, "COMPARE", subject, inherited, (operand,), entry, sign)
+        if role == "determiner" and self.role(i + self.length(i)) == "sign":
+            i += self.length(i)  # `a negative number`: the determiner is accounted for by the sign word it introduces
+            role = "sign"
         if role == "sign":
             entry, length = self.entry(i)  # type: ignore[misc]
-            return self._finish(start, i + length, "SIGN", subject, inherited, (), entry, sign)
+            j = i + length
+            if self.role(j) == "noun":
+                j += self.length(j)
+            return self._finish(start, j, "SIGN", subject, inherited, (), entry, sign)
         if role in ("range_from", "range_between"):
             return self._range(start, i, end, subject, inherited, sign)
         if self.tokens[i].kind in LITERAL_KINDS and self.role(i + 1) == "postfix_bound":
@@ -355,33 +360,8 @@ class Reader:
     # ---- outcomes ----
 
     def outcome(self, start: int) -> tuple[Op | Unread, int]:
-        head = self.outcome_head(start)
-        if head is None:
-            end = self.clause_end(start + 1)
-            return self.unread_at(start, start, end), end
-        entry, i = head
-        end = self.clause_end(i)
-        if not self.frame.result_role:
-            return Unread(self.span(start, end), "no_outcome"), end
-        label = entry.operator.label  # type: ignore[union-attr]
-        signs = entry.operator.signs  # type: ignore[union-attr]
-        sign = -1 if signs == frozenset({-1}) else 1
-        if label == "RAISE":
-            return self._raise(start, i, end, sign, signs)
-        return self._return(start, i, end, sign, signs)
-
-    def _raise(self, start: int, i: int, end: int, sign: int, signs: frozenset | None) -> tuple[Op | Unread, int]:
-        if i < len(self.tokens) and self.tokens[i].kind == "EXCEPTION":
-            return Op("RAISE", (Atom(self.tokens[i], None),), sign, self.span(start, i + 1), signs), i + 1
-        return Unread(self.span(start, end), "unparsed"), end
-
-    def _return(self, start: int, i: int, end: int, sign: int, signs: frozenset | None) -> tuple[Op | Unread, int]:
-        operand, j = self._operand(i, end, start)
-        if isinstance(operand, Unread):
-            return operand, j
-        if not _agree(self.roles.get(self.frame.result_role), self._sort(operand)):
-            return Unread(self.span(start, j), "type_mismatch"), j
-        return Op("RETURN", (operand,), sign, self.span(start, j), signs), j
+        from uroboros import gse_code_outcome
+        return gse_code_outcome.parse_outcome_predicate(self, start)
 
 
 def _refer():

@@ -103,6 +103,8 @@ FIXTURE_ENTRIES_SECOND: tuple[Entry, ...] = (
     *_second_forms("must, should, shall, will, always", None, 0, None, "prefix", "modal"),
     *_second_forms("never", None, 0, None, "prefix", "outcome_negation"),
     *_second_forms("be", None, 0, None, None, "copula"),
+    *_second_forms("return", "RETURN", 1, None, "prefix", "outcome"),
+    *_second_forms("no more than", "COMPARE", 2, {-1, 0}, "prefix", "comparator"),
     *_second_forms("exceed, exceeds", "COMPARE", 2, {1}, "prefix", "verb_comparator"),
     *_second_forms("number", None, 0, None, None, "noun"),
     *_second_forms("the code", None, 0, None, "prefix", "subject"),

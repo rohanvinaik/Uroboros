@@ -325,7 +325,7 @@ def _refusal_names(module: str) -> set[str]:
     return found
 
 
-@pytest.mark.parametrize("module", ["gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer"])
+@pytest.mark.parametrize("module", ["gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome"])
 def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
     found = _refusal_names(module)
     assert found, f"no refusal name found in {module}: the collector is wrong"
@@ -333,6 +333,6 @@ def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
 
 
 def test_the_collected_names_are_the_ones_the_layers_are_known_to_use():
-    found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer")))
+    found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome")))
     assert {"unread_token", "unparsed", "empty_condition", "range_unspecified", "no_outcome", "and_or_mixed",
             "consequent_unattached", "type_mismatch", "subject_unread", "subject_ambiguous", "result_misplaced"} <= found

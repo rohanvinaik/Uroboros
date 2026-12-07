@@ -41,6 +41,12 @@ class Linked:
     span: tuple[int, int]
 
 
+def _refer():
+    """gse_code_refer, imported when used (it takes Atom from gse_code_parse)."""
+    from uroboros import gse_code_refer
+    return gse_code_refer
+
+
 def parse_sentence(tokens: tuple[Token, ...], lexicon: Lexicon, frame: Frame) -> Linked | Clause | Unread:
     if not tokens:
         return Unread((0, 0), "unparsed")
@@ -122,13 +128,19 @@ class _Sentence:
             return self._fronted(i, i + self.r.length(i))
         if self.r.starts_outcome(i):
             return self._outcome_first(i)
+        if _refer().result_reference(self.r, i, self.n) is not None:
+            failed, j = self.r.outcome(i)  # a statement that opens with the result is an outcome that failed: its refusal names the word
+            if isinstance(failed, Unread):
+                return failed, j
         return self._fronted(i, i)
 
     def _type(self, i: int) -> tuple[Clause, int] | None:
-        """`<role> is|are [not] <type>` at i, or None when the tokens there are not one."""
-        if self.r.tokens[i].kind != "INPUT" or not self.r.is_copula(i + 1):
+        """`<role> is|are [not] <type>` at i (a parameter, or the result: 2R unit 5), or None when the tokens there are not one."""
+        refer = _refer()
+        ref = refer.input_reference(self.r, i, self.n) or refer.result_reference(self.r, i, self.n)
+        if ref is None or not self.r.is_copula(ref.next):
             return None
-        j = i + 1 + self.r.length(i + 1)
+        j = ref.next + self.r.length(ref.next)
         sign = 1
         if self.r.role(j) == "negation":
             sign, j = -1, j + self.r.length(j)
@@ -139,7 +151,7 @@ class _Sentence:
         words = self.r.tokens[j:end]
         type_token = Token(" ".join(t.text for t in words), "WORD", self.r.span(j, end), " ".join(found[0].form))
         span = self.r.span(i, end)
-        op = Op("TYPE", (Atom(self.r.tokens[i], None), Atom(type_token, found[0])), sign, span, None)
+        op = Op("TYPE", (ref.atom, Atom(type_token, found[0])), sign, span, None)
         return Clause("type", (op,), span), end
 
     def _otherwise(self, i: int) -> tuple[Linked | Unread, int]:
