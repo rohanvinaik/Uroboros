@@ -9,7 +9,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from uroboros import partition, separators, values
+from uroboros import partition, separators, solver, values
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 from uroboros.terms import Lit, Op, Role
@@ -48,6 +48,7 @@ def recorded(monkeypatch, reference: bool):
         if reference:
             patch.setattr(separators, "_deduplicated", deduplicated_pairwise)
             patch.setattr(separators, "_live", lambda premises, assignment, claim: (premises, {}))
+            patch.setattr(solver, "_already_in", lambda value, members, seen: solver._already(value, members))
             patch.setattr(separators, "_computed_by", lambda term, env, key: tuple(separators._computed_fresh(term, env)))
         patch.setattr(separators, "plan", keep(originals[0]))
         patch.setattr(separators, "outcomes_at", keep(originals[1]))
@@ -126,3 +127,15 @@ def test_the_hash_based_deduplication_keeps_the_values_the_pairwise_one_keeps():
         kept, reference = separators._deduplicated(pool), deduplicated_pairwise(pool)
         assert len(kept) == len(reference) and all(a is b for a, b in zip(kept, reference))
 
+
+def test_the_exact_key_of_a_value_is_equal_exactly_when_values_same_says_so():
+    from uroboros.evaluate import UNLISTED
+
+    pool = POOL + [UNLISTED]
+    for a in pool:
+        for b in pool:
+            ka, kb = solver._exact_key(a), solver._exact_key(b)
+            if ka is None or kb is None:
+                continue
+            assert (ka == kb) == values.same(a, b), (a, b)
+    assert solver._exact_key(UNLISTED) is None

@@ -3484,6 +3484,10 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    (c) `_computed` remembers each term's computed values by the term's identity and the probe's exact-typed key (the same premise terms are
    computed at the same probes by every rival; equality of terms is not the key, since `Lit(1)` equals `Lit(True)`). Built. The plan
    takes 11 seconds.
+   (d) `solver._extend` decides whether a named value is already a member of a domain by a set of exact keys (`solver._exact_key`: a scalar's
+   repr, a container's type and its elements' keys in a sorted order, a Raised by its exception), not pairwise by `values.same`; a value
+   or a member with no key (outside the sorts, `UNLISTED`) keeps the pairwise test. Built. The plan takes 9.7 seconds; each `discount_price`
+   fixture of the acceptance about 45 (from about 90 after (b), with decision 3).
 2. **Calls of a declared top-level function in one doctest block are point examples.** A block of several groups, each a call of a
    declared top-level function (no receiver, no assignment) that states a value or a raise, with a declared return and every parameter
    a literal, compiles to one point `Obligation` per call, ids `x1.1`, `x1.2`, ... (a function has no receiver state for the calls to

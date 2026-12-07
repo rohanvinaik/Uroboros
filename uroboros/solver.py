@@ -463,6 +463,45 @@ def _already(value, existing: list) -> bool:
         return value in existing
 
 
+def _exact_key(value) -> str | None:
+    """values.same's equality as one canonical text (repr for a scalar, which tells 1, 1.0 and True apart; a container is its type and
+    its elements' keys, a set or a dict in a sorted order); None where `same` would not decide it (a value outside the sorts, or a
+    Raised, which is equal only by its exception)."""
+    if values.is_raised(value):
+        return f"raised:{value.exception}"
+    if isinstance(value, (list, tuple)):
+        parts = [_exact_key(item) for item in value]
+        return None if None in parts else f"{type(value).__name__}[{', '.join(parts)}]"  # type: ignore[arg-type]
+    if isinstance(value, (set, frozenset)):
+        parts = [_exact_key(item) for item in value]
+        return None if None in parts else f"{type(value).__name__}{{{', '.join(sorted(parts))}}}"  # type: ignore[arg-type,type-var]
+    if isinstance(value, dict):
+        pairs = [(_exact_key(k), _exact_key(v)) for k, v in value.items()]
+        return None if any(a is None or b is None for a, b in pairs) else "dict{" + ", ".join(sorted(f"{a}: {b}" for a, b in pairs)) + "}"
+    try:
+        values.sort_of(value)
+    except ValueError:
+        return None
+    return repr(value)
+
+
+def _keys_of_members(members: list) -> set[str] | None:
+    """The exact keys of the members, or None when one has none (then every membership is asked pairwise, as before)."""
+    keys = [_exact_key(member) for member in members]
+    return None if None in keys else set(keys)  # type: ignore[arg-type]
+
+
+def _already_in(value, members: list, seen: set[str] | None) -> bool:
+    """_already(value, members), decided by the exact keys when the value and every member have one; `seen` follows the members."""
+    key = None if seen is None else _exact_key(value)
+    if seen is None or key is None:
+        return _already(value, members)
+    if key in seen:
+        return True
+    seen.add(key)  # the caller appends the value when it is not already there
+    return False
+
+
 def _extend(domains: dict[str, Domain], keys: frozenset[str], terms: list) -> dict[str, Domain]:
     """The domains of one component with each open domain extended by every value the component names, so that
     UNLISTED stands for a value nothing in the component names. A closed domain is never extended."""
@@ -475,8 +514,9 @@ def _extend(domains: dict[str, Domain], keys: frozenset[str], terms: list) -> di
     extended = dict(domains)
     for key in open_keys:
         members = list(domains[key].values)
+        seen = _keys_of_members(members)
         for value in named:
-            if _takes(value, sorts.get(key.split("@")[0]), key in compared) and not _already(value, members):
+            if _takes(value, sorts.get(key.split("@")[0]), key in compared) and not _already_in(value, members, seen):
                 members.append(value)
         extended[key] = Domain(tuple(members))
     return extended
