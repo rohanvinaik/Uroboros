@@ -163,3 +163,56 @@ def test_a_method_frame_reads_the_method_name_as_a_function_token():
 def test_tokenize_is_deterministic_for_the_same_text_and_frame():
     text = "If age is under 13."
     assert _tokens(text) == _tokens(text)
+
+
+# 2R unit 3: number words are NUMBER tokens; Frame.registers defaults to both registers (docs/BUILD_SPEC.md, Phase 2R, unit 3).
+PAY = Frame(
+    ("m", "pay"), "function", (("hours", "int"), ("rate", "int"), ("result", "int")), ("hours", "rate"), ("pay",), "result",
+)
+TWO_PARAM = Frame(("m", "f"), "function", (("two", "int"), ("result", "int")), ("two",), ("f",), "result")
+
+
+def test_a_number_word_is_a_number_token_with_its_integer_value_and_the_word_as_written():
+    tokens = _tokens("If hours is zero", PAY)
+    assert [(t.kind, t.text) for t in tokens] == [
+        ("WORD", "If"), ("INPUT", "hours"), ("WORD", "is"), ("NUMBER", "zero"),
+    ]
+    assert tokens[3].value == 0
+
+
+def test_a_number_word_is_read_case_insensitively():
+    tokens = _tokens("divided by Two", PAY)
+    assert [(t.kind, t.text) for t in tokens] == [("WORD", "divided"), ("WORD", "by"), ("NUMBER", "Two")]
+    assert tokens[2].value == 2
+
+
+def test_a_hyphenated_word_containing_a_number_word_stays_one_word():
+    assert _pairs("one-time", PAY) == [("WORD", "one-time")]
+
+
+def test_a_word_that_only_contains_a_number_word_stays_one_word():
+    assert _pairs("tens", PAY) == [("WORD", "tens")]
+    assert _pairs("none", PAY) == [("WORD", "none")]
+    assert _pairs("someone", PAY) == [("WORD", "someone")]
+
+
+def test_no_one_reads_a_word_then_a_number_token_with_value_one():
+    tokens = _tokens("no one", PAY)
+    assert [(t.kind, t.text) for t in tokens] == [("WORD", "no"), ("NUMBER", "one")]
+    assert tokens[1].value == 1
+
+
+def test_a_parameter_named_like_a_number_word_is_an_input_first():
+    tokens = _tokens("two is one", TWO_PARAM)
+    assert [(t.kind, t.text) for t in tokens] == [("INPUT", "two"), ("WORD", "is"), ("NUMBER", "one")]
+    assert tokens[0].value == "two"
+
+
+def test_a_frame_built_with_no_registers_names_both_registers():
+    assert PAY.registers == ("first", "second")
+
+
+def test_every_token_span_is_the_text_read_at_its_span():
+    text = "If hours is zero, the result is Two; no one-time one."
+    for token in _tokens(text, PAY):
+        assert token.text == text[token.span[0]:token.span[1]]

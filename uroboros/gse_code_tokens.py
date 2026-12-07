@@ -4,7 +4,7 @@ The text is read left to right, deterministically; a token's text is the slice o
 Frozen interface (2C unit 8, pure):
     KINDS: "WORD", "NUMBER", "STRING", "BOOL", "NONE", "EXCEPTION", "INPUT", "FUNCTION", "PUNCT".
     Token(text, kind, span, value): frozen. span is half-open offsets into the text read; text == text_read[span[0]:span[1]].
-    Frame(path, kind, roles, inputs, callables, result_role, registers=("first",)): frozen. path is the callable's declared path;
+    Frame(path, kind, roles, inputs, callables, result_role, registers=("first", "second")): frozen. path is the callable's declared path;
         kind is "function", "method" or "class"; roles are (name, sort) pairs of brief.roles_for; inputs the parameters' names;
         callables the names of every declared callable; result_role the return role's name, "" for a class or a callable with no
         declared return.
@@ -25,6 +25,9 @@ from uroboros.brief import Brief, roles_for
 KINDS: tuple[str, ...] = ("WORD", "NUMBER", "STRING", "BOOL", "NONE", "EXCEPTION", "INPUT", "FUNCTION", "PUNCT")
 _NUMERAL = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
 _TWO_CHAR_PUNCT = ("<=", ">=", "==", "!=")
+_NUMBER_WORDS: dict[str, int] = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
 
 
 @dataclass(frozen=True)
@@ -43,7 +46,7 @@ class Frame:
     inputs: tuple[str, ...]
     callables: tuple[str, ...]
     result_role: str
-    registers: tuple[str, ...] = ("first",)
+    registers: tuple[str, ...] = ("first", "second")
 
 
 def frame_for(brief: Brief, path: tuple[str, ...]) -> Frame:
@@ -121,6 +124,8 @@ def _word(text: str, start: int, frame: Frame) -> Token:
         return Token(word, "INPUT", (start, end), name)
     if word in frame.callables:
         return Token(word, "FUNCTION", (start, end), word)
+    if word.lower() in _NUMBER_WORDS:
+        return Token(word, "NUMBER", (start, end), _NUMBER_WORDS[word.lower()])
     return Token(word, "WORD", (start, end), word.lower())
 
 

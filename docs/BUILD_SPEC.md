@@ -3687,7 +3687,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 |---|---|---|---|
 | `gse_code_sentence.py`, `gse_code_claims.py` | 1: an outcome with no condition is committed under `Lit(True)` | Sonnet | built |
 | `gse_code_lexicon.py` | 2: the register `second`, new roles and labels | Haiku | built |
-| `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | |
+| `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | built |
 | `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | |
 | `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | |
 | `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | |
