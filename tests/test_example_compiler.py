@@ -104,8 +104,10 @@ def test_two_calls_of_a_declared_function_in_one_block_are_one_point_obligation_
     assert compiled.code == "compiled" and compiled.block_id == "x1"
     assert [ob.id for ob in compiled.obligations] == ["x1.1", "x1.2"] and compiled.obligation is compiled.obligations[0]
     assert all(isinstance(ob, Obligation) and ob.status == "known" and ob.sign == "required" for ob in compiled.obligations)
-    assert [ob.applicability for ob in compiled.obligations] == [_same_applicability(), _same_applicability(100, 0, 5)]
-    assert [ob.body for ob in compiled.obligations] == [Op("eq", (Role("result", "int"), Lit(850))), Op("eq", (Role("result", "int"), Lit(95)))]
+    points = [ob for ob in compiled.obligations if isinstance(ob, Obligation)]
+    assert len(points) == 2
+    assert [ob.applicability for ob in points] == [_same_applicability(), _same_applicability(100, 0, 5)]
+    assert [ob.body for ob in points] == [Op("eq", (Role("result", "int"), Lit(850))), Op("eq", (Role("result", "int"), Lit(95)))]
     assert len({ob.provenance for ob in compiled.obligations}) == 1
     assert len(_history(compiled).calls) == 2
 
