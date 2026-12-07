@@ -300,6 +300,16 @@ def _strings(node: ast.AST) -> set[str]:
     return set()
 
 
+def _claims_layer_names(node: ast.Call) -> set[str]:
+    """The names the claims layer hands out: the first argument of `_refused`, and the why of a `Claim` of commitment `unresolved`."""
+    name = getattr(node.func, "id", None)
+    if name == "_refused" and node.args:
+        return _strings(node.args[0])
+    if name == "Claim" and len(node.args) >= 5 and _strings(node.args[2]) == {"unresolved"}:
+        return _strings(node.args[4])
+    return set()
+
+
 def _refusal_names(module: str) -> set[str]:
     """The names a module hands out as a refusal: the second argument of each Unread, and each string a function of the module
     returns (the operators return a refusal name as a string)."""
@@ -308,12 +318,14 @@ def _refusal_names(module: str) -> set[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Unread" and len(node.args) == 2:
             found |= _strings(node.args[1])
+        if module == "gse_code_claims" and isinstance(node, ast.Call):
+            found |= _claims_layer_names(node)
         if isinstance(node, ast.Return) and node.value is not None and module == "gse_code_operators":
             found |= _strings(node.value)
     return found
 
 
-@pytest.mark.parametrize("module", ["gse_code_parse", "gse_code_sentence", "gse_code_operators"])
+@pytest.mark.parametrize("module", ["gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims"])
 def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
     found = _refusal_names(module)
     assert found, f"no refusal name found in {module}: the collector is wrong"
@@ -321,6 +333,6 @@ def test_every_refusal_name_a_built_layer_uses_is_in_whys(module):
 
 
 def test_the_collected_names_are_the_ones_the_layers_are_known_to_use():
-    found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators")))
+    found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims")))
     assert {"unread_token", "unparsed", "empty_condition", "range_unspecified", "no_outcome", "and_or_mixed",
-            "type_mismatch", "subject_unread", "subject_ambiguous"} <= found
+            "consequent_unattached", "type_mismatch", "subject_unread", "subject_ambiguous"} <= found
