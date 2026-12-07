@@ -1586,7 +1586,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | built |
 | the corpus's briefs | the worked examples in doctest form | Haiku | built |
 | the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | built |
-| `tests/test_contract_acceptance.py` | the acceptance of the phase | Sonnet | not built |
+| `tests/test_contract_acceptance.py` | the acceptance of the phase | Sonnet | built |
 
 The Reader's layer modules are named `gse_code_*`, flat in `uroboros/`, so that none collides with `operators.py` (the L3 registry),
 `reader.py` (the 4B proposal) or `gse_reader.py` (GSE as a source). The old `predicates` layer is not rebuilt: the intent language's
@@ -3341,6 +3341,14 @@ Purpose. The checks below, in `tests/test_contract_acceptance.py`.
 
 Files. `tests/test_contract_acceptance.py`. Depends on. Units 21 and 22. Tier Sonnet.
 
+Built: `tests/test_contract_acceptance.py` (31 tests: 25 pass and 6 are `xfail(strict=True)`, each naming what the built system does otherwise; no
+module was changed). The checks are the spec's 1, 2, 3, 3b, 3c and 4 and its 5 (the consistency check, held inside the harness on every run
+of the file); the spec's 6, the live procedure, is the lead's. The results are under Acceptance of Phase 2C, Results. Readings of the worker,
+where the text left the choice: the confirmer is the real `confirm.confirm` over a scripted `chat` (so its reply is parsed and its quotes are
+checked by the real code); `clauses.read_clauses` is patched in the harness to the fixture lexicon, since `run` calls it with no lexicon and
+`Instruments` has no seam for it, so the seed would stand in at rung 2 (a gap of the seam, not worked around in `run.py`); the checks share runs
+through module fixtures, which keeps the file at about a minute.
+
 #### Acceptance of Phase 2C
 
 Deterministic, in the manner of `tests/test_acceptance.py` and `tests/test_two_sign_acceptance.py` (the lead's decision): the readings of the
@@ -3397,6 +3405,59 @@ The unit tests use synthetic contracts and not the corpus briefs.
 6. **The procedure, not a gate (run by the lead on a live 4B).** (i) The held-out evaluation of Prompt text on fresh briefs and sentences. (ii)
    The corpus: `discount_price` and the `room_booking` levels, as the Phase 2S procedure ran them, with the examples in the briefs; the report
    states how many spans each rung read and how many confirmations dissented.
+
+##### Results (2026-12-06, unit 25)
+
+`tests/test_contract_acceptance.py`: 25 passed, 6 strict xfail. Instruments scripted: the 4B's formula proposals, its clauses, the per-span
+reviewer, the abstention check, the confirmer's chat and the writer. Real: the deterministic reader over the fixture lexicon, the example
+compiler, the example check, the restatement, the confirmer's parse and quote check, the solver, the partition, the planner, the
+renderers, the observer and the record. The consistency check (the spec's 5) is asserted in `build` on every run of the file: the calls of
+`propose` and `review` equal the formula-rung replies of the record and none reads a span the first two rungs read unless a confirmation
+named it; every `confirmation` entry's digest is the digest of the restatement the confirmer was shown (it does not recompute `restate(...)`
+from the State); the brief's words are the second section of every writer request; the dissent's reason (a sentinel) is in no message to a
+model; no `Raised(` is in a text sent to a model or in the stdout; the record has no `answer` before a `question`.
+
+- Check 1: passes as to the compiled blocks, the `known` obligations in the first State, no instrument that a model stands behind called, the
+  region at an example's inputs `dof_plus` with the example deciding, and the exit 2 and no `out` of a refused example. Strict xfail: every
+  example has an enrolled test. At `--ceiling 150` the plan enrols the test of the first example only; a point example is a test of its own only
+  where it separates a rival (the same cause as the xfails of checks 3 and 3c iv). With the examples at `(1000, 10, 50)` and `(100, 0, 500)` and
+  a ceiling of 20000 both were enrolled (a run of about two minutes, which the file does not repeat).
+- Check 2: the rungs read the five sentences of the corpus brief (one block of six calls, so one history example `x1`) as follows. Rung 1
+  (`code_reader`, fixture lexicon) refuses all five (`unparsed` for 1 to 4; `unread_token` on `never` for 5). Rung 2 (`clauses`) abstains for
+  1 and is unattested for 2 to 5. Rung 3 (formula) proposes 2, 3 and 5; abstains for 4 (the abstention check dissents, then confirms); for 1,
+  whose rung-2 abstention the abstention check dissents from, proposes the pilot's miss on the next read, and abstains at rung 3 after the
+  confirmer's `addition`. Observed sequence of the confirmer: `confirmed` (sentences 2, 3 and 5: sentence 1 is then unread, the per-unit
+  gate), then `addition` quoting the numbered line of `s1.1` (attested: span `s1`, broad empty); sentence 1 is re-read and abstains (the
+  abstention check confirms); no third call is made, since the unit again has the digest of the first confirmation, so the spec's "second
+  confirmation to confirm" did not happen as worded. The run holds no obligation from sentence 1 and no `answer`, and its first `ask` is the
+  collision question with the readings `returns 0` (C) and `returns -100` (D). With the confirmer confirming at once `s1.1` is `known`, its
+  body equal to `s3.1`'s, and the first question (at `(100, 100, 100)`) has no reading that returns 0: the confirmer is what removes the
+  miss. Strict xfail: the example check's `consistent` finding at `(1000, 50, 600)`: the corpus's six `>>>` lines are one history block and
+  the example check returns no finding for a function-scoped reading against a history example. Strict xfail: the witness `(100, 100, 100)` for
+  the question with the reading that returns 0: that question is at `(0, 0, 100)`; `(100, 100, 100)` is the first ask on the confirm-at-once path.
+- Check 3: the restatements of `band` A and B differ only in `10` and `12`; the obligations' applicability, the enrolled tests
+  (`band.band(10)` against `band.band(12)`) and the request differ; each request holds its own brief verbatim. Strict xfail: a writer right for A
+  refused by B's tests and repaired. B's tests are at n = 5, 12 and 13, none at n = 11, so A's writer is delivered for B and fails B's own
+  example (`band(11)` is 5). An example whose input the prose already covers is not tested.
+- Check 3b passes. A reading `n < 12 -> 5` against `band(11) -> 7` is `contradicts_example` (the finding, no model), naming brief lines 3 to
+  4; the span goes to the clauses rung with the refusal in full; the confirmer is called only after the pass; read as `n < 10 -> 5` and
+  `n >= 10 -> 7` it is consistent and goes on to delivery. The region at `n = 11` is `dof_plus` (7,), `x1` positive. An example against a
+  prose collision (`n < 12 -> 5`, `n > 10 -> 7`, `band(11) -> 7`) reaches the repair question with `yield_on_region:x1` (the example yields)
+  among the rivals.
+- Check 3c on the spec's own brief: (i) passes: `x1` is a known point `Obligation` `result == raises ValueError` at `n == -1` in the first
+  State, no model call, and `s1` is read by rung 1 to the same body under `n < 0`. (ii) The probes with `0 <= n < 10` allow 5 (passes);
+  strict xfail: at `n = -1` and every probe with `n < 0` the class is `collision`, not `dof_plus` with the raise, because the spec's second
+  sentence says 5 for every `n` under 10. (iii) passes: `If n is negative, the result is 0.` against the raising example is `contradicts_example`;
+  with both sentences every probe with `n < 0` is a `collision` whose question has `raises ValueError` and `returns 0`. (iv) strict xfail: the
+  run asks and hands back before any request, so no `pytest.raises` test is rendered and no writer is called. (v) passes: with the second
+  sentence read by the formula rung as `result >= 0` every probe with `n < 0` is `dof_plus` with the raise. (vi) passes: no `Raised(` in any
+  request, question, restatement, confirmer message, stdout or report. Run once, not committed (it is not the spec's brief): with the second
+  sentence closed at 0 and no example, the plan enrols `with pytest.raises(ValueError)`, the writer's 5 at `-1` is `contradicted`, the repair
+  request names the step and the repaired reply is `passed`; with the example in that brief no test at `n = -1` is enrolled.
+- Check 4 passes. A planted `s1.3` (`result >= 0`) in the code reader's reading: `addition` quoting its numbered line, attested, `s1` re-read
+  at the clauses rung, no construct before the re-read, `s1.3` absent from the end. A quote in neither text: `unattested`, no span marked, the
+  confirmer called again at the same digest. A `contradiction` with one quote: `unattested`. An `omission` quoting `>>> band(11)` only:
+  attested to the example, `s1` read again, `x1` unchanged.
 
 ### L8 composition
 
