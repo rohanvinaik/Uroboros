@@ -86,11 +86,28 @@ def test_every_other_operator_of_the_table_reads_in_words(name, args, expected):
     assert words(OP(name, args)) == expected
 
 
-@pytest.mark.parametrize("name", ["floor", "ceil", "trunc", "round_half_up", "fmod"])
+@pytest.mark.parametrize("name", ["floor", "ceil", "round_half_up", "fmod"])
 def test_an_l3_internal_operator_is_a_value_error_naming_it(name):
     args = (PRICE, LIT(2)) if name == "fmod" else (PRICE,)
     with pytest.raises(ValueError, match=name):
         words(OP(name, args))
+
+
+# 2R unit 7a (docs/BUILD_SPEC.md, Phase 2R): trunc, the integer part of a division, has its words.
+
+def test_the_integer_part_of_a_division_reads_in_words_without_parentheses():
+    term = OP("trunc", (OP("truediv", (PRICE, LIT(2))),))
+    assert words(term) == "the integer part of price divided by 2"
+
+
+def test_a_result_equal_to_the_integer_part_has_that_line_and_no_trunc_call():
+    text = words(OP("eq", (RESULT_INT, OP("trunc", (OP("truediv", (PRICE, LIT(2))),)))), "result")
+    assert text == "result equals the integer part of price divided by 2"
+    assert "trunc(" not in text
+
+
+def test_the_floordiv_line_is_unchanged_by_the_trunc_rendering():
+    assert words(OP("floordiv", (PRICE, LIT(2)))) == "price divided by and rounded down 2"
 
 
 def test_a_raise_equal_to_the_result_role_reads_as_the_call_raises_and_its_negation_does_not():

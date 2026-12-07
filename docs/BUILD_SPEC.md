@@ -3692,7 +3692,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | built |
 | `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | built |
 | `gse_code_operators.py` | 7: the operations of the new labels | Haiku | built |
-| `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | |
+| `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | built |
 | `gse_code_sentence.py`, `gse_code_claims.py` | 5a: a modal input-only sentence is a required precondition | Sonnet | built |
 | `tests/test_gse_code_conjunction.py` | 8: conjoined conditions, `then`, a trailing `when`, pinned | Haiku | |
 | `gse_code_seed_second.py`, `gse_code_seed.py` | 9: the second register's entries, each with its test | Haiku | |
