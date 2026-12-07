@@ -5,8 +5,8 @@ How Uroboros is built from the other documents. A module is built when its row's
 Rulings: the 2026-12-04 entries on the build workflow (the haiku workflow), on the existing code ("re-derive"
 and "Correct"), on the scope of the first build, on taste, on the five gaps, on the second review's five
 decisions, and on the examples; the 2026-12-05 entries on the stress levels and on negative specification (Phase 2S); the 2026-12-05 entry on checking
-what the small agent does and the 2026-12-06 entries on the contract writer (Phase 2C); prompts 164, 234,
-235, 244, 246, 272, 283 and 284.
+what the small agent does and the 2026-12-06 entries on the contract writer (Phase 2C); the 2026-12-07 entry on the
+reader's second register (Phase 2R); prompts 164, 234, 235, 244, 246, 272, 283 and 284.
 
 "The code should be organized and clean, SICP-style, flat modules. Professional, you know? Each single element
 is built coherently and atomically." (rulings, 2026-12-04)
@@ -1447,7 +1447,7 @@ Each is answerable in a line. A unit that depends on one builds the mechanism an
 - **Q10. (Closed: the lead's decision, 2026-12-06.)** May a raise be stated of a callable with no declared return, a constructor included? "Store(capacity) raises ValueError when
   capacity is negative" is common, and a class has no outcome role (S19). The default is that the reader refuses it (`no_outcome`) and the
   clauses and formula rungs carry it as a history, which has no applicability: it holds for the lifted inputs, not for a condition. Confirmed: the reader refuses it `no_outcome` and the clauses and formula rungs carry it as a history (S19).
-- **Q11. Which registers does the lexicon read beyond the first?** The old reader had two_inputs, domains, arithmetic, apply, transforms and
+- **Q11. (Answered for the second register, Rohan 2026-12-07: "yes please"; Phase 2R.) Which registers does the lexicon read beyond the first?** The old reader had two_inputs, domains, arithmetic, apply, transforms and
   discourse. Rohan's answer ("both") does not say; the first build reads the first register only (`REGISTERS = ("first",)`), and a later
   register is a unit of its own with its own question. Likewise the old forms the first build has no grammar for: the quantifiers, "unless"
   and "except", and the infix raise forms ("is refused with", "is rejected with"), which are not entered (unit 15a).
@@ -2461,12 +2461,12 @@ Tests that must fail before the unit exists:
 | `The result is 'child' when age is under 13.` | the same |
 | `The function raises ValueError when age is negative.` | `Linked("IMPLIES", (condition clause, consequent clause), span)`, the consequent a RAISE |
 | `If age is negative, it raises ValueError.` | the same |
-| `The function raises ValueError.` | `Unread(consequent_unattached)` |
+| `The function raises ValueError.` | `Unread(consequent_unattached)` (replaced by Phase 2R unit 1: a rule claim under `Lit(True)`) |
 | `The function never raises ValueError when age is negative.` | `Linked("IMPLIES", ...)`, the consequent a negated RAISE |
 | `The function never raises ValueError.` | a `Clause("statement", ...)` over a negated RAISE with no condition: a prohibition stands without one |
 | `Age is under 13, the result is 'child'.` (fronted) | the same |
 | `Otherwise, the result is 'adult'.` | `Linked("OTHERWISE", ...)` |
-| `The result is 'child'.` | `Unread(consequent_unattached)` |
+| `The result is 'child'.` | `Unread(consequent_unattached)` (replaced by Phase 2R unit 1: a statement under `Lit(True)`) |
 | `If age is under 13.` | `Unread(antecedent_unattached)` |
 | `If age is under 13, if age is over 5, the result is 'x'.` | `Unread(antecedent_twice)` |
 | two statements joined by `;` | a `Linked("AND", ...)` of two IMPLIES |
@@ -2553,7 +2553,8 @@ Rules.
    punctuation mark between statements) makes an `unresolved` claim `unread_token` over that token. A reading with one is never partial.
 3. A sentence naming a word the lexicon does not hold, as a WORD that is no part of any entry used, is `unread_token`. A statement
    with an outcome and no condition is `consequent_unattached`: the first build does not commit it. The exception is a negated raise: a
-   prohibition stands without a condition, a rule claim of sign `forbidden` with condition `Lit(True)`.
+   prohibition stands without a condition, a rule claim of sign `forbidden` with condition `Lit(True)`. (Replaced by Phase 2R unit 1, 2026-12-07: every statement
+   with an outcome and no condition is a rule claim under `Lit(True)`; the `otherwise` claim keeps `consequent_unattached`.)
 4. Claims keep the order of the text.
 
 Tests that must fail before the unit exists:
@@ -2562,7 +2563,7 @@ Tests that must fail before the unit exists:
 |---|---|
 | `If age is under 13, the result is 'child'.` | one `rule` claim; condition `lt(age, 13)`, outcome `eq(result, 'child')`, the span of the sentence |
 | `If age is negative, the function raises ValueError.` | one `rule` claim; condition `lt(age, 0)`, outcome `eq(result, raises(ValueError))`, the span of the sentence |
-| `The function raises ValueError.` | `unresolved`, `consequent_unattached` (rule 3: an outcome with no condition) |
+| `The function raises ValueError.` | `unresolved`, `consequent_unattached` (rule 3: an outcome with no condition; replaced by Phase 2R unit 1) |
 | `If age is negative, the function never raises ValueError.` | one `rule` claim, sign `forbidden`; condition `lt(age, 0)`, outcome `eq(result, raises(ValueError))` |
 | `The function never raises ValueError.` | one `rule` claim, sign `forbidden`, condition `Lit(True)` |
 | `Age is an integer.` with `age: int` | one `non_bearing`, `type_restatement` |
@@ -2685,7 +2686,7 @@ Tests that must fail before the unit exists, with the fixture lexicon and `def a
 | `The function raises ValueError when age is negative.` | `read`; one obligation `s1.1`, required, proposed, applicability `lt(age,0)`, body `eq(result, raises(ValueError))`, scope function `("m","age_group")`; origin the sentence |
 | `If age is under 13, the result is 'child'; if age is negative, it raises ValueError.` | `read`, two obligations, the second a raise |
 | `If age is negative, the function raises ValueError; otherwise, the result is 'adult'.` | `read`, two obligations; the second's applicability is `not(lt(age,0))` |
-| `The function raises ValueError.` (no condition) | `refused`, `consequent_unattached` |
+| `The function raises ValueError.` (no condition) | `refused`, `consequent_unattached` (replaced by Phase 2R unit 1: `read`, a required raise under `Lit(True)`) |
 | `The function never raises ValueError when age is negative.` | `read`; one obligation, sign `forbidden`, applicability `lt(age,0)`, body `eq(result, raises(ValueError))` |
 | `The function never raises ValueError.` | `read`; one obligation, sign `forbidden`, applicability `Lit(True)` |
 | `If age is negative, the function raises an error.` | `refused`, `unparsed` |
@@ -2777,7 +2778,7 @@ root is pinned in `tests/test_gse_code_seed.py`.
 - "both inclusive" and "both exclusive" are inclusivity forms: "both" is part of the fixed phrase, not a count word. The sentence is read
   without the comma ("from 0 to 12 both inclusive"); with the comma the reader refuses it `range_unspecified`, and the reader is not changed.
 - Not entered, since no sentence reads them as the entry says: the determiners "an" and "the" (the parse takes a determiner only before a
-  sign word, `gse_code_parse.py`), the connective "else" (the clause layer reads only the complement role for "otherwise"), and the bare
+  sign word, `gse_code_parse.py`; entered in the second register by Phase 2R unit 9), the connective "else" (the clause layer reads only the complement role for "otherwise"), and the bare
   "-" as a range link ("from 0 - 12 inclusive" is unparsed). Each is named in the test file as not entered.
 - Not entered, as Rule 3 and Q11 require: the symbol comparators, "older" and "younger", the quantifiers (any, every, all, each, no, none,
   nothing, nobody), some, something, several, both (alone), the UNLESS and EXCEPT forms, the infix raise forms, and the datum and action
@@ -3526,6 +3527,618 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    Built in `tests/test_contract_acceptance.py`: on the dissent path, at `(0, 0, 100)`, the `yield_nearest` reading returns 0 and the
    examples state 0 wherever the stated formula is below zero.
 
+### Phase 2R: the reader's second register
+
+Between Phase 2C and L8. It widens the deterministic reader of Phase 2C (units 7 to 15a) by the forms the two measurements of 2026-12-07 show
+missing, so that more spans and more of the 4B's clauses are read by the first two rungs and fewer reach the last. Its units are built on the
+working core, in the order below, by the rules of the build above. Nothing in it changes the ladder, the confirmer, the example check or the
+solver: it changes what the reader's lexicon, tokens, parse, operators and claims accept, and the seed.
+
+Rohan, 2026-12-07, approving the lead's recommendation that the reader's second register be built before the corpus is run, its forms taken from
+what both measurements show missing, judged on fresh held-out briefs, with method-effect sentences as a third register: "yes please". Earlier,
+2026-12-06, on the reader and its lexicon: "Spec'd afresh. We changed a LOT since then, the *idea* is correct, but we shouldn't try to retrofit the
+old code to the current system. A proper rebuild"; "You can bootstrap from the old one, use it as a "cheat sheet", but the point is to build it
+right/afresh. So, both, essentially". On prompt and example tuning, 2026-12-05: each is "kept only if it improves results on fresh held-out
+sentences it was not built from, against the prompt without it, and reverted otherwise; the held-out set is discarded after the decision". AGENTS.md:
+"No mechanism that exists for one example"; "No recognizers for particular problems or problem shapes"; "No fixed grading set".
+
+The old lexicon (`git show d0973f54:uroboros/semantics/lexicon.py`) is a cheat sheet for which forms exist, as unit 15a used it. No entry, rule or
+test is copied from it.
+
+#### What the measurements show, and what the built reader already reads
+
+The lead's measurements (2026-12-07). The reader with the 123-entry seed reads 0 of the stress corpus's 404 prose spans (285 `unparsed`, 119
+`unread_token`); the most frequent unread words are "the" (44), role names in prose, "no", "an", and whole method-behaviour sentences. An
+unconditional outcome is refused ("The result is at least 0."), "never" with a comparison is refused on "never", and of the 4B's clauses for 10 fresh
+sentences, all attested, 1 read back.
+
+What the built reader does with those forms, checked on 2026-12-07 with `gse_code.read` and the seed (`uroboros/gse_code*.py` at `17e11a68`):
+
+- **Already read, and so not built here.** "If a is 1 and b is 2 then the result is 0.", "The result is 0 when a is 1 and b is 2.", "It returns 0 when
+  a is 1 and b is 2.", "f returns 0 if a is 1 or b is 2.", "The function raises ValueError when a is 1 and b is 2.", "If age is not under 13, the
+  result is 'adult'." Conjoined and disjoined conditions with `then`, a trailing `when` or `if`, and a negated comparison in a condition are
+  read. A 4B clause of the shape "If X is zero and Y is zero then <the callable's name> is zero." is refused on its last statement (`unparsed`), not on its conjunction. Item 5
+  of the brief therefore needs no grammar of its own: unit 8 pins it with rows, and what the worked forms need is in units 4 and 5.
+- **The one missing rule.** An outcome is only `<outcome entry> <literal or input>`, so the result role is only ever compared by equality
+  with one literal or one input (`gse_code_parse.Reader._return`). "is at least 0", "is zero", "must be 100", "must not exceed bill", "<the callable's name> is zero"
+  and "never below zero" are all one thing: an outcome that is a predicate (comparator, sign word, equality, range) whose subject is the result role,
+  said with a subject (the result, the output, the callable's own name) and a verb (is, must be, must not exceed, returns). Unit 5 states it once,
+  over the conditions' own predicate grammar, so that every comparator, sign word, postfix bound and range of the lexicon is available to outcomes.
+  Units 1, 2, 3, 4 and 6 are what it needs: the commitment rule, the registers and roles, number words, references and determiners, arithmetic.
+- **Role names in prose** ("qty", "on_hand", "fetch") are mostly not a missing form. On `stock_room` level 2, "qty is always at least 1." is
+  refused `unread_token` on `qty`, because `qty` is a parameter of two methods, the span names no callable, nothing reads it, and `read_span`
+  reports the refusal of the first declared callable (`StockRoom`, whose frame has no `qty`). A role is read by its declared name already, as
+  an `INPUT` token, when the callable that declares it reads the span. The sentence's real gap is `always` and that it states no outcome:
+  it is read as a precondition (design item 14). Lexicon entries for corpus role names would be words of one problem, which AGENTS.md forbids, so none are built.
+- **Most of the corpus is the third register.** Of the ten spans of `stock_room` level 2, none is expected to be read by anything this phase builds
+  ("receive adds qty units ...", "A StockRoom starts with no stock."): they state effects on stored state. The corpus's count of spans read is a report of this phase, never
+  its target (Acceptance of Phase 2C: "It's not an engineering "build target", it's a sanity check"), and it is expected to move little.
+
+#### The design of Phase 2R
+
+Each item is the lead's decision from Rohan's words above, unless marked "the spec's", which is a decision needed to make a unit buildable and
+which the lead may overrule.
+
+1. **Unconditional outcomes are committed.** A statement with an outcome and no condition is a rule claim whose condition is `Lit(True)`, as the
+   negated raise already is (unit 12, rule 3, replaced). Its sign is `required`, or `forbidden` for a negated raise. The confirmer is the check on what is read
+   (Phase 2C, decision 5), as for every other reading, and the example check is the check against the examples (decision 10). That a raise with no
+   condition ("The function raises ValueError.") is now a required raise under `Lit(True)` follows from this and is not an exception to it (Q3, decided yes by the lead, 2026-12-07).
+2. **What still refuses**, so that description is not read as requirement: (a) a sentence with no outcome (no result reference, callable name,
+   outcome entry or subject entry followed by a verb the reader takes): `unparsed`, or `unread_token` over the first word the lexicon does not
+   hold; (b) any word the lexicon does not hold, anywhere in the sentence (the coverage gate, unchanged): `unread_token`; (c) a type restatement,
+   of a parameter or of the result ("N is an integer.", "The result is an integer."): `non_bearing`, or `type_mismatch` when it disagrees with the
+   declared sort; (d) a heading: `non_bearing`; (e) a condition the reader cannot state over the callable's roles ("when dividing by zero", "if the
+   item is missing"): the refusal of that condition; (f) an `otherwise` with no rule before it in its sentence: `complement_scope`; (g) a sentence over parameters with no modal word ("Hours is at least 0."): a description; (h) a sentence about
+   stored state or history (the third register): `unread_token` or `unparsed`. Nothing in this phase makes a descriptive word read.
+3. **A negation in an outcome keeps the brief's sign** (the lead, 2026-12-07, replacing the spec's first draft). "The result is never below zero.", "The result must not be negative."
+   and "The result must not be 0." read as the forbidden obligations `forbidden lt(result, 0)` and `forbidden eq(result, 0)`: the stated comparison, sign `forbidden`, the form
+   INTENT_LANGUAGE defines (`scope ∧ applicability → ¬body`), so that the two-sign distinction (negative specification) is kept in what is read. The complement comparison stays only for
+   a negated CONDITION ("not under 13" is `ge`, Phase 2C unit 11, decision 5), which is not an obligation's sign. A negated outcome Op keeps `sign -1` through the parse; `gse_code_claims`
+   gives the claim the sign `forbidden` and evaluates the Op as stated (sign +1), as it already does for a negated RAISE. This also makes a `RETURN` of sign -1 meaningful: a forbidden
+   equality. The evaluation-equivalence of the two forms is kept as a test, not as the reading: probed 2026-12-07, `obligations.claim` gives `not A or ge(result, 0)` and `not A or not lt(result, 0)`, which
+   evaluate identically on {-2, -1, 0, 1, 2, `Raised(ValueError)`, `UNLISTED`} and give the same `sign_at` (unit 5's equivalence row).
+4. **The result role has references.** "the result", "result", "the output", "output", "the return value", "return value", "the returned value",
+   "returned value" and the frame's own callable's name each name the frame's result role (`frame.result_role`, `"result"`, or `"result_"` when a
+   parameter is called `result`: `brief._result_role`). A declared parameter wins: the tokenizer makes a parameter an `INPUT` before any word,
+   so a parameter called `result`, `output` or `value` is that parameter and not the result. A result reference is the subject of an outcome only;
+   anywhere else (a condition, an operand) it is refused `result_misplaced`.
+5. **Determiners and the word "input" are read by role, before a reference.** "the" and "an" (and "a", already in) are accounted for only when a
+   reference the reader takes follows: a parameter, the result, the callable's own name, or an arithmetic operand. Before anything else they stay
+   unread, and the sentence is refused on the word that follows. "the input score" is the parameter `score`: `input` is a marker before a parameter.
+6. **Modal and negative forms.** "must", "should", "shall" and "will" are modals, all read as "must" (the lead, 2026-12-07, Q2: in a brief they state what the code does; the
+   confirmer remains the check): each is accounted for and adds no operation, since a requirement is what the reader emits already. "always" is a modal entry too (item 14).
+   "not" (existing) and "never" (new, outcome position only) negate the outcome's sign (item 3: `forbidden`, the comparison as stated); in a condition they complement (Phase 2C unit 11). At most one negation per outcome.
+   "must not raise E" and "never raises E" stay the existing entries, a RAISE of sign -1 (forbidden); "must never raise E" is the modal "must" and "never"
+   with the RAISE entry, the same Op.
+7. **Arithmetic outcomes.** "X plus Y", "X minus Y", "X times Y", "X multiplied by Y", "X divided by Y" and "X divided by Y rounded down" over parameters
+   and number literals, as `add`, `sub`, `mul`, `truediv` and `floordiv` of `terms.OPS`. One operation per operand: English marks no precedence, so a second
+   arithmetic word is refused `arith_chain`, as `and_or_mixed` refuses a mixed condition. "rounded down" is read only after a division (`rounding_unread`
+   otherwise): "X divided by Y rounded down" is `floordiv(X, Y)`, the term `restatement.py` already renders ("divided by and rounded down").
+8. **"the integer part of X divided by Y" is `trunc(truediv(X, Y))`** (the lead, 2026-12-07, Q1: truncation toward zero, its mathematical meaning). `terms.OPS` holds `trunc` and
+   `evaluate.py` gives it its value (an internal operator: the reader is the second producer, by this ruling). `restatement._CALLS` has no rendering for it, so unit 7a adds one
+   ("the integer part of"). It differs from `floordiv` for a negative quotient, which is why the two forms are different entries. Read only before a division (`rounding_unread` otherwise).
+9. **Number words are number tokens** (the spec's addition to unit 8, since the forms need them: "is zero", "divided by two"). The tokenizer reads
+   `zero` through `ten`, case-insensitively, as a `NUMBER` token whose `value` is the integer and whose `text` is the word as written. No token kind,
+   role or `Operator` field is added. A parameter of that name is still an `INPUT` first. The one consequence: the first-register sign word `zero`
+   can no longer be looked up (the tokenizer takes it first), and "a zero balance" is refused; "age is zero" is the same term through the copula's
+   equality (unit 9, Q1 of Phase 2C). The seed's `zero` entry is removed in unit 9 (Q5, decided yes by the lead, 2026-12-07).
+10. **The second register is its own entries, in its own module**, `gse_code_seed_second.py`, with the register name `second`. `lexicon.REGISTERS`
+    becomes `("first", "second")` and `Frame.registers` defaults to `("first", "second")`, so that `gse_code_lexicon.seed()` looks them up. A rule of
+    the grammar fires from the role of an entry it finds, so a lexicon without the second register's entries refuses as before, except for what units 1 and 3
+    change in every lexicon (the commitment rule; number words); the fixture lexicon is unchanged (`fixture_lexicon()` keeps its root), and the new
+    `fixture_lexicon_second()` is the fixture of this phase, so no test of Phase 2C that reads through the fixture changes except by units 1 and 3. Q11 of Phase 2C is answered for this register by Rohan's 2026-12-07 "yes please".
+11. **No domain word.** The new forms are role-neutral: result, output, input, number, code, must, never, be, exceed, plus, minus, times, multiplied by,
+    divided by, rounded down, and the determiners. The entries are built by unit 9 on the lead's reading of the measurements, and each is then kept or reverted by the held-out evaluation (below); a further form is added by the lead's reading and kept the same way.
+12. **No new code.** A reader refusal's reason is the `why` of `gse_code_claims.WHYS` (Phase 2C, The code for each reply of the deterministic reader), not a
+    code: its one remedy is the clauses rung. Phase 2R adds three names to `WHYS`, each in the unit whose test exercises it (a unit adds no name no
+    test of its own exercises): `result_misplaced` (unit 4), `arith_chain` and `rounding_unread` (unit 6). The code table's rows and the count in
+    `tests/test_codes.py` (129) do not change. `tests/test_gse_code_claims.py::test_every_refusal_name_a_built_layer_uses_is_in_whys` collects the names
+    from the modules' source (its module list gains `gse_code_refer`, `gse_code_outcome` and `gse_code_arith` in the units that add them, a Sonnet-unit duty), so a name used and
+    not listed fails; `test_the_whys_are_the_names_of_the_spec_in_its_order` takes the new names in the order of their units.
+13. **The third register is not in this phase** (Phase 2M, below; the name is the lead's, Q6, decided).
+14. **An input-only sentence with "always" or a must-form commits as a required precondition** (the lead, 2026-12-07, Q4: "qty is always at least 1." is read; Phase 2S's approved
+    handling, `obligations.is_precondition`). A statement over a parameter alone, with a modal ("must", "should", "shall", "will", "always") and a predicate, is a rule claim
+    under `Lit(True)`, required (forbidden when negated), whose body is the predicate over the parameter (`ge(qty, 1)`), a negation giving the sign `forbidden` over the comparison as stated (item 3). Without a modal word ("qty is at least 1.")
+    it is a description and stays refused (`unparsed`). Unit 5a.
+
+#### Open questions, for Rohan
+
+Q1 to Q6 of the first draft are closed by the lead's decisions of 2026-12-07, each recorded in the item it acts on and in the Phase 2R unit it changes:
+
+- **Q1 (decided).** "the integer part of" is truncation toward zero: `trunc(truediv(X, Y))` (item 8; units 2, 6, 7, 7a, 9).
+- **Q2 (decided).** "should", "shall" and "will" read as "must" (item 6; unit 9).
+- **Q3 (decided).** The unconditional raise is committed as a required raise under `Lit(True)` (item 1; unit 1).
+- **Q4 (decided).** An input-only sentence with "always" or a must-form is a required precondition (item 14; unit 5a).
+- **Q5 (decided).** The sign word `zero` is retired for the number word (item 9; unit 9).
+- **Q6 (decided).** The third register is Phase 2M.
+
+No question is open.
+
+#### Held-out evaluation, a procedure of the phase
+
+Not a gate of the build and not a unit: the lead runs it, as Phase 2C ran the prompt evaluation (Acceptance of Phase 2C, check 6). It decides whether a
+form is kept. The lead's script for it is not kept: the set is discarded after the decision.
+
+1. **The categories** (names only; the worker sees no entry of the lexicon, no sentence of the corpus, this phase's spec or BUILD_SPEC at all):
+   (a) an outcome with no condition: a value, a comparison with a bound, a sign, a range; (b) an outcome said with a modal ("must"), a negation ("not", "never")
+   or "is"/"be"; (c) the result named in different ways: the result, the output, the return value, the callable's own name; (d) parameters named with a
+   determiner or with the word "input"; (e) an outcome given as arithmetic of parameters and numbers: sum, difference, product, quotient, quotient rounded
+   down; (f) conditions joined by "and" or by "or", with "if ... then", a fronted "if", and a trailing "when"; (g) a raise under a condition, and a prohibition
+   of a raise; (h) number words; (i) controls, sentences that state no outcome (a description, a quantifier, an effect on stored state), written to be refused.
+2. **The set.** A separate worker, which has not read the reader's code, the lexicon, the corpus or this section, writes N briefs (N fixed by the lead before the
+   run), each a declaration (a function signature) and sentences over its parameters, on varied callables, and for every sentence the obligations it
+   intends, in the intent language, in one canonical notation the lead gives it (the notation is the language's, not the lexicon): sign `required`, or `forbidden` (a negated raise, comparison or value); the applicability `Lit(True)` for an outcome with no condition; a negation in an outcome or a precondition as the sign `forbidden` over the comparison as stated, a negation in a condition as the complement comparison (design item 3); an
+   outcome comparison as `op(Role(result), bound)`; a raise as `eq(Role(result), raises(E))`; integer literals as integers; a division as `truediv`, a division
+   rounded down as `floordiv`. A control has no intended obligation (the controls, and their measure (iii) below, are the spec's addition to the lead's brief, for the commitment rule; the lead may strike them). The lead reads every pair and strikes a sentence whose intended obligation does not say
+   what the sentence says, before any reading is run.
+3. **Measures**, for each unit's change: (i) the fraction of non-control sentences the reader reads (`read`); (ii) of those, the fraction whose obligations equal
+   the intended ones exactly (the same set of `(sign, applicability, body)`, terms equal by `Lit` equality, i.e. `values.same`), and the list in full of
+   those that do not; (iii) the number of controls read (it should be 0, and each is listed); (iv) the same (i) and (ii) on the 4B's clauses for those
+   sentences (`clauses.read_clauses` on the live 4B at temperature 0, the lead's), the read-back rate being the fraction of sentences whose clauses all
+   read, and the exactness of those. A mismatch that is logically equivalent to the intended obligation is still a mismatch and is listed as such.
+4. **Keeping.** A unit's change, and an entry or rule group, is kept only if (i) rises and neither (ii) nor (iii) is worse than the tree without it. The
+   comparison is per unit, against the tree before its commit (an entry group by removing its entries from the lexicon given to `read`, which needs no
+   code; a grammar rule or unit 1 or 3 by the tree before its commit in a throwaway checkout, the lead's experiment copy, discarded after the decision).
+   One fresh set serves one decision round, and is not reused to tune a form after a reversal: a later change gets a new set. The set is never committed.
+5. **The corpus** is re-measured as a report: the number of the 404 spans read and the refusal reasons by count, before and after. It is not a target.
+6. The results are recorded in this section, as the Phase 2S and 2C results were: counts and decisions, never the sentences.
+
+#### Modules of Phase 2R
+
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `gse_code_sentence.py`, `gse_code_claims.py` | 1: an outcome with no condition is committed under `Lit(True)` | Sonnet | |
+| `gse_code_lexicon.py` | 2: the register `second`, new roles and labels | Haiku | |
+| `gse_code_tokens.py` | 3: number words; `Frame.registers` defaults to both registers | Haiku | |
+| `gse_code_refer.py` | 4: determiners, the word "input", result references, the callable's own name | Sonnet | |
+| `gse_code_outcome.py`, `gse_code_parse.py` | 5: an outcome as a predicate over the result; modal and negative forms | Sonnet | |
+| `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | |
+| `gse_code_operators.py` | 7: the operations of the new labels | Haiku | |
+| `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | |
+| `gse_code_sentence.py`, `gse_code_claims.py` | 5a: a modal input-only sentence is a required precondition | Sonnet | |
+| `tests/test_gse_code_conjunction.py` | 8: conjoined conditions, `then`, a trailing `when`, pinned | Haiku | |
+| `gse_code_seed_second.py`, `gse_code_seed.py` | 9: the second register's entries, each with its test | Haiku | |
+| the documents | 10: these rows and the rule that changed | Haiku | |
+| `tests/test_reader_register_acceptance.py` | 11: the acceptance of the phase | Sonnet | |
+
+#### Order of Phase 2R
+
+Unit 1 and unit 2 have no dependency. Unit 3 needs 2. Unit 4 needs 2 and 3. Unit 5 needs 4. Unit 5a needs 5. Unit 6 needs 5 (its rows read outcomes). Unit 7 needs 6. Unit 7a needs 7. Unit 8
+needs 5. Unit 9 needs 1 to 8 (each entry's test reads a sentence through the reader). Unit 10 needs 9. Unit 11 needs 9. They are built one at a time, in the order
+1, 2, 3, 4, 5, 5a, 6, 7, 7a, 8, 9, 10, 11. The held-out evaluation follows unit 9 and may reverse a unit (Held-out evaluation, 4).
+
+The tests in every unit are written first and run failing. In every table below the frames are: `band`: `def band(n: int) -> int`; `grade`: `def grade(mark: int) -> str`;
+`pay`: `def pay(hours: int, rate: int) -> int`; `fare`: `def fare(distance: int, stops: int) -> int`. `E` is `ValueError`, `result` the result role, and a term is
+written as in Phase 2C's tables. A row's lexicon is `fixture_lexicon_second()` from unit 2 on, and `fixture_lexicon()` where it says so.
+
+#### 2R unit 1: an outcome with no condition is committed
+
+Purpose. Replace the first build's rule that an outcome with no condition is refused (Phase 2C unit 12, rule 3; unit 10's `consequent_unattached`), by design
+item 1: such a statement is a rule claim under `Lit(True)`. What still refuses is design item 2.
+
+Files. `uroboros/gse_code_sentence.py` (`_without_condition`: a statement with an outcome and no condition is `Clause("statement", (outcome,), span)` for any outcome, a
+negated raise or not; the check that nothing but a stop or an `and`/`or` follows is kept), `uroboros/gse_code_claims.py` (rule 3 and `_of_clause`: the claim is `rule`,
+condition `Lit(True)`, sign by `_sign_of`; the OTHERWISE claim stays `unresolved` `consequent_unattached`, since unit 13 finds it by that marker, and the name stays in `WHYS`),
+the tests named below, and the lines of this document named below. Depends on. Phase 2C built. Tier Sonnet: it rewrites rows of several built units.
+
+Rows replaced (by name; each is rewritten in the same commit, none deleted):
+`tests/test_gse_code_sentence.py::test_a_raise_with_no_condition_is_consequent_unattached` and `::test_an_outcome_with_no_condition_is_consequent_unattached`;
+`tests/test_gse_code_claims.py::test_a_raise_with_no_condition_is_unresolved_consequent_unattached`; `tests/test_gse_code.py::test_a_raise_with_no_condition_is_refused_consequent_unattached`;
+in this document, unit 10's table rows `The function raises ValueError.` and `The result is 'child'.`, unit 12's rule 3 and its row `The function raises ValueError.`, unit 15's row
+`The function raises ValueError.` (no condition). Unchanged and still asserted: the OTHERWISE claim's `consequent_unattached` (`test_an_otherwise_is_unresolved_consequent_unattached_with_its_outcome_set`,
+`tests/test_gse_code_emit.py` line 81), and the whole of `tests/test_contract_acceptance.py` and `tests/test_acceptance.py`.
+
+Tests that must fail before the unit exists (fixture lexicon, `band`):
+
+| Text | Expected |
+|---|---|
+| `The result is 5.` | one `rule` claim; condition `Lit(True)`, outcome `eq(result, 5)`, required; the emitted obligation `s1.1` has applicability `Lit(True)` |
+| `The function raises ValueError.` | one `rule` claim, required, condition `Lit(True)`, outcome `eq(result, raises(ValueError))` (replaces `consequent_unattached`) |
+| `The function never raises ValueError.` | unchanged: one `rule` claim, forbidden, condition `Lit(True)` |
+| `If n is under 10, the result is 5; the result is 7.` | `read`, two obligations; the second's applicability is `Lit(True)` (their collision is Phase 2S's) |
+| `If n is under 10, the result is 5; otherwise, the result is 7.` | unchanged: the second's applicability `not(lt(n, 10))` |
+| `The result is 5; otherwise, the result is 7.` | `refused`, `complement_empty` (an unconditional rule covers every input) |
+| `Otherwise, the result is 5.` | unchanged: `complement_scope` |
+| `The result is.` | `refused`, `unparsed` |
+| `Results are cached.` | `refused`, `unread_token`, the refusal's text `Results` (a description is not read) |
+| `N is an integer.` | unchanged: `non_bearing`, `type_restatement` |
+| `The result is 5 frobbed.` | `refused`, `unread_token` over `frobbed` (never partly read) |
+
+Decision recorded here. This unit changes every reading of a span with an unconditional outcome, the reading of the first register included. That is the lead's
+replacement of the rule and not a register's entry (design item 1).
+
+#### 2R unit 2: the register `second`, new roles and labels
+
+Purpose. The lexicon's format admits the second register and the roles and labels its entries and rules use. Mechanism only: the entries are unit 9's.
+
+Files. `uroboros/gse_code_lexicon.py`, `tests/gse_code_fixtures.py` (adds `FIXTURE_ENTRIES_SECOND` and `fixture_lexicon_second()`; `fixture_lexicon()` and its root are unchanged),
+`tests/test_gse_code_lexicon.py`. Depends on. Nothing. Tier Haiku.
+
+Interface additions (frozen with the unit; unit 7's names otherwise unchanged).
+
+```
+REGISTERS = ("first", "second")
+LABELS += ("ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART")   # ADD, SUB, MUL, DIV: arity 2, infix. ROUND_DOWN: arity 1, postfix. INT_PART: arity 1, prefix.
+ROLES  += ("modal", "result_ref", "input_marker", "outcome_negation", "verb_comparator", "noun", "arithmetic", "rounding")
+```
+
+Rules. A `verb_comparator` is an entry with label COMPARE and a sign set, as a `comparator` is; the grammar (unit 5) lets it follow a subject with no copula. A `result_ref`, a
+`modal`, an `input_marker`, an `outcome_negation` and a `noun` carry no label (`Operator(None, 0, None, None, role)`); an `arithmetic` entry carries ADD, SUB, MUL or DIV
+(`position` infix); a `rounding` entry ROUND_DOWN (`position` postfix) or INT_PART (`position` prefix). No `Operator` field is added. `Entry.register` may now be `second`. `OPERATIONS`'s keys stay a subset of
+`LABELS` (unit 11's test, which this unit extends to the new labels once unit 7 adds their operations).
+
+Tests that must fail before the unit exists:
+
+| Check | Expected |
+|---|---|
+| `Entry(("exceed",), Operator("COMPARE", 2, {1}, "prefix", "verb_comparator"), ("curated:x",), register="second")` in a `Lexicon` | accepted |
+| `lookup(("exceed",), 0, ("first",))` on that lexicon | `None`; with `("first","second")` the entry, length 1 |
+| a register `third` | `ValueError` |
+| each new role, and each new label | accepted; a label `ADDS` is a `ValueError` |
+| `fixture_lexicon().root()` | equals the root before this unit (pinned in the test) |
+| `fixture_lexicon_second()` | builds; its entries are the fixture's plus a second-register row for each role of the new roles and each new label; its root differs from `fixture_lexicon()`'s |
+| a second-register entry with a changed `signs` | a different root |
+
+#### 2R unit 3: number words, and the default registers
+
+Purpose. Design items 9 and 10: a number word is a number token; `Frame.registers` defaults to both registers.
+
+Files. `uroboros/gse_code_tokens.py`, `tests/test_gse_code_tokens.py`. Depends on. Unit 2. Tier Haiku.
+
+Rules. The tokenizer reads `zero one two three four five six seven eight nine ten`, case-insensitively and as a whole word (a hyphenated word stays one `WORD`: "one-time"), as `Token(text,
+"NUMBER", span, value)` with `value` the integer. A parameter of that name is an `INPUT` first (unit 8's order: INPUT, FUNCTION, then the rest). `Frame.registers` defaults to
+`("first", "second")`; `frame_for` is unchanged otherwise.
+
+Tests that must fail before the unit exists (frame `pay`, unless said):
+
+| Text | Tokens |
+|---|---|
+| `If hours is zero` | WORD If, INPUT hours, WORD is, NUMBER zero (value 0) |
+| `divided by Two` | WORD divided, WORD by, NUMBER Two (value 2) |
+| `one-time` | WORD one-time |
+| `tens`, `none`, `someone` | one `WORD` each |
+| `no one` | WORD no, NUMBER one (value 1) |
+| frame with a parameter `two`, text `two is one` | INPUT two, WORD is, NUMBER one |
+| `Frame(...)` built with no `registers` | `registers == ("first", "second")` |
+| every row | `tokens[i].text == text[span[0]:span[1]]` |
+
+#### 2R unit 4: references and determiners
+
+Purpose. Design items 4 and 5: the references the reader takes (a parameter with an optional determiner and "input", the result words, the callable's own name) and where a
+determiner is accounted for.
+
+Files. `uroboros/gse_code_refer.py`, `uroboros/gse_code_parse.py` (the condition's subject and every operand go through `gse_code_refer`; a result reference in a condition or as an
+operand is `Unread(result_misplaced)`), `uroboros/gse_code_claims.py` (`result_misplaced` in `WHYS`), `tests/test_gse_code_refer.py`, `tests/test_gse_code_parse.py`, `tests/test_gse_code_claims.py`.
+Depends on. Units 2 and 3. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+Reference(atom: Atom, next: int, kind: str)                  # frozen; kind: "input", "result" or "callable"
+determiner_before(reader, i: int, end: int) -> int           # i past a determiner entry at i when a reference follows it, else i
+input_reference(reader, i: int, end: int) -> Reference | None    # [determiner] [input_marker] INPUT-token
+result_reference(reader, i: int, end: int) -> Reference | None   # [determiner] result_ref entry; or the FUNCTION token naming the frame's own callable
+```
+
+Rules. `reader` is `gse_code_parse.Reader`. The atom of a result reference is `Atom(Token(text, "INPUT", span, frame.result_role), entry)`, so that `gse_code_operators` makes `Role(result_role, sort)`
+of it as it does of a parameter; a frame with no result role has none (`result_reference` is `None`, and an outcome is refused `no_outcome` as before). A determiner is taken only when
+`input_reference` or `result_reference` (or an arithmetic operand, unit 6) follows; the "a" before a sign word (unit 9) is unchanged. A FUNCTION token naming another declared callable is
+not a reference of this frame (`subject_unread`, unit 15). Order of reading: an `INPUT` token, then the own callable's `FUNCTION` token, then the result words.
+
+Tests that must fail before the unit exists (frame `pay`, unless said; the unit-level rows call the functions on tokens, the others `parse_condition` and `gse_code.read`):
+
+| Input | Expected |
+|---|---|
+| `input_reference` on `the hours` | `Reference(atom hours, next 2, "input")` |
+| `input_reference` on `the input hours`, `an input hours`, `input hours` | the same atom; the whole phrase accounted for |
+| `input_reference` on `hours` | `Reference(atom hours, next 1, "input")` |
+| `result_reference` on `the result`, `result`, `the output`, `output`, `the return value`, `the returned value` | `Reference(result atom, ..., "result")`, `Role("result","int")` once evaluated |
+| `result_reference` on `pay` (the frame's own callable) | `Reference(result atom, 1, "callable")` |
+| `result_reference` on `band` where `band` is another declared callable | `None` |
+| frame `def f(output: int) -> int`, `If the output is under 10, the result is 5.` | `read`; applicability `lt(output, 10)` (the parameter wins; `result_reference` on `the output` is `None`) |
+| frame `def f(result: int) -> int` (result role `result_`), `If result is under 10, the output is 5.` | the parameter is the subject: applicability `lt(result, 10)`; the body is on `result_`: `eq(result_, 5)` |
+| `If the hours is under 10, the result is 5.` | `read`; applicability `lt(hours, 10)` |
+| `If hours is under the rate, the result is 5.` | `read`; applicability `lt(hours, rate)` (a determiner before an operand) |
+| `If the weather is bad, the result is 5.` | `refused`, `unread_token` over `weather` (the determiner is not accounted for) |
+| `If the output is under 10, the result is 5.` | `refused`, `result_misplaced` over `the output` |
+| `If pay is under 10, the result is 5.` | `refused`, `result_misplaced` |
+| `If hours is under the result, the result is 5.` | `refused`, `result_misplaced` |
+| `If hours is under 10, the result is 5.` on a callable with no result role | `refused`, `no_outcome` |
+| `determiner_before` on `the` followed by an unread word | `i` unchanged |
+| `WHYS` | holds `result_misplaced`; `test_every_refusal_name_a_built_layer_uses_is_in_whys` runs over `gse_code_refer` too and passes |
+
+#### 2R unit 5: an outcome as a predicate over the result; modal and negative forms
+
+Purpose. Design items 1, 3, 4 and 6, the one missing rule of the measurements: an outcome is a predicate whose subject is the result role. The condition's own predicate grammar
+(comparator, sign word, postfix bound, range, equality after a copula) is reused with the result atom as the subject, so no predicate is written twice.
+
+Files. `uroboros/gse_code_outcome.py`, `uroboros/gse_code_parse.py` (`Reader.outcome` and `Reader.starts_outcome` delegate to it), `uroboros/gse_code_claims.py` (`_sign_of`: any outcome Op of sign -1 is `forbidden`), `uroboros/gse_code_sentence.py` (a type restatement of the result
+or the callable's own name: `The result is an integer.`), `tests/test_gse_code_outcome.py`, `tests/test_gse_code_parse.py`, `tests/test_gse_code_sentence.py`. Depends on. Unit 4. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+parse_outcome_predicate(reader, start: int) -> tuple[Op | Unread, int]   # the outcome read from start, and the index after it
+starts_outcome(reader, i: int) -> bool                                    # whether an outcome begins at i (so that a condition ends before it)
+```
+
+Grammar (what the unit reads; all else is `unparsed`, or `unread_token` on a word the lexicon does not hold):
+
+```
+outcome   := head [modal] [negation] verb tail
+head      := result reference | the callable's own name | subject entry ("it", "the function", "the method", "the code")
+verb      := copula ("is", "are", "be")       after a result reference or the callable's own name
+           | "return" / "returns" (RETURN)     after the callable's own name or a subject entry
+           | "raise" / "raises" (RAISE)        after the callable's own name or a subject entry
+           | verb_comparator ("exceed", "exceeds")   no copula; after a result reference or the callable's own name
+negation  := "not" | "never" (outcome_negation), before or after the verb, at most one in all
+tail      := after a copula or RETURN: a value (equality) | comparator operand | operand postfix_bound | [determiner] sign word [noun] | range
+                                                     [a type word: a type restatement, below]
+           | after RAISE: one EXCEPTION token       | after a verb_comparator: an operand
+```
+
+The outcome entries of the first register ("the result is", "returns", "it returns", "the function returns", "raises", "it raises", "the function raises", "does not raise", "never raises",
+"must not raise", ...) are heads that carry their own verb: the grammar applies after them (`the result is never below zero`, `returns at least 0`). The unit reads, in all of them, the tail as
+the condition grammar reads a predicate: `Op("COMPARE" | "SIGN" | "BETWEEN", (result atom, ...), sign, span, signs)` with the sign of the negation, -1, kept on the Op (item 3); a bare value after a copula or RETURN stays `Op("RETURN", (value,), sign, ...)`, with sign -1 when negated. `gse_code_claims` gives a rule claim over an outcome Op of sign -1 the sign
+`forbidden` and evaluates the Op with sign +1 (the stated comparison); only a condition's sign -1 is complemented. A negated RAISE is
+`Op("RAISE", (E,), -1, span, {-1})`, whichever way it is said. `must` before a RAISE or a verb adds nothing. A type word after a copula (`The result is an integer.`) is a type restatement
+of the result role: `Clause("type")`, agreeing with the result's declared sort or `type_mismatch`. A statement over an input only, with no outcome, is unit 5a's.
+A result with no declared role is `no_outcome`.
+
+Tests that must fail before the unit exists (`fixture_lexicon_second()`; the terms are those `gse_code.read` emits; each row's applicability is `Lit(True)` unless a condition is written):
+
+| Text (frame) | Expected |
+|---|---|
+| `The result is at least 0.` (band) | required, `ge(result, 0)` |
+| `The result is never below zero.` (band) | forbidden, `lt(result, 0)` (design item 3) |
+| `The result must be at least 0.` (band) | `ge(result, 0)` |
+| `The result must not be negative.` (band) | forbidden, `lt(result, 0)` |
+| `The result must not exceed hours.` (pay) | forbidden, `gt(result, hours)` |
+| `The output must never exceed 500.` (pay) | forbidden, `gt(result, 500)` |
+| `Result is no more than 500.` (pay) | `le(result, 500)` (a result reference with no determiner) |
+| `If hours exceeds rate, the result is 1.` (pay) | applicability `gt(hours, rate)` (a `verb_comparator` is read by the predicate grammar with no copula, in a condition as in an outcome) |
+| `pay must not return a negative number.` (pay) | forbidden, `lt(result, 0)` |
+| `The result is a negative number.` (band) | `lt(result, 0)` |
+| `The result is not 0.` (band) | forbidden, `eq(result, 0)` |
+| `The result must not be 0.` (band) | forbidden, `eq(result, 0)` |
+| `The result is from 0 through 10.` (band) | `and(ge(result, 0), le(result, 10))` |
+| `The result is not from 0 through 10.` (band) | forbidden, `and(ge(result, 0), le(result, 10))` |
+| `If n is not under 10, the result must not be 3.` (band) | applicability `ge(n, 10)` (a condition complements), forbidden `eq(result, 3)` |
+| the equivalence | a test: `sign_at` of `required ge(result, 0)` and of `forbidden lt(result, 0)` is the same on {-2, -1, 0, 1, 2, `Raised(ValueError)`, `UNLISTED`}, and `evaluate` of their claims is equal at each (probed 2026-12-07) |
+| `If mark is at least 50, result must be 'pass'.` (grade) | applicability `ge(mark, 50)`, body `eq(result, 'pass')` |
+| `If the input mark is under 50, the output must be 'fail'.` (grade) | applicability `lt(mark, 50)`, body `eq(result, 'fail')` |
+| `fare is 0 when distance is 0.` (fare) | applicability `eq(distance, 0)`, body `eq(result, 0)` |
+| `The code must raise ValueError when hours is negative.` (pay) | required, applicability `lt(hours, 0)`, body `eq(result, raises(ValueError))` |
+| `The code must never raise ValueError.` (pay) | forbidden, `Lit(True)`, body `eq(result, raises(ValueError))` |
+| `The function must not raise ValueError when hours is 5.` (pay) | forbidden, applicability `eq(hours, 5)` (the existing entry) |
+| `The result is an integer.` (band) | `non_bearing`, `type_restatement` |
+| `The result is a string.` (band) | `refused`, `type_mismatch` |
+| `The result is never.` (band) | `refused`, `unparsed` |
+| `The result never must be 5.` , `The result must never not be 5.` (two negations) | `refused`, `unparsed` |
+| `It must be 5.` (band) | `refused`, `unparsed` (a subject entry takes only RETURN and RAISE) |
+| `The result should be 5.` (band), `shall be`, `will be` | `eq(result, 5)`, as `must` (Q2) |
+| `Hours is at least 0.` (pay) | `refused`, `unparsed` (no modal: a description; unit 5a) |
+| `The result cannot be negative.` (band) | `refused`, `unread_token` over `cannot` |
+| `The code must raise ZeroDivisionError when dividing by zero.` (pay) | `refused`, `unread_token` over `dividing` (a condition no role states) |
+| `The result is at least 0.` on a callable with no result role | `refused`, `no_outcome` |
+| `The result is 'a'.` (band) | `refused`, `type_mismatch` (the sort of the value and the result's) |
+| `The result is at least 0.` read with `fixture_lexicon()` | `refused` (the rule fires from the second register's entries) |
+
+#### 2R unit 5a: a modal input-only sentence is a required precondition
+
+Purpose. Design item 14. A statement over a parameter with a modal word and a predicate, and no outcome, is committed as a required obligation over the inputs.
+
+Files. `uroboros/gse_code_sentence.py` (`Clause("precondition", (op,), span)` for `<input> [copula] <modal> [negation] [copula] <predicate>` where the predicate is the condition grammar's, and the modal is one of the
+entries of role `modal`), `uroboros/gse_code_claims.py` (a `precondition` clause is a `rule` claim, condition `Lit(True)`, outcome the comparison term as stated, required, or forbidden when negated: item 3), `tests/test_gse_code_sentence.py`,
+`tests/test_gse_code_claims.py`. Depends on. Unit 5. Tier Sonnet.
+
+Rules. At least one modal word is required, and at most one negation; a statement with none ("Hours is at least 0.") is a description: `unparsed`. A precondition is an obligation whose applicability is `Lit(True)` and
+whose body names inputs only, which `obligations.is_precondition` classes as one; this unit adds no field and no sign. The subject is a parameter by `input_reference` (unit 4), not a result reference
+(`result_misplaced`).
+
+Tests that must fail before the unit exists (`fixture_lexicon_second()`; frame `pay`):
+
+| Text | Expected |
+|---|---|
+| `Hours must be at least 0.` | required, applicability `Lit(True)`, body `ge(hours, 0)`; `obligations.is_precondition(ob, ("hours", "rate"))` is true |
+| `Hours is always at least 1.` | `ge(hours, 1)` |
+| `The input rate should not be negative.` | forbidden, `lt(rate, 0)` |
+| `Hours must never be 0.` | forbidden, `eq(hours, 0)` |
+| `Hours must be under rate.` | `lt(hours, rate)` (names two inputs: still a precondition) |
+| `Hours is at least 0.` | `refused`, `unparsed` |
+| `Hours must not not be 0.` | `refused`, `unparsed` |
+| `The result must be at least 0.` | the outcome of unit 5, not a precondition |
+| `Hours must be at least 0 and rate must be at least 1.` | two preconditions |
+| `Hours must be.` | `refused`, `unparsed` |
+
+#### 2R unit 6: arithmetic operands
+
+Purpose. Design items 7 and 8: an operand of an outcome or of a comparison is one arithmetic operation over parameters and number literals.
+
+Files. `uroboros/gse_code_arith.py`, `uroboros/gse_code_parse.py` (`Reader._operand` delegates), `uroboros/gse_code_claims.py` (`arith_chain` and `rounding_unread` in `WHYS`),
+`tests/test_gse_code_arith.py`, `tests/test_gse_code_parse.py`, `tests/test_gse_code_claims.py`. Depends on. Unit 5. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+operand(reader, i: int, end: int, start: int) -> tuple[Atom | Op | Unread, int]    # an atom, or Op(ADD|SUB|MUL|DIV|ROUND_DOWN, operands, +1, span, None)
+```
+
+Rules. `operand := [integer-part] atom [arithmetic atom] [rounding]`, with `atom := [determiner] [input_marker] INPUT | NUMBER` (a string, a boolean and `None` are not arithmetic operands). The `arithmetic` role gives
+ADD, SUB, MUL or DIV; a `rounding` entry after a DIV gives `Op("ROUND_DOWN", (the DIV Op,), ...)`, and "the integer part of" before a DIV expression gives `Op("INT_PART", (the DIV Op,), ...)` (item 8); either of the two on anything but a DIV is `rounding_unread`. A second arithmetic word, however said, is `arith_chain`; a `rounding` word after anything but a
+DIV is `rounding_unread`; an operand of sort `str`, `bool` or `none` is `type_mismatch`; a literal zero divisor is `unparsed`. The sort of an arithmetic Op is `float` for DIV and ROUND_DOWN of floats,
+`int` for two ints otherwise (so that `_agree` of unit 9 decides against the subject's sort as for a literal). An arithmetic expression is an operand only: as a subject (`hours plus rate is over 10`)
+it is `unparsed`. A comparison whose bound is an Op is never decided empty (`gse_code_parse._decidable` reads number tokens only), not refused.
+
+Tests that must fail before the unit exists (`fixture_lexicon_second()`; the terms need unit 7, so the rows through `gse_code.read` are asserted after it and the tree rows now):
+
+| Text (frame) | Expected tree, then term |
+|---|---|
+| `The result is hours times rate.` (pay) | `RETURN`-equivalent over `Op(MUL, (hours, rate))`; `eq(result, mul(hours, rate))` |
+| `The result is hours multiplied by rate.` | the same |
+| `The result is hours plus 1.` / `hours plus one` | `add(hours, 1)` |
+| `The result is hours minus rate.` | `sub(hours, rate)` |
+| `The result is hours divided by 2.` | `truediv(hours, 2)` |
+| `The result is hours divided by 2 rounded down.` | `floordiv(hours, 2)` |
+| `The result is at least hours minus rate.` | `ge(result, sub(hours, rate))` |
+| `If hours is over rate minus 1, the result is 0.` | applicability `gt(hours, sub(rate, 1))` |
+| `If hours is over rate minus 1 and under 0, the result is 5.` | `read` (an Op bound makes the leaf undecidable for `empty_condition`; it is never decided empty) |
+| `The result is hours plus rate plus 1.` | `refused`, `arith_chain` |
+| `The result is hours plus rate times 2.` | `refused`, `arith_chain` |
+| `The result is hours rounded down.` | `refused`, `rounding_unread` |
+| `The result is hours times rate rounded down.` | `refused`, `rounding_unread` |
+| `The result is hours divided by 0.` / `by zero` | `refused`, `unparsed` |
+| `The result is 'a' plus 'b'.` (grade) | `refused`, `type_mismatch` |
+| `If hours plus rate is over 10, the result is 5.` | `refused`, `unparsed` |
+| `The result is the integer part of hours divided by 2.` | tree `INT_PART(DIV(hours, 2))`; term `trunc(truediv(hours, 2))` |
+| `The result is the integer part of hours plus 2.` | `refused`, `rounding_unread` |
+| `The result is the integer part of hours divided by 2 rounded down.` | `refused`, `arith_chain` (two roundings) |
+| `WHYS` | holds `arith_chain` and `rounding_unread`; the collecting test runs over `gse_code_arith` too and passes |
+
+#### 2R unit 7: the operations of the new labels
+
+Purpose. One pure function per new label, as unit 11, to terms of the intent language.
+
+Files. `uroboros/gse_code_operators.py`, `tests/test_gse_code_operators.py`. Depends on. Unit 6. Tier Haiku.
+
+Rules. `OPERATIONS` gains ADD, SUB, MUL, DIV and ROUND_DOWN: `add`, `sub`, `mul`, `truediv` of the two operand terms; ROUND_DOWN of a `truediv` term is the `floordiv` of the same arguments, INT_PART of a `truediv` term is `trunc` of it, and either of anything
+else is `rounding_unread`. An operand of a COMPARE, RETURN, BETWEEN may be an Op (evaluated first); a decimal literal stays `Lit(float(source))`. An outcome Op of sign -1 is evaluated by the claims layer with sign +1 and the sign `forbidden` (design item 3); `evaluate` of a condition Op of sign -1 complements, as before.
+`OPERATIONS`'s keys remain a subset of `LABELS`.
+
+Tests that must fail before the unit exists (hand-built trees and, after unit 6, parsed ones): `Op(ADD, (hours, 1))` is `add(Role hours, Lit 1)`; `SUB`, `MUL`, `DIV` as `sub`, `mul`, `truediv`;
+`ROUND_DOWN` over `DIV(hours, 2)` is `floordiv(hours, Lit 2)`; `INT_PART` over `DIV(hours, 2)` is `trunc(truediv(hours, 2))`, and evaluated at hours = -3 gives -1 where the `floordiv` gives -2; `INT_PART` over an `ADD` is `rounding_unread`; `ROUND_DOWN` over an `ADD` is `rounding_unread`; `COMPARE` with an arithmetic bound under sign -1 is the complement comparison of it
+(`sub` inside); `RETURN` of sign -1 evaluates to the stated equality (the sign is the claims layer's: `forbidden`); every key of `OPERATIONS` is a label of `LABELS`; a label outside `OPERATIONS` is still a `ValueError`; the result atom of unit 4 evaluates to `Role("result", sort)`.
+
+#### 2R unit 7a: `trunc` in the restatement
+
+Purpose. The restatement renders every term the reader emits; `trunc` is the one it has no words for (`restatement._CALLS`).
+
+Files. `uroboros/restatement.py` (`_CALLS["trunc"] = "the integer part of {0}"`), `tests/test_restatement.py`. Depends on. Unit 7. Tier Haiku.
+
+Tests that must fail before the unit exists: `words(trunc(truediv(hours, 2)))` is `the integer part of hours divided by 2`; the restatement of a unit holding `eq(result, trunc(truediv(hours, 2)))` has that line and no `trunc(`; the existing `floordiv` line is unchanged ("divided by and rounded down").
+
+#### 2R unit 8: conjoined conditions, `then`, a trailing `when`: pinned
+
+Decision of the lead, 2026-12-07: a row of this unit is not a sentence of the held-out set of 2026-12-07 (that set is discarded after its decision, and a pinned test of one of its sentences would make
+it a fixed set). The 4B clause of the measurement of that day whose shape is "If X is zero and Y is zero then <callable name> is zero." is therefore pinned by a fresh sentence of the same shape, with other roles and other numbers
+(`fare`, `distance`, `stops`).
+
+Purpose. Item 5 of the lead's brief. The built reader reads these (the probes above), so the unit adds rows and no grammar; a row that fails on the tree after unit 5 stops the unit and goes to the lead.
+
+Files. `tests/test_gse_code_conjunction.py`. Depends on. Unit 5. Tier Haiku.
+
+Tests (written first; those marked "today" read on the built reader before unit 1, the others after unit 5; `fixture_lexicon_second()`):
+
+| Text (frame) | Expected |
+|---|---|
+| `If hours is under 10 and rate is over 5, the result is 0.` (pay), today | `and(lt(hours, 10), gt(rate, 5))`, `eq(result, 0)` |
+| `If distance is 0 and stops is 0 then the result is 0.` (fare), today | `and(eq(distance, 0), eq(stops, 0))` |
+| `If distance is one and stops is three then fare is five.` (fare) | applicability `and(eq(distance, 1), eq(stops, 3))`, body `eq(result, 5)` |
+| `The result is 0 when distance is 1 and stops is 2.` (fare), today | the same shape, trailing `when` |
+| `fare is 0 when distance is 1 or stops is 2.` (fare) | `or(eq(distance, 1), eq(stops, 2))` |
+| `The code must raise ValueError when distance is negative or stops is negative.` (fare) | `or(lt(distance, 0), lt(stops, 0))`, body the raise |
+| `If distance is 1, then the result is 0.` (fare), today | applicability `eq(distance, 1)` (the comma before `then`) |
+| `If distance is under 3 and over 1 or equal to 5, the result is 0.` (fare), today | `refused`, `and_or_mixed` |
+| `If distance is 1 and stops is 2, then the result is 0 and distance is 3.` (fare), today | `refused` (never partly read) |
+| `If distance is 1 and f is 2` where `f` is no role | `refused`, `unread_token` |
+
+#### 2R unit 9: the second register's entries
+
+Rohan, 2026-12-06: "You can bootstrap from the old one, use it as a "cheat sheet", but the point is to build it right/afresh."
+
+Purpose. The entries the second register ships with, in unit 7's format, each derived for the intent language and the layers of units 2 to 7, and none without its test that reads a sentence through
+the reader (15a, rule 5). The old lexicon is a cheat sheet for which forms exist; none is copied. The forms are those the measurements show missing and that are role-neutral (design item 11).
+
+Files. `uroboros/gse_code_seed_second.py` (`ENTRIES`), `uroboros/gse_code_seed.py` (`ENTRIES` is the first register's entries then the second's; the sign entry `zero` is removed, Q5), `tests/test_gse_code_seed_second.py`,
+`tests/test_gse_code_seed.py` (the root re-pinned on purpose; `the` and `an` leave `NOT_ENTERED`; `zero` leaves the sign rows and joins the list of forms not read in this build). Depends on. Units 1 to 8. Tier Haiku. The lead reads the entries against the forms of the measurements (a worker does not judge its own unit).
+
+Entries (all `register="second"`; sources `curated:<role>`):
+
+| Forms | Role | Operator |
+|---|---|---|
+| the, an | determiner | None, 0, None, None |
+| result, output, return value, returned value | result_ref | None, 0, None, prefix |
+| input | input_marker | None, 0, None, prefix |
+| must, should, shall, will, always | modal | None, 0, None, prefix |
+| never | outcome_negation | None, 0, None, prefix |
+| be | copula | None, 0, None, None |
+| exceed, exceeds | verb_comparator | COMPARE, 2, {1}, prefix |
+| number | noun | None, 0, None, None |
+| the code | subject | None, 0, None, prefix |
+| plus | arithmetic | ADD, 2, None, infix |
+| minus | arithmetic | SUB, 2, None, infix |
+| times, multiplied by | arithmetic | MUL, 2, None, infix |
+| divided by | arithmetic | DIV, 2, None, infix |
+| rounded down | rounding | ROUND_DOWN, 1, None, postfix |
+| the integer part of | rounding | INT_PART, 1, None, prefix |
+
+Not entered, each named in `tests/test_gse_code_seed_second.py` as "not read in this build" and read to a refusal: `cannot`, `can't`, `may`, `dividing`, `starts`, `removes`, `stores`, `does not change anything` (the third register), `no` and the other quantifiers, `exactly` as a verb. The `zero` sign entry and `a zero balance` are in the same list.
+
+Rules. 1. `tests/test_gse_code_seed_second.py` holds `ENTRY_TESTS`, a table from each form to one sentence using it, its frame and the obligation terms it must give; a structural test asserts that every form of `ENTRIES`
+is a key and every key a form, and that no not-entered form is an entry. 2. The sentence of an entry is not a row of units 4 to 8. 3. The root of `seed()` is pinned. 4. Tests that read through the real seed and hold a scripted
+formula reading for a sentence the second register now reads (for example the arithmetic sentences of `tests/test_acceptance.py`, if they reach the seed) are listed by the worker in its report and are not altered without the lead's word;
+tests that read through `fixture_lexicon()` or a scripted `read_code` are not affected.
+
+Tests that must fail before the unit exists (illustrative rows of `ENTRY_TESTS`; the worker writes one for every entry; frames `band`, `pay`, `grade`):
+
+| Form | Sentence | Expected |
+|---|---|---|
+| `the` | `If the hours is under 10, the result is 5.` (pay) | applicability `lt(hours, 10)` |
+| `an` | `If an input hours is over 5, the result is 0.` (pay) | `gt(hours, 5)` |
+| `output` | `The output is at least 1.` (band) | `ge(result, 1)` |
+| `return value` | `The return value must not exceed rate.` (pay) | forbidden, `gt(result, rate)` |
+| `must` | `The result must be 7.` (band) | `eq(result, 7)` |
+| `never` | `The result is never above 100.` (band) | forbidden, `gt(result, 100)` |
+| `be` | `The result must be positive.` (band) | `gt(result, 0)` |
+| `exceeds` | `If hours exceeds rate, the result is 1.` (pay) | `gt(hours, rate)` |
+| `number` | `The result is a positive number.` (band) | `gt(result, 0)` |
+| `the code` | `The code must raise ValueError when n is negative.` (band) | the raise under `lt(n, 0)` |
+| `plus` | `The result is n plus 1.` (band) | `eq(result, add(n, 1))` |
+| `divided by` + `rounded down` | `The result is n divided by 2 rounded down.` (band) | `floordiv(n, 2)` |
+| `zero` (number word) | `If n is zero, the result is zero.` (band) | `eq(n, 0)`, `eq(result, 0)` |
+| `a zero balance` (not entered) | `If a zero n is under 5, the result is 1.` | `refused` |
+| `should` | `The result should be 5.` (band) | `eq(result, 5)` |
+| `always` | `Hours is always at least 1.` (pay) | precondition `ge(hours, 1)` |
+| `the integer part of` | `The result is the integer part of n divided by 2.` (band) | `eq(result, trunc(truediv(n, 2)))` |
+| `cannot` (not entered) | `The result cannot be negative.` (band) | `refused`, `unread_token` over `cannot` |
+| the root | | equals the pinned constant |
+
+#### 2R unit 10: the documents
+
+Purpose. The rows of this phase and the rule that changed, in the documents that state them.
+
+Files. `docs/BUILD_SPEC.md` (the module rows of Phase 2R marked `built`; the pointers added to the Phase 2C text that units 1 and 9 replace are checked; the results of the held-out evaluation recorded here), `docs/INTENT_LANGUAGE.md`
+(The reader, item 1: one sentence, "A statement that gives an outcome and no condition is committed under an applicability that is always true; the registers are `first` and `second`."). `docs/SEMANTIC_COMPUTER.md` is not changed: its table says the reader reads "the registers its lexicon reads".
+`docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched by a worker. Depends on. Unit 9. Tier Haiku.
+
+Tests. None of its own; `tests/test_codes.py` and the documents' consistency checks pass unchanged.
+
+#### 2R unit 11: the acceptance of the phase
+
+Purpose. Show, deterministically and through `cli.main` as `tests/test_contract_acceptance.py` does, that the new forms are read by the first rung and change nothing downstream.
+
+Files. `tests/test_reader_register_acceptance.py`. Depends on. Units 9 and 10. Tier Sonnet. The readings of the 4B, the clauses, the per-span reviewer, the confirmer and the writer are scripted and fail the test if called when they should not be;
+the lexicon is the real seed; everything else is real.
+
+1. **A brief of the new forms is read by rung 1 alone.** On `def pay(hours: int, rate: int) -> int`, a brief of four sentences (an unconditional comparison with a modal, a negated comparison with a conjoined condition, an arithmetic outcome, a raise with a modal) and one example:
+   the record shows `code_reader` `read` for each span; no `clauses`, no `reader.propose` and no `review.review` call; the unit's confirmer is called once on the restatement; the obligations are the intended terms; the restatement text renders each (including `floordiv` and the unconditional rule) and never `Raised(`.
+2. **A refused form still goes down the ladder.** A sentence of an unread form ("The result cannot be negative.", "The code must raise ZeroDivisionError when dividing by zero.") is refused by rung 1 and goes to the clauses rung, unchanged.
+3. **Changing the contract changes what is derived.** Two briefs differing in one comparator ("must not exceed hours" against "must not exceed rate"): the restatement text, the obligations and the planned tests differ in that clause only.
+4. **An unconditional outcome collides with a conditional one at Phase 2S's partition**, and the collision question is asked (the commitment rule is not silent).
+5. **Nothing downstream of the reader changes.** `tests/test_contract_acceptance.py`, `tests/test_acceptance.py` and `tests/test_two_sign_acceptance.py` pass; a test whose scripted rung-3 reading the seed's rung 1 now takes is listed and decided by the lead (unit 9, rule 4); the code table's count is 129.
+6. **Procedure, not a gate (the lead).** The held-out evaluation above, and the corpus re-measure.
+
+#### Phase 2M: the reader's third register (named here, out of scope)
+
+Rohan, 2026-12-07: "yes please", to method-effect sentences being a third register after the second. It is not specified here. It is the sentences that state what a method does to stored state ("drop removes a key", "a SessionCache starts empty",
+"next_up does not change anything", "receive adds qty units of a sku"), which most of the corpus's spans are. What it needs, so that it is its own phase with its own questions (the lead's name, decided):
+
+- The reader emitting **history or effect obligations**, not only `Obligation`s over one call's roles: a body is a term (INTENT_LANGUAGE.md, History obligations), and "drop removes a key" is a statement across calls. The existing forms are `HistoryObligation` (a lifted history with grounding, run as a test), terms over `AtEvent` (a role as it stood at an event), and the effects family of `op_effects.py`. Which one an effect sentence becomes is the first question, and Rohan's.
+- A way to observe state with no recognizer for one problem: the sentence names an effect on a **stored attribute** ("on hand", "the queue"), which is not a parameter and so no role of the frame (`roles_for` holds parameters and the result). The reader would need the class's observing public calls named by the declarations or by the brief, and a rule for which call observes what, without a word of one problem's domain (AGENTS.md).
+- The **verbs of effect** as their own register (adds, removes, stores, starts, empties, does not change) and the sentence forms of "starts empty" and "changes nothing", each with its own ruled meaning: "does not change anything" is a statement that the state before a call equals the state after it, which needs an event reference.
+- The **ladder and the confirmer** need nothing new if those obligations are the language's: restatement and the example check already take histories. Whether `example_check` can decide an effect reading from the examples' calls is the same question as `not_decidable`.
+- The same discipline: held-out sentences, per unit, with the corpus a report and not a target.
+
 ### L8 composition
 
 After the single-module core works. The same obligations, scoped to the export and the unit.
@@ -3540,7 +4153,7 @@ After the single-module core works. The same obligations, scoped to the export a
 
 ## Order
 
-L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
+L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → Phase 2R → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
 
 Scope of the first build: functions, modules, and supplied classes (behaviour across calls). Multi-module work is
 specified here and built after, as the composition family on the working core (rulings, scope of the first
@@ -3555,7 +4168,9 @@ The haiku workflow (rulings, 2026-12-04).
   `form_plan.py`, `next_move.py`, `render_enforcement.py`, `render_request.py`, and, in Phase 2S, `partition.py` and the two-sign
   `detective_adapter.py` (units 2 and 7). In Phase 2C: the reader's `gse_code_parse.py`, `gse_code_sentence.py`, `gse_code_claims.py` and
   `gse_code_complement.py` (units 9, 10, 12 and 13), the conditional raise's solver and partition (units 0b and 0c), the wiring of
-  `state.py`, `next_move.py`, `run.py` and `cli.py` (units 20 and 21) and the acceptance (unit 25). The other Phase 2C units are Haiku's.
+  `state.py`, `next_move.py`, `run.py` and `cli.py` (units 20 and 21) and the acceptance (unit 25). The other Phase 2C units are Haiku's. In Phase 2R: the sentence and
+  claims change that commits an unconditional outcome (unit 1), `gse_code_refer.py` (unit 4), `gse_code_outcome.py` (unit 5), the precondition (unit 5a), `gse_code_arith.py` (unit 6) and the acceptance (unit 11) are Sonnet's; the lexicon format, the number words, the operations
+  of the new labels and `trunc`'s rendering (units 7 and 7a), the pinned conjunction rows, the second register's entries and the documents (units 2, 3, 7, 7a, 8, 9 and 10) are Haiku's, and the lead reads the entries (unit 9). The held-out evaluation is the lead's.
 - Anything a unit's row does not cover stops and escalates to the lead. That includes a new code, and a source
   claiming something outside its column of the source table. The lead checks it against Rohan's words and
   records a ruling if one is needed.
