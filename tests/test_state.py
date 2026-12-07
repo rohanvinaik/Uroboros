@@ -76,6 +76,7 @@ def _state(**overrides) -> State:
         partition=Partition((), ()),
         repairs=(),
         confirmations=(),
+        attributed=(),
     )
     fields.update(overrides)
     return State(**fields)
@@ -84,8 +85,8 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 31
-    assert dataclasses.fields(State)[-1].name == "confirmations"
+    assert len(dataclasses.fields(State)) == 32
+    assert dataclasses.fields(State)[-1].name == "attributed"
 
 
 def test_state_is_frozen():
@@ -371,9 +372,33 @@ def test_a_formula_span_is_pending_only_when_some_admitted_entry_was_confirmed_b
 
 
 def test_a_unit_is_due_when_its_own_spans_are_settled_whatever_another_unit_s_span_is_doing():
-    f1 = _prose("s1.1", "s1")
-    unread = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),))  # s2 is unread, and is no span of m.f
-    assert reading_spans(unread) == ("s2",) and units_due(unread) == ("m.f",)
     g1, f2 = _prose("s2.1", "s2", unit="g"), _prose("s1.1", "s1")
     waiting = _state(brief=_mbrief(), obligations=(f2, g1), readings=(_code_reading(f2), _code_reading(g1, span="s2", reread=True)))
-    assert units_due(waiting) == ("m.f",), "m.g's span waits to be read; m.f's own span does not"
+    assert reading_spans(waiting) == ("s2",)
+    assert units_due(waiting) == ("m.f",), "m.g's span holds an obligation and waits to be read; m.f's own span does not"
+
+
+def test_a_unit_is_not_due_while_a_span_attributed_to_it_is_unread_or_refused_or_its_abstention_unconfirmed():
+    """The lead's decision, 2026-12-06, after the acceptance: a unit is due only when every span attributed to it has a reading or a
+    confirmed abstention; a span with no obligation is attributed to the unit gse_code.chosen_callable picks (State.attributed)."""
+    f1 = _prose("s1.1", "s1")
+    to_f, to_g = (("s1", "m.f"), ("s2", "m.f")), (("s1", "m.f"), ("s2", "m.g"))
+    unread = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),), attributed=to_f)  # s2 is unread
+    assert reading_spans(unread) == ("s2",) and units_due(unread) == ()
+    refused = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1), _code_reading(code="refused", span="s2")), attributed=to_f)
+    assert reading_spans(refused) == ("s2",) and units_due(refused) == ()
+    unjudged = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1), _code_reading(code="non_bearing", span="s2")),
+                      attributed=to_f)
+    assert units_due(unjudged) == ()
+    judged = dataclasses.replace(_code_reading(code="non_bearing", span="s2"), abstention=ReviewResult("reviewer", "confirmed", "", M_REPLY))
+    settled = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1), judged), attributed=to_f)
+    assert reading_spans(settled) == () and units_due(settled) == ("m.f",)
+
+
+def test_an_unread_span_attributed_to_another_unit_does_not_hold_this_one_back_and_one_attributed_to_none_holds_every_unit_back():
+    f1 = _prose("s1.1", "s1")
+    elsewhere = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),), attributed=(("s1", "m.f"), ("s2", "m.g")))
+    assert reading_spans(elsewhere) == ("s2",) and units_due(elsewhere) == ("m.f",)
+    nowhere = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),), attributed=(("s1", "m.f"), ("s2", None)))
+    assert units_due(nowhere) == ()
+    assert units_due(_state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),))) == (), "no attribution: held back"

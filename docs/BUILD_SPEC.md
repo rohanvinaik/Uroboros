@@ -3426,15 +3426,17 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
   (`code_reader`, fixture lexicon) refuses all five (`unparsed` for 1 to 4; `unread_token` on `never` for 5). Rung 2 (`clauses`) abstains for
   1 and is unattested for 2 to 5. Rung 3 (formula) proposes 2, 3 and 5; abstains for 4 (the abstention check dissents, then confirms); for 1,
   whose rung-2 abstention the abstention check dissents from, proposes the pilot's miss on the next read, and abstains at rung 3 after the
-  confirmer's `addition`. Observed sequence of the confirmer: `confirmed` (sentences 2, 3 and 5: sentence 1 is then unread, the per-unit
-  gate), then `addition` quoting the numbered line of `s1.1` (attested: span `s1`, broad empty); sentence 1 is re-read and abstains (the
-  abstention check confirms); no third call is made, since the unit again has the digest of the first confirmation, so the spec's "second
-  confirmation to confirm" did not happen as worded. The run holds no obligation from sentence 1 and no `answer`, and its first `ask` is the
-  collision question with the readings `returns 0` (C) and `returns -100` (D). With the confirmer confirming at once `s1.1` is `known`, its
-  body equal to `s3.1`'s, and the first question (at `(100, 100, 100)`) has no reading that returns 0: the confirmer is what removes the
-  miss. Strict xfail: the example check's `consistent` finding at `(1000, 50, 600)`: the corpus's six `>>>` lines are one history block and
-  the example check returns no finding for a function-scoped reading against a history example. Strict xfail: the witness `(100, 100, 100)` for
-  the question with the reading that returns 0: that question is at `(0, 0, 100)`; `(100, 100, 100)` is the first ask on the confirm-at-once path.
+  confirmer's `addition`. Observed sequence of the confirmer, as first built: `confirmed` (sentences 2, 3 and 5: sentence 1 is then unread, the
+  per-unit gate), then `addition` quoting the numbered line of `s1.1` (attested: span `s1`, broad empty); sentence 1 is re-read and
+  abstains (the abstention check confirms); no third call is made, since the unit again has the digest of the first confirmation. After
+  decision 3 below the sequence is `addition` (the unit is not due while sentence 1, attributed to `price_after`, is unread), then
+  `confirmed`, at the digest the unit has without `s1.1`: the spec's "second confirmation to confirm" happens as worded. The run holds no
+  obligation from sentence 1 and no `answer`, and its first `ask` is the collision question with the readings `returns 0` (C) and
+  `returns -100` (D). With the confirmer confirming at once there is one call, `confirmed`; `s1.1` is `known`, its body equal to
+  `s3.1`'s, and the first question (at `(100, 100, 100)`) has no reading that returns 0: the confirmer is what removes the miss.
+  Decision 2 after the acceptance: the corpus's six `>>>` lines are six point examples `x1.1` to `x1.6`, and the example check's findings
+  are six `consistent`. Strict xfail: the witness `(100, 100, 100)` for the question with the reading that returns 0: that question is at
+  `(0, 0, 100)`; `(100, 100, 100)` is the first ask on the confirm-at-once path.
 - Check 3: the restatements of `band` A and B differ only in `10` and `12`; the obligations' applicability, the enrolled tests
   (`band.band(10)` against `band.band(12)`) and the request differ; each request holds its own brief verbatim. Strict xfail: a writer right for A
   refused by B's tests and repaired. B's tests are at n = 5, 12 and 13, none at n = 11, so A's writer is delivered for B and fails B's own
@@ -3486,6 +3488,17 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    method, a function with no declared return, a defaulted parameter left out) stays one history. `Compiled.history` is still the
    whole block's. Built in `example_compiler.py`; `run.py` and the examples entry of `cli.py` read `obligations`. Check 2: the
    corpus's six lines are the points `x1.1` to `x1.6`, and the example check's six findings are `consistent`; its strict xfail passes.
+3. **A unit is due only when every span attributed to it has a reading or a confirmed abstention (the lead, 2026-12-06; the part of the
+   per-unit ruling at "Decided by the lead, 2026-12-06: the gate is per unit" that it changes).** The gate stays per unit. A waiting span
+   that holds an obligation is its unit's own, as before. A waiting span that holds none (unread, refused, or an abstention not yet
+   confirmed) is attributed to the unit of the callable `gse_code.chosen_callable` picks for it, the reader's own selection (`State.attributed`,
+   one `(span id, unit)` pair for each span, `run._attributed`, made once; the unit is the callable's path cut to two names, as
+   `restatement.unit_key` cuts a scope path); where no callable can be chosen it is attributed to none and holds back every unit.
+   Confirming a unit while a sentence about it is unread would only draw an omission, and a collision asked before its readings settle may
+   be asked about the wrong premises. `State` gains the required field `attributed` (last). Phase 2S checks 1 and 1A, and the `test_cli`
+   test of a test enrolled after the incumbent, are given scripted abstention confirmations again, each with its reason in the test.
+   Known limit: where no callable reads a span, `chosen_callable` returns the first callable whose frame refused it, so a refused span of a
+   brief of several callables is attributed to that one.
 5. **The lexicon of the clauses rung is carried by the Instruments.** `run.Instruments` gains `lexicon: Lexicon | None = None`; `run`'s
    clauses read passes it to `clauses.read_clauses` (None is the seed, as before); `cli.real_instruments` builds the seed once and gives it
    to both `read_code` and `lexicon`. The acceptance harness hands the fixture lexicon in `lexicon` and patches nothing of `clauses`.

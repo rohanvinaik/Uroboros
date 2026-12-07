@@ -180,10 +180,10 @@ def test_predict_gives_one_prediction_per_premise_set_under_one_domain():
     assert 0 in second.allowed and -5 not in second.allowed
 
 
-def test_the_state_has_thirty_one_fields_with_repairs_after_partition_and_confirmations_last():
+def test_the_state_has_thirty_two_fields_with_repairs_after_partition_then_confirmations_and_attributed_last():
     from uroboros import state
-    assert len(dataclasses.fields(state.State)) == 31
-    assert [f.name for f in dataclasses.fields(state.State)][-3:] == ["partition", "repairs", "confirmations"]
+    assert len(dataclasses.fields(state.State)) == 32
+    assert [f.name for f in dataclasses.fields(state.State)][-4:] == ["partition", "repairs", "confirmations", "attributed"]
 
 
 # A real run with a collision: a pinning premise and a bound on the same result, through cli.main with supplied readings.

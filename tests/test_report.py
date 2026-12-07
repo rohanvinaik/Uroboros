@@ -34,6 +34,7 @@ def state(**overrides) -> State:
         partition=Partition((), ()),
         repairs=(),
         confirmations=(),
+        attributed=(),
     )
     fields.update(overrides)
     return State(**fields)

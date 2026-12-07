@@ -15,7 +15,7 @@ from typing import Any, cast
 import pytest
 
 import ladder_fakes
-from uroboros import budget, checker, codes, cli, detective_adapter, detective_banks, gse_reader, model_client, observer, record, run, writer
+from uroboros import budget, checker, codes, cli, detective_adapter, detective_banks, gse_code, gse_reader, model_client, observer, record, run, writer
 from uroboros.brief import read_brief
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
@@ -830,6 +830,11 @@ def test_the_incumbent_is_observed_on_a_test_enrolled_after_it_was_accepted(tmp_
     from uroboros import next_move
 
     r = started(tmp_path, instruments(Script(DOUBLE), REQUIRED))
+    # s2 ("inc returns n plus one") is attributed to the unit of `double` by gse_code.chosen_callable (no callable reads it), and a unit
+    # is due only when each span attributed to it is read or its abstention confirmed (2026-12-06, after the 2C acceptance): s2 starts
+    # as a confirmed abstention, so s1's unit is confirmed first; the read of s2 below replaces it.
+    r.readings["s2"] = SpanReading("s2", None, (), (), None, rung="reader", abstention=ReviewResult("reviewer", "confirmed", "", REPLY),
+                                   code_reading=gse_code.Reading("non_bearing", (), (), (), (), {}))
     run._read(r, run.assemble(r), dataclasses.replace(next_move.next_move(run.assemble(r)), spans=("s1",)))
     settle_incumbent(r, written(DOUBLE, "def inc(n: int) -> int:\n    return n\n"))
     assert r.incumbent is not None and r.incumbent.observations

@@ -216,6 +216,7 @@ class Run:
     outcomed: tuple[Any, Any] | None = None  # the last (key, outcomes) of _outcomes: pure in its inputs
     answer_conditions: set[str] = field(default_factory=set)  # ids of the input conditions an answer made ("R never occurs")
     confirmations: list[Confirmation] = field(default_factory=list)  # each unit's verdicts, in order (2C unit 21)
+    attribution: tuple[tuple[str, str | None], ...] | None = None  # _attributed's answer, made once
 
 
 # The record.
@@ -342,7 +343,20 @@ def assemble(run: Run) -> State:
         partition=split,
         repairs=op_repair.repair_rivals(obligations, split.collisions, run.brief, run.options.ceiling.value),
         confirmations=tuple(run.confirmations),
+        attributed=_attributed(run),
     )
+
+
+def _attributed(run: Run) -> tuple[tuple[str, str | None], ...]:
+    """Each span's unit: the callable gse_code.chosen_callable picks for it (the reader's own selection), cut to its first two names as
+    restatement.unit_key cuts a scope path, None when none can be chosen. Pure in the brief and the lexicon: made once."""
+    if run.attribution is None:
+        found = []
+        for span in run.brief.spans:
+            chosen = gse_code.chosen_callable(run.brief, span, run.instruments.lexicon)
+            found.append((span.id, None if chosen is None else ".".join(chosen.path[:2])))
+        run.attribution = tuple(found)
+    return run.attribution
 
 
 def _outcomes(run: Run, obligations: tuple, generated: tuple) -> tuple:

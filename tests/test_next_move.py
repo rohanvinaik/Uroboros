@@ -118,6 +118,7 @@ def base(**overrides) -> State:
         partition=Partition((), ()),
         repairs=(),
         confirmations=(),
+        attributed=(),
     )
     fields.update(overrides)
     return State(**fields)
@@ -1243,15 +1244,15 @@ def formula_span(ob, span_id, reviews, *, reread=False):
     return SpanReading(span_id, ReaderResult("reader", "proposed", (), REPLY), (Checked("admitted", ob, ""),), reviews, None, reread=reread)
 
 
-def test_a_span_whose_abstention_check_abstained_goes_to_ask_not_to_read_while_another_span_is_pending():
+def test_a_span_whose_abstention_check_abstained_goes_to_ask_before_any_unit_is_confirmed():
     one = prose("s1.1", "s1")
     abstained = dataclasses.replace(SpanReading("s2", None, (), (), None, code_reading=gse_code.Reading("non_bearing", (), (), (), (), {})),
                                     abstention=review("abstained"))
     both = two_read(obligations=(one,), readings=(code_reading(one, "s1"), abstained))
-    assert (next_move(both).kind, next_move(both).units) == ("read", ("docs.f",)), "the pending span's unit is confirmed first (per unit)"
-    confirmed = dataclasses.replace(both, confirmations=(verdict("docs.f", digest_of(one), "confirmed"),))
-    move = next_move(confirmed)
-    assert (move.kind, move.warrant) == ("ask", (("reviewer", "abstained"),)) and move.spans == ("s2",)
+    move = next_move(both)
+    assert (move.kind, move.warrant) == ("ask", (("reviewer", "abstained"),)) and move.spans == ("s2",), \
+        "an abstention the abstention check did not settle is an unsettled span: no unit is confirmed before it (2026-12-06, after the acceptance)"
+    assert units_due(both) == ()
 
 
 def test_a_span_of_a_known_obligation_void_for_unsupported_query_is_still_read_again():

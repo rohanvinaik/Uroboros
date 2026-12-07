@@ -408,15 +408,16 @@ def test_check_2_no_span_of_the_brief_is_read_by_the_first_two_rungs_so_the_form
 
 def test_check_2_the_confirmer_removes_sentence_1_with_an_attested_quote_and_the_run_asks_the_collision_question(discount_dissented):
     ran = discount_dissented
-    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "confirmed"), ("confirmer", "addition")]
-    dissent = confirmations_of(ran)[1]
+    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "addition"), ("confirmer", "confirmed")]
+    dissent = confirmations_of(ran)[0]
     assert dissent["spans"] == ["s1"] and dissent["restatement_quote"].startswith("1. [s1.1] For discount_price.price_after")
     assert dissent["acts"]["obligations"] == ["s1.1"] and dissent["acts"]["spans"] == ["s1"] and dissent["broad"] == []
     assert not [i for i in final_obligations(ran) if i.startswith("s1.")], "the run holds no obligation from sentence 1"
     assert final_obligations(ran) == {**{f"x1.{n}": "known" for n in range(1, 7)}, "s2.1": "known", "s3.1": "known", "s5.1": "known"}
-    final_digest = confirmations_of(ran)[0]["digest"]
-    assert [c.digest for c in ran.last.confirmations if c.result.code == "confirmed"] == [final_digest], \
-        "the first confirmation stands at the digest the unit has again: no second call is needed"
+    first, second = confirmations_of(ran)
+    assert first["digest"] != second["digest"], "the unit is confirmed once more, at the digest it has without sentence 1"
+    assert [c.digest for c in ran.last.confirmations if c.result.code == "confirmed"] == [second["digest"]]
+    assert len(ran.calls["confirm"].calls) == 2
     assert not ran.of("answer") and ran.of("question"), "no answer, and the run asks"
     asked = ran.of("question")[0]["text"]
     assert "allows no outcome for these calls" in asked and "returns 0" in asked
@@ -426,10 +427,10 @@ def test_check_2_the_confirmer_removes_sentence_1_with_an_attested_quote_and_the
 def test_check_2_with_the_confirmer_confirming_at_once_the_obligation_from_sentence_1_is_known(discount_confirmed):
     """The pilot's miss, which the confirmer's dissent removes above, is known when the confirmer confirms: the confirmer is what removes it."""
     ran = discount_confirmed
-    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "confirmed"), ("confirmer", "confirmed")]
+    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "confirmed")]
     obligations = {ob.id: ob for ob in ran.last.obligations}
     assert obligations["s1.1"].status == "known" and obligations["s1.1"].body == obligations["s3.1"].body
-    assert len(ran.calls["confirm"].calls) == 2
+    assert len(ran.calls["confirm"].calls) == 1, "one call: the unit is not confirmed while sentence 1 is unread"
 
 
 def test_check_2_with_the_confirmer_confirming_at_once_the_first_question_is_at_100_100_100_and_no_reading_of_it_returns_0(discount_confirmed):

@@ -166,6 +166,7 @@ class State:
     partition: Partition
     repairs: tuple[Repair, ...]
     confirmations: tuple[Confirmation, ...]
+    attributed: tuple[tuple[str, str | None], ...]  # each span's unit by gse_code.chosen_callable (None: none can be chosen), for units_due
 
 
 def next_rung(rung: str) -> str:
@@ -249,20 +250,40 @@ def confirmation_at(state: State, unit: str) -> Confirmation | None:
 
 def units_due(state: State) -> tuple[str, ...]:
     """The units with a proposed prose obligation, in first-appearance order, whose own spans are all settled (none waits to be read: a
-    confirmation belongs to a unit, S7; the lead's decision, 2026-12-06) and that have no Confirmation of code confirmed or abstained at
+    confirmation belongs to a unit, S7; the lead's decision, 2026-12-06), when no span that belongs to no unit yet is unsettled (unread,
+    refused, or an abstention not yet judged: the lead's decision, 2026-12-06, after the acceptance), and that have no Confirmation of code confirmed or abstained at
     the digest their restatement has now."""
     prose = _prose_spans(state)
     waiting = set(reading_spans(state))
+    blocked = _blocked(state, waiting)
     units = dict.fromkeys(restatement.unit_key(ob) for ob in state.obligations if ob.provenance.span in prose and ob.status == "proposed")
     due = []
     for unit in units:
         spans = {prose[ob.provenance.span] for ob in unit_obligations(state, unit)}
-        if spans & waiting:
+        if spans & waiting or blocked is None or unit in blocked:
             continue
         digest = restatement.restate(unit, unit_obligations(state, unit), state.brief).digest
         if not any(c.unit == unit and c.digest == digest and c.result.code in _DONE_CODES for c in state.confirmations):
             due.append(unit)
     return tuple(due)
+
+
+def _blocked(state: State, waiting: set[str]) -> frozenset[str] | None:
+    """The units a waiting span with no obligation holds back, or None when such a span holds back every unit. Such a span (unread,
+    refused, an abstention not yet confirmed) is not settled (the lead's decision, 2026-12-06, after the acceptance: a unit is due
+    only when every span attributed to it has a reading or a confirmed abstention). It is attributed to the unit of the callable
+    `gse_code.chosen_callable` picks for it (`State.attributed`, one derivation, the reader's own selection); where none can be chosen
+    it is attributed to none, and holds back every unit. A waiting span that holds an obligation is its unit's own."""
+    held = {ob.provenance.span for ob in state.obligations}
+    attributed = dict(state.attributed)
+    units: set[str] = set()
+    for span in state.brief.spans:
+        if span.id in waiting and (span.start, span.end) not in held:
+            unit = attributed.get(span.id)
+            if unit is None:
+                return None
+            units.add(unit)
+    return frozenset(units)
 
 
 def pending_questions(state: State) -> tuple[Question, ...]:
