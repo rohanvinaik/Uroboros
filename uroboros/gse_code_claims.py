@@ -57,7 +57,7 @@ class Claim:
 def claims(trees: tuple, tokens: tuple[Token, ...], frame: Frame) -> tuple[Claim, ...]:
     """Every tree's claims, then the coverage gate's, in the order of the text."""
     found = [claim for tree in trees for claim in _of_tree(tree, frame)]
-    found += _uncovered(found, tokens, _refused_sentences(trees, tokens))
+    found += _uncovered(found, tokens, _refused_sentences(trees, tokens) + [gap for tree in trees for gap in _joins(tree)])
     return tuple(sorted(found, key=lambda claim: claim.span[0]))
 
 
@@ -146,6 +146,14 @@ def _uncovered(found: list[Claim], tokens: tuple[Token, ...], accounted: list[Sp
                 runs.append([token])
         previous_open = open_
     return [_refused("unread_token", (run[0].span[0], run[-1].span[1])) for run in runs]
+
+
+def _joins(tree) -> list[Span]:
+    """The connective between the statements an `and` joins: the gap between one statement's span and the next's is accounted for."""
+    if not isinstance(tree, Linked) or tree.linker != "AND":
+        return []
+    gaps = [(a.span[1], b.span[0]) for a, b in zip(tree.clauses, tree.clauses[1:])]
+    return gaps + [gap for child in tree.clauses for gap in _joins(child)]
 
 
 def _refused_sentences(trees: tuple, tokens: tuple[Token, ...]) -> list[Span]:

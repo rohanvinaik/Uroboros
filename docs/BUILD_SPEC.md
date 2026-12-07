@@ -3957,6 +3957,8 @@ Tests that must fail before the unit exists (`fixture_lexicon_second()`; frame `
 
 Decisions recorded here (unit 5a built). (1) The row `Hours must be at least 0 and rate must be at least 1.` is tested with a comma: the built coverage gate (Phase 2C unit 12) refuses a joining `and` between two statements as an unread token (`If n is under 10, the result is 5 and the result is 6.` is refused the same way), and unit 5a does not change it; the lead's ruling is awaited. (2) A statement that opens with a parameter, an optional copula and a modal is a precondition start for `Reader.clause_end` too, so a predicate ends before the next precondition. (3) The unit 4 row `If result is under 10, the output is 5.` is asserted in `tests/test_gse_code_sentence.py`.
 
+Follow-up to unit 5a (the lead, 2026-12-07; built in the sentence layer). Two statements joined by `and` or a comma are two claims, each under the sentence's condition when it has one: `If n is under 10, the result is 5 and the result is 6.` reads two obligations under `lt(n, 10)`. A statement with its own condition keeps it; a semicolon does not carry the condition (Phase 2R unit 1's row stands); the connective between joined statements is accounted for by the coverage gate (`gse_code_claims._joins`). Unit 5a's row is restored to `and`, and the first Phase 2C wording that a joining `and` is an unread token no longer holds.
+
 #### 2R unit 6: arithmetic operands
 
 Purpose. Design items 7 and 8: an operand of an outcome or of a comparison is one arithmetic operation over parameters and number literals.

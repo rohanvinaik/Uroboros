@@ -94,19 +94,33 @@ class _Sentence:
 
     def _statements(self, i: int) -> tuple[list | Unread, int]:
         trees: list = []
+        condition: Clause | None = None  # the condition of the statement before, carried by a comma or `and` (the lead, 2026-12-07)
         while True:
             tree, i = self._statement(i)
             if isinstance(tree, Unread):
                 return tree, i
+            tree = self._under(tree, condition)
+            condition = tree.clauses[0] if isinstance(tree, Linked) and tree.linker == "IMPLIES" else None
             trees.append(tree)
             nxt = self._join(i)
             if nxt is None:
                 return trees, i
-            i = nxt
+            i, carried = nxt
+            condition = condition if carried else None
 
-    def _join(self, i: int) -> int | None:
-        """The index of the next statement when a comma, a semicolon or `and` joins one to the one before; else None."""
+    def _under(self, tree: Linked | Clause, condition: Clause | None) -> Linked | Clause:
+        """A statement with an outcome and no condition of its own, after a comma or `and` that carries a condition, is under that condition."""
+        if condition is None or not isinstance(tree, Clause) or tree.kind != "statement":
+            return tree
+        (outcome,) = tree.parts
+        return Linked("IMPLIES", (condition, Clause("consequent", (outcome,), outcome.span)), tree.span)
+
+    def _join(self, i: int) -> tuple[int, bool] | None:
+        """The index of the next statement when a comma, a semicolon or `and` joins one to the one before, and whether the join carries the
+        condition of the statement before (a comma or `and` does, a semicolon does not); else None."""
+        carried = True
         if self.r.punct(i, (",", ";")):
+            carried = not self.r.punct(i, (";",))
             i += 1
             if self.r.label(i) == "AND":
                 i += self.r.length(i)
@@ -114,7 +128,7 @@ class _Sentence:
             i += self.r.length(i)
         else:
             return None
-        return None if self._finished(i) else i
+        return None if self._finished(i) else (i, carried)
 
     # ---- one statement ----
 

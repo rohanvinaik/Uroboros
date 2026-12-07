@@ -406,13 +406,31 @@ def test_the_result_with_a_modal_is_the_outcome_of_unit_5_not_a_precondition():
     assert not obligations.is_precondition(ob, ("hours", "rate"))
 
 
-def test_two_preconditions_joined_by_a_comma_are_two_obligations():
-    """The spec's row joins them with `and`; the built coverage gate (2C unit 12) refuses a joining `and` as an unread token, so the row is
-    stated with a comma, which it reads (reported to the lead)."""
-    reading = _pay("Hours must be at least 0, rate must be at least 1.")
-    assert reading.code == "read"
-    assert [(o.sign, o.applicability, o.body) for o in reading.obligations] == [
-        ("required", PAY_TRUE, terms.Op("ge", (PAY_HOURS, terms.Lit(0)))), ("required", PAY_TRUE, terms.Op("ge", (PAY_RATE, terms.Lit(1))))]
+def test_two_preconditions_joined_by_and_or_a_comma_are_two_obligations():
+    expected = [("required", PAY_TRUE, terms.Op("ge", (PAY_HOURS, terms.Lit(0)))), ("required", PAY_TRUE, terms.Op("ge", (PAY_RATE, terms.Lit(1))))]
+    for text in ("Hours must be at least 0 and rate must be at least 1.", "Hours must be at least 0, rate must be at least 1."):
+        reading = _pay(text)
+        assert reading.code == "read", reading.refused
+        assert [(o.sign, o.applicability, o.body) for o in reading.obligations] == expected
+
+
+def test_statements_joined_by_and_or_a_comma_after_a_condition_are_each_under_it():
+    """The lead's ruling of 2026-12-07: two statements joined by `and` (or a comma) are two claims, each under the sentence's condition."""
+    under = terms.Op("lt", (PAY_HOURS, terms.Lit(10)))
+    result = terms.Role("result", "int")
+    for text in ("If hours is under 10, the result is 5 and the result is 6.", "If hours is under 10, the result is 5, the result is 6."):
+        reading = _pay(text)
+        assert reading.code == "read", reading.refused
+        assert [(o.applicability, o.body) for o in reading.obligations] == [
+            (under, terms.Op("eq", (result, terms.Lit(5)))), (under, terms.Op("eq", (result, terms.Lit(6))))]
+
+
+def test_a_semicolon_does_not_carry_the_condition_and_a_statement_with_its_own_condition_keeps_it():
+    under = terms.Op("lt", (PAY_HOURS, terms.Lit(10)))
+    reading = _pay("If hours is under 10, the result is 5; the result is 6.")
+    assert [o.applicability for o in reading.obligations] == [under, PAY_TRUE]
+    reading = _pay("If hours is under 10, the result is 5 and the result is 6 when rate is 1.")
+    assert [o.applicability for o in reading.obligations] == [under, terms.Op("eq", (PAY_RATE, terms.Lit(1)))]
 
 
 def test_the_parameter_named_result_is_the_subject_and_the_body_is_on_the_result_role():
