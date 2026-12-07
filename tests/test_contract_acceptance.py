@@ -163,7 +163,7 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, writes:
     wrapped = {name: fn if isinstance(fn, Calls) else Calls(fn) for name, fn in given.items()}
     base = cli.real_instruments()
     tools = run.Instruments(**{**base.__dict__, "write": write, "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
-                               **ladder_fakes.defaults(), "read_code": functools.partial(gse_code.read_span, lexicon=fixture_lexicon()),
+                               **ladder_fakes.defaults(), "read_code": functools.partial(gse_code.read_span, lexicon=fixture_lexicon()), "lexicon": fixture_lexicon(),
                                **silent_banks(), **wrapped})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
             "--out", str(out), "--ceiling", str(ceiling), "--authority", "operator", "--test-timeout", "5", "--no-detective"]
@@ -178,9 +178,7 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, writes:
             firsts.append(found)
         return found
 
-    fixture_clauses = functools.partial(clauses_module.read_clauses, lexicon=fixture_lexicon())
-    with mock.patch.object(run, "drive", recorded_drive(finished)), mock.patch.object(run, "assemble", first_assembled), \
-            mock.patch.object(clauses_module, "read_clauses", fixture_clauses):
+    with mock.patch.object(run, "drive", recorded_drive(finished)), mock.patch.object(run, "assemble", first_assembled):
         code = cli.main(argv, stdin=io.StringIO(stdin), stdout=stdout, instruments=tools)
     ran = Ran(code, out, stdout.getvalue(), tuple(requests), firsts[0] if firsts else None, finished[-1] if finished else None, wrapped)
     for final in finished:

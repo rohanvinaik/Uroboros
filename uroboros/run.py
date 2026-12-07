@@ -115,6 +115,7 @@ from uroboros import (
 from uroboros.brief import Brief, Span
 from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Fate, Residual
+from uroboros.gse_code_lexicon import Lexicon
 from uroboros import terms, values
 from uroboros.brief import roles_for
 from uroboros.obligations import HistoryObligation, Obligation, Provenance, is_precondition
@@ -150,6 +151,7 @@ class Instruments:
     lint_fixable: Callable[[str, str], frozenset]
     lint_fix: Callable[[str, str], str | None]
     decompose: Callable[..., str | None]
+    lexicon: Lexicon | None = None  # the lexicon the clauses rung reads with (None: the seed); rung 1's `read_code` carries its own
 
 
 @dataclass(frozen=True)
@@ -667,7 +669,7 @@ def _rung_clauses(run: Run, span: Span, previous: tuple[str, ...], refused: gse_
         return stands, refused, result
     if result.code != "proposed":
         return None, refused, result
-    read = clauses_module.read_clauses(result, run.brief, span)
+    read = clauses_module.read_clauses(result, run.brief, span, run.instruments.lexicon)
     run.readings[span.id] = dataclasses.replace(stands, code_reading=read)
     _took(run, "gse_code", {"span": span.id, "number_from": 1, "clauses": result.clauses}, {"result": read})
     _code_log(run, gse_code.SOURCE, span, read)

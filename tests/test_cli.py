@@ -1575,6 +1575,33 @@ def test_a_span_the_lexicon_refuses_has_its_clauses_read_and_the_clauses_obligat
     assert reading.rung == "clauses" and reading.clauses is not None and reading.code_reading is not None
 
 
+def test_the_clauses_read_uses_the_lexicon_the_instruments_carry(tmp_path):
+    """The seam of the acceptance (the lead's decision, 2026-12-06): the lexicon is an Instruments field, rung 1's and the clauses
+    rung's alike, so a test hands one lexicon to both and patches nothing."""
+    from unittest import mock
+
+    from uroboros import gse_code_lexicon
+
+    seen: list = []
+    real = clauses_module.read_clauses
+
+    def spy(result, brief, span, lexicon=None):
+        seen.append(lexicon)
+        return real(result, brief, span, lexicon)
+
+    def clauses(brief, span, *, num_predict, timeout, previous=()):
+        return clauses_module.ClausesResult(clauses_module.SOURCE, "proposed", (clauses_module.Restated(span.text, AGE_SENTENCE),), REPLY)
+
+    carried = gse_code_lexicon.seed()
+    tools = instruments(Script(AGE_WRITE), {}, clauses=Calls(clauses), propose=never("reader.propose"), review=never("review.review"),
+                        lexicon=carried)
+    r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
+    with mock.patch.object(clauses_module, "read_clauses", spy):
+        read_move(r)
+    assert seen == [carried] and statuses(r) == {"s1.1": "known"}
+    assert cli.real_instruments().lexicon is not None
+
+
 def test_a_span_refused_at_both_reaches_the_formula_rung_where_the_gse_and_the_per_span_reviewer_are_called(tmp_path):
     gse_calls: list[str] = []
     reviewed: list[str] = []

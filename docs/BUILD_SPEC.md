@@ -3486,6 +3486,10 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    method, a function with no declared return, a defaulted parameter left out) stays one history. `Compiled.history` is still the
    whole block's. Built in `example_compiler.py`; `run.py` and the examples entry of `cli.py` read `obligations`. Check 2: the
    corpus's six lines are the points `x1.1` to `x1.6`, and the example check's six findings are `consistent`; its strict xfail passes.
+5. **The lexicon of the clauses rung is carried by the Instruments.** `run.Instruments` gains `lexicon: Lexicon | None = None`; `run`'s
+   clauses read passes it to `clauses.read_clauses` (None is the seed, as before); `cli.real_instruments` builds the seed once and gives it
+   to both `read_code` and `lexicon`. The acceptance harness hands the fixture lexicon in `lexicon` and patches nothing of `clauses`.
+   Built; tested in `tests/test_cli.py`.
 
 ### L8 composition
 

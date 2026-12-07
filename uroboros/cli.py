@@ -269,12 +269,13 @@ def _outcome(started: run.Run, directory: Path, module: str, result: str, reason
 # The real instruments.
 
 def real_instruments() -> run.Instruments:
+    lexicon = gse_code_lexicon.seed()
     return run.Instruments(
         propose=reader.propose,
         review=review.review,
         review_abstention=review.review_abstention,
         read_gse=gse_reader.read_span,
-        read_code=functools.partial(gse_code.read_span, lexicon=gse_code_lexicon.seed()),
+        read_code=functools.partial(gse_code.read_span, lexicon=lexicon),
         clauses=clauses.propose,
         confirm=confirm.confirm,
         write=writer.write,
@@ -286,6 +287,7 @@ def real_instruments() -> run.Instruments:
         lint_fixable=_lint_fixable,
         lint_fix=_lint_fix,
         decompose=_decompose,
+        lexicon=lexicon,
     )
 
 
