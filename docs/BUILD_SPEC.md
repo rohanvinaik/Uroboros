@@ -4025,7 +4025,9 @@ Purpose. The restatement renders every term the reader emits; `trunc` is the one
 
 Files. `uroboros/restatement.py` (`_CALLS["trunc"] = "the integer part of {0}"`), `tests/test_restatement.py`. Depends on. Unit 7. Tier Haiku.
 
-Tests that must fail before the unit exists: `words(trunc(truediv(hours, 2)))` is `the integer part of hours divided by 2`; the restatement of a unit holding `eq(result, trunc(truediv(hours, 2)))` has that line and no `trunc(`; the existing `floordiv` line is unchanged ("divided by and rounded down").
+Tests that must fail before the unit exists: `words(trunc(truediv(hours, 2)))` is `the integer part of (hours divided by 2)`; the restatement of a unit holding `eq(result, trunc(truediv(hours, 2)))` has that line and no `trunc(`; the existing `floordiv` line is unchanged ("divided by and rounded down").
+
+Decision of the lead (Q1, 2026-12-07, recorded here): the division is parenthesized, "the integer part of (hours divided by 2)". Unparenthesized, the words also read as "(the integer part of hours) divided by 2"; the restatement is what the confirmer judges, so it must not be ambiguous. The expected string above is corrected to match. The rendering is `_CALLS["trunc"] = "the integer part of {0}"`, with the argument nested as every one-argument call's is.
 
 #### 2R unit 8: conjoined conditions, `then`, a trailing `when`: pinned
 

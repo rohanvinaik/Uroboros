@@ -95,14 +95,14 @@ def test_an_l3_internal_operator_is_a_value_error_naming_it(name):
 
 # 2R unit 7a (docs/BUILD_SPEC.md, Phase 2R): trunc, the integer part of a division, has its words.
 
-def test_the_integer_part_of_a_division_reads_in_words_without_parentheses():
+def test_the_integer_part_of_a_division_reads_in_words_with_the_division_parenthesized():
     term = OP("trunc", (OP("truediv", (PRICE, LIT(2))),))
-    assert words(term) == "the integer part of price divided by 2"
+    assert words(term) == "the integer part of (price divided by 2)"
 
 
 def test_a_result_equal_to_the_integer_part_has_that_line_and_no_trunc_call():
     text = words(OP("eq", (RESULT_INT, OP("trunc", (OP("truediv", (PRICE, LIT(2))),)))), "result")
-    assert text == "result equals the integer part of price divided by 2"
+    assert text == "result equals the integer part of (price divided by 2)"
     assert "trunc(" not in text
 
 

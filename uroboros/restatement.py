@@ -46,6 +46,7 @@ _INFIX = {
 _CALLS = {
     "len": "the length of {0}", "abs": "the absolute value of {0}", "sum": "the sum of {0}",
     "sorted": "{0} in order", "distinct": "the distinct values of {0}",
+    "trunc": "the integer part of {0}",
 }
 
 
@@ -123,8 +124,6 @@ def _op_words(term: terms.Op, result: str | None) -> str:
         return f"if {test} then {then} otherwise {other}"
     if name == "getitem":
         return f"element {_words(args[1], nested=True, result=result)} of {_words(args[0], nested=True, result=result)}"
-    if name == "trunc":
-        return "the integer part of " + _words(args[0], nested=False, result=result)
     if name in _CALLS:
         return _CALLS[name].format(_words(args[0], nested=True, result=result))
     if name == "min":
