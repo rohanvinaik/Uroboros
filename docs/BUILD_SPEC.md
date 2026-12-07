@@ -3697,7 +3697,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `tests/test_gse_code_conjunction.py` | 8: conjoined conditions, `then`, a trailing `when`, pinned | Haiku | built |
 | `gse_code_seed_second.py`, `gse_code_seed.py` | 9: the second register's entries, each with its test | Haiku | built |
 | the documents | 10: these rows and the rule that changed | Haiku | built |
-| `tests/test_reader_register_acceptance.py` | 11: the acceptance of the phase | Sonnet | |
+| `tests/test_reader_register_acceptance.py` | 11: the acceptance of the phase | Sonnet built |
 
 #### Order of Phase 2R
 
@@ -4139,6 +4139,24 @@ the lexicon is the real seed; everything else is real.
 4. **An unconditional outcome collides with a conditional one at Phase 2S's partition**, and the collision question is asked (the commitment rule is not silent).
 5. **Nothing downstream of the reader changes.** `tests/test_contract_acceptance.py`, `tests/test_acceptance.py` and `tests/test_two_sign_acceptance.py` pass; a test whose scripted rung-3 reading the seed's rung 1 now takes is listed and decided by the lead (unit 9, rule 4); the code table's count is 129.
 6. **Procedure, not a gate (the lead).** The held-out evaluation above, and the corpus re-measure.
+
+##### Results (2026-12-07, unit 11)
+
+`tests/test_reader_register_acceptance.py`: 11 passed, no xfail. Through `cli.main` with the shipped seed (both registers; `cli.real_instruments()`, not the fixture lexicon) on
+`def pay(hours: int, rate: int) -> int`; scripted and failing if called where the check says they must not be: the 4B's proposals, its clauses, the per-span reviewer, the abstention check and the writer;
+the confirmer is the real one over a scripted chat. The consistency checks of `tests/test_contract_acceptance.py` are asserted on every run.
+
+- Check 1: a brief of four sentences (an unconditional negated comparison with a modal, a negated comparison under a conjoined condition, an arithmetic outcome under a condition, a raise with a modal) and one example.
+  Passes: `code_reader` `read` for each span; no `clauses`, `reader` or `reviewer` reply and no `propose`, `review`, `review_abstention` or `clauses` call; the confirmer called once; the obligations equal the intended terms (signs, applicabilities, bodies);
+  the restatement renders the unconditional rule with no "where", `floordiv` as "divided by and rounded down", and no `Raised(` in it or in the output.
+- Check 2: passes. "The result cannot be negative." is refused `unread_token` over `cannot`, and "The code must raise ZeroDivisionError when dividing by zero." over `dividing`; each goes to the clauses rung (unattested) and then the formula rung, unchanged.
+- Check 3: passes. Two briefs differing in `hours` against `rate` in one comparator: the restatements differ in the one line of that clause, the obligations differ in that clause's body only, the planned tests differ.
+- Check 4: passes. "The result is 5." with "If hours is under 10, the result is 6." both read; the run asks the collision question ("allows no outcome for these calls", naming both statements) and hands back, since no answer is given.
+- Check 5: the code table's count is 129 (a test of its own here). The other three acceptance files are run by the same suite and pass; no test's scripted rung-3 reading was found taken by the seed's rung 1 in this unit's runs (rule 4 stays the lead's to decide on the whole suite).
+- A choice of the test's briefs, not a finding: an unconditional bound on the result ("must be at least 0") collides at the partition with a raise sentence, since `ge(result, 0)` does not hold of a raise; the test's brief uses the forbidden form ("must not be negative"), which does not.
+
+Corpus re-measure, a report and not a target (all 44 briefs of `experiments/stress-20261205/MANIFEST.json`, `gse_code.read_span` with the seed): 2 of 404 prose spans read (Phase 2C: 0 of 404; 285 `unparsed`, 119 `unread_token`).
+Refusals of the other 402 by the first refusal's reason: `unread_token` 271, `unparsed` 106, `no_outcome` 14, `type_mismatch` 4, `subject_ambiguous` 4, `result_misplaced` 2, `range_unspecified` 1. As the design says, most of the corpus is the third register (Phase 2M) and the count was expected to move little.
 
 #### Phase 2M: the reader's third register (named here, out of scope)
 
