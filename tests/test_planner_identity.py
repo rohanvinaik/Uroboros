@@ -48,6 +48,7 @@ def recorded(monkeypatch, reference: bool):
         if reference:
             patch.setattr(separators, "_deduplicated", deduplicated_pairwise)
             patch.setattr(separators, "_live", lambda premises, assignment, claim: (premises, {}))
+            patch.setattr(separators, "_computed_by", lambda term, env, key: tuple(separators._computed_fresh(term, env)))
         patch.setattr(separators, "plan", keep(originals[0]))
         patch.setattr(separators, "outcomes_at", keep(originals[1]))
         patch.setattr(partition, "partition", keep(originals[2]))
@@ -124,3 +125,4 @@ def test_the_hash_based_deduplication_keeps_the_values_the_pairwise_one_keeps():
         pool = POOL[start:] + POOL[:start]
         kept, reference = separators._deduplicated(pool), deduplicated_pairwise(pool)
         assert len(kept) == len(reference) and all(a is b for a, b in zip(kept, reference))
+

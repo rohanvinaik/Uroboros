@@ -3481,6 +3481,9 @@ model; no `Raised(` is in a text sent to a model or in the stdout; the record ha
    the value it picks for a role depends on the roles it enumerates, so `directions` drops the premises only when the component,
    apart from the inputs, is the same without them (else it keeps them all), and puts back into the witness the input roles only the
    dropped premises joined. Built. On the corpus brief with its six points (ceiling 40) the plan takes 14 seconds, from 44 with (a).
+   (c) `_computed` remembers each term's computed values by the term's identity and the probe's exact-typed key (the same premise terms are
+   computed at the same probes by every rival; equality of terms is not the key, since `Lit(1)` equals `Lit(True)`). Built. The plan
+   takes 11 seconds.
 2. **Calls of a declared top-level function in one doctest block are point examples.** A block of several groups, each a call of a
    declared top-level function (no receiver, no assignment) that states a value or a raise, with a declared return and every parameter
    a literal, compiles to one point `Obligation` per call, ids `x1.1`, `x1.2`, ... (a function has no receiver state for the calls to

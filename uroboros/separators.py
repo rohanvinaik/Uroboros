@@ -361,18 +361,44 @@ def _raised(term_list: list[Term]) -> list:
 
 def _computed(term_list: list[Term], env: dict[str, object]) -> list:
     """The values the terms compute at the probe: each non-literal subterm that reads only the roles of env, and no
-    free variable, evaluated there when defined."""
+    free variable, evaluated there when defined. Each term's values are remembered by the term and the probe (the lead's decision,
+    2026-12-06: the same terms are computed at the same probes by every rival), and are the same lists as computing them again."""
     found: list = []
+    key_of_env = tuple((name, value_key(value)) for name, value in env.items())
     for term in term_list:
-        for _path, sub in operators.term_sites(term):
-            if isinstance(sub, Lit) or not _keys(sub) <= env.keys() or terms.free_vars(sub):
-                continue
-            try:
-                value = evaluate(sub, env)
-            except ValueError:
-                continue
-            if not isinstance(value, Undefined):
-                _flatten(value, found)
+        found.extend(_computed_by(term, env, key_of_env))
+    return found
+
+
+_COMPUTED: dict[tuple, tuple[Term, tuple]] = {}
+_COMPUTED_LIMIT = 200_000
+
+
+def _computed_by(term: Term, env: dict[str, object], key_of_env: tuple) -> tuple:
+    """The term's values at the probe, remembered by the term's identity (the same object is asked again by every rival; terms that
+    are equal as dataclasses may differ in a literal's type, Lit(1) and Lit(True), so equality is not the key) and the probe's
+    exact-typed key. The remembered entry holds the term, so its id is not reused while it is remembered."""
+    key = (id(term), key_of_env)
+    found = _COMPUTED.get(key)
+    if found is None or found[0] is not term:
+        found = (term, tuple(_computed_fresh(term, env)))
+        if len(_COMPUTED) >= _COMPUTED_LIMIT:
+            _COMPUTED.clear()
+        _COMPUTED[key] = found
+    return found[1]
+
+
+def _computed_fresh(term: Term, env: dict[str, object]) -> list:
+    found: list = []
+    for _path, sub in operators.term_sites(term):
+        if isinstance(sub, Lit) or not _keys(sub) <= env.keys() or terms.free_vars(sub):
+            continue
+        try:
+            value = evaluate(sub, env)
+        except ValueError:
+            continue
+        if not isinstance(value, Undefined):
+            _flatten(value, found)
     return found
 
 
