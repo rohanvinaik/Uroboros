@@ -78,3 +78,35 @@ FIXTURE_ENTRIES: tuple[Entry, ...] = (
 
 def fixture_lexicon() -> Lexicon:
     return Lexicon(FIXTURE_ENTRIES)
+
+
+# 2R unit 2 (docs/BUILD_SPEC.md, Phase 2R): the second register's fixture. Its forms are placeholders, not words of any
+# lexicon: one row for each new role and for each new label, so that the format and the root are tested, nothing read.
+SECOND_SOURCE = "curated:fixture-second"
+
+
+def _second_entry(form: str, label: str | None, arity: int, signs, position: str | None, role: str | None) -> Entry:
+    if signs is not None:
+        signs = frozenset(signs)
+    operator = None if role is None and label is None else Operator(label, arity, signs, position, role)
+    return Entry(tuple(form.split()), operator, (SECOND_SOURCE,), register="second")
+
+
+FIXTURE_ENTRIES_SECOND: tuple[Entry, ...] = (
+    _second_entry("fixture-second-modal", None, 0, None, None, "modal"),
+    _second_entry("fixture-second-result-ref", None, 0, None, None, "result_ref"),
+    _second_entry("fixture-second-input-marker", None, 0, None, None, "input_marker"),
+    _second_entry("fixture-second-outcome-negation", None, 0, None, None, "outcome_negation"),
+    _second_entry("fixture-second-verb-comparator", "COMPARE", 2, {1}, "prefix", "verb_comparator"),
+    _second_entry("fixture-second-noun", None, 0, None, None, "noun"),
+    _second_entry("fixture-second-add", "ADD", 2, None, "infix", "arithmetic"),
+    _second_entry("fixture-second-sub", "SUB", 2, None, "infix", "arithmetic"),
+    _second_entry("fixture-second-mul", "MUL", 2, None, "infix", "arithmetic"),
+    _second_entry("fixture-second-div", "DIV", 2, None, "infix", "arithmetic"),
+    _second_entry("fixture-second-round-down", "ROUND_DOWN", 1, None, "postfix", "rounding"),
+    _second_entry("fixture-second-int-part", "INT_PART", 1, None, "prefix", "rounding"),
+)
+
+
+def fixture_lexicon_second() -> Lexicon:
+    return Lexicon(FIXTURE_ENTRIES + FIXTURE_ENTRIES_SECOND)

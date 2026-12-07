@@ -106,7 +106,7 @@ def test_a_position_outside_the_positions_is_a_value_error():
 
 def test_a_register_outside_the_registers_is_a_value_error():
     with pytest.raises(ValueError):
-        Lexicon((_one(register="second"),))
+        Lexicon((_one(register="third"),))
 
 
 def test_a_source_with_no_known_prefix_is_a_value_error():
@@ -202,3 +202,73 @@ def test_the_subject_role_is_accepted_and_the_fixture_holds_the_forms_that_name_
         entry, length = _found(lexicon.lookup(form + ("never",), 0, FIRST))
         assert entry.form == form and length == len(form)
         assert _op(entry).role == "subject" and _op(entry).label is None
+
+
+# 2R unit 2: the register "second", the new roles and labels (docs/BUILD_SPEC.md, Phase 2R, unit 2). The second register's
+# entries are unit 9's; the fixture_lexicon_second() fixture below is this phase's test fixture only.
+
+PINNED_FIXTURE_ROOT = "d16c2a10b4a9a9ab50debe90241a98eca9b865dc981719d5a0ffce8dd2fe98e5"
+NEW_ROLES = ("modal", "result_ref", "input_marker", "outcome_negation", "verb_comparator", "noun", "arithmetic", "rounding")
+NEW_LABELS = ("ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART")
+
+
+def _second(form="exceed", label="COMPARE", role="verb_comparator", arity=2, signs=frozenset({1}), position="prefix") -> Entry:
+    return Entry((form,), Operator(label, arity, signs, position, role), ("curated:test",), register="second")
+
+
+def test_the_register_second_is_a_register_and_a_third_is_a_value_error():
+    from uroboros.gse_code_lexicon import REGISTERS
+    assert REGISTERS == ("first", "second")
+    with pytest.raises(ValueError):
+        Lexicon((_second(), Entry(("exceed",), _one().operator, ("curated:test",), register="third")))
+
+
+def test_a_second_register_entry_is_accepted_and_is_looked_up_only_when_second_is_named():
+    lexicon = Lexicon((_second(),))
+    assert lexicon.lookup(("exceed",), 0, ("first",)) is None
+    entry, length = _found(lexicon.lookup(("exceed",), 0, ("first", "second")))
+    assert entry.form == ("exceed",) and length == 1 and entry.register == "second"
+
+
+def test_each_new_role_is_accepted_and_a_role_outside_is_still_refused():
+    for role in NEW_ROLES:
+        Lexicon((Entry(("word",), Operator(None, 0, None, None, role), ("curated:test",)),))
+    with pytest.raises(ValueError):
+        Lexicon((Entry(("word",), Operator(None, 0, None, None, "adverb"), ("curated:test",)),))
+
+
+def test_each_new_label_is_accepted_and_a_label_adds_is_a_value_error():
+    for label in NEW_LABELS:
+        Lexicon((Entry(("word",), Operator(label, 2, None, "infix", "arithmetic"), ("curated:test",)),))
+    with pytest.raises(ValueError):
+        Lexicon((Entry(("word",), Operator("ADDS", 2, None, "infix", "arithmetic"), ("curated:test",)),))
+
+
+def test_the_root_of_the_fixture_lexicon_is_pinned_as_it_was_before_this_unit():
+    assert fixture_lexicon().root() == PINNED_FIXTURE_ROOT
+
+
+def test_the_fixture_lexicon_second_builds_and_has_the_fixture_entries_plus_a_row_for_each_new_role_and_label():
+    from gse_code_fixtures import fixture_lexicon_second
+    second = fixture_lexicon_second()
+    assert isinstance(second, Lexicon)
+    assert len(second.entries) > len(FIXTURE_ENTRIES)
+    assert second.entries[:len(FIXTURE_ENTRIES)] == FIXTURE_ENTRIES
+    extra = second.entries[len(FIXTURE_ENTRIES):]
+    assert all(entry.register == "second" for entry in extra)
+    roles = {_op(entry).role for entry in extra}
+    labels = {_op(entry).label for entry in extra}
+    assert set(NEW_ROLES) <= roles
+    assert set(NEW_LABELS) <= labels
+    assert second.root() != fixture_lexicon().root()
+
+
+def test_a_second_register_entry_with_changed_signs_changes_the_root():
+    from gse_code_fixtures import fixture_lexicon_second
+    lexicon = fixture_lexicon_second()
+    extra = [entry for entry in lexicon.entries if entry.register == "second"]
+    target = next(entry for entry in extra if _op(entry).role == "verb_comparator")
+    changed = Entry(target.form, Operator(_op(target).label, _op(target).arity, frozenset({0}), _op(target).position,
+                                          _op(target).role), target.sources, target.register)
+    entries = tuple(changed if entry is target else entry for entry in lexicon.entries)
+    assert Lexicon(entries).root() != lexicon.root()

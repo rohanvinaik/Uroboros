@@ -25,12 +25,14 @@ from dataclasses import dataclass
 from uroboros import values
 
 POSITIONS: tuple[str, ...] = ("prefix", "postfix", "infix")
-LABELS: tuple[str, ...] = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR")
+LABELS: tuple[str, ...] = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR",
+                        "ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART")
 ROLES: tuple[str, ...] = (
     "comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
     "complement", "then", "negation", "type", "subject", "copula", "determiner",
+    "modal", "result_ref", "input_marker", "outcome_negation", "verb_comparator", "noun", "arithmetic", "rounding",
 )
-REGISTERS: tuple[str, ...] = ("first",)
+REGISTERS: tuple[str, ...] = ("first", "second")
 SOURCE_PREFIXES: tuple[str, ...] = ("curated:", "stdlib:", "brief-reader", "gse:")
 SIGNS: frozenset[int] = frozenset({-1, 0, 1})
 

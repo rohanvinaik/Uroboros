@@ -225,7 +225,7 @@ def test_the_seed_builds_and_every_entry_is_in_the_first_register():
     lexicon = seed()
     assert len(lexicon.entries) > 0
     assert all(entry.register == "first" for entry in lexicon.entries)
-    assert REGISTERS == ("first",)
+    assert REGISTERS == ("first", "second")
 
 
 def test_every_entry_has_a_row_and_every_row_has_an_entry():
