@@ -5,3 +5,29 @@ balance returns the value left on a card, or None for a code that was never issu
 redeem takes amount off a card and returns True when the card holds at least that much.
 When the card holds less than amount, or the code is unknown, redeem returns False and changes nothing.
 value and amount are always at least 1.
+
+>>> store = GiftCards()
+>>> store.issue("G1", 50)
+True
+>>> store.balance("G1")
+50
+>>> store.issue("G1", 70)
+False
+>>> store.balance("G1")
+50
+>>> store.redeem("G1", 20)
+True
+>>> store.balance("G1")
+30
+>>> store.redeem("G1", 31)
+False
+>>> store.balance("G1")
+30
+>>> store.redeem("G1", 30)
+True
+>>> store.balance("G1")
+0
+>>> store.redeem("nope", 1)
+False
+>>> store.balance("nope")
+None

@@ -5,3 +5,56 @@ peek returns the top integer without removing it.
 smallest returns the smallest integer currently on the stack, counting repeated values.
 size returns how many integers are on the stack.
 pop, peek and smallest raise IndexError when the stack is empty.
+
+>>> s = MinStack()
+>>> s.push(5)
+>>> s.push(3)
+>>> s.push(3)
+>>> s.size()
+3
+>>> s.smallest()
+3
+>>> s.peek()
+3
+>>> s.pop()
+3
+>>> s.smallest()
+3
+>>> s.pop()
+3
+>>> s.smallest()
+5
+>>> s.pop()
+5
+>>> s.size()
+0
+>>> s.pop()
+Traceback (most recent call last):
+IndexError
+>>> s.peek()
+Traceback (most recent call last):
+IndexError
+>>> s.smallest()
+Traceback (most recent call last):
+IndexError
+>>> s.size()
+0
+
+>>> t = MinStack()
+>>> t.push(2)
+>>> t.push(7)
+>>> t.pop()
+7
+>>> t.smallest()
+2
+>>> t.pop()
+2
+>>> t.smallest()
+Traceback (most recent call last):
+IndexError
+
+>>> u = MinStack()
+>>> u.push(-4)
+>>> u.push(1)
+>>> u.smallest()
+-4

@@ -1,2 +1,15 @@
 n is never negative.
 Return the largest whole number whose square is not more than n.
+
+>>> int_sqrt(0)
+0
+>>> int_sqrt(1)
+1
+>>> int_sqrt(15)
+3
+>>> int_sqrt(16)
+4
+>>> int_sqrt(17)
+4
+>>> int_sqrt(1000000000000)
+1000000

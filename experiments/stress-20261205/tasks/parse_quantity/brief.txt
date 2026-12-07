@@ -4,3 +4,40 @@ Return the number as an int.
 Leading zeros are allowed.
 If the text is empty after removing those spaces and tabs, or holds anything other than digits, raise ValueError.
 A plus or minus sign counts as something other than digits.
+
+>>> parse_quantity(" 12 ")
+12
+>>> parse_quantity("007")
+7
+>>> parse_quantity("0")
+0
+>>> parse_quantity("\t5\t")
+5
+
+>>> parse_quantity("")
+Traceback (most recent call last):
+ValueError
+
+>>> parse_quantity("   ")
+Traceback (most recent call last):
+ValueError
+
+>>> parse_quantity("-3")
+Traceback (most recent call last):
+ValueError
+
+>>> parse_quantity("+3")
+Traceback (most recent call last):
+ValueError
+
+>>> parse_quantity("1.5")
+Traceback (most recent call last):
+ValueError
+
+>>> parse_quantity("12a")
+Traceback (most recent call last):
+ValueError
+
+>>> parse_quantity("1 2")
+Traceback (most recent call last):
+ValueError

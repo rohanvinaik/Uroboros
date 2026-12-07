@@ -16,3 +16,113 @@ A key stored by put is visible at every time and has no lifetime to remember.
 Taking a snapshot under a name that is already used replaces the earlier snapshot.
 restore replaces everything stored with the contents of the named snapshot and returns True, or returns False and changes nothing when no snapshot has that name.
 A restored key that had a lifetime is visible from time now for as long as it still had left when the snapshot was taken.
+
+>>> cache = SessionCache()
+>>> cache.put("a", "x")
+>>> cache.fetch("a")
+'x'
+>>> cache.put("a", "y")
+>>> cache.fetch("a")
+'y'
+>>> cache.fetch("b")
+None
+>>> cache.drop("a")
+True
+>>> cache.fetch("a")
+None
+>>> cache.drop("a")
+False
+>>> cache.drop("never")
+False
+
+>>> cache = SessionCache()
+>>> cache.put("e", "")
+>>> cache.fetch("e")
+''
+
+>>> cache = SessionCache()
+>>> cache.put("user:1", "a")
+>>> cache.put("user:2", "b")
+>>> cache.put("cart:1", "c")
+>>> cache.keys_with("user:")
+['user:1', 'user:2']
+>>> cache.keys_with("")
+['cart:1', 'user:1', 'user:2']
+>>> cache.keys_with("zzz")
+[]
+>>> cache.keys_with("cart:1")
+['cart:1']
+>>> cache.count()
+3
+>>> cache.drop("cart:1")
+>>> cache.count()
+2
+
+>>> cache = SessionCache()
+>>> cache.put_for(10, "t", "v", 5)
+>>> cache.fetch_at(10, "t")
+'v'
+>>> cache.fetch_at(14, "t")
+'v'
+>>> cache.fetch_at(15, "t")
+None
+
+>>> cache = SessionCache()
+>>> cache.put("p", "v")
+>>> cache.fetch_at(1000000, "p")
+'v'
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "t", "v", 1)
+>>> cache.put("t", "w")
+>>> cache.fetch_at(50, "t")
+'w'
+
+>>> cache = SessionCache()
+>>> cache.put("t", "w")
+>>> cache.put_for(0, "t", "v", 2)
+>>> cache.fetch_at(5, "t")
+None
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "t", "v", 1)
+>>> cache.fetch("t")
+'v'
+>>> cache.keys_with("")
+['t']
+>>> cache.count()
+1
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "a", "x", 10)
+>>> cache.snapshot(2, "s")
+1
+>>> cache.restore(20, "s")
+True
+>>> cache.fetch_at(27, "a")
+'x'
+>>> cache.fetch_at(28, "a")
+None
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "b", "y", 10)
+>>> cache.snapshot(7, "s2")
+1
+>>> cache.restore(20, "s2")
+>>> cache.fetch_at(22, "b")
+'y'
+>>> cache.fetch_at(23, "b")
+None
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "c", "z", 1)
+>>> cache.snapshot(5, "s3")
+0
+
+>>> cache = SessionCache()
+>>> cache.put("p", "v")
+>>> cache.snapshot(3, "s4")
+1
+>>> cache.restore(50, "s4")
+>>> cache.fetch_at(9999, "p")
+'v'

@@ -4,3 +4,28 @@ A score from 70 up to but not including 80 is band C.
 A score from 0 up to but not including 70 is band F.
 The band is returned as the one-letter string.
 A score below 0 or above 100 raises ValueError.
+
+>>> band(100)
+'A'
+>>> band(90)
+'A'
+>>> band(89)
+'B'
+>>> band(80)
+'B'
+>>> band(79)
+'C'
+>>> band(70)
+'C'
+>>> band(69)
+'F'
+>>> band(0)
+'F'
+
+>>> band(-1)
+Traceback (most recent call last):
+ValueError
+
+>>> band(101)
+Traceback (most recent call last):
+ValueError

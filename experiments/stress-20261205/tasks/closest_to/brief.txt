@@ -1,3 +1,10 @@
 The list of values is never empty.
 Return the value in the list that is closest to the target.
 If two values are equally close to the target, either one may be returned.
+
+>>> closest_to([1, 5, 9], 6)
+5
+>>> closest_to([1, 5, 9], 100)
+9
+>>> closest_to([4, 4], 4)
+4

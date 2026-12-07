@@ -11,3 +11,79 @@ fetch_at returns the value stored under a key if it is visible at the given time
 A value stored by put never stops being visible to fetch_at.
 Storing under a key with put or put_for replaces the earlier value and its lifetime.
 fetch, keys_with and count ignore lifetimes and treat every stored key as present.
+
+>>> cache = SessionCache()
+>>> cache.put("a", "x")
+>>> cache.fetch("a")
+'x'
+>>> cache.put("a", "y")
+>>> cache.fetch("a")
+'y'
+>>> cache.fetch("b")
+None
+>>> cache.drop("a")
+True
+>>> cache.fetch("a")
+None
+>>> cache.drop("a")
+False
+>>> cache.drop("never")
+False
+
+>>> cache = SessionCache()
+>>> cache.put("e", "")
+>>> cache.fetch("e")
+''
+
+>>> cache = SessionCache()
+>>> cache.put("user:1", "a")
+>>> cache.put("user:2", "b")
+>>> cache.put("cart:1", "c")
+>>> cache.keys_with("user:")
+['user:1', 'user:2']
+>>> cache.keys_with("")
+['cart:1', 'user:1', 'user:2']
+>>> cache.keys_with("zzz")
+[]
+>>> cache.keys_with("cart:1")
+['cart:1']
+>>> cache.count()
+3
+>>> cache.drop("cart:1")
+>>> cache.count()
+2
+
+>>> cache = SessionCache()
+>>> cache.put_for(10, "t", "v", 5)
+>>> cache.fetch_at(10, "t")
+'v'
+>>> cache.fetch_at(14, "t")
+'v'
+>>> cache.fetch_at(15, "t")
+None
+
+>>> cache = SessionCache()
+>>> cache.put("p", "v")
+>>> cache.fetch_at(1000000, "p")
+'v'
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "t", "v", 1)
+>>> cache.put("t", "w")
+>>> cache.fetch_at(50, "t")
+'w'
+
+>>> cache = SessionCache()
+>>> cache.put("t", "w")
+>>> cache.put_for(0, "t", "v", 2)
+>>> cache.fetch_at(5, "t")
+None
+
+>>> cache = SessionCache()
+>>> cache.put_for(0, "t", "v", 1)
+>>> cache.fetch("t")
+'v'
+>>> cache.keys_with("")
+['t']
+>>> cache.count()
+1

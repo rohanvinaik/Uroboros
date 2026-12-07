@@ -5,3 +5,33 @@ next_up returns the id of the waiting task with the highest priority, or None wh
 Waiting tasks with the same priority are chosen in the order they were added, earliest first.
 next_up does not change anything.
 finish removes a waiting task and returns True, and returns False for a task that is not waiting.
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+True
+>>> sched.add("b", 5)
+True
+>>> sched.add("c", 5)
+True
+>>> sched.next_up()
+'b'
+>>> sched.add("a", 9)
+False
+>>> sched.next_up()
+'b'
+>>> sched.next_up()
+'b'
+>>> sched.finish("b")
+True
+>>> sched.next_up()
+'c'
+>>> sched.finish("b")
+False
+>>> sched.finish("zzz")
+False
+>>> sched.add("b", 1)
+False
+
+>>> sched = TaskScheduler()
+>>> sched.next_up()
+None

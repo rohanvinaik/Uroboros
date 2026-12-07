@@ -2,3 +2,12 @@ The bill is in whole cents.
 The tax is a percentage of the bill, rounded down to a whole cent.
 The tip is a percentage of the bill, rounded down to a whole cent.
 The total is the bill plus the tax plus the tip.
+
+>>> bill_total(1000, 10, 20)
+1300
+>>> bill_total(999, 7, 15)
+1217
+>>> bill_total(0, 10, 10)
+0
+>>> bill_total(500, 0, 0)
+500

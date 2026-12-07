@@ -5,3 +5,44 @@ drop removes a key and returns True when the key was present, and otherwise retu
 keys_with returns every key that starts with the given prefix, sorted alphabetically.
 An empty prefix matches every key.
 count returns how many keys are stored.
+
+>>> cache = SessionCache()
+>>> cache.put("a", "x")
+>>> cache.fetch("a")
+'x'
+>>> cache.put("a", "y")
+>>> cache.fetch("a")
+'y'
+>>> cache.fetch("b")
+None
+>>> cache.drop("a")
+True
+>>> cache.fetch("a")
+None
+>>> cache.drop("a")
+False
+>>> cache.drop("never")
+False
+
+>>> cache = SessionCache()
+>>> cache.put("e", "")
+>>> cache.fetch("e")
+''
+
+>>> cache = SessionCache()
+>>> cache.put("user:1", "a")
+>>> cache.put("user:2", "b")
+>>> cache.put("cart:1", "c")
+>>> cache.keys_with("user:")
+['user:1', 'user:2']
+>>> cache.keys_with("")
+['cart:1', 'user:1', 'user:2']
+>>> cache.keys_with("zzz")
+[]
+>>> cache.keys_with("cart:1")
+['cart:1']
+>>> cache.count()
+3
+>>> cache.drop("cart:1")
+>>> cache.count()
+2

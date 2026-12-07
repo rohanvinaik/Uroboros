@@ -3,3 +3,14 @@ Each scaled score is rounded down to a whole number.
 The scaled scores keep the order of the scores given.
 If all the scores are equal, every result is 0.
 An empty list gives an empty list.
+
+>>> normalize_scores([10, 20, 40])
+[0, 33, 100]
+>>> normalize_scores([5, 5])
+[0, 0]
+>>> normalize_scores([])
+[]
+>>> normalize_scores([3])
+[0]
+>>> normalize_scores([40, 10])
+[100, 0]

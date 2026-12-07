@@ -8,3 +8,65 @@ bookings_of returns the bookings of a room as text in the form guest, an at sign
 start is never negative.
 is_free returns True when the room exists, end is after start, and the hours from start up to but not including end overlap no booking in the room.
 find_room returns the first room, in alphabetical order, for which is_free is True for those hours, or None when there is none.
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("A")
+True
+>>> rooms.add_room("A")
+False
+>>> rooms.book("A", "ann", 9, 11)
+True
+>>> rooms.bookings_of("A")
+['ann@9-11']
+>>> rooms.book("A", "bob", 10, 12)
+False
+>>> rooms.book("A", "bob", 11, 12)
+True
+>>> rooms.book("A", "cy", 8, 9)
+True
+>>> rooms.bookings_of("A")
+['cy@8-9', 'ann@9-11', 'bob@11-12']
+>>> rooms.book("A", "dee", 5, 5)
+False
+>>> rooms.book("A", "dee", 6, 5)
+False
+>>> rooms.book("Z", "ann", 1, 2)
+False
+>>> rooms.bookings_of("Z")
+[]
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("A")
+>>> rooms.bookings_of("A")
+[]
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("A")
+>>> rooms.book("A", "ann", 9, 11)
+True
+>>> rooms.book("A", "x", 9, 10)
+False
+>>> rooms.book("A", "x", 8, 12)
+False
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("B")
+>>> rooms.add_room("A")
+>>> rooms.book("A", "ann", 9, 11)
+>>> rooms.is_free("A", 11, 12)
+True
+>>> rooms.is_free("A", 10, 12)
+False
+>>> rooms.is_free("A", 9, 9)
+False
+>>> rooms.is_free("Z", 1, 2)
+False
+>>> rooms.find_room(9, 10)
+'B'
+>>> rooms.find_room(11, 12)
+'A'
+>>> rooms.book("B", "bob", 9, 10)
+>>> rooms.find_room(9, 10)
+None
+>>> rooms.find_room(5, 5)
+None

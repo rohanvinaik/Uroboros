@@ -2,3 +2,16 @@ Each run of the same character is replaced by that character followed by the len
 A run of length one is written as the character alone, with no count.
 Characters are compared exactly, so upper and lower case letters are different characters.
 The time taken grows no faster than the length of the text.
+
+>>> compress_runs("aaabcc")
+'a3bc2'
+>>> compress_runs("abc")
+'abc'
+>>> compress_runs("")
+''
+>>> compress_runs("zzzzzzzzzzz")
+'z11'
+>>> compress_runs("aA")
+'aA'
+>>> compress_runs("aaAA")
+'a2A2'

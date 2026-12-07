@@ -1,3 +1,12 @@
 Return the item that appears most often in the list.
 If several items are tied for most often, return the one that appears first in the list.
 The list is never empty.
+
+>>> most_frequent(["b", "a", "a", "b"])
+'b'
+>>> most_frequent(["a", "b", "c", "b"])
+'b'
+>>> most_frequent(["x"])
+'x'
+>>> most_frequent(["c", "a", "b"])
+'c'

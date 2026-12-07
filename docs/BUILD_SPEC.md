@@ -1584,7 +1584,7 @@ codes because their remedies differ: which spans are read again is in the table 
 | `state.py`, `next_move.py` | rungs, pending spans, units due | Sonnet | built |
 | `run.py`, `cli.py` | the ladder, the confirmation, the statuses; the real instruments | Sonnet | built |
 | `render_request.py`, `render_enforcement.py` | the brief's words in the request | Haiku | built |
-| the corpus's briefs | the worked examples in doctest form | Haiku | not built |
+| the corpus's briefs | the worked examples in doctest form | Haiku | built |
 | the documents | SEMANTIC_COMPUTER, INTENT_LANGUAGE and these rows | Haiku | not built |
 | `tests/test_contract_acceptance.py` | the acceptance of the phase | Sonnet | not built |
 
@@ -3299,6 +3299,16 @@ none, so a brief that loses its examples is seen. The two-sign acceptance test i
 `tests/fixtures/discount_price/`, copies of the files as they were before this unit: its checks (the sequence `read`, `read`, `ask`, the
 `E` answer, the delivery) describe that brief, and the examples change what a run of the new brief does. `tests/test_manifest.py` still
 passes. The fleet job and `RUN.md` are not changed.
+
+Built: the 43 briefs of MANIFEST.json that have an intended example carry their examples (189 blocks, 801 stated results; the 44th,
+`adjust_value`, has none, its intent gives no intended call), in `tests/test_corpus_examples.py` (compiled with no refusal and no conflict,
+all 43 pass). The two-sign test reads `tests/fixtures/discount_price/` (copies of the pre-unit files). Not built as written, each left out
+or changed and reported: `normalize_scores([-10, 0, 10]) -> [0, 50, 100]` is left out, since the compiler refuses a unary minus inside a
+list literal (its folding covers call arguments and expectations only); `int_sqrt(10**12)` is written as `1000000000000`; a level's brief
+carries the examples of every level up to it, as its prose does (the lead's reading, to confirm); the calls intent.md leaves without a
+stated argument or result are not transcribed (a `restore` or `fetch_at` with no time, a `ship` of a sku whose quantity intent does not
+give, `find_room` with no rooms, the negative `add`, a `put` replacing a key). The `lend` that "fails" in library level 2 is transcribed as
+`-> False`, and the tie in library level 2 names the member `ann`, which intent does not name; both are for the lead to confirm.
 
 #### 2C unit 24: the documents
 

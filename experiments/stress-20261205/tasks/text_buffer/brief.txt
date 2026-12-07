@@ -6,3 +6,49 @@ undo reverses the most recent append or delete_last that has not already been un
 Calling undo again steps back one more action each time.
 undo returns False and changes nothing when there is no action left to undo.
 n is never negative.
+
+>>> buf = TextBuffer()
+>>> buf.append("hello")
+>>> buf.append(" world")
+>>> buf.contents()
+'hello world'
+>>> buf.delete_last(3)
+>>> buf.contents()
+'hello wo'
+>>> buf.undo()
+True
+>>> buf.contents()
+'hello world'
+>>> buf.undo()
+True
+>>> buf.contents()
+'hello'
+>>> buf.undo()
+True
+>>> buf.contents()
+''
+>>> buf.undo()
+False
+>>> buf.contents()
+''
+
+>>> buf = TextBuffer()
+>>> buf.append("ab")
+>>> buf.delete_last(5)
+>>> buf.contents()
+''
+>>> buf.undo()
+>>> buf.contents()
+'ab'
+
+>>> buf = TextBuffer()
+>>> buf.append("x")
+>>> buf.append("")
+>>> buf.undo()
+True
+>>> buf.contents()
+'x'
+>>> buf.undo()
+True
+>>> buf.contents()
+''

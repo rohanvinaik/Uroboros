@@ -2,3 +2,12 @@ Words in the text are separated by whitespace.
 Case is ignored: every word is counted in lower case.
 Return a dict from each distinct word to the number of times it appears.
 Punctuation is part of a word.
+
+>>> word_counts("The the THE cat")
+{'the': 3, 'cat': 1}
+>>> word_counts("a, a")
+{'a,': 1, 'a': 1}
+>>> word_counts("")
+{}
+>>> word_counts("  x \n x\ty ")
+{'x': 2, 'y': 1}

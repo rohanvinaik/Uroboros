@@ -18,3 +18,129 @@ wait_for returns 0 and queues nobody when a copy of the title is on the shelf.
 A member who is already in the queue for a title keeps their place, and wait_for returns that place.
 When a copy is given back and someone is queued for its title, the copy goes to the first member in the queue, who then leaves the queue, and it does not go on the shelf.
 When add_book adds copies and someone is queued for the title, the copies go to the queued members in order, one each, and any left over go on the shelf.
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+2
+>>> desk.add_book("Dune", 1)
+3
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.add_book("Dune", 1)
+3
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 1)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.lend("bob", "Dune")
+False
+>>> desk.lend("ann", "Emma")
+False
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.on_shelf("Dune")
+0
+>>> desk.give_back("ann", "Dune")
+True
+>>> desk.on_shelf("Dune")
+1
+>>> desk.give_back("bob", "Dune")
+False
+>>> desk.give_back("ann", "Dune")
+True
+>>> desk.give_back("ann", "Dune")
+False
+
+>>> desk = LibraryDesk()
+>>> desk.on_shelf("Nope")
+0
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 3)
+>>> desk.add_book("Emma", 1)
+>>> desk.lend("ann", "Dune")
+>>> desk.lend("bob", "Dune")
+>>> desk.lend("ann", "Emma")
+>>> desk.lend("cy", "Emma")
+False
+>>> desk.holdings("ann")
+['Dune', 'Emma']
+>>> desk.holdings("bob")
+['Dune']
+>>> desk.holdings("zed")
+[]
+>>> desk.most_lent(2)
+['Dune', 'Emma']
+>>> desk.most_lent(1)
+['Dune']
+>>> desk.most_lent(10)
+['Dune', 'Emma']
+>>> desk.most_lent(0)
+[]
+>>> desk.lend("ann", "Dune")
+>>> desk.holdings("ann")
+['Dune', 'Dune', 'Emma']
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Zed", 1)
+>>> desk.add_book("Abe", 1)
+>>> desk.lend("ann", "Zed")
+>>> desk.lend("ann", "Abe")
+>>> desk.most_lent(2)
+['Abe', 'Zed']
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("A", 5)
+>>> desk.lend("ann", "A")
+>>> desk.lend("ann", "A")
+>>> desk.lend("ann", "A")
+>>> desk.lend("ann", "A")
+False
+>>> desk.on_shelf("A")
+2
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("A", 1)
+>>> desk.lend("bob", "A")
+True
+>>> desk.wait_for("ann", "A")
+1
+>>> desk.wait_for("cy", "A")
+2
+>>> desk.wait_for("ann", "A")
+1
+>>> desk.give_back("bob", "A")
+True
+>>> desk.holdings("ann")
+['A']
+>>> desk.on_shelf("A")
+0
+>>> desk.wait_for("cy", "A")
+1
+
+>>> desk = LibraryDesk()
+>>> desk.wait_for("ann", "Ghost")
+1
+
+>>> desk = LibraryDesk()
+>>> desk.wait_for("ann", "A")
+1
+>>> desk.wait_for("cy", "A")
+2
+>>> desk.add_book("A", 3)
+3
+>>> desk.holdings("ann")
+['A']
+>>> desk.holdings("cy")
+['A']
+>>> desk.on_shelf("A")
+1

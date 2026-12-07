@@ -18,7 +18,9 @@ from uroboros.reader import ReaderResult
 from uroboros.review import ReviewResult
 from test_acceptance import REPLY, Built, reading, silent_banks, TRIPLE, TRIPLE_BRIEF, TRIPLE_DECLARATIONS, TRIPLE_READINGS
 
-TASK = Path(__file__).resolve().parents[1] / "experiments" / "stress-20261205" / "tasks" / "discount_price"
+# The brief and declarations as they were before the corpus carried its examples (2C unit 23): the checks below describe that brief.
+# Other tests reach the scripted discount_price run through this name (tests/test_solver_memo.py, tests/test_memo_identity.py).
+TASK = Path(__file__).resolve().parent / "fixtures" / "discount_price"
 
 DISCOUNT_READINGS = {
     "The percent off is a whole number from 0 to 100.": [

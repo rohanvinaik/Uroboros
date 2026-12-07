@@ -3,3 +3,16 @@ A parcel heavier than 20 kilograms pays a flat surcharge of 50 on top of that co
 A parcel of exactly 20 kilograms pays no surcharge.
 The weight is never negative.
 A zone that rate_per_kg does not know raises ValueError.
+
+>>> shipping_cost("local", 4)
+20
+>>> shipping_cost("national", 20)
+240
+>>> shipping_cost("national", 25)
+350
+>>> shipping_cost("local", 0)
+0
+
+>>> shipping_cost("mars", 1)
+Traceback (most recent call last):
+ValueError

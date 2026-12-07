@@ -2,3 +2,12 @@ Return the items with repeats removed.
 Keep the first occurrence of each item, in the order those first occurrences appear.
 The list given is not changed.
 The time taken grows no faster than the length of the list.
+
+>>> distinct_in_order([3, 1, 3, 2, 1])
+[3, 1, 2]
+>>> distinct_in_order([])
+[]
+>>> distinct_in_order([5, 5, 5])
+[5]
+>>> distinct_in_order([1, 2, 3])
+[1, 2, 3]

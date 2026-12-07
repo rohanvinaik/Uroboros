@@ -2,3 +2,11 @@ The local zone costs 5 per kilogram.
 The national zone costs 12 per kilogram.
 The overseas zone costs 30 per kilogram.
 Any other zone name raises ValueError.
+
+>>> rate_per_kg("local")
+5
+>>> rate_per_kg("overseas")
+30
+>>> rate_per_kg("mars")
+Traceback (most recent call last):
+ValueError

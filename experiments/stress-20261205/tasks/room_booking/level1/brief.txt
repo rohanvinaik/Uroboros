@@ -6,3 +6,43 @@ book returns False and changes nothing when the room does not exist, when end is
 One booking may end at the same hour that the next one starts.
 bookings_of returns the bookings of a room as text in the form guest, an at sign, start, a dash and end, ordered by start, and an empty list for a room that is unknown or has none.
 start is never negative.
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("A")
+True
+>>> rooms.add_room("A")
+False
+>>> rooms.book("A", "ann", 9, 11)
+True
+>>> rooms.bookings_of("A")
+['ann@9-11']
+>>> rooms.book("A", "bob", 10, 12)
+False
+>>> rooms.book("A", "bob", 11, 12)
+True
+>>> rooms.book("A", "cy", 8, 9)
+True
+>>> rooms.bookings_of("A")
+['cy@8-9', 'ann@9-11', 'bob@11-12']
+>>> rooms.book("A", "dee", 5, 5)
+False
+>>> rooms.book("A", "dee", 6, 5)
+False
+>>> rooms.book("Z", "ann", 1, 2)
+False
+>>> rooms.bookings_of("Z")
+[]
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("A")
+>>> rooms.bookings_of("A")
+[]
+
+>>> rooms = RoomBooking()
+>>> rooms.add_room("A")
+>>> rooms.book("A", "ann", 9, 11)
+True
+>>> rooms.book("A", "x", 9, 10)
+False
+>>> rooms.book("A", "x", 8, 12)
+False

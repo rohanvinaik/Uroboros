@@ -13,3 +13,146 @@ finish does not check what a task needs and works on any waiting task.
 run_next chooses the task next_up would choose, finishes it, and returns its id, or returns None when no task can be chosen.
 run_order returns the ids of all waiting tasks in the order that calling run_next repeatedly would produce them.
 run_order does not change anything.
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+True
+>>> sched.add("b", 5)
+True
+>>> sched.add("c", 5)
+True
+>>> sched.next_up()
+'b'
+>>> sched.add("a", 9)
+False
+>>> sched.next_up()
+'b'
+>>> sched.next_up()
+'b'
+>>> sched.finish("b")
+True
+>>> sched.next_up()
+'c'
+>>> sched.finish("b")
+False
+>>> sched.finish("zzz")
+False
+>>> sched.add("b", 1)
+False
+
+>>> sched = TaskScheduler()
+>>> sched.next_up()
+None
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+True
+>>> sched.next_up()
+'c'
+>>> sched.finish("c")
+>>> sched.next_up()
+'a'
+>>> sched.finish("a")
+>>> sched.next_up()
+'b'
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+True
+>>> sched.depend("a", "b")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+>>> sched.depend("c", "b")
+>>> sched.depend("a", "c")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("a", "a")
+False
+>>> sched.depend("a", "zzz")
+False
+>>> sched.depend("zzz", "a")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.finish("a")
+>>> sched.depend("a", "b")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.finish("a")
+>>> sched.depend("b", "a")
+True
+>>> sched.next_up()
+'b'
+
+>>> sched = TaskScheduler()
+>>> sched.add("x", 1)
+>>> sched.add("y", 1)
+>>> sched.depend("y", "x")
+>>> sched.finish("y")
+True
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+True
+>>> sched.depend("b", "a")
+True
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+>>> sched.run_order()
+['c', 'a', 'b']
+>>> sched.run_order()
+['c', 'a', 'b']
+>>> sched.next_up()
+'c'
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+>>> sched.run_next()
+'c'
+>>> sched.run_next()
+'a'
+>>> sched.run_next()
+'b'
+>>> sched.run_next()
+
+>>> sched = TaskScheduler()
+>>> sched.run_order()
+[]
+
+>>> sched = TaskScheduler()
+>>> sched.add("p", 3)
+>>> sched.add("q", 3)
+>>> sched.run_order()
+['p', 'q']

@@ -12,3 +12,82 @@ most_lent returns up to n titles, ordered by how many times each title has been 
 Titles lent the same number of times are ordered alphabetically.
 A title that has never been lent successfully is not listed by most_lent.
 n is never negative.
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+2
+>>> desk.add_book("Dune", 1)
+3
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.add_book("Dune", 1)
+3
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 1)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.lend("bob", "Dune")
+False
+>>> desk.lend("ann", "Emma")
+False
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.on_shelf("Dune")
+0
+>>> desk.give_back("ann", "Dune")
+True
+>>> desk.on_shelf("Dune")
+1
+>>> desk.give_back("bob", "Dune")
+False
+>>> desk.give_back("ann", "Dune")
+True
+>>> desk.give_back("ann", "Dune")
+False
+
+>>> desk = LibraryDesk()
+>>> desk.on_shelf("Nope")
+0
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 3)
+>>> desk.add_book("Emma", 1)
+>>> desk.lend("ann", "Dune")
+>>> desk.lend("bob", "Dune")
+>>> desk.lend("ann", "Emma")
+>>> desk.lend("cy", "Emma")
+False
+>>> desk.holdings("ann")
+['Dune', 'Emma']
+>>> desk.holdings("bob")
+['Dune']
+>>> desk.holdings("zed")
+[]
+>>> desk.most_lent(2)
+['Dune', 'Emma']
+>>> desk.most_lent(1)
+['Dune']
+>>> desk.most_lent(10)
+['Dune', 'Emma']
+>>> desk.most_lent(0)
+[]
+>>> desk.lend("ann", "Dune")
+>>> desk.holdings("ann")
+['Dune', 'Dune', 'Emma']
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Zed", 1)
+>>> desk.add_book("Abe", 1)
+>>> desk.lend("ann", "Zed")
+>>> desk.lend("ann", "Abe")
+>>> desk.most_lent(2)
+['Abe', 'Zed']

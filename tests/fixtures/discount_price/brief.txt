@@ -1,0 +1,5 @@
+Prices and coupons are whole cents.
+The percent off is a whole number from 0 to 100.
+The percentage is taken off the price first, and then the coupon is taken off what is left.
+The amount taken off by the percentage is rounded down to a whole cent.
+The result is never below zero.

@@ -10,3 +10,111 @@ depend returns False and changes nothing when either id has never been added, wh
 A task that needs a task that has already finished is not held back by it, and depend still returns True.
 next_up chooses only among waiting tasks whose needed tasks have all finished.
 finish does not check what a task needs and works on any waiting task.
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+True
+>>> sched.add("b", 5)
+True
+>>> sched.add("c", 5)
+True
+>>> sched.next_up()
+'b'
+>>> sched.add("a", 9)
+False
+>>> sched.next_up()
+'b'
+>>> sched.next_up()
+'b'
+>>> sched.finish("b")
+True
+>>> sched.next_up()
+'c'
+>>> sched.finish("b")
+False
+>>> sched.finish("zzz")
+False
+>>> sched.add("b", 1)
+False
+
+>>> sched = TaskScheduler()
+>>> sched.next_up()
+None
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+True
+>>> sched.next_up()
+'c'
+>>> sched.finish("c")
+>>> sched.next_up()
+'a'
+>>> sched.finish("a")
+>>> sched.next_up()
+'b'
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+True
+>>> sched.depend("a", "b")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+>>> sched.depend("c", "b")
+>>> sched.depend("a", "c")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("a", "a")
+False
+>>> sched.depend("a", "zzz")
+False
+>>> sched.depend("zzz", "a")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.finish("a")
+>>> sched.depend("a", "b")
+False
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.finish("a")
+>>> sched.depend("b", "a")
+True
+>>> sched.next_up()
+'b'
+
+>>> sched = TaskScheduler()
+>>> sched.add("x", 1)
+>>> sched.add("y", 1)
+>>> sched.depend("y", "x")
+>>> sched.finish("y")
+True
+
+>>> sched = TaskScheduler()
+>>> sched.add("a", 1)
+>>> sched.add("b", 9)
+>>> sched.add("c", 5)
+>>> sched.depend("b", "a")
+True
+>>> sched.depend("b", "a")
+True

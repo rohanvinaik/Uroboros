@@ -3,3 +3,16 @@ The percent off is a whole number from 0 to 100.
 The percentage is taken off the price first, and then the coupon is taken off what is left.
 The amount taken off by the percentage is rounded down to a whole cent.
 The result is never below zero.
+
+>>> price_after(1000, 10, 50)
+850
+>>> price_after(1000, 50, 600)
+0
+>>> price_after(999, 15, 0)
+850
+>>> price_after(199, 33, 0)
+134
+>>> price_after(100, 0, 500)
+0
+>>> price_after(100, 100, 0)
+0

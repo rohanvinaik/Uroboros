@@ -6,3 +6,48 @@ When no copy is on the shelf, or the title is unknown, lend returns False and ch
 A member may hold several copies of the same title at once.
 give_back takes one copy of a title back from a member and puts it on the shelf, returning True when that member holds a copy of it, and otherwise returns False and changes nothing.
 on_shelf returns the number of copies of a title on the shelf, and 0 for an unknown title.
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+2
+>>> desk.add_book("Dune", 1)
+3
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.add_book("Dune", 1)
+3
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 1)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.lend("bob", "Dune")
+False
+>>> desk.lend("ann", "Emma")
+False
+
+>>> desk = LibraryDesk()
+>>> desk.add_book("Dune", 2)
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.lend("ann", "Dune")
+True
+>>> desk.on_shelf("Dune")
+0
+>>> desk.give_back("ann", "Dune")
+True
+>>> desk.on_shelf("Dune")
+1
+>>> desk.give_back("bob", "Dune")
+False
+>>> desk.give_back("ann", "Dune")
+True
+>>> desk.give_back("ann", "Dune")
+False
+
+>>> desk = LibraryDesk()
+>>> desk.on_shelf("Nope")
+0

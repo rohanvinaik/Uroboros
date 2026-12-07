@@ -4,3 +4,28 @@ remove takes qty units of a sku out and returns True when at least that many are
 When fewer than qty units are on hand, remove returns False and changes nothing.
 on_hand returns the units of a sku on hand, and 0 for a sku never received.
 qty is always at least 1.
+
+>>> room = StockRoom()
+>>> room.receive("bolt", 10)
+10
+>>> room.receive("bolt", 5)
+15
+>>> room.on_hand("bolt")
+15
+>>> room.on_hand("nut")
+0
+>>> room.remove("bolt", 15)
+True
+>>> room.on_hand("bolt")
+0
+>>> room.remove("bolt", 1)
+False
+>>> room.remove("nut", 1)
+False
+
+>>> room = StockRoom()
+>>> room.receive("bolt", 2)
+>>> room.remove("bolt", 3)
+False
+>>> room.on_hand("bolt")
+2

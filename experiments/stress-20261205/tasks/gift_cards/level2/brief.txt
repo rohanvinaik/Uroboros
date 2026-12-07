@@ -9,3 +9,53 @@ top_up adds amount to a card and returns the new balance, or returns None for a 
 total_outstanding returns the sum of the balances of all cards.
 codes_by_balance returns a line for every card, written as the code, a colon and the balance, with the largest balance first and cards with equal balances ordered alphabetically by code.
 Cards with a balance of 0 are included in codes_by_balance.
+
+>>> store = GiftCards()
+>>> store.issue("G1", 50)
+True
+>>> store.balance("G1")
+50
+>>> store.issue("G1", 70)
+False
+>>> store.balance("G1")
+50
+>>> store.redeem("G1", 20)
+True
+>>> store.balance("G1")
+30
+>>> store.redeem("G1", 31)
+False
+>>> store.balance("G1")
+30
+>>> store.redeem("G1", 30)
+True
+>>> store.balance("G1")
+0
+>>> store.redeem("nope", 1)
+False
+>>> store.balance("nope")
+None
+
+>>> store = GiftCards()
+>>> store.issue("B", 20)
+>>> store.issue("A", 20)
+>>> store.issue("C", 5)
+>>> store.redeem("C", 5)
+>>> store.total_outstanding()
+40
+>>> store.codes_by_balance()
+['A:20', 'B:20', 'C:0']
+>>> store.top_up("C", 10)
+10
+>>> store.top_up("none", 5)
+None
+>>> store.total_outstanding()
+50
+>>> store.codes_by_balance()
+['A:20', 'B:20', 'C:10']
+
+>>> store = GiftCards()
+>>> store.total_outstanding()
+0
+>>> store.codes_by_balance()
+[]

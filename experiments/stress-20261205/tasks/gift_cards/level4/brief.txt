@@ -20,3 +20,135 @@ The keep card keeps its own expiry, whether or not the absorb card had one.
 combine returns False and changes nothing when either code was never issued, when the absorb card no longer exists, or when the two codes are the same.
 void ends a card and returns the balance it held, or returns None when the card does not exist.
 A voided card is treated like an absorbed one: its balance is None and its code can never be issued again.
+
+>>> store = GiftCards()
+>>> store.issue("G1", 50)
+True
+>>> store.balance("G1")
+50
+>>> store.issue("G1", 70)
+False
+>>> store.balance("G1")
+50
+>>> store.redeem("G1", 20)
+True
+>>> store.balance("G1")
+30
+>>> store.redeem("G1", 31)
+False
+>>> store.balance("G1")
+30
+>>> store.redeem("G1", 30)
+True
+>>> store.balance("G1")
+0
+>>> store.redeem("nope", 1)
+False
+>>> store.balance("nope")
+None
+
+>>> store = GiftCards()
+>>> store.issue("B", 20)
+>>> store.issue("A", 20)
+>>> store.issue("C", 5)
+>>> store.redeem("C", 5)
+>>> store.total_outstanding()
+40
+>>> store.codes_by_balance()
+['A:20', 'B:20', 'C:0']
+>>> store.top_up("C", 10)
+10
+>>> store.top_up("none", 5)
+None
+>>> store.total_outstanding()
+50
+>>> store.codes_by_balance()
+['A:20', 'B:20', 'C:10']
+
+>>> store = GiftCards()
+>>> store.total_outstanding()
+0
+>>> store.codes_by_balance()
+[]
+
+>>> store = GiftCards()
+>>> store.issue("G", 50)
+>>> store.set_expiry("G", 10)
+True
+>>> store.set_expiry("none", 10)
+False
+>>> store.redeem_on(10, "G", 20)
+True
+>>> store.balance("G")
+30
+>>> store.redeem_on(11, "G", 5)
+False
+>>> store.balance("G")
+30
+>>> store.balance_on(10, "G")
+30
+>>> store.balance_on(11, "G")
+0
+>>> store.balance_on(11, "none")
+None
+>>> store.redeem("G", 5)
+True
+>>> store.balance("G")
+25
+>>> store.total_outstanding()
+25
+
+>>> store = GiftCards()
+>>> store.issue("H", 7)
+>>> store.redeem_on(999, "H", 7)
+True
+
+>>> store = GiftCards()
+>>> store.issue("G", 50)
+>>> store.set_expiry("G", 10)
+True
+>>> store.set_expiry("G", 20)
+>>> store.redeem_on(15, "G", 1)
+True
+
+>>> store = GiftCards()
+>>> store.issue("K", 10)
+>>> store.issue("X", 25)
+>>> store.set_expiry("X", 5)
+>>> store.issue("K2", 4)
+>>> store.combine("K", "X")
+True
+>>> store.balance("K")
+35
+>>> store.balance("X")
+None
+>>> store.redeem_on(100, "K", 1)
+True
+>>> store.balance("K")
+34
+>>> store.issue("X", 1)
+False
+>>> store.combine("K", "X")
+False
+>>> store.combine("K", "K")
+False
+>>> store.combine("K", "nope")
+False
+>>> store.combine("nope", "K")
+False
+>>> store.void("K")
+34
+>>> store.balance("K")
+None
+>>> store.void("K")
+None
+>>> store.issue("K", 5)
+False
+>>> store.issue("Z", 3)
+>>> store.redeem("Z", 3)
+>>> store.combine("K2", "Z")
+True
+>>> store.balance("K2")
+4
+>>> store.balance("Z")
+None

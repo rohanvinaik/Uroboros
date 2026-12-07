@@ -1,3 +1,14 @@
 Return True when some value appears more than once in the list, otherwise False.
 The list given is not changed.
 The time taken grows no faster than the length of the list.
+
+>>> has_duplicates([1, 2, 3])
+False
+>>> has_duplicates([1, 2, 1])
+True
+>>> has_duplicates([])
+False
+>>> has_duplicates([7])
+False
+>>> has_duplicates([4, 4])
+True
