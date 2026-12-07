@@ -205,7 +205,8 @@ def test_the_subject_role_is_accepted_and_the_fixture_holds_the_forms_that_name_
 
 
 # 2R unit 2: the register "second", the new roles and labels (docs/BUILD_SPEC.md, Phase 2R, unit 2). The second register's
-# entries are unit 9's; the fixture_lexicon_second() fixture below is this phase's test fixture only.
+# entries are unit 9's; the fixture_lexicon_second() fixture below is this phase's test fixture only, and holds real forms
+# (the lead's ruling of 2026-12-07), so that the rows of units 4 to 6 read through it.
 
 PINNED_FIXTURE_ROOT = "d16c2a10b4a9a9ab50debe90241a98eca9b865dc981719d5a0ffce8dd2fe98e5"
 NEW_ROLES = ("modal", "result_ref", "input_marker", "outcome_negation", "verb_comparator", "noun", "arithmetic", "rounding")
@@ -272,3 +273,15 @@ def test_a_second_register_entry_with_changed_signs_changes_the_root():
                                           _op(target).role), target.sources, target.register)
     entries = tuple(changed if entry is target else entry for entry in lexicon.entries)
     assert Lexicon(entries).root() != lexicon.root()
+
+
+def test_the_fixture_lexicon_second_holds_real_forms_a_row_can_read_through():
+    from gse_code_fixtures import fixture_lexicon_second
+    lexicon = fixture_lexicon_second()
+    both = ("first", "second")
+    for form, role in (("must", "modal"), ("output", "result_ref"), ("return value", "result_ref"), ("input", "input_marker"),
+                       ("never", "outcome_negation"), ("be", "copula"), ("exceeds", "verb_comparator"), ("number", "noun"),
+                       ("the code", "subject"), ("multiplied by", "arithmetic"), ("rounded down", "rounding"),
+                       ("the integer part of", "rounding")):
+        entry, length = _found(lexicon.lookup(tuple(form.split()) + ("zzz",), 0, both))
+        assert entry.form == tuple(form.split()) and length == len(entry.form) and _op(entry).role == role, form

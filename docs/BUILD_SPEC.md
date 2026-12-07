@@ -3752,6 +3752,8 @@ Purpose. The lexicon's format admits the second register and the roles and label
 Files. `uroboros/gse_code_lexicon.py`, `tests/gse_code_fixtures.py` (adds `FIXTURE_ENTRIES_SECOND` and `fixture_lexicon_second()`; `fixture_lexicon()` and its root are unchanged),
 `tests/test_gse_code_lexicon.py`. Depends on. Nothing. Tier Haiku.
 
+Decision recorded here (the lead, 2026-12-07). The fixture's forms were first placeholders, the unit 2 worker's choice where this text left it open; the rows of units 4 to 6 need real words, so `FIXTURE_ENTRIES_SECOND` holds the real forms of unit 9's table (source `curated:fixture-second`; `the` and `an` stay the fixture's first-register determiners). There is one second-register fixture, not two.
+
 Interface additions (frozen with the unit; unit 7's names otherwise unchanged).
 
 ```

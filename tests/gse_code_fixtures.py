@@ -80,8 +80,9 @@ def fixture_lexicon() -> Lexicon:
     return Lexicon(FIXTURE_ENTRIES)
 
 
-# 2R unit 2 (docs/BUILD_SPEC.md, Phase 2R): the second register's fixture. Its forms are placeholders, not words of any
-# lexicon: one row for each new role and for each new label, so that the format and the root are tested, nothing read.
+# 2R unit 2 (docs/BUILD_SPEC.md, Phase 2R): the second register's fixture. Its forms are the real forms of unit 9's table (the lead's
+# ruling of 2026-12-07: one second-register fixture, the rows of units 4 to 6 read through it), with the fixture source. "the" and "an"
+# are the fixture's first-register determiners already. One row, at least, for each new role and each new label.
 SECOND_SOURCE = "curated:fixture-second"
 
 
@@ -92,19 +93,25 @@ def _second_entry(form: str, label: str | None, arity: int, signs, position: str
     return Entry(tuple(form.split()), operator, (SECOND_SOURCE,), register="second")
 
 
+def _second_forms(forms: str, label: str | None, arity: int, signs, position: str | None, role: str) -> tuple[Entry, ...]:
+    return tuple(_second_entry(form.strip(), label, arity, signs, position, role) for form in forms.split(","))
+
+
 FIXTURE_ENTRIES_SECOND: tuple[Entry, ...] = (
-    _second_entry("fixture-second-modal", None, 0, None, None, "modal"),
-    _second_entry("fixture-second-result-ref", None, 0, None, None, "result_ref"),
-    _second_entry("fixture-second-input-marker", None, 0, None, None, "input_marker"),
-    _second_entry("fixture-second-outcome-negation", None, 0, None, None, "outcome_negation"),
-    _second_entry("fixture-second-verb-comparator", "COMPARE", 2, {1}, "prefix", "verb_comparator"),
-    _second_entry("fixture-second-noun", None, 0, None, None, "noun"),
-    _second_entry("fixture-second-add", "ADD", 2, None, "infix", "arithmetic"),
-    _second_entry("fixture-second-sub", "SUB", 2, None, "infix", "arithmetic"),
-    _second_entry("fixture-second-mul", "MUL", 2, None, "infix", "arithmetic"),
-    _second_entry("fixture-second-div", "DIV", 2, None, "infix", "arithmetic"),
-    _second_entry("fixture-second-round-down", "ROUND_DOWN", 1, None, "postfix", "rounding"),
-    _second_entry("fixture-second-int-part", "INT_PART", 1, None, "prefix", "rounding"),
+    *_second_forms("result, output, return value, returned value", None, 0, None, "prefix", "result_ref"),
+    *_second_forms("input", None, 0, None, "prefix", "input_marker"),
+    *_second_forms("must, should, shall, will, always", None, 0, None, "prefix", "modal"),
+    *_second_forms("never", None, 0, None, "prefix", "outcome_negation"),
+    *_second_forms("be", None, 0, None, None, "copula"),
+    *_second_forms("exceed, exceeds", "COMPARE", 2, {1}, "prefix", "verb_comparator"),
+    *_second_forms("number", None, 0, None, None, "noun"),
+    *_second_forms("the code", None, 0, None, "prefix", "subject"),
+    *_second_forms("plus", "ADD", 2, None, "infix", "arithmetic"),
+    *_second_forms("minus", "SUB", 2, None, "infix", "arithmetic"),
+    *_second_forms("times, multiplied by", "MUL", 2, None, "infix", "arithmetic"),
+    *_second_forms("divided by", "DIV", 2, None, "infix", "arithmetic"),
+    *_second_forms("rounded down", "ROUND_DOWN", 1, None, "postfix", "rounding"),
+    *_second_forms("the integer part of", "INT_PART", 1, None, "prefix", "rounding"),
 )
 
 
