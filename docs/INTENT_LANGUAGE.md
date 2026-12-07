@@ -157,7 +157,8 @@ in BUILD_SPEC.md, Phase 2C.
    label giving terms, claims with a commitment gate, and an emission to obligations of this language, each with the clause it came from. It
    reads the roles of a function, a method or a class's constructor. It abstains rather than guesses. A span it cannot read is refused with a reason, never
    partly read, and every token must be accounted for. The registers it reads, and the entries of its lexicon, are the person's to
-   widen; a register it does not read is refused, not guessed.
+   widen; a register it does not read is refused, not guessed. A statement that gives an outcome and no condition is committed under an
+   applicability that is always true; the registers are `first` and `second`.
 2. **The 4B's clauses.** For a refused span the local model (qwen3.5:4b) restates the span as short plain-English clauses, each citing
    exact words of the span, checked by substring. Each clause goes back through the deterministic reader. The model writes no formula here.
 3. **The 4B's formula proposal**, the last resort, as before: the model proposes in a proposal form, a checker validates the proposal
