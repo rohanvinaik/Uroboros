@@ -8,6 +8,10 @@ Frozen interface (2C unit 11, pure):
     evaluate(tree, frame) -> Term | str: a parse tree (gse_code_parse) to a term, or a refusal name; never a guess. An Unread gives its
         why. A label outside OPERATIONS is a ValueError.
 
+2R unit 7 (docs/BUILD_SPEC.md, Phase 2R): OPERATIONS gains ADD, SUB, MUL, DIV (`add`, `sub`, `mul`, `truediv`), ROUND_DOWN (`floordiv` of a
+    truediv term, else `rounding_unread`) and INT_PART (`trunc` of a truediv term, else `rounding_unread`). An operand that is itself an Op is
+    evaluated first, so a refusal of it is the refusal of the whole.
+
 Decisions made in the build (the lead, 2026-12-06, recorded in BUILD_SPEC unit 11):
     - RETURN and RAISE take the frame's result role as their first operand: evaluate passes terms.Role(result_role, sort) and the
       outcome's value. A frame with no result role is `no_outcome` before OPERATIONS runs.
@@ -88,6 +92,27 @@ def _outcome_op(operands: tuple, sign: int, signs: frozenset | None) -> terms.Te
     return terms.Op("eq", (result, value))
 
 
+def _arithmetic_op(name: str) -> Operation:
+    def operation(operands: tuple, sign: int, signs: frozenset | None) -> terms.Term | str:
+        left, right = operands
+        return terms.Op(name, (left, right))
+
+    return operation
+
+
+def _rounding_of_division(name: str) -> Operation:
+    """ROUND_DOWN and INT_PART: the division's own term, rounded; over anything but a division, `rounding_unread`."""
+    def operation(operands: tuple, sign: int, signs: frozenset | None) -> terms.Term | str:
+        (inner,) = operands
+        if not (isinstance(inner, terms.Op) and inner.name == "truediv"):
+            return "rounding_unread"
+        if name == "floordiv":
+            return terms.Op("floordiv", inner.args)
+        return terms.Op("trunc", (inner,))
+
+    return operation
+
+
 def _and_op(operands: tuple, sign: int, signs: frozenset | None) -> terms.Term | str:
     return _conjunction(operands)
 
@@ -148,6 +173,12 @@ OPERATIONS: dict[str, Operation] = {
     "RAISE": _outcome_op,
     "AND": _and_op,
     "OR": _or_op,
+    "ADD": _arithmetic_op("add"),
+    "SUB": _arithmetic_op("sub"),
+    "MUL": _arithmetic_op("mul"),
+    "DIV": _arithmetic_op("truediv"),
+    "ROUND_DOWN": _rounding_of_division("floordiv"),
+    "INT_PART": _rounding_of_division("trunc"),
 }
 
 
@@ -161,7 +192,10 @@ def evaluate(tree: Op | Unread, frame: Frame) -> terms.Term | str:
         if not frame.result_role:
             return "no_outcome"
         sort = dict(frame.roles)[frame.result_role]
-        operands: tuple = (terms.Role(frame.result_role, sort), _term(tree.operands[0], frame))
+        value = _term(tree.operands[0], frame)
+        if isinstance(value, str):
+            return value
+        operands: tuple = (terms.Role(frame.result_role, sort), value)
     elif tree.label in ("AND", "OR"):
         arms = [evaluate(arm, frame) for arm in tree.operands]
         refusal = next((arm for arm in arms if isinstance(arm, str)), None)
@@ -169,11 +203,20 @@ def evaluate(tree: Op | Unread, frame: Frame) -> terms.Term | str:
             return refusal
         operands = tuple(arms)
     else:
-        operands = tuple(_term(atom, frame) for atom in tree.operands)
+        found = [_term(node, frame) for node in tree.operands]
+        refusal = next((item for item in found if isinstance(item, str)), None)
+        if refusal is not None:
+            return refusal
+        operands = tuple(found)
     return OPERATIONS[tree.label](operands, tree.sign, tree.signs)
 
 
-def _term(atom: Atom, frame: Frame) -> terms.Term:
+def _term(node: Atom | Op | Unread, frame: Frame) -> terms.Term | str:
+    if isinstance(node, Op):
+        return evaluate(node, frame)
+    if isinstance(node, Unread):
+        return node.why
+    atom = node
     token = atom.token
     if token.kind == "INPUT":
         name = str(token.value)

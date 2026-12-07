@@ -7,10 +7,17 @@ import pytest
 
 from gse_code_fixtures import fixture_lexicon
 from uroboros import terms, values
+from uroboros import evaluate as _term_evaluation
 from uroboros.gse_code_lexicon import LABELS
 from uroboros.gse_code_operators import OPERATIONS, evaluate
 from uroboros.gse_code_parse import Atom, Op, Unread, parse_condition, parse_outcome
 from uroboros.gse_code_tokens import Frame, Token, tokenize
+
+from gse_code_fixtures import fixture_lexicon_second
+
+
+def evaluate_term(term, env):
+    return _term_evaluation.evaluate(term, env)
 
 FRAME = Frame(
     ("m", "age_group"), "function", (("age", "int"), ("weight", "int"), ("result", "str")), ("age", "weight"), ("age_group",), "result",
@@ -207,6 +214,84 @@ def test_a_range_with_no_sign_set_is_range_unspecified():
 
 
 def test_operations_keys_are_labels_the_lexicon_names():
-    assert set(OPERATIONS) == {"COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "AND", "OR"}
+    assert set(OPERATIONS) == {"COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "AND", "OR", "ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART"}
     assert set(OPERATIONS) <= set(LABELS)
+
+
+# ---- 2R unit 7: the operations of the arithmetic labels (docs/BUILD_SPEC.md, Phase 2R) ----
+# Frame `pay`: def pay(hours: int, rate: int) -> int. The rows are trees, hand-built in the shape unit 6 emits, and parsed trees read on the
+# union of the first and second fixture registers.
+
+PAY = Frame(("m", "pay"), "function", (("hours", "int"), ("rate", "int"), ("result", "int")), ("hours", "rate"), ("pay",), "result")
+BOTH = fixture_lexicon_second()
+
+
+def _arith(label: str, *operands) -> Op:
+    return Op(label, tuple(operands), 1, (0, 0), None)
+
+
+def _div_hours_by_two() -> Op:
+    return _arith("DIV", _atom_role("hours"), _atom_num(2))
+
+
+def _parsed_outcome(text: str):
+    tokens = tokenize(text, PAY)
+    tree, _ = parse_outcome(tokens, 0, BOTH, PAY)
+    return tree
+
+
+def test_add_sub_mul_and_div_are_add_sub_mul_and_truediv_of_the_operand_terms():
+    assert evaluate(_arith("ADD", _atom_role("hours"), _atom_num(1)), PAY) == terms.Op("add", (_role("hours"), _lit(1)))
+    assert evaluate(_arith("SUB", _atom_role("hours"), _atom_role("rate")), PAY) == terms.Op("sub", (_role("hours"), _role("rate")))
+    assert evaluate(_arith("MUL", _atom_role("hours"), _atom_role("rate")), PAY) == terms.Op("mul", (_role("hours"), _role("rate")))
+    assert evaluate(_div_hours_by_two(), PAY) == terms.Op("truediv", (_role("hours"), _lit(2)))
+
+
+def test_round_down_over_a_division_is_floordiv_of_the_same_arguments():
+    tree = _arith("ROUND_DOWN", _div_hours_by_two())
+    assert evaluate(tree, PAY) == terms.Op("floordiv", (_role("hours"), _lit(2)))
+
+
+def test_int_part_over_a_division_is_trunc_of_the_division_and_differs_from_floordiv_for_a_negative_quotient():
+    term = evaluate(_arith("INT_PART", _div_hours_by_two()), PAY)
+    assert term == terms.Op("trunc", (terms.Op("truediv", (_role("hours"), _lit(2))),))
+    assert evaluate_term(term, {"hours": -3}) == -1
+    assert evaluate_term(evaluate(_arith("ROUND_DOWN", _div_hours_by_two()), PAY), {"hours": -3}) == -2
+
+
+def test_int_part_and_round_down_over_an_addition_are_rounding_unread():
+    addition = _arith("ADD", _atom_role("hours"), _atom_num(2))
+    assert evaluate(_arith("INT_PART", addition), PAY) == "rounding_unread"
+    assert evaluate(_arith("ROUND_DOWN", addition), PAY) == "rounding_unread"
+
+
+def test_a_compare_with_an_arithmetic_bound_under_sign_minus_one_is_the_complement_comparison_of_it():
+    bound = _arith("SUB", _atom_role("rate"), _atom_num(1))
+    tree = Op("COMPARE", (_atom_role("hours"), bound), -1, (0, 0), frozenset({1}))
+    assert evaluate(tree, PAY) == terms.Op("le", (_role("hours"), terms.Op("sub", (_role("rate"), _lit(1)))))
+
+
+def test_a_return_of_sign_minus_one_evaluates_to_the_stated_equality():
+    tree = Op("RETURN", (_atom_num(0),), -1, (0, 0), None)
+    assert evaluate(tree, PAY) == terms.Op("eq", (_role("result", "int"), _lit(0)))
+
+
+def test_the_result_atom_of_unit_4_is_the_result_role_in_an_operation():
+    result_atom = _atom_role("result")
+    assert evaluate(_arith("ADD", result_atom, _atom_num(1)), PAY) == terms.Op("add", (_role("result", "int"), _lit(1)))
+
+
+def test_a_parsed_multiplication_outcome_is_eq_of_the_result_and_mul():
+    assert evaluate(_parsed_outcome("the result is hours times rate"), PAY) == terms.Op(
+        "eq", (_role("result", "int"), terms.Op("mul", (_role("hours"), _role("rate")))))
+
+
+def test_a_parsed_division_rounded_down_is_floordiv():
+    assert evaluate(_parsed_outcome("the result is hours divided by 2 rounded down"), PAY) == terms.Op(
+        "eq", (_role("result", "int"), terms.Op("floordiv", (_role("hours"), _lit(2)))))
+
+
+def test_a_parsed_integer_part_of_a_division_is_trunc_of_truediv():
+    assert evaluate(_parsed_outcome("the result is the integer part of hours divided by 2"), PAY) == terms.Op(
+        "eq", (_role("result", "int"), terms.Op("trunc", (terms.Op("truediv", (_role("hours"), _lit(2))),))))
 
