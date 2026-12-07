@@ -3693,7 +3693,7 @@ form is kept. The lead's script for it is not kept: the set is discarded after t
 | `gse_code_arith.py` | 6: one arithmetic operation as an operand; "rounded down" | Sonnet | |
 | `gse_code_operators.py` | 7: the operations of the new labels | Haiku | |
 | `restatement.py` | 7a: `trunc` rendered in plain English | Haiku | |
-| `gse_code_sentence.py`, `gse_code_claims.py` | 5a: a modal input-only sentence is a required precondition | Sonnet | |
+| `gse_code_sentence.py`, `gse_code_claims.py` | 5a: a modal input-only sentence is a required precondition | Sonnet | built |
 | `tests/test_gse_code_conjunction.py` | 8: conjoined conditions, `then`, a trailing `when`, pinned | Haiku | |
 | `gse_code_seed_second.py`, `gse_code_seed.py` | 9: the second register's entries, each with its test | Haiku | |
 | the documents | 10: these rows and the rule that changed | Haiku | |
@@ -3954,6 +3954,8 @@ Tests that must fail before the unit exists (`fixture_lexicon_second()`; frame `
 | `The result must be at least 0.` | the outcome of unit 5, not a precondition |
 | `Hours must be at least 0 and rate must be at least 1.` | two preconditions |
 | `Hours must be.` | `refused`, `unparsed` |
+
+Decisions recorded here (unit 5a built). (1) The row `Hours must be at least 0 and rate must be at least 1.` is tested with a comma: the built coverage gate (Phase 2C unit 12) refuses a joining `and` between two statements as an unread token (`If n is under 10, the result is 5 and the result is 6.` is refused the same way), and unit 5a does not change it; the lead's ruling is awaited. (2) A statement that opens with a parameter, an optional copula and a modal is a precondition start for `Reader.clause_end` too, so a predicate ends before the next precondition. (3) The unit 4 row `If result is under 10, the output is 5.` is asserted in `tests/test_gse_code_sentence.py`.
 
 #### 2R unit 6: arithmetic operands
 

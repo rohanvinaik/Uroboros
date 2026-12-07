@@ -336,3 +336,18 @@ def test_the_collected_names_are_the_ones_the_layers_are_known_to_use():
     found = set().union(*(_refusal_names(m) for m in ("gse_code_parse", "gse_code_sentence", "gse_code_operators", "gse_code_claims", "gse_code_refer", "gse_code_outcome")))
     assert {"unread_token", "unparsed", "empty_condition", "range_unspecified", "no_outcome", "and_or_mixed",
             "consequent_unattached", "type_mismatch", "subject_unread", "subject_ambiguous", "result_misplaced"} <= found
+
+
+# ---- 2R unit 5a: a precondition clause is a rule claim under Lit(True) ----
+
+def test_a_precondition_clause_is_a_rule_claim_under_lit_true_forbidden_when_negated():
+    from gse_code_fixtures import fixture_lexicon_second
+    frame = Frame(("m", "pay"), "function", (("hours", "int"), ("result", "int")), ("hours",), ("pay",), "result")
+    hours = terms.Role("hours", "int")
+    for text, sign, body in (("Hours must be at least 0.", "required", terms.Op("ge", (hours, _lit(0)))),
+                             ("Hours must not be negative.", "forbidden", terms.Op("lt", (hours, _lit(0))))):
+        tokens = tokenize(text, frame)
+        tree = parse_sentence(tokens, fixture_lexicon_second(), frame)
+        assert isinstance(tree, Clause) and tree.kind == "precondition"
+        (claim,) = claims((tree,), tokens, frame)
+        assert (claim.commitment, claim.condition, claim.outcome, claim.sign) == ("rule", _lit(True), body, sign)

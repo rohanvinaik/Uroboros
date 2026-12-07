@@ -23,7 +23,7 @@ import dataclasses
 from dataclasses import dataclass
 
 from uroboros.gse_code_lexicon import Lexicon
-from uroboros.gse_code_parse import Atom, Op, Reader, Unread
+from uroboros.gse_code_parse import VALUE_KINDS, Atom, Op, Reader, Unread
 from uroboros.gse_code_tokens import Frame, Token
 
 
@@ -128,6 +128,8 @@ class _Sentence:
             return self._fronted(i, i + self.r.length(i))
         if self.r.starts_outcome(i):
             return self._outcome_first(i)
+        if starts_precondition(self.r, i):
+            return self._precondition(i)
         if _refer().result_reference(self.r, i, self.n) is not None:
             failed, j = self.r.outcome(i)  # a statement that opens with the result is an outcome that failed: its refusal names the word
             if isinstance(failed, Unread):
@@ -199,6 +201,17 @@ class _Sentence:
             return self._twice(start, k), k
         return self._implies(condition, outcome, start, k), k
 
+    def _precondition(self, i: int) -> tuple[Clause | Unread, int]:
+        """`<input> [copula] <modal> [negation] [copula] <predicate>` (2R unit 5a): a statement over a parameter alone, committed by the claims layer."""
+        found = _precondition(self.r, i)
+        assert found is not None  # starts_precondition holds
+        op, j = found
+        if isinstance(op, Unread):
+            return op, j
+        if j < self.n and not self.r.punct(j) and self.r.label(j) not in ("AND", "OR"):
+            return self.r.unread_at(j, j, self.n), j
+        return Clause("precondition", (op,), op.span), j
+
     def _without_condition(self, outcome: Op, j: int) -> Clause | Unread:
         """A statement with an outcome and no condition (2R unit 1): the outcome alone, whatever it is. Only a stop or an `and`/`or` may follow."""
         if j < self.n and not self.r.punct(j) and self.r.label(j) not in ("AND", "OR"):
@@ -213,3 +226,45 @@ class _Sentence:
         """Two antecedents on one outcome: the span runs from the first linker to the end of the second condition."""
         at = second + self.r.length(second)
         return Unread(self.r.span(start, self.r.clause_end(at)), "antecedent_twice")
+
+
+# ---- 2R unit 5a: a modal sentence over a parameter alone ----
+
+def _precondition_head(reader: Reader, i: int):
+    """(the subject's reference, the index after [copula] modal, whether a copula was said) for a parameter followed by a modal, else None."""
+    refer = _refer()
+    ref = refer.input_reference(reader, i, len(reader.tokens))
+    if ref is None:
+        return None
+    j, copula = ref.next, reader.is_copula(ref.next)
+    if copula:
+        j += reader.length(j)
+    if reader.role(j) != "modal":
+        return None
+    return ref, j + reader.length(j), copula
+
+
+def starts_precondition(reader: Reader, i: int) -> bool:
+    return _precondition_head(reader, i) is not None
+
+
+def _precondition(reader: Reader, start: int) -> tuple[Op | Unread, int] | None:
+    head = _precondition_head(reader, start)
+    if head is None:
+        return None
+    ref, j, copula = head
+    n = len(reader.tokens)
+    negations = 0
+    if reader.role(j) in ("negation", "outcome_negation"):
+        negations, j = 1, j + reader.length(j)
+    if reader.is_copula(j):
+        copula, j = True, j + reader.length(j)
+    if j < n and reader.role(j) in ("negation", "outcome_negation"):
+        negations, j = negations + 1, j + reader.length(j)
+    end = reader.clause_end(j)
+    if negations > 1 or j >= end:
+        return Unread(reader.span(start, end), "unparsed"), end
+    sign = -1 if negations else 1
+    if copula and reader.tokens[j].kind in VALUE_KINDS and reader.role(j + 1) != "postfix_bound":
+        return reader._equality(start, j, end, ref.atom, None, sign)
+    return reader._predicate(start, j, end, ref.atom, None, sign)

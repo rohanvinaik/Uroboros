@@ -78,7 +78,7 @@ def _of_clause(clause: Clause, frame: Frame) -> Claim:
         return Claim(None, None, "non_bearing", clause.span, "heading")
     if clause.kind == "type":
         return _of_type(clause, frame)
-    (outcome,) = clause.parts      # a statement with no condition (2R unit 1): a rule under Lit(True)
+    (outcome,) = clause.parts      # a statement with no condition (2R unit 1), or a precondition (unit 5a): a rule under Lit(True)
     term = evaluate(_stated(outcome), frame)
     if isinstance(term, str):
         return _refused(term, outcome.span)

@@ -124,7 +124,11 @@ class Reader:
         return gse_code_outcome.starts_outcome(self, i)
 
     def starts_clause(self, i: int) -> bool:
-        return self.starts_outcome(i) or self.label(i) == "IMPLIES" or self.role(i) in CLAUSE_ROLES
+        return self.starts_outcome(i) or self.label(i) == "IMPLIES" or self.role(i) in CLAUSE_ROLES or self._starts_precondition(i)
+
+    def _starts_precondition(self, i: int) -> bool:
+        from uroboros import gse_code_sentence
+        return gse_code_sentence.starts_precondition(self, i)
 
     def clause_end(self, i: int) -> int:
         """The index of the first boundary at or after i: the end, a stop, a linker, an outcome, or a connective before a clause."""

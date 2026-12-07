@@ -346,3 +346,80 @@ def test_a_type_restatement_of_the_result_is_a_type_clause_over_the_result_role(
         assert isinstance(tree, Clause) and tree.kind == "type"
         (op,) = tree.parts
         assert op.label == "TYPE" and op.operands[0].token.value == "result"
+
+
+# ---- 2R unit 5a: a modal input-only sentence is a required precondition (docs/BUILD_SPEC.md; `fixture_lexicon_second()`; frame `pay`) ----
+
+import pytest  # noqa: E402
+
+from gse_code_fixtures import fixture_lexicon_second  # noqa: E402
+from uroboros import obligations, terms  # noqa: E402
+from uroboros.gse_code import read  # noqa: E402
+
+PAY = Frame(("m", "pay"), "function", (("hours", "int"), ("rate", "int"), ("result", "int")), ("hours", "rate"), ("pay",), "result")
+PAY_HOURS = terms.Role("hours", "int")
+PAY_RATE = terms.Role("rate", "int")
+PAY_TRUE = terms.Lit(True)
+
+
+def _pay(text: str, frame: Frame = PAY):
+    return read(text, frame, fixture_lexicon_second(), span=(0, len(text)), id_prefix="s1")
+
+
+@pytest.mark.parametrize("text, sign, body", [
+    ("Hours must be at least 0.", "required", terms.Op("ge", (PAY_HOURS, terms.Lit(0)))),
+    ("Hours is always at least 1.", "required", terms.Op("ge", (PAY_HOURS, terms.Lit(1)))),
+    ("The input rate should not be negative.", "forbidden", terms.Op("lt", (PAY_RATE, terms.Lit(0)))),
+    ("Hours must never be 0.", "forbidden", terms.Op("eq", (PAY_HOURS, terms.Lit(0)))),
+    ("Hours must be under rate.", "required", terms.Op("lt", (PAY_HOURS, PAY_RATE))),
+])
+def test_a_modal_input_only_sentence_is_a_precondition(text, sign, body):
+    reading = _pay(text)
+    assert reading.code == "read", reading.refused
+    (ob,) = reading.obligations
+    assert (ob.sign, ob.applicability, ob.body) == (sign, PAY_TRUE, body)
+    assert obligations.is_precondition(ob, ("hours", "rate"))
+
+
+def test_a_precondition_is_a_precondition_clause_over_one_op():
+    tree = parse_sentence(tokenize("Hours must be at least 0.", PAY), fixture_lexicon_second(), PAY)
+    assert isinstance(tree, Clause) and tree.kind == "precondition"
+    (op,) = tree.parts
+    assert op.label == "COMPARE" and op.sign == 1
+
+
+@pytest.mark.parametrize("text, why", [
+    ("Hours is at least 0.", "antecedent_unattached"),   # no modal: a description (the built refusal of a fronted condition with no outcome)
+    ("Hours must not not be 0.", "unparsed"),
+    ("Hours must be.", "unparsed"),
+])
+def test_a_description_or_a_misplaced_negation_is_refused(text, why):
+    reading = _pay(text)
+    assert reading.code == "refused"
+    assert [r.why for r in reading.refused] == [why]
+
+
+def test_the_result_with_a_modal_is_the_outcome_of_unit_5_not_a_precondition():
+    reading = _pay("The result must be at least 0.")
+    (ob,) = reading.obligations
+    assert ob.body == terms.Op("ge", (terms.Role("result", "int"), terms.Lit(0)))
+    assert not obligations.is_precondition(ob, ("hours", "rate"))
+
+
+def test_two_preconditions_joined_by_a_comma_are_two_obligations():
+    """The spec's row joins them with `and`; the built coverage gate (2C unit 12) refuses a joining `and` as an unread token, so the row is
+    stated with a comma, which it reads (reported to the lead)."""
+    reading = _pay("Hours must be at least 0, rate must be at least 1.")
+    assert reading.code == "read"
+    assert [(o.sign, o.applicability, o.body) for o in reading.obligations] == [
+        ("required", PAY_TRUE, terms.Op("ge", (PAY_HOURS, terms.Lit(0)))), ("required", PAY_TRUE, terms.Op("ge", (PAY_RATE, terms.Lit(1))))]
+
+
+def test_the_parameter_named_result_is_the_subject_and_the_body_is_on_the_result_role():
+    """The row of unit 4 that needs an outcome headed by a result reference (the lead, 2026-12-07)."""
+    frame = Frame(("m", "f"), "function", (("result", "int"), ("result_", "int")), ("result",), ("f",), "result_")
+    reading = _pay("If result is under 10, the output is 5.", frame)
+    assert reading.code == "read", reading.refused
+    (ob,) = reading.obligations
+    assert ob.applicability == terms.Op("lt", (terms.Role("result", "int"), terms.Lit(10)))
+    assert ob.body == terms.Op("eq", (terms.Role("result_", "int"), terms.Lit(5)))
