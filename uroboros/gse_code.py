@@ -58,6 +58,7 @@ class Reading:
     refused: tuple[Refusal, ...]
     non_bearing: tuple
     trace: dict = field(default_factory=dict)
+    values: tuple = ()  # the abstract values the span proposes (Phase 2M, unit 14); the run keeps them as proposed until the unit is confirmed
 
 
 def read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading:
@@ -71,8 +72,8 @@ def read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple
     if emitted.refused:
         refusals = tuple(Refusal(start, end, text[start:end], why) for start, end, why in emitted.refused)
         return Reading("refused", (), (), refusals, emitted.non_bearing, trace)
-    if emitted.obligations:
-        return Reading("read", emitted.obligations, emitted.origins, (), emitted.non_bearing, trace)
+    if emitted.obligations or emitted.values:
+        return Reading("read", emitted.obligations, emitted.origins, (), emitted.non_bearing, trace, emitted.values)
     if emitted.non_bearing:
         return Reading("non_bearing", (), (), (), emitted.non_bearing, trace)
     return Reading("refused", (), (), (Refusal(0, len(text), text, "no_rule"),), (), trace)

@@ -3,7 +3,9 @@ position wins; multiword forms are first-class; a word's operator metadata is it
 word-scale decomposition: nothing in this phase reads one. The labels and roles are what the intent language can state.
 
 Frozen interface (2C unit 7, pure):
-    POSITIONS, LABELS, ROLES, REGISTERS: the closed sets below.
+    POSITIONS, LABELS, ROLES, REGISTERS: the closed sets below. The third register (Phase 2M, unit 14) adds the labels HOLD, STORE, REMOVE,
+        ADJOIN (a set's adjoin), INCREMENT (a counter's increment), START and KEEP, and the roles state_verb, holder and initially; ADD stays
+        arithmetic plus (the lead's decision, 2026-12-08).
     Operator(label, arity, signs, position, role, sort=None): frozen. label is one of LABELS or None; signs is a frozenset of {-1, 0, 1} or
         None; sort is a name of values.SORTS or None: a type word (role "type") names the sort it stands for ("integer" is "int").
     Entry(form, operator, sources, register="first"): frozen. form is a tuple of lowercase words; operator may be None.
@@ -26,13 +28,15 @@ from uroboros import values
 
 POSITIONS: tuple[str, ...] = ("prefix", "postfix", "infix")
 LABELS: tuple[str, ...] = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR",
-                        "ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART")
+                        "ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART",
+                        "HOLD", "STORE", "REMOVE", "ADJOIN", "INCREMENT", "START", "KEEP")
 ROLES: tuple[str, ...] = (
     "comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
     "complement", "then", "negation", "type", "subject", "copula", "determiner",
     "modal", "result_ref", "input_marker", "outcome_negation", "verb_comparator", "noun", "arithmetic", "rounding",
+    "state_verb", "holder", "initially",
 )
-REGISTERS: tuple[str, ...] = ("first", "second")
+REGISTERS: tuple[str, ...] = ("first", "second", "third")
 SOURCE_PREFIXES: tuple[str, ...] = ("curated:", "stdlib:", "brief-reader", "gse:")
 SIGNS: frozenset[int] = frozenset({-1, 0, 1})
 

@@ -11,7 +11,8 @@ sets it aside or refuses it by comparing that sort with the role's declared sort
 own name through, over its own span: the sentence is never partly read, so the first refusal is the sentence's.
 
 Frozen interface (2C unit 10, pure):
-    Clause(kind, parts, span): frozen; kind is "statement", "condition", "consequent", "otherwise", "heading" or "type"; parts are the Ops read.
+    Clause(kind, parts, span): frozen; kind is "statement", "condition", "consequent", "otherwise", "heading", "type" or "state" (the third
+        register's, Phase 2M unit 14: parts are gse_code_state.StateItems); parts are the Ops read.
     Linked(linker, clauses, span): frozen; linker is "IMPLIES", "OTHERWISE", "AND" or "OR".
     parse_sentence(tokens, lexicon, frame) -> Linked | Clause | Unread: one tree per sentence. A sentence's span runs from its first
         token to its final stop when it has one.
@@ -50,6 +51,10 @@ def _refer():
 def parse_sentence(tokens: tuple[Token, ...], lexicon: Lexicon, frame: Frame) -> Linked | Clause | Unread:
     if not tokens:
         return Unread((0, 0), "unparsed")
+    from uroboros import gse_code_state  # here: gse_code_state takes Clause from this module
+    state = gse_code_state.parse_state(tokens, lexicon, frame)  # the third register, only where the frame names it (Phase 2M, unit 14)
+    if state is not None:
+        return state
     return _Sentence(Reader(tokens, lexicon, frame)).read()
 
 

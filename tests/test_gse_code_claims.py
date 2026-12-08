@@ -270,7 +270,7 @@ def test_the_punctuation_between_statements_is_not_an_unread_token():
 # ---- the interface ----
 
 def test_the_commitments_are_the_four_the_spec_names():
-    assert COMMITMENTS == ("obligation", "rule", "non_bearing", "unresolved")
+    assert COMMITMENTS == ("obligation", "rule", "non_bearing", "unresolved", "state")
 
 
 def test_a_claim_is_frozen_and_its_sign_defaults_to_required():
@@ -285,7 +285,7 @@ def test_the_whys_are_the_names_of_the_spec_in_its_order():
         "no_rule", "no_outcome", "unread_token", "unparsed", "antecedent_unattached", "consequent_unattached", "antecedent_twice",
         "range_unspecified", "empty_condition", "and_or_mixed", "type_mismatch", "subject_unread", "subject_ambiguous",
         "complement_scope", "complement_of_unread", "complement_empty", "after_complement", "frame_unbuilt", "result_misplaced",
-        "arith_chain", "rounding_unread",
+        "arith_chain", "rounding_unread", "role_ambiguous",
     )
     assert len(set(WHYS)) == len(WHYS)
 

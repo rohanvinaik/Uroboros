@@ -4,11 +4,14 @@ The text is read left to right, deterministically; a token's text is the slice o
 Frozen interface (2C unit 8, pure):
     KINDS: "WORD", "NUMBER", "STRING", "BOOL", "NONE", "EXCEPTION", "INPUT", "FUNCTION", "PUNCT".
     Token(text, kind, span, value): frozen. span is half-open offsets into the text read; text == text_read[span[0]:span[1]].
-    Frame(path, kind, roles, inputs, callables, result_role, registers=("first", "second")): frozen. path is the callable's declared path;
+    Frame(path, kind, roles, inputs, callables, result_role, registers=("first", "second"), state=(), members=()): frozen. path is the callable's declared path;
         kind is "function", "method" or "class"; roles are (name, sort) pairs of brief.roles_for; inputs the parameters' names;
         callables the names of every declared callable; result_role the return role's name, "" for a class or a callable with no
         declared return.
-    frame_for(brief, path) -> Frame: KeyError when the path is not declared.
+        state (Phase 2M, unit 14): the roles of the class's abstract value, the declarations' known ones and this span's own proposals; members:
+        (name, sort) of each parameter of each method of the class, which the third register reads the nouns of a sentence against. The
+        third register is read only when registers names it (the caller names the registers a lexicon is read in).
+    frame_for(brief, path, registers=("first", "second")) -> Frame: KeyError when the path is not declared.
     tokenize(text, frame) -> tuple[Token, ...].
 """
 
@@ -20,6 +23,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 
+from uroboros.abstract_value import StateRole
 from uroboros.brief import Brief, roles_for
 
 KINDS: tuple[str, ...] = ("WORD", "NUMBER", "STRING", "BOOL", "NONE", "EXCEPTION", "INPUT", "FUNCTION", "PUNCT")
@@ -47,9 +51,11 @@ class Frame:
     callables: tuple[str, ...]
     result_role: str
     registers: tuple[str, ...] = ("first", "second")
+    state: tuple[StateRole, ...] = ()
+    members: tuple[tuple[str, str], ...] = ()
 
 
-def frame_for(brief: Brief, path: tuple[str, ...]) -> Frame:
+def frame_for(brief: Brief, path: tuple[str, ...], registers: tuple[str, ...] = ("first", "second")) -> Frame:
     decl = brief.declarations
     target = next((c for c in decl.callables if c.path == path), None)
     if target is None:
@@ -58,7 +64,12 @@ def frame_for(brief: Brief, path: tuple[str, ...]) -> Frame:
     inputs = tuple(param.name for param in target.params)
     result_role = next((name for name in roles if name not in inputs), "")
     callables = tuple(c.path[-1] for c in decl.callables)
-    return Frame(path, target.kind, tuple(roles.items()), inputs, callables, result_role)
+    class_path = path if target.kind == "class" else path[:-1]
+    value = next((v for v in brief.abstract if v.unit == class_path and v.status == "known"), None)
+    members = tuple((param.name, param.sort) for c in decl.callables if c.kind == "method" and c.path[:-1] == class_path
+                    for param in c.params)
+    return Frame(path, target.kind, tuple(roles.items()), inputs, callables, result_role, registers,
+                 () if value is None else value.roles, members)
 
 
 def tokenize(text: str, frame: Frame) -> tuple[Token, ...]:

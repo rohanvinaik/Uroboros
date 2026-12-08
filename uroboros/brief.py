@@ -52,7 +52,8 @@ import tokenize
 import types
 from dataclasses import dataclass, field
 
-from uroboros.abstract_value import AbstractValue
+from uroboros.abstract_value import AbstractValue, StateRole
+from uroboros.obligations import Provenance
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,40 @@ def _result_role(params: dict[str, str]) -> str:
 
 def read_brief(text: str, module: str, declarations_source: str) -> Brief:
     examples = cut_example_blocks(text)
-    return Brief(text, cut_prose_spans(text, examples), read_declarations(module, declarations_source), examples)
+    return Brief(text, cut_prose_spans(text, examples), read_declarations(module, declarations_source), examples,
+                 declared_abstract(module, declarations_source))
+
+
+# A class-level annotation declares a known abstract role (Phase 2M, unit 14; the lead's decision, 2026-12-08: a name in the declarations
+# wins, as the person's authority). `values: dict[str, int]` is a map, `set[str]` a set, `list[int]` a sequence, a bare `int` a counter, any
+# other sort of the language a scalar; an annotation outside them declares nothing.
+_GENERIC_SORTS = {"dict": "map", "set": "set", "list": "sequence"}
+
+
+def declared_abstract(module: str, source: str) -> tuple[AbstractValue, ...]:
+    tree = ast.parse(source)
+    found = []
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and _is_public(node.name):
+            roles = tuple(role for item in node.body if isinstance(item, ast.AnnAssign) for role in [_declared_role(item)] if role is not None)
+            if roles:
+                found.append(AbstractValue(f"{module}.{node.name}.state", (module, node.name), roles, "known", Provenance("person", None)))
+    return tuple(found)
+
+
+def _declared_role(item: ast.AnnAssign) -> StateRole | None:
+    if not isinstance(item.target, ast.Name) or not item.target.id.isidentifier():
+        return None
+    note = item.annotation
+    try:
+        if isinstance(note, ast.Subscript) and isinstance(note.value, ast.Name) and note.value.id in _GENERIC_SORTS:
+            inner = note.slice.elts if isinstance(note.slice, ast.Tuple) else [note.slice]
+            return StateRole(item.target.id, _GENERIC_SORTS[note.value.id], tuple(n.id for n in inner if isinstance(n, ast.Name)))
+        if isinstance(note, ast.Name):
+            return StateRole(item.target.id, "counter", ()) if note.id == "int" else StateRole(item.target.id, "scalar", (note.id,))
+    except ValueError:
+        return None
+    return None
 
 
 # Example blocks (2C unit 1). A block is a maximal run of non-blank lines that begins with a prompt line; it is masked, not removed.

@@ -106,7 +106,7 @@ def test_a_position_outside_the_positions_is_a_value_error():
 
 def test_a_register_outside_the_registers_is_a_value_error():
     with pytest.raises(ValueError):
-        Lexicon((_one(register="third"),))
+        Lexicon((_one(register="fourth"),))
 
 
 def test_a_source_with_no_known_prefix_is_a_value_error():
@@ -217,11 +217,11 @@ def _second(form="exceed", label="COMPARE", role="verb_comparator", arity=2, sig
     return Entry((form,), Operator(label, arity, signs, position, role), ("curated:test",), register="second")
 
 
-def test_the_register_second_is_a_register_and_a_third_is_a_value_error():
+def test_the_register_second_is_a_register_and_a_fourth_is_a_value_error():
     from uroboros.gse_code_lexicon import REGISTERS
-    assert REGISTERS == ("first", "second")
+    assert REGISTERS == ("first", "second", "third")
     with pytest.raises(ValueError):
-        Lexicon((_second(), Entry(("exceed",), _one().operator, ("curated:test",), register="third")))
+        Lexicon((_second(), Entry(("exceed",), _one().operator, ("curated:test",), register="fourth")))
 
 
 def test_a_second_register_entry_is_accepted_and_is_looked_up_only_when_second_is_named():

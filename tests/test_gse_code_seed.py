@@ -225,7 +225,8 @@ def _forms() -> set[str]:
 def test_the_seed_builds_and_its_entries_are_in_the_first_and_second_registers():
     lexicon = seed()
     assert len(lexicon.entries) > 0
-    assert {entry.register for entry in lexicon.entries} == set(REGISTERS) == {"first", "second"}
+    assert {entry.register for entry in lexicon.entries} == {"first", "second"}  # the third register's entries are unit 15's
+    assert set(REGISTERS) == {"first", "second", "third"}
 
 
 def test_every_entry_has_a_row_and_every_row_has_an_entry():

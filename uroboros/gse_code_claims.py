@@ -19,6 +19,8 @@ Decisions of the build:
     - The coverage gate exempts the stops between statements (gse_code_parse.STOPS), which also break a run; each maximal run of
       consecutive tokens no claim's span holds is one `unread_token` claim over the run. A sentence the parser refused is accounted for in
       full by its one refusal claim (over the refused span), so no claim follows it from the rest of that sentence (the lead, 2026-12-06).
+    - A third-register sentence (Phase 2M, unit 14) is a claim of commitment `state` carrying its StateItems; one for a class whose declarations
+      already name its state is non_bearing `declared`; two holding sentences of one noun are `role_ambiguous`.
     - A type restatement (unit 10's `Clause("type")`) agrees when its type entry's sort is the role's declared sort, the other way about
       when negated: `non_bearing` `type_restatement`, else `unresolved` `type_mismatch`, over the clause's span.
 """
@@ -35,12 +37,12 @@ from uroboros.gse_code_sentence import Clause, Linked
 from uroboros.gse_code_tokens import Frame, Token
 
 Span = tuple[int, int]
-COMMITMENTS: tuple[str, ...] = ("obligation", "rule", "non_bearing", "unresolved")
+COMMITMENTS: tuple[str, ...] = ("obligation", "rule", "non_bearing", "unresolved", "state")
 WHYS: tuple[str, ...] = (
     "no_rule", "no_outcome", "unread_token", "unparsed", "antecedent_unattached", "consequent_unattached", "antecedent_twice",
     "range_unspecified", "empty_condition", "and_or_mixed", "type_mismatch", "subject_unread", "subject_ambiguous",
     "complement_scope", "complement_of_unread", "complement_empty", "after_complement", "frame_unbuilt",
-    "result_misplaced", "arith_chain", "rounding_unread",
+    "result_misplaced", "arith_chain", "rounding_unread", "role_ambiguous",
 )
 
 
@@ -52,11 +54,13 @@ class Claim:
     span: tuple[int, int]
     why: str
     sign: str = "required"
+    state: tuple = ()  # a commitment "state": the gse_code_state.StateItems of the sentence, one or several obligations or an abstract role
 
 
 def claims(trees: tuple, tokens: tuple[Token, ...], frame: Frame) -> tuple[Claim, ...]:
     """Every tree's claims, then the coverage gate's, in the order of the text."""
     found = [claim for tree in trees for claim in _of_tree(tree, frame)]
+    found = _unambiguous_holdings(found)
     found += _uncovered(found, tokens, _refused_sentences(trees, tokens) + [gap for tree in trees for gap in _joins(tree)])
     return tuple(sorted(found, key=lambda claim: claim.span[0]))
 
@@ -74,6 +78,10 @@ def _of_tree(tree, frame: Frame) -> list[Claim]:
 
 
 def _of_clause(clause: Clause, frame: Frame) -> Claim:
+    if clause.kind == "state":
+        if all(item.kind == "declared" for item in clause.parts):
+            return Claim(None, None, "non_bearing", clause.span, "declared")
+        return Claim(None, None, "state", clause.span, "", "required", clause.parts)
     if clause.kind == "heading":
         return Claim(None, None, "non_bearing", clause.span, "heading")
     if clause.kind == "type":
@@ -83,6 +91,20 @@ def _of_clause(clause: Clause, frame: Frame) -> Claim:
     if isinstance(term, str):
         return _refused(term, outcome.span)
     return Claim(terms.Lit(True), term, "rule", clause.span, "", _sign_of(outcome))
+
+
+def _unambiguous_holdings(found: list[Claim]) -> list[Claim]:
+    """Two holding sentences of one noun in a span are `role_ambiguous`: the later one is refused (design item 1, Q1)."""
+    seen: set[str] = set()
+    out = []
+    for claim in found:
+        names = [item.role.name for item in claim.state if item.kind == "value" and item.role is not None]
+        if any(name in seen for name in names):
+            out.append(_refused("role_ambiguous", claim.span))
+            continue
+        seen.update(names)
+        out.append(claim)
+    return out
 
 
 def _of_type(clause: Clause, frame: Frame) -> Claim:

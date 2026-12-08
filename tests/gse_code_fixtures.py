@@ -119,3 +119,28 @@ FIXTURE_ENTRIES_SECOND: tuple[Entry, ...] = (
 
 def fixture_lexicon_second() -> Lexicon:
     return Lexicon(FIXTURE_ENTRIES + FIXTURE_ENTRIES_SECOND)
+
+
+# 2M unit 14 (docs/BUILD_SPEC.md, Phase 2M): the third register's fixture. Its forms are the mechanism's test forms, not unit 15's entries:
+# one row for each new role and each new label (the lead's decision, 2026-12-08: ADJOIN and INCREMENT, ADD staying arithmetic plus).
+THIRD_SOURCE = "curated:fixture-third"
+
+
+def _third(form: str, label: str, role: str) -> Entry:
+    return Entry(tuple(form.split()), Operator(label, 1, None, "prefix", role), (THIRD_SOURCE,), register="third")
+
+
+FIXTURE_ENTRIES_THIRD: tuple[Entry, ...] = (
+    _third("holds", "HOLD", "holder"),
+    _third("stores", "STORE", "state_verb"),
+    _third("appends", "STORE", "state_verb"),
+    _third("removes", "REMOVE", "state_verb"),
+    _third("adjoins", "ADJOIN", "state_verb"),
+    _third("adds", "INCREMENT", "state_verb"),
+    _third("starts", "START", "initially"),
+    _third("does not change", "KEEP", "state_verb"),
+)
+
+
+def fixture_lexicon_third() -> Lexicon:
+    return Lexicon(FIXTURE_ENTRIES + FIXTURE_ENTRIES_THIRD)
