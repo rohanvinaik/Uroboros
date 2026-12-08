@@ -151,6 +151,9 @@ table and the source table there.
 | Partition | dof_zero | every outcome is admissible: the writer chooses and the person is never asked | `report.py` |
 | Partition | collision | no outcome is allowed: a repair question, else hand back | `ask`, `hand_back` |
 | Partition | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
+| Frame default | standing | the default holds for this method and role: it is a premise, interpolated, never known; the report names it with what checked it | `report.py` |
+| Frame default | suspended | a known premise, an answer or an example contradicts it: it is suspended with its defeaters and reported; the roles it covered are open and a question is asked where a rival differs | `ask`, `report.py` |
+| Frame default | delivered_on_defaults | the candidate passed every strict check and rests on the defaults the report names: exit 0, a recorded ending distinct from `delivered`; the report and the episode name each default (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5) | `cli.py`, `report.py`, `episode.py` |
 | Example compiler | compiled | the example is a known obligation (a point obligation or a history); no model call | `state.py` |
 | Example compiler | syntax | refuse to start, naming the line; the person revises the example | `cli.py` |
 | Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
@@ -4272,7 +4275,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 3: selection and mapping: `Comp`, `all`, `any`, the comprehension, wording | Haiku | built |
 | `obligations.py` | 4: the authority `frame_default` | Haiku | built |
 | `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | built |
-| `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | |
+| `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | built |
 | `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet | |
 | `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet | |
 | `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet | |

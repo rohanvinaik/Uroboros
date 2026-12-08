@@ -44,6 +44,7 @@ SOURCES: tuple[str, ...] = (
     'admission',
     'sign',
     'partition',
+    'frame_default',
     'example_compiler',
     'example_check',
     'code_reader',
@@ -668,6 +669,24 @@ TABLE: dict[tuple[str, str], Row] = {
         'bounded',
         'the item stays open and is never treated as settled; carried as a named residual',
         'report.py, deliver, hand_back',
+    ),
+    ('frame_default', 'standing'): Row(
+        'frame_default',
+        'standing',
+        'the default holds for this method and role: it is a premise, interpolated, never known; the report names it with what checked it',
+        'report.py',
+    ),
+    ('frame_default', 'suspended'): Row(
+        'frame_default',
+        'suspended',
+        'a known premise, an answer or an example contradicts it: it is suspended with its defeaters and reported; the roles it covered are open and a question is asked where a rival differs',
+        'ask, report.py',
+    ),
+    ('frame_default', 'delivered_on_defaults'): Row(
+        'frame_default',
+        'delivered_on_defaults',
+        "the candidate passed every strict check and rests on the defaults the report names: exit 0, a recorded ending distinct from delivered; the report and the episode name each default (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5)",
+        'cli.py, report.py, episode.py',
     ),
     ('example_compiler', 'compiled'): Row(
         'example_compiler',
