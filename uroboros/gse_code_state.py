@@ -16,7 +16,7 @@ Frozen interface (Phase 2M, unit 14, pure):
 The verb's label says what it does to the role it acts on, and the abstract sort of a role says which verbs it takes (a role of a sort the
 verb does not take is `type_mismatch`): STORE is put for a map ("<value> under <key>") and append for a sequence ("<item> [to <noun>]");
 REMOVE is delete for a map or a set ("<key>"), tail for a sequence ("the first <noun>"); ADJOIN is adjoin for a set; INCREMENT is add for a
-counter ("<n> to <noun>"); START is the constructor's after.r == the empty value of each role ("empty"); KEEP is after.r == before.r for the
+counter ("<n> to <noun>"; one verb, "adds", reads as an adjoin on a set role and an increment on a counter role); START is the constructor's after.r == the empty value of each role ("empty"); KEEP is after.r == before.r for the
 roles named, or every role ("anything"). Each structural word of these (under, to, first, stored, empty, anything) is a lexicon entry read by
 its role (container, destination, ordinal, stored, empty_state, everything); a lexicon without them refuses the sentence. HOLD reads "<noun> under <noun>" as a map, its key and value sorts the sorts of the class's
 parameters named by those nouns.
@@ -24,7 +24,9 @@ The role a sentence acts on is the one the frame's state roles allow: a noun tha
 only role the verb takes; two such roles are `role_ambiguous`, none is `no_outcome` (the sentence needs a role the class does not name: a
 question). A noun is a parameter of the method (an INPUT token) or a noun a parameter of the class carries by name (the parameter of the
 sort of the role's key or value, `role_ambiguous` when the method has two); any other noun is `unread_token`.
-A selector is `returns [the] <noun> stored under [the] <key>` (getitem of the map), `returns [the] first <noun>` (getitem of the sequence at
+A membership condition (`when|if [the] <param> is stored|present|in|absent|not stored ... [the <role>]`) is the sentence's applicability, in or
+not_in of the parameter over a map's keys or a set's members; with it `<callable> raises <EXCEPTION>` is read (result == raises(E)); the number
+of a role's items is `len` of it. A selector is `returns [the] <noun> stored under [the] <key>` (getitem of the map), `returns [the] first <noun>` (getitem of the sequence at
 0) or `returns [the] <role>` (the role read before the call).
 
 Dependencies: abstract_value, gse_code_parse, gse_code_sentence, gse_code_tokens, terms. Standard library only.
@@ -32,6 +34,7 @@ Dependencies: abstract_value, gse_code_parse, gse_code_sentence, gse_code_tokens
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 
 from uroboros.abstract_value import StateRole
@@ -39,6 +42,7 @@ from uroboros.gse_code_lexicon import Lexicon
 from uroboros.gse_code_parse import Reader, Unread
 from uroboros.gse_code_tokens import Frame, Token
 from uroboros.terms import AtEvent, Lit, Op, Role, Term
+from uroboros.values import Raised
 
 VERB_ROLES = ("holder", "initially", "state_verb")
 TAKES = {
@@ -54,6 +58,7 @@ class StateItem:
     body: Term | None
     role: StateRole | None = None
     why: str = ""
+    applicability: Term | None = None  # the condition a membership predicate gives the sentence (in or not_in over the role)
 
 
 class _Refusal(Exception):
@@ -67,14 +72,19 @@ def parse_state(tokens: tuple[Token, ...], lexicon: Lexicon, frame: Frame):
         return None
     reader = Reader(tokens, lexicon, frame)
     end = len(tokens) - (1 if reader.punct(len(tokens) - 1, (".",)) else 0)
-    head = _head(reader, end)
+    cut = next((k for k in range(end) if reader.label(k) == "IMPLIES"), None)
+    main = end if cut is None else cut
+    head = _head(reader, main) or (_raise_head(reader, main) if cut is not None else None)
     if head is None:
         return None
     label, after = head
     try:
-        items = _read(reader, frame, label, after, end)
+        applicability = None if cut is None else _condition(reader, frame, cut + reader.length(cut), end)
+        items = _raise(reader, frame, after, main) if label == "RAISE" else _read(reader, frame, label, after, main)
     except _Refusal as refusal:
-        return Unread(refusal.at, refusal.why)
+        return None if label == "RAISE" else Unread(refusal.at, refusal.why)
+    if applicability is not None:
+        items = tuple(dataclasses.replace(item, applicability=applicability) for item in items)
     return Clause("state", items, reader.span(0, end + (1 if end < len(tokens) else 0)))
 
 
@@ -91,6 +101,42 @@ def _head(reader: Reader, end: int) -> tuple[str, int] | None:
     if found is not None and found[0].operator is not None and found[0].operator.label == "RETURN" and reader.frame.state:
         return "SELECT", i + found[1]
     return None
+
+
+def _raise_head(reader: Reader, end: int) -> tuple[str, int] | None:
+    """`<subject> raises` at the start, read only where a condition follows (a raise with none is the first register's)."""
+    i = _subject_end(reader, 0, end)
+    found = None if i is None else reader.entry_of(i, "outcome")
+    if i is None or found is None or found[0].operator is None or found[0].operator.label != "RAISE" or found[0].operator.signs is not None:
+        return None
+    return "RAISE", i + found[1]
+
+
+def _raise(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ...]:
+    if frame.kind != "method" or not frame.result_role or end - i != 1 or reader.tokens[i].kind != "EXCEPTION":
+        raise _Refusal("unparsed", reader.span(0, end))
+    result = Role(frame.result_role, dict(frame.roles)[frame.result_role])
+    return (StateItem("obligation", "method", Op("eq", (result, Lit(Raised(str(reader.tokens[i].value)))))),)
+
+
+def _condition(reader: Reader, frame: Frame, i: int, end: int) -> Term:
+    """`[the] <noun> <membership> [the <noun>]`: in or not_in of the parameter over the role's keys (a map) or members (a set)."""
+    whole = reader.span(0, end)
+    if frame.kind != "method":
+        raise _Refusal("subject_unread", whole)
+    noun, j = _phrase(reader, i, end)
+    found = reader.entry_of(j, "membership") if j < end else None
+    if found is None or found[0].operator is None or j + found[1] > end:
+        raise _Refusal("unparsed", reader.span(i, end))
+    name = "in" if found[0].operator.label == "MEMBER" else "not_in"
+    j += found[1]
+    named = None
+    if j < end:
+        named, k = _phrase(reader, j, end)
+        if k != end:
+            raise _Refusal("unparsed", reader.span(k, end))
+    role = _role(reader, frame, ("map", "set"), named, whole)
+    return Op(name, (_parameter(reader, frame, noun, role.element_sorts[0]), AtEvent(role.name, "before")))
 
 
 def _subject_end(reader: Reader, i: int, end: int) -> int | None:
@@ -250,10 +296,8 @@ def _effect(reader: Reader, frame: Frame, label: str, i: int, end: int) -> tuple
         body = _store(reader, frame, i, end, whole)
     elif label == "REMOVE":
         body = _remove(reader, frame, i, end, whole)
-    elif label == "ADJOIN":
-        body = _adjoin(reader, frame, i, end, whole)
-    elif label == "INCREMENT":
-        body = _increment(reader, frame, i, end, whole)
+    elif label in ("ADJOIN", "INCREMENT"):
+        body = _adds(reader, frame, label, i, end, whole)
     else:
         raise _Refusal("unparsed", whole)
     return (StateItem("obligation", "method", body),)
@@ -298,18 +342,16 @@ def _remove(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, in
     return _eq(role, Op("delete", (AtEvent(role.name, "before"), _parameter(reader, frame, noun, held))))
 
 
-def _adjoin(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int]) -> Term:
-    item, j = _phrase(reader, i, end)
-    role = _role(reader, frame, ("set",), _destination(reader, j, end), whole)
-    return _eq(role, Op("adjoin", (AtEvent(role.name, "before"), _parameter(reader, frame, item, role.element_sorts[0]))))
-
-
-def _increment(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int]) -> Term:
+def _adds(reader: Reader, frame: Frame, label: str, i: int, end: int, whole: tuple[int, int]) -> Term:
+    """One verb for the two: read by the abstract sort of the role it acts on, an adjoin on a set and an increment on a counter."""
     amount, j = _phrase(reader, i, end)
+    role = _role(reader, frame, ("set",) if label == "ADJOIN" else ("counter", "set"), _destination(reader, j, end), whole)
+    before = AtEvent(role.name, "before")
+    if role.abstract == "set":
+        return _eq(role, Op("adjoin", (before, _parameter(reader, frame, amount, role.element_sorts[0]))))
     if amount.kind != "INPUT":
         raise _Refusal("unread_token", amount.span)
-    role = _role(reader, frame, ("counter",), _destination(reader, j, end), whole)
-    return _eq(role, Op("add", (AtEvent(role.name, "before"), _parameter(reader, frame, amount, "int"))))
+    return _eq(role, Op("add", (before, _parameter(reader, frame, amount, "int"))))
 
 
 # The selector.
@@ -320,7 +362,13 @@ def _select(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, 
         raise _Refusal("no_outcome", whole)
     result = Role(frame.result_role, dict(frame.roles)[frame.result_role])
     start = i + (reader.length(i) if reader.role(i) == "determiner" else 0)
-    if _is(reader, start, end, "ordinal"):
+    if _is(reader, i, end, "quantity"):
+        noun, j = _phrase(reader, i + _is(reader, i, end, "quantity"), end)
+        if j != end:
+            raise _Refusal("unparsed", reader.span(j, end))
+        role = _role(reader, frame, ("map", "set", "sequence"), noun, whole)
+        read, sort = Op("len", (AtEvent(role.name, "before"),)), "int"
+    elif _is(reader, start, end, "ordinal"):
         _noun, j = _phrase(reader, start + _is(reader, start, end, "ordinal"), end)
         if j != end:
             raise _Refusal("unparsed", reader.span(j, end))

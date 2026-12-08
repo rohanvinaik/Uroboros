@@ -15,7 +15,7 @@ from uroboros.gse_code_tokens import Frame
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 
-PINNED_ROOT = "4e09698afd8a76d9c2a3d86d29af1d4353e5016ab888fb69bf8f376896c110a5"
+PINNED_ROOT = "7ff0a2e6c1de18a9bbc51e9b400867aab28f71c2d643660ceb13e30412e5dc08"
 
 AGE = terms.Role("age", "int")
 RESULT = terms.Role("result", "str")

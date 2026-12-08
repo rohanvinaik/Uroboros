@@ -131,7 +131,7 @@ def test_a_counter_a_sequence_and_a_set_read_their_verbs():
     assert _bodies(_read("push appends the item to the line.", brief, ("m", "Line", "push"))) == [f.eq(wait_a, Op("append", (wait_b, item)))]
     assert _bodies(_read("pop removes the first item.", brief, ("m", "Line", "pop"))) == [f.eq(wait_a, Op("tail", (wait_b,)))]
     assert _bodies(_read("peek returns the first item.", brief, ("m", "Line", "peek"))) == [f.eq(Role("result", "int"), Op("getitem", (wait_b, Lit(0))))]
-    assert _bodies(_read("join adjoins the item.", brief, ("m", "Bag", "join"))) == [
+    assert _bodies(_read("join adds the item.", brief, ("m", "Bag", "join"))) == [
         f.eq(AtEvent("members", "after"), Op("adjoin", (AtEvent("members", "before"), item)))]
     assert _bodies(_read("value returns the count.", brief, ("m", "Tally", "value"))) == [f.eq(Role("result", "int"), count_b)]
     assert _whys(_read("add stores n under the count.", brief, ("m", "Tally", "add"))) != []

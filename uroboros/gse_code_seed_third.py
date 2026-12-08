@@ -6,7 +6,10 @@ right/afresh". Each form is role-neutral (no word of any problem's domain) and h
 Sources: "curated:<role>" for a form the build chose. The register is "third" (design item 12).
 
 The structural words (under, to, onto, into, first, stored, empty, anything) are read by their role (unit 14): container, destination,
-ordinal, stored, empty_state, everything. The verb labels are unit 14's: HOLD, STORE, REMOVE, INCREMENT, ADJOIN, START, KEEP; ADD is the
+ordinal, stored, empty_state, everything; "the number of" is quantity, and the membership forms (is stored, is present, is in; is absent, is not
+stored, is not present, is not in) carry the labels MEMBER and ABSENT. "adds" is one entry: the grammar reads it as an increment on a counter role
+and an adjoin on a set role. Not entered, left for the held-out evaluation to measure: "by", "changes nothing", "leaves ... unchanged", "without
+removing it" (tests/test_gse_code_seed_third.py, NOT_ENTERED). The verb labels are unit 14's: HOLD, STORE, REMOVE, INCREMENT, ADJOIN, START, KEEP; ADD is the
 arithmetic plus and is no state label (the lead's decision, 2026-12-08)."""
 
 from uroboros.gse_code_lexicon import Entry, Operator
@@ -40,4 +43,7 @@ ENTRIES: list[Entry] = [
     *_word("stored", "stored"),
     *_word("empty", "empty_state"),
     *_word("anything", "everything"),
+    *_verb("is stored, is present, is in", "MEMBER", "membership"),
+    *_verb("is absent, is not stored, is not present, is not in", "ABSENT", "membership"),
+    *_word("the number of", "quantity"),
 ]

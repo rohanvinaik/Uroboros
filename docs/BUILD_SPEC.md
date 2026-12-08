@@ -4777,6 +4777,8 @@ Tests that must fail before the unit exists (fixture lexicon third; `Store`):
 
 Purpose. The entries the third register ships with, in unit 7 of Phase 2C's format, each with its test that reads a sentence through the reader; role-neutral, with no word of any problem. Replaces: the "not read in this build" notes of 2R unit 9 for the forms it enters.
 
+Grammar follow-up (the lead's decisions, 2026-12-08, from the gaps of the entries): "adds" is one entry, read by the abstract sort of the role (an adjoin on a set role, an increment on a counter role; no "adjoins" entry); membership predicates over a role ("is stored", "is present", "is in": `in`; "is absent", "is not stored", "is not present", "is not in": `not_in`; labels `MEMBER` and `ABSENT`, role `membership`) are a sentence's applicability over a map's keys or a set's members, and with one `<callable> raises <EXCEPTION>` is read; "the number of <role's items>" (role `quantity`) is `len` of the role. Not entered, left for the held-out evaluation to measure: "by", "changes nothing", "leaves ... unchanged", "without removing it".
+
 Files. `uroboros/gse_code_seed_third.py` (`ENTRIES`), `uroboros/gse_code_seed.py` (`ENTRIES` is the first, second and third registers' entries; the root re-pinned on purpose), `tests/test_gse_code_seed_third.py`, `tests/test_gse_code_seed.py`. Depends on. Unit 14. Tier Haiku. The lead reads the entries (a worker does not judge its own unit).
 
 Entries (all `register="third"`, sources `curated:<role>`; the forms are the spec's drafts, for the lead to read and the held-out evaluation to keep or revert):

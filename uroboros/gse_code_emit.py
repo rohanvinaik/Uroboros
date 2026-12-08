@@ -21,6 +21,7 @@ from uroboros.gse_code_claims import Claim
 from uroboros.gse_code_tokens import Frame
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
+from uroboros.terms import Lit
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,7 @@ def _state(claim: Claim, text: str, frame: Frame, span: tuple[int, int], id_pref
             path = frame.path + ("__init__",) if item.scope == "constructor" else frame.path
             assert item.body is not None
             obligations.append(Obligation(obligation_id, "required", item.body, Scope(Unit("method", path)), "proposed",
-                                          Provenance("brief", span)))
+                                          Provenance("brief", span), item.applicability if item.applicability is not None else Lit(True)))
             origins.append(Origin(obligation_id, claim.span[0], claim.span[1], text[claim.span[0]:claim.span[1]]))
 
 

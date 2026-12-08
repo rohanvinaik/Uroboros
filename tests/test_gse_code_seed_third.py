@@ -15,6 +15,7 @@ from uroboros.gse_code import read
 from uroboros.gse_code_lexicon import seed
 from uroboros.gse_code_tokens import frame_for
 from uroboros.terms import AtEvent, Lit, Op, Role
+from uroboros.values import Raised
 
 THIRD = ("first", "second", "third")
 TWO = ("first", "second")
@@ -85,18 +86,35 @@ ENTRY_TESTS: dict[str, tuple] = {
         f.eq(VALUES, Lit({})),)),
     "anything": ("store", STORE + ("size",), "size does not change anything.", (
         f.eq(VALUES, BEFORE),)),
+    "is stored": ("store", STORE + ("drop",), "drop removes the key when the key is stored.", (
+        f.eq(VALUES, Op("delete", (BEFORE, KEY))),)),
+    "is present": ("store", STORE + ("drop",), "drop removes the key when the key is present.", (
+        f.eq(VALUES, Op("delete", (BEFORE, KEY))),)),
+    "is in": ("store", STORE + ("drop",), "drop removes the key when the key is in the values.", (
+        f.eq(VALUES, Op("delete", (BEFORE, KEY))),)),
+    "is absent": ("store", STORE + ("get",), "get raises KeyError when the key is absent.", (
+        f.eq(RESULT, Lit(Raised("KeyError"))),)),
+    "is not stored": ("store", STORE + ("get",), "get raises KeyError when the key is not stored.", (
+        f.eq(RESULT, Lit(Raised("KeyError"))),)),
+    "is not present": ("store", STORE + ("get",), "get raises KeyError when the key is not present.", (
+        f.eq(RESULT, Lit(Raised("KeyError"))),)),
+    "is not in": ("store", STORE + ("get",), "get raises KeyError when the key is not in the values.", (
+        f.eq(RESULT, Lit(Raised("KeyError"))),)),
+    "the number of": ("store", STORE + ("size",), "size returns the number of values.", (
+        f.eq(RESULT, Op("len", (BEFORE,))),)),
 }
+
+# The applicability each membership form gives its sentence: in(key, before.values), or not_in for the forms of absence.
+MEMBERSHIP: dict[str, str] = {"is stored": "in", "is present": "in", "is in": "in", "is absent": "not_in", "is not stored": "not_in",
+                              "is not present": "not_in", "is not in": "not_in"}
 
 # The forms of the unit's table that the build does not enter, each with the reason the build gives (the lead's reading is needed for
 # these): the state grammar has no reading for them, or their label is not in LABELS. Each is refused under the third register.
 NOT_ENTERED: list[tuple[str, str, str]] = [
-    ("changes nothing", "size changes nothing.", "no everything word reads 'nothing' (unit 14's list has 'anything' only)"),
-    ("leaves unchanged", "size leaves the value unchanged.", "the form is discontiguous ('leaves ... unchanged')"),
-    ("without removing it", "push appends the item without removing it.", "the form is not in the verb slot the grammar reads"),
-    ("is stored", "put is stored under the key.", "no predicate reading; 'in' is not a label in LABELS"),
-    ("is present", "A Store is present.", "no predicate reading; 'in' is not a label in LABELS"),
-    ("the number of", "size returns the number of values.", "no reading of a count; 'len' is not a label in LABELS"),
-    ("by", "put stores the value by the key.", "no reading of 'by' (the table's noun) in the state grammar"),
+    ("changes nothing", "size changes nothing.", "no everything word reads 'nothing' (unit 14's list has 'anything' only); left for the held-out evaluation to measure"),
+    ("leaves unchanged", "size leaves the value unchanged.", "the form is discontiguous ('leaves ... unchanged'); left for the held-out evaluation"),
+    ("without removing it", "push appends the item without removing it.", "the form is not in the verb slot the grammar reads; left for the held-out evaluation"),
+    ("by", "put stores the value by the key.", "no reading of 'by' (the table's noun) in the state grammar; left for the held-out evaluation"),
 ]
 
 # Forms that the first two registers refuse, and that the third register enters (rule 2 of the unit).
@@ -178,3 +196,24 @@ def test_a_form_not_entered_is_refused_under_the_third_register(word, sentence, 
 def test_a_control_holding_sentence_with_no_role_and_no_sort_is_refused():
     reading = _read("A Store holds many things.", BARE_BRIEF, STORE)
     assert reading.code == "refused" and reading.obligations == () and reading.values == ()
+
+
+@pytest.mark.parametrize("form", sorted(MEMBERSHIP))
+def test_a_membership_form_gives_its_sentence_the_applicability(form):
+    _name, path, sentence, _expected = ENTRY_TESTS[form]
+    (ob,) = _read(sentence, STORE_BRIEF, path).obligations
+    assert ob.applicability == Op(MEMBERSHIP[form], (KEY, BEFORE)), form
+
+
+def test_adds_reads_by_the_abstract_sort_of_the_role_an_adjoin_on_a_set_and_an_increment_on_a_counter():
+    from uroboros.abstract_value import AbstractValue
+    declarations = "class Bag:\n    def add(self, item: int) -> None: ...\n"
+    value = AbstractValue("a", ("m", "Bag"), (StateRole("members", "set", ("int",)),), "known", f.SPAN)
+    brief = dataclasses.replace(read_brief("A.", "m", declarations), abstract=(value,))
+    (ob,) = _read("add adds the item to the members.", brief, ("m", "Bag", "add")).obligations
+    assert ob.body == f.eq(AtEvent("members", "after"), Op("adjoin", (AtEvent("members", "before"), ITEM)))
+
+
+def test_a_membership_over_a_role_that_has_no_keys_or_members_is_refused():
+    reading = _read("drop removes the key when the key is stored.", COUNTING_BRIEF, ("m", "Tally", "add"))
+    assert reading.code == "refused" and reading.obligations == ()

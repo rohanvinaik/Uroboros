@@ -4,7 +4,7 @@ word-scale decomposition: nothing in this phase reads one. The labels and roles 
 
 Frozen interface (2C unit 7, pure):
     POSITIONS, LABELS, ROLES, REGISTERS: the closed sets below. The third register (Phase 2M, unit 14) adds the labels HOLD, STORE, REMOVE,
-        ADJOIN (a set's adjoin), INCREMENT (a counter's increment), START and KEEP, and the roles state_verb, holder and initially, and the structural words of its sentences: container (under), destination (to), ordinal (first), stored, empty_state (empty), everything (anything); ADD stays
+        ADJOIN (a set's adjoin), INCREMENT (a counter's increment), START and KEEP, and the roles state_verb, holder and initially, and the structural words of its sentences: container (under), destination (to), ordinal (first), stored, empty_state (empty), everything (anything), membership (is stored, is absent: the labels MEMBER and ABSENT) and quantity (the number of); ADD stays
         arithmetic plus (the lead's decision, 2026-12-08).
     Operator(label, arity, signs, position, role, sort=None): frozen. label is one of LABELS or None; signs is a frozenset of {-1, 0, 1} or
         None; sort is a name of values.SORTS or None: a type word (role "type") names the sort it stands for ("integer" is "int").
@@ -29,13 +29,13 @@ from uroboros import values
 POSITIONS: tuple[str, ...] = ("prefix", "postfix", "infix")
 LABELS: tuple[str, ...] = ("COMPARE", "BETWEEN", "SIGN", "RETURN", "RAISE", "IMPLIES", "OTHERWISE", "AND", "OR",
                         "ADD", "SUB", "MUL", "DIV", "ROUND_DOWN", "INT_PART",
-                        "HOLD", "STORE", "REMOVE", "ADJOIN", "INCREMENT", "START", "KEEP")
+                        "HOLD", "STORE", "REMOVE", "ADJOIN", "INCREMENT", "START", "KEEP", "MEMBER", "ABSENT")
 ROLES: tuple[str, ...] = (
     "comparator", "postfix_bound", "sign", "range_link", "range_from", "range_between", "inclusivity", "outcome", "connective",
     "complement", "then", "negation", "type", "subject", "copula", "determiner",
     "modal", "result_ref", "input_marker", "outcome_negation", "verb_comparator", "noun", "arithmetic", "rounding",
     "state_verb", "holder", "initially",
-    "container", "destination", "ordinal", "stored", "empty_state", "everything",
+    "container", "destination", "ordinal", "stored", "empty_state", "everything", "membership", "quantity",
 )
 REGISTERS: tuple[str, ...] = ("first", "second", "third")
 SOURCE_PREFIXES: tuple[str, ...] = ("curated:", "stdlib:", "brief-reader", "gse:")
