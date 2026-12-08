@@ -4268,7 +4268,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 |---|---|---|---|
 | `SEMANTIC_OPERATORS.md`, `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md` | 0: state and effects; rule 2 amended for the frame default; Realization over state | Sonnet | written (uncommitted) |
 | `abstract_value.py` | 1: the abstract value, its sorts, its role keys | Haiku | built |
-| `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 2: the five state operators: evaluation, static sort, rendering, wording | Haiku | |
+| `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 2: the five state operators: evaluation, static sort, rendering, wording | Haiku | built |
 | `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 3: selection and mapping: `Comp`, `all`, `any`, the comprehension, wording | Haiku | |
 | `obligations.py` | 4: the authority `frame_default` | Haiku | |
 | `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | |

@@ -239,10 +239,61 @@ def _apply_op(name: str, args: list):
         return not args[0]
     if name in _BUILTIN:
         return _BUILTIN[name](*args)
+    if name in _STATE:
+        return _apply_state(name, args)
     raise ValueError(f"unknown operator: {name}")
 
 
 _INTERNAL = frozenset({"distinct", "floor", "ceil", "trunc", "round_half_up", "fmod"})
+
+_STATE = frozenset({"put", "delete", "adjoin", "append", "tail"})
+
+
+def _apply_state(name: str, args: list):
+    """The terms over a state (Phase 2M, unit 2). Keys and elements are matched by values.same, as getitem on a dict is.
+    delete and tail are partial: Undefined where the key, element or sequence is absent or empty (never False)."""
+    if name == "put":
+        return _put(args[0], args[1], args[2])
+    if name == "delete":
+        return _delete(args[0], args[1])
+    if name == "adjoin":
+        if not isinstance(args[0], (set, frozenset)):
+            return Undefined("adjoin: not a set")
+        return set(args[0]) if _has_same(args[0], args[1]) else set(args[0]) | {args[1]}
+    if name == "append":
+        if not isinstance(args[0], list):
+            return Undefined("append: not a list")
+        return args[0] + [args[1]]
+    return args[0][1:] if isinstance(args[0], list) and args[0] else Undefined("tail: empty")
+
+
+def _has_same(container, item) -> bool:
+    return any(values.same(item, element) for element in container)
+
+
+def _put(mapping, key, value):
+    """The dict with key mapped to value; an existing key equal under values.same is replaced, else added. A result that
+    cannot be held as a dict (two keys equal under == but not under values.same) is a collision."""
+    if not isinstance(mapping, dict):
+        return Undefined("put: not a map")
+    matches = [candidate for candidate in mapping if values.same(candidate, key)]
+    if matches:
+        return {**mapping, matches[0]: value}
+    result = {**mapping, key: value}
+    return result if len(result) == len(mapping) + 1 else Undefined("put: key collision")
+
+
+def _delete(container, item):
+    """A dict without the key, or a set or frozenset without the element; Undefined when it is absent."""
+    if isinstance(container, dict):
+        if not any(values.same(candidate, item) for candidate in container):
+            return Undefined("delete: absent")
+        return {key: value for key, value in container.items() if not values.same(key, item)}
+    if isinstance(container, (set, frozenset)):
+        if not _has_same(container, item):
+            return Undefined("delete: absent")
+        return type(container)(element for element in container if not values.same(element, item))
+    return Undefined("delete: not a map or set")
 
 _ROUNDERS = {"floor": math.floor, "ceil": math.ceil, "trunc": math.trunc}
 

@@ -62,6 +62,13 @@ OPS: dict[str, int | None] = {
     "trunc": 1,
     "round_half_up": 1,
     "fmod": 2,
+    # State (Phase 2M, unit 2, docs/INTENT_LANGUAGE.md, Terms over a state): internal, in OPS as the internal operators are;
+    # proposal_expr's parse does not take them. put(m, k, v), delete(c, x), adjoin(s, x), append(q, x), tail(q).
+    "put": 3,
+    "delete": 2,
+    "adjoin": 2,
+    "append": 2,
+    "tail": 1,
 }
 
 # The minimum and maximum argument counts for the variadic operators.

@@ -194,9 +194,19 @@ def _op_sort(term: Op, roles: dict[str, str]) -> str | None:
         return "bool"
     if term.name == "len":
         return "int"
+    if term.name in _SAME_SORT_AS_FIRST:
+        return static_sort(term.args[0], roles)
+    if term.name in _STATE_SORTS:
+        return _STATE_SORTS[term.name]
     if term.name in _NUMERIC:
         return _numeric_sort(term, roles)
     return None
+
+
+# The state operators (Phase 2M, unit 2): put, delete and tail have the sort of their first argument; adjoin is a set and
+# append a list.
+_SAME_SORT_AS_FIRST = frozenset({"put", "delete", "tail"})
+_STATE_SORTS = {"adjoin": "set", "append": "list"}
 
 
 def _numeric_sort(term: Op, roles: dict[str, str]) -> str | None:

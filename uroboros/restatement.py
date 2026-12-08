@@ -43,6 +43,11 @@ _INFIX = {
     "mod": "modulo", "eq": "equals", "ne": "differs from", "lt": "is less than", "le": "is at most", "gt": "is greater than",
     "ge": "is at least", "in": "is among", "not_in": "is not among", "and": "and", "or": "or",
 }
+# The state operators (Phase 2M, unit 2): put(m, k, v), delete(c, x), adjoin(s, x), append(q, x), tail(q).
+_STATE_WORDS = {
+    "put": "{0} with {2} stored under {1}", "delete": "{0} without {1}", "adjoin": "{0} with {1} added",
+    "append": "{0} with {1} added at the end", "tail": "{0} without its first item",
+}
 _CALLS = {
     "len": "the length of {0}", "abs": "the absolute value of {0}", "sum": "the sum of {0}",
     "sorted": "{0} in order", "distinct": "the distinct values of {0}",
@@ -92,6 +97,8 @@ def _words(term: terms.Term, nested: bool, result: str | None) -> str:
     if isinstance(term, terms.Var):
         return term.name
     if isinstance(term, terms.AtEvent):
+        if term.event in ("before", "after"):
+            return f"the {term.role} {term.event} the call"
         return f"{term.role} as of {term.event}"
     if isinstance(term, terms.Quant):
         word = "every" if term.kind == "all" else "some"
@@ -119,6 +126,8 @@ def _op_words(term: terms.Op, result: str | None) -> str:
         return f"minus {_words(args[0], nested=True, result=result)}"
     if name == "not":
         return f"not {_words(args[0], nested=True, result=result)}"
+    if name in _STATE_WORDS:
+        return _STATE_WORDS[name].format(*(_words(arg, nested=True, result=result) for arg in args))
     if name == "ifelse":
         test, then, other = (_words(arg, nested=True, result=result) for arg in args)
         return f"if {test} then {then} otherwise {other}"
