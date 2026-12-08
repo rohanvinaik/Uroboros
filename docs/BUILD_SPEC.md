@@ -4278,17 +4278,17 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `obligations.py` | 4: the authority `frame_default` | Haiku | built |
 | `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | built |
 | `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | built |
-| `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet built |
-| `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet built |
-| `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet built |
-| `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku built |
-| `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet built |
-| `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet built |
+| `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet | built |
+| `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet | built |
+| `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet | built |
+| `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku | built |
+| `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet | built |
+| `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet | built |
 | `op_effects.py`, `operators.py`, `rivals.py` | 13: the effects family over effect obligations | Sonnet | built |
 | `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py`, `gse_code_state.py`, `gse_code.py`, `brief.py` | 14: the third register's mechanism | Sonnet | built |
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | built |
-| `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | built |
-| the documents | 17: these rows and the rules that changed | Haiku | |
+| `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | built |
+| the documents | 17: these rows and the rules that changed | Haiku | built |
 | `tests/test_state_acceptance.py` | 18: the acceptance of the phase | Sonnet | |
 
 #### Order of Phase 2M

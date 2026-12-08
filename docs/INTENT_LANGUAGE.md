@@ -102,7 +102,7 @@ follows SICP §2.1.3: data is defined by selectors, constructors and "specified 
 `sequence` (a `list`), `counter` (an `int`) or `scalar` (a declared sort). An abstract sort is not a value sort. It names the terms a
 role takes and the representation family that can realize it (Phase 2K). The declaration has a status and a provenance as an obligation
 has: `proposed` until its unit's confirmation confirms the restatement it is in, then `known`. A class with no abstract value has no
-state roles. A role takes the noun the brief uses for what an instance holds; a later sentence refers to it or its parts; a name in the declarations wins; no named holding is no role and a question (BUILD_SPEC.md, Phase 2M, design item 1).
+state roles. A role takes the noun the brief uses for what an instance holds; a later sentence refers to it or its parts; a name in the declarations wins; no named holding is no role and a question (BUILD_SPEC.md, Phase 2M, design item 1). A class-level annotation in the declarations declares a known role with the person's authority: `values: dict[str, int]` is a map role named `values`, `set` a set, `list` a sequence, a bare `int` a counter, and any other sort of the language a scalar.
 
 **Before and after.** A method's obligation reads a role `r` at the call's `before` or `after`: `AtEvent(r, "before")`, key `r@before`
 in the solver. The two event names are reserved for the call under obligation. A constructor's obligation is scoped to the unit
@@ -120,6 +120,8 @@ and the `before` and `after` roles, a status and a provenance, and it is a solve
 `after.values == put(before.values, key, value)`; "starts empty" is the constructor's `after.values == {}`; "next_up does not change
 anything" is one `after.r == before.r` per role, stated and known. A `HistoryObligation` stays a test.
 
+**The reader's third register.** A sentence over a class's state is read by its verb's label and by the abstract sort of the role it acts on (the labels are `STORE`, `REMOVE`, `ADJOIN`, `INCREMENT`, `START`, `KEEP`, `MEMBER` and `ABSENT`, as `gse_code_lexicon.py` names them). `stores` is `put` on a map and `append` on a sequence; `removes` is `delete` on a map or a set and `tail` on a sequence; `adds` is `adjoin` on a set and an increment on a counter, one verb read by the sort; `starts empty` is the constructor's `after` value; `does not change anything` and `anything` are `after.r == before.r` for each role. Membership (`is stored`, `is present`, `is in`; `is absent`, `is not stored`, `is not in`) is the sentence's applicability over a map's keys or a set's members, and `the number of` is `len` of a role. A sentence whose verb takes no sort of its role is refused as a type mismatch, and one that needs a role the class does not name is a question; neither is partly read.
+
 **The frame default.** For each method and each role of the abstract value that no known obligation names at `after` (in its body or
 its applicability: `at_events`), the language holds `after.r == before.r`, required, status `interpolated`, authority `frame_default`, no span: "a method changes only what its
 sentences say". Its applicability is the gaps: where none of the applicabilities of the known obligations that name the role holds (`Lit(True)`
@@ -131,7 +133,7 @@ changes.
 **The floor.** Rohan's B is the same computation read with the default left out: what is warranted at the floor is what rests on no
 default (a conclusion's status is the weakest of its premises, and the solver's deciding ids say which premises it rests on). A report
 and an episode tell the two apart. A default stands while the candidate passes every strict check, and the report names each one the
-delivery rests on; such a delivery ends `delivered_on_defaults`, exit 0, distinct from `delivered`.
+delivery rests on; such a delivery ends `delivered_on_defaults`, exit 0, distinct from `delivered`. An effect stated with known authority that no observer method reads blocks `deliver` and is named in the hand-back; a role a frame default covers never does.
 
 **A default is defeated, never chosen by order.** Where a decision is inconsistent, or refutes an example's outcome, and its minimal
 deciding set holds frame defaults, all of them in it are suspended together and reported with their defeaters; the roles they covered

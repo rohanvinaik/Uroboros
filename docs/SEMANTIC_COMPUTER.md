@@ -421,12 +421,14 @@ arguments, and its outcome is the joint assignment of the result and one `after`
 of named values and `UNLISTED`. The table above is read unchanged over that outcome. A state is reachable only through calls whose steps the
 premises pin (a test can choose only what the contract determines); a step that is not pinned ends the path and is named, not guessed. The
 probes are bounded by the machine's ceiling, so `bounded` counts rise for classes, and the report says so. The test of a state probe is
-a history the model predicts, observed through the class's public observer methods; an effect no observer reads is named `unobserved`.
+a history the model predicts, observed through the class's public observer methods; an effect no observer reads is named `unobserved`. An effect stated with known authority that no observer reads blocks delivery and is named in the hand-back; a role a frame default covers never does.
 
 Each region carries what it rests on. A region whose deciding premises hold a frame default rests on it; one that holds none is
 warranted at the floor. A default that a known premise, an answer or an example contradicts is suspended with its defeaters (all
 that are in the minimal deciding set together, never one chosen by order), reported, and its roles are open where a rival differs. A report
 names each default a delivery rests on, and such a delivery ends `delivered_on_defaults` (exit 0), distinct from `delivered`; no default is ever written as known.
+
+The report states the floor and the defaults in these lines, after the two-sign regions and in this order: `state: <unit>: no abstract value` for a class with none (no floor line and no empty list in its place); `floor: <n> regions warranted by known premises; <m> rest on frame defaults`; `frame default <id>: standing, checked by <k> tests`; `frame default <id>: suspended by <defeaters>`; `unobserved: <method> changes <role>; no observer method reads it`; `state: <method> at <state> leaves the next state undecided; states beyond it are not reached`; `bounded: <unit>: <n> states reached, cut by the ceiling`.
 
 ### Deferred
 
@@ -530,7 +532,7 @@ This is the one place judgement lives. A source is used only for what its second
 | Admission | delivery of the exact bytes | none | admitted, withheld |
 | Sign (a premise at an input) | the outcomes a premise allows by itself at an input, against the domain: its computed sign | intent, and the declared sign | positive, negative, silent |
 | Partition (a unit at an input) | the class of the input: pinned, fenced, open, free or colliding, from the confirmed premises and the pending rivals; for a method of a class with an abstract value, of the reachable state and the arguments, with what each region rests on | which outcome is intended; which repair of a collision is intended | dof_plus, dof_minus, open, dof_zero, collision, bounded |
-| Frame default (the declared interpolated default that a method changes only what its sentences say; no model) | for each method and role that no known obligation names at `after`, that the role is unchanged: interpolated, authority `frame_default`, never known | anything known, or which role the person meant to change | standing, suspended |
+| Frame default (the declared interpolated default that a method changes only what its sentences say; no model) | for each method and role that no known obligation names at `after`, that the role is unchanged: interpolated, authority `frame_default`, never known | anything known, or which role the person meant to change | standing, suspended, delivered_on_defaults |
 
 The rival states `equivalent` and `no_separator` differ in remedy. `equivalent`: the rival agrees with the target
 everywhere on the declared domain; it is out. `no_separator`: no probe exists; find another probe, or hand back.
