@@ -13,7 +13,7 @@ Frozen interface (L4):
         probe the event names in call order of the sequence the probe runs, the target's, or a rival's where its calls
         differ (a reorder_effect rival is recorded on the sequence where its direction failed: the rival's for
         "target entails rival" failing, the target's for "rival entails target" failing, so its probes and
-        directions are per sequence and covers never mix sequences); () for an expression probe. kind is "expression" or "history" (the lead's decision): every
+        directions are per sequence and covers never mix sequences); () for an expression probe. kind is "expression", "history" or "state" (the lead's decision; "state" Phase 2M, unit 9): every
         consumer branches on kind, never on unit[0] == "history". unit is the callable path of an expression unit, or
         ("history", obligation_id) of a history unit, which is only a key. assignment is (role, value) pairs in role order.
     Prediction(allowed, expects, kind): what one reading predicts at a probe. allowed: the return values an expression
@@ -155,7 +155,7 @@ Standard library only.
 import ast
 import dataclasses
 from dataclasses import dataclass, replace
-from typing import Any, Iterable, NamedTuple
+from typing import TYPE_CHECKING, Any, Iterable, NamedTuple, Union
 from itertools import combinations, count, islice, product
 from math import prod
 
@@ -880,7 +880,10 @@ class _History:
         return tuple(out)
 
 
-_Unit = _Expression | _History
+if TYPE_CHECKING:  # annotation only: state_unit imports this module, so it is imported where a unit is routed
+    from uroboros.state_unit import StateUnit
+
+_Unit = Union[_Expression, _History, "StateUnit"]
 
 _UNDECIDED = ("bounded", "unsupported_query", "out_of_scope")
 
@@ -889,7 +892,9 @@ _UNDECIDED = ("bounded", "unsupported_query", "out_of_scope")
 
 def _enumerate(unit: _Unit, ceiling: int) -> tuple[tuple[Probe, ...], bool, str]:
     """The unit's probes in order (a history's witness grounding first), whether more existed than the ceiling, and
-    why there are none when there are none."""
+    why there are none when there are none. A state unit has its own probes: the nodes of its class's model and the calls from each."""
+    if not isinstance(unit, (_Expression, _History)):
+        return unit.probes()
     roles = unit.input_domains()
     empty = [name for name, domain in roles if not domain]
     if empty:
@@ -1145,6 +1150,12 @@ def _build(brief: Brief, all_obligations: tuple, entries: list[Generated], ceili
     target = _target_of(all_obligations, entries[0])
     if isinstance(target, HistoryObligation):
         return _History(brief, target, _rival_obligations(entries), ceiling)
+    from uroboros import state_unit  # here, not at the top: state_unit imports this module
+    if state_unit.is_state(brief, target):
+        unit = state_unit.StateUnit(brief, target.scope.unit.path, all_obligations, _rival_obligations(entries), ceiling)  # type: ignore[union-attr]
+        if unit.target_of(target.id) is None:  # type: ignore[union-attr]
+            return f"the target {target.id} is not known or interpolated"  # type: ignore[union-attr]
+        return unit
     path = target.scope.unit.path  # type: ignore[union-attr]
     declared = next((c for c in brief.declarations.callables if c.path == path), None)
     if declared is None:
@@ -1156,21 +1167,24 @@ def _build(brief: Brief, all_obligations: tuple, entries: list[Generated], ceili
     return _Expression(brief, declared, target_set, _rival_obligations(entries), ceiling)  # type: ignore[union-attr]
 
 
-def _unit_key(all_obligations: tuple, entry: Generated):
+def _unit_key(all_obligations: tuple, entry: Generated, brief: Brief):
     target = _target_of(all_obligations, entry)
     if target is None:
         return None
     if isinstance(target, HistoryObligation):
         return ("history", target.id)
+    from uroboros import state_unit  # here, not at the top: state_unit imports this module
+    if state_unit.is_state(brief, target):
+        return ("state",) + tuple(target.scope.unit.path)
     return ("expression",) + tuple(target.scope.unit.path)
 
 
-def _groups(all_obligations: tuple, generated: tuple[Generated, ...]) -> dict:
+def _groups(all_obligations: tuple, generated: tuple[Generated, ...], brief: Brief) -> dict:
     """The generated rivals by unit, in order of first appearance; None keys the entries with no target."""
     groups: dict = {}
     for entry in generated:
         if entry.code == "generated" and entry.rival is not None:
-            groups.setdefault(_unit_key(all_obligations, entry), []).append(entry)
+            groups.setdefault(_unit_key(all_obligations, entry, brief), []).append(entry)
     return groups
 
 
@@ -1237,7 +1251,7 @@ def plan(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, cei
     ruled: list[tuple[str, str]] = []
     undecided: list[str] = []
     exact = True
-    for key, entries in _groups(obligations, generated).items():
+    for key, entries in _groups(obligations, generated, brief).items():
         unit = None if key is None else _build(brief, obligations, entries, ceiling)
         if unit is None or isinstance(unit, str):
             reason = unit or "the target obligation is not among the obligations"
@@ -1311,14 +1325,19 @@ def _plan_unit(unit: _Unit, entries: list[Generated], budget: Budget):
 def outcomes_at(obligations: tuple, generated: tuple[Generated, ...], brief: Brief, ceiling: int) -> tuple[ProbeOutcome, ...]:
     """The ProbeOutcome of every probe of every unit that has generated rivals, in group order and then probe order."""
     found: list[ProbeOutcome] = []
-    for key, entries in _groups(obligations, generated).items():
+    for key, entries in _groups(obligations, generated, brief).items():
         if key is None:
             continue
         unit = _build(brief, obligations, entries, ceiling)
         if isinstance(unit, str):
             continue
         probes, _cut, _why = _enumerate(unit, ceiling)
-        found.extend(_expression_outcomes(unit, probes) if isinstance(unit, _Expression) else _history_outcomes(unit, probes))
+        if isinstance(unit, _Expression):
+            found.extend(_expression_outcomes(unit, probes))
+        elif isinstance(unit, _History):
+            found.extend(_history_outcomes(unit, probes))
+        else:
+            found.extend(unit.outcomes(probes))
     return tuple(found)
 
 
@@ -1402,6 +1421,9 @@ def predict(readings: tuple[tuple[Obligation, ...], ...], probe: Probe, brief: B
     """One Prediction per premise set at the probe, all under ONE domain (Phase 2S, unit 4): the domain is built from the
     first reading and the obligations of the others, so a repair rival is predicted over the same outcomes as the brief as
     written. Used by op_repair, whose rivals are not planned, so the planner's own predictions do not reach them."""
+    if probe.kind == "state":
+        from uroboros import state_unit  # here, not at the top: state_unit imports this module
+        return state_unit.predict_readings(readings, probe, brief, ceiling)
     declared = next((c for c in brief.declarations.callables if c.path == probe.unit), None)
     if declared is None:
         raise ValueError(f"the probe's unit {'.'.join(probe.unit)} is not a declared callable")

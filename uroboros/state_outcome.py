@@ -93,6 +93,15 @@ def outcome_at(brief: Brief, premises: tuple, path: tuple[str, ...], assignment:
                         _rests_on(live, decided.deciding), suspended)
 
 
+def domains_at(brief: Brief, premises: tuple, path: tuple[str, ...], assignment: tuple[tuple[str, object], ...],
+               ceiling: int) -> tuple[Unit, dict[str, Domain]]:
+    """The planner's own domains for a state call at an assignment (as separators.expression_domains for an expression): the unit's
+    context for the solver and a Domain per input, per r@before key and per output, the premises' terms naming the values. For a
+    caller that asks the solver itself (state_unit's directions)."""
+    unit = _unit(brief, path, premises, ceiling)
+    return unit.context, _domains(unit, unit.premises, dict(assignment))
+
+
 # The unit.
 
 def _unit(brief: Brief, path: tuple[str, ...], premises: tuple, ceiling: int) -> _Unit:
