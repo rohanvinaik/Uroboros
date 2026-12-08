@@ -15,7 +15,7 @@ from uroboros.operators import Generated, Rival
 from uroboros.rivals import generate
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Plan, Probe, plan
-from uroboros.terms import Lit, Op, Role, Term
+from uroboros.terms import AtEvent, Lit, Op, Role, Term
 from uroboros.values import Raised
 
 DECLARATIONS = '''
@@ -922,3 +922,19 @@ def test_expression_domains_close_the_inputs_and_name_the_result_over_the_terms_
     assert context == Unit("function", ("docs", "size"))
     assert domains["n"].values == (11,) and domains["n"].closed
     assert 5 in domains["result"].values
+
+
+# Phase 2M, unit 7: the outcome of a state probe carries the defaults it rests on and those it suspended.
+
+def test_a_probe_outcome_rests_on_nothing_and_suspends_nothing_unless_it_is_told():
+    probe = Probe(("docs", "size"), (("n", 1),), "expression", ())
+    outcome = separators.ProbeOutcome(probe, (1,), (1,), (), (), "")
+    assert (outcome.rests_on, outcome.suspended) == ((), ())
+
+
+def test_computed_reads_a_before_key_of_the_assignment_as_it_reads_an_input():
+    before = AtEvent("values", "before")
+    term = Op("put", (before, Role("key", "str"), Role("value", "int")))
+    env = {"values@before": {"a": 1}, "key": "b", "value": 2}
+    computed = separators._computed([term], env)
+    assert {"a": 1, "b": 2} in computed

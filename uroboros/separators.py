@@ -138,7 +138,8 @@ The outcomes at each probe (Phase 2S, unit 2; docs/BUILD_SPEC.md, Unit 2). Probe
 undecided) is, at one probe, the outcomes there (an expression unit's return role over the planner's domain; a history
 unit's joint outcomes of its result roles, each a tuple of (role key, value) pairs in sorted key order), those the unit's
 confirmed obligations do not refute, each premise's computed sign (obligations.sign_at, sign_over), the deciding ids when
-none is allowed, and the first solver code among bounded, unsupported_query, out_of_scope (or the text of a premise naming two outcome roles, below). outcomes_at(obligations, generated,
+none is allowed (a state unit, Phase 2M, state_outcome.py: the ids that settled the outcome, with rests_on the frame defaults among them and suspended the defaults
+suspended to decide it, both () for every other unit), and the first solver code among bounded, unsupported_query, out_of_scope (or the text of a premise naming two outcome roles, below). outcomes_at(obligations, generated,
 brief, ceiling) -> tuple[ProbeOutcome, ...]. result_role(brief, path) is a callable's return role as (name, sort), or None.
 A probe the confirmed preconditions exclude (outside the declared inputs) is kept, with excluded the ids of the false
 preconditions and its outcomes those with them lifted (the lead's decision, 2026-12-05): the partition draws a region there
@@ -235,6 +236,8 @@ class ProbeOutcome:
     deciding: tuple[str, ...]
     undecided: str
     excluded: tuple[str, ...] = ()  # the ids of the preconditions false at the probe: outside the declared inputs; the outcomes are those with them lifted
+    rests_on: tuple[str, ...] = ()  # the frame defaults among the deciding premises (Phase 2M, unit 7; the floor is what rests on none)
+    suspended: tuple[str, ...] = ()  # the frame defaults suspended to decide this probe (Phase 2M, unit 7)
 
 
 # A probe's identity.
