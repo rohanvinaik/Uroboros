@@ -4284,7 +4284,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku built |
 | `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet built |
 | `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet built |
-| `op_effects.py` | 13: the effects family over effect obligations | Sonnet partial: `drop_effect`, `repeat_policy`; the other three need the method's other obligations |
+| `op_effects.py`, `operators.py`, `rivals.py` | 13: the effects family over effect obligations | Sonnet | built |
 | `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py` | 14: the third register's mechanism | Sonnet | |
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | |
 | `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | |
@@ -4718,9 +4718,9 @@ Tests that must fail before the unit exists (`Store`):
 
 Purpose. Design item 11: each operator of the effects family keeps its meaning and has a realization over effect obligations, as terms. SEMANTIC_OPERATORS.md, Realization over state, is the table. Replaces: "all five, on an Obligation: inapplicable" and the unsupported rows of `effect_target` and `return_phase`, for an obligation that reads a state role (the Realization table's rows stay, with a note). `reorder_effect` is unchanged: a rewrite of histories only.
 
-Files. `uroboros/op_effects.py`, `tests/test_op_effects.py`, `docs/SEMANTIC_OPERATORS.md` (the note under the Realization table, if unit 0 did not write it). Depends on. Units 1, 2 and 5. Tier Sonnet.
+Files. `uroboros/op_effects.py`, `uroboros/operators.py` (`Context`, `Operator.contextual`), `uroboros/rivals.py` (`generate` gives a contextual operator the `Context`: the obligations it was given and the brief), `tests/test_op_effects.py`, `docs/SEMANTIC_OPERATORS.md` (the note under the Realization table, if unit 0 did not write it). Depends on. Units 1, 2 and 5. Tier Sonnet.
 
-Rules. The sites and variants are those of Realization over state; a variant that cannot be built (a ValueError from the obligation's own validation) is skipped, and a site with no variant is inapplicable with its detail, as in the Realization. The footprint is `later_read` for the effect operators and `return` for `return_phase`.
+Rules. (The lead's decision, 2026-12-08: an operator over state that needs the unit's other obligations or the class's abstract sorts is contextual and is given the `Context`; `effect_on_refusal`, `effect_target` and `return_phase` are, and without a context they are inapplicable.) The sites and variants are those of Realization over state; a variant that cannot be built (a ValueError from the obligation's own validation) is skipped, and a site with no variant is inapplicable with its detail, as in the Realization. The footprint is `later_read` for the effect operators and `return` for `return_phase`.
 
 Tests that must fail before the unit exists (`Store`, `P` and `G` of unit 7):
 

@@ -89,11 +89,24 @@ class Generated:
 
 
 @dataclass(frozen=True)
+class Context:
+    """What an operator over state is given beside the obligation and its roles (Phase 2M, unit 13; the lead's decision, 2026-12-08): the
+    obligations the generator was given, the unit's other obligations among them, and the brief, whose abstract values give the roles of
+    a class with their abstract sorts and whose declarations give the parameters of a method."""
+
+    obligations: tuple
+    brief: brief_mod.Brief
+
+
+@dataclass(frozen=True)
 class Operator:
+    """contextual: apply takes the Context as a third argument (the operators over state that need the unit's other obligations)."""
+
     name: str
     family: str
     footprint: tuple[str, ...]
-    apply: Callable[[object, dict[str, str]], tuple[Generated, ...]]
+    apply: Callable[..., tuple[Generated, ...]]
+    contextual: bool = False
 
 
 def role_table(obligation: Ob, brief: brief_mod.Brief) -> dict[str, str]:

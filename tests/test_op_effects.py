@@ -249,3 +249,78 @@ def test_repeat_policy_on_append_keeps_only_and_on_adjoin_is_inapplicable():
     assert len(generated) == 1 and _obligation(generated[0]).body == f.eq(after, Op("ifelse", (Op("in", (item, before)), before, Op("append", (before, item)))))
     added = f.ob("B", ("m", "Bag"), "add", f.eq(AtEvent("s", "after"), Op("adjoin", (AtEvent("s", "before"), item))))
     assert [g.code for g in OPS["repeat_policy"].apply(added, {"item": "int", "s": "set"})] == ["inapplicable"]
+
+
+# The operators over state that need the unit's other obligations (Phase 2M, unit 13; the lead's decision, 2026-12-08).
+
+def _ctx(brief, *known):
+    from uroboros.operators import Context
+    return Context(tuple(known), brief)
+
+
+def _apply(name, ob, brief, *known):
+    from uroboros.operators import role_table
+    return OPS[name].apply(ob, role_table(ob, brief), _ctx(brief, *known))
+
+
+def _brief_of(declarations, cls, *roles):
+    from uroboros.abstract_value import AbstractValue, StateRole
+    from uroboros.brief import read_brief
+    import state_fixtures as f
+    value = AbstractValue("av", cls, tuple(StateRole(*r) for r in roles), "known", f.SPAN)
+    return dataclasses.replace(read_brief("A class.", "m", declarations), abstract=(value,))
+
+
+def test_effect_on_refusal_keeps_the_effect_off_a_call_the_method_refuses():
+    import state_fixtures as f
+    from uroboros.values import Raised
+    under = Op("lt", (f.VALUE, Lit(0)))
+    refusal = f.store_ob("R", "put", f.eq(Role("result", "none"), Lit(Raised("ValueError"))), under)
+    (made,) = _apply("effect_on_refusal", f.P, f.store_brief(), f.P, refusal)
+    assert made.code == "generated" and _obligation(made).applicability == Op("not", (under,))
+    conditioned = dataclasses.replace(f.P, applicability=Op("ge", (f.KEY, Lit("")))) if False else f.store_ob("P2", "put", f.P.body, Op("gt", (f.VALUE, Lit(5))))
+    (again,) = _apply("effect_on_refusal", conditioned, f.store_brief(), conditioned, refusal)
+    assert _obligation(again).applicability == Op("and", (Op("gt", (f.VALUE, Lit(5))), Op("not", (under,))))
+
+
+def test_effect_on_refusal_is_inapplicable_with_no_raise_obligation_of_the_method():
+    import state_fixtures as f
+    assert [g.code for g in _apply("effect_on_refusal", f.P, f.store_brief(), f.P, f.G)] == ["inapplicable"]
+
+
+def test_effect_target_is_inapplicable_where_nothing_else_has_the_sort():
+    import state_fixtures as f
+    assert [g.code for g in _apply("effect_target", f.P, f.store_brief(), f.P)] == ["inapplicable"]
+
+
+def test_effect_target_retargets_to_another_role_of_the_same_abstract_sort_and_to_another_parameter_of_the_key_sort():
+    import state_fixtures as f
+    from uroboros.terms import AtEvent
+    declarations = "class Two:\n    def drop(self, key: str, other_key: str) -> None: ...\n"
+    brief = _brief_of(declarations, ("m", "Two"), ("values", "map", ("str", "int")), ("other", "map", ("str", "int")))
+    drop = f.ob("D", ("m", "Two"), "drop", f.eq(f.AFTER, Op("delete", (f.BEFORE, f.KEY))))
+    made = _apply("effect_target", drop, brief, drop)
+    bodies = [_obligation(g).body for g in made if g.code == "generated"]
+    other_key = Role("other_key", "str")
+    on_other = f.eq(AtEvent("other", "after"), Op("delete", (AtEvent("other", "before"), f.KEY)))
+    assert f.eq(f.AFTER, Op("delete", (f.BEFORE, other_key))) in bodies and on_other in bodies and len(bodies) == 2
+
+
+def test_return_phase_reads_the_result_after_the_effect_where_the_method_has_one():
+    import state_fixtures as f
+    declarations = "class Cell:\n    def swap(self, key: str, value: int) -> int: ...\n"
+    brief = _brief_of(declarations, ("m", "Cell"), ("values", "map", ("str", "int")))
+    effect = f.ob("E", ("m", "Cell"), "swap", f.eq(f.AFTER, Op("put", (f.BEFORE, f.KEY, f.VALUE))))
+    old = f.ob("O", ("m", "Cell"), "swap", f.eq(f.RESULT, Op("getitem", (f.BEFORE, f.KEY))))
+    (made,) = _apply("return_phase", old, brief, effect, old)
+    assert _obligation(made).body == f.eq(f.RESULT, Op("getitem", (f.AFTER, f.KEY)))
+    assert [g.code for g in _apply("return_phase", f.G, f.store_brief(), f.G)] == ["inapplicable"]
+
+
+def test_the_generator_gives_the_contextual_operators_the_unit_s_other_obligations():
+    import state_fixtures as f
+    from uroboros.values import Raised
+    from uroboros.rivals import generate
+    refusal = f.store_ob("R", "put", f.eq(Role("result", "none"), Lit(Raised("ValueError"))), Op("lt", (f.VALUE, Lit(0))))
+    made = generate((f.P, refusal), f.store_brief())
+    assert [cast(Rival, g.rival).site for g in made if g.operator == "effect_on_refusal" and g.code == "generated" and g.obligation_id == "P"] == ["applicability"]
