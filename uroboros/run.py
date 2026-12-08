@@ -873,7 +873,7 @@ def _confirm(run: Run, unit: str) -> None:
     held = state.unit_obligations(current, unit)
     restated = _restate(run, unit, held)
     examples = tuple(ob for item in run.examples for ob in item.obligations)
-    findings = example_check.check(held, examples, run.brief, run.options.ceiling.value)
+    findings = example_check.check(held, examples, _as_confirmed(run, unit), run.options.ceiling.value)
     noted = tuple(f for f in findings if f.code != "consistent")
     for finding in (f for f in noted if f.code in ("not_decidable", "defeats_default")):  # named, and they do not block: State holds them for the report
         run.confirmations.append(Confirmation(unit, restated.digest, _verdict_of(finding.code, (finding,)), ()))
@@ -959,6 +959,15 @@ def _with_proposals(run: Run, span: Span) -> Brief:
     proposed = tuple(value for other, reading in run.readings.items() if other != span.id and reading.code_reading is not None
                      for value in reading.code_reading.values if value.id not in held)
     return dataclasses.replace(run.brief, abstract=run.brief.abstract + proposed) if proposed else run.brief
+
+
+def _as_confirmed(run: Run, unit: str) -> Brief:
+    """The brief the example check reads a unit in: the abstract values its restatement holds taken as known, since its confirmation confirms
+    them together with its sentences (the check decides the readings as the unit would stand once confirmed)."""
+    held = {".".join(value.unit) for value in run.brief.abstract}
+    taken = tuple(dataclasses.replace(value, status="known") for value in values_of_unit(run.brief, run.readings.values(), unit)
+                  if ".".join(value.unit) not in held and value.status == "proposed")
+    return dataclasses.replace(run.brief, abstract=run.brief.abstract + taken) if taken else run.brief
 
 
 def _promote(run: Run, unit: str) -> None:

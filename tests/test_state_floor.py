@@ -211,3 +211,11 @@ def test_the_span_that_proposes_a_role_is_read_before_the_spans_that_need_it():
 def test_a_run_with_no_third_register_keeps_the_order_of_its_spans():
     fake = types.SimpleNamespace(brief=f.store_brief(), readings={}, instruments=types.SimpleNamespace(registers=("first", "second"), read_code=None))
     assert run._proposers_first(fake, ("s2", "s1")) == ["s2", "s1"]  # type: ignore[arg-type]
+
+
+def test_the_example_check_reads_a_unit_with_the_values_its_confirmation_confirms_taken_as_known():
+    brief, _lexicon, held = _separate()
+    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=held)})
+    view = run._as_confirmed(fake, "m.Store")  # type: ignore[arg-type]
+    assert [value.status for value in view.abstract] == ["known"] and fake.brief.abstract == ()
+    assert run._as_confirmed(fake, "m.Other") is fake.brief  # type: ignore[arg-type]

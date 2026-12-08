@@ -1323,3 +1323,19 @@ def test_an_effect_stated_with_known_authority_that_no_observer_reads_blocks_del
 def test_an_effect_that_an_observer_reads_or_that_is_only_interpolated_blocks_nothing():
     assert not any("unobserved" in b for b in next_move_module._delivery_blockers(_stash_state(observed=True)))
     assert not any("unobserved" in b for b in next_move_module._delivery_blockers(_stash_state(known_status="interpolated")))
+
+
+def test_the_slots_that_own_a_derived_state_test_are_the_methods_its_calls_name():
+    import state_fixtures as f
+    store = dataclasses.replace(f.store_brief(), spans=(Span("s1", 0, 10, "put stores."),))
+    probe = Probe(f.STORE + ("put",), (("key", "a"), ("value", 1), ("values@before", {})), "state", ("e1",))
+    rival_ob = dataclasses.replace(f.P, id="P~1", body=f.eq(f.AFTER, f.BEFORE))
+    rival = Generated("generated", "hand", "P", Rival("r1", "hand", "test", "P", "body", rival_ob, (), "stores nothing"), "by hand")
+    separation = Separation("r1", "separating", "fence", (probe,), (), (), (), "", ("fence",))
+    current = base(brief=store, obligations=f.NAMED, generated=(rival,), plan=Plan((separation,), (probe,), 1, True),
+                   rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), ceiling=Ceiling(300, "flag"),
+                   form_plan=FormPlan(tuple(Procedure(Slot(("m", "Store", name), f"def {name}(): ..."), "callable", "independent", (), ())
+                                            for name in ("put", "get", "size")), ()))
+    (test,) = enrolled(current)
+    slots = next_move_module._owning_slots(current, (test.obligation.id,))
+    assert {slot.path for slot in slots} >= {("m", "Store", "put"), ("m", "Store", "get")}

@@ -838,11 +838,20 @@ def _owning_slots(state: State, obligation_ids: tuple[str, ...]) -> tuple[Slot, 
     order. Each path is listed once, in the order found."""
     paths: list[tuple[str, ...]] = []
     for oid in obligation_ids:
-        obligation = _obligation(state, oid)
+        obligation = next((ob for ob in state.obligations if ob.id == oid), None) or _derived_obligation(state, oid)
         found = _history_callees(state, obligation) if isinstance(obligation, HistoryObligation) else (tuple(obligation.scope.unit.path),)
         paths.extend(path for path in found if path not in paths)
     slots = _form_slots(state)
     return _with_init(state, tuple(slot for path in paths for slot in slots if slot.path == path))
+
+
+def _derived_obligation(state: State, obligation_id: str):
+    """The history derived for a state probe (state_tests.derive) that an enrolled test runs: it is no obligation of the State, and its
+    owners are the callables its calls name."""
+    for test in tests_for(state):
+        if test.obligation.id == obligation_id:
+            return test.obligation
+    raise ValueError(f"no obligation {obligation_id}")
 
 
 def _with_init(state: State, opened: tuple[Slot, ...]) -> tuple[Slot, ...]:
