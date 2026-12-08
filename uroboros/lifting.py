@@ -146,6 +146,8 @@ class _Lifter:
             return replace(term, args=tuple(self._expectation(arg) for arg in term.args))
         if isinstance(term, terms.Quant):
             return replace(term, body=self._expectation(term.body))
+        if isinstance(term, terms.Comp):
+            return replace(term, source=self._expectation(term.source), body=self._expectation(term.body))
         return term
 
     def _literal(self, lit: terms.Lit) -> terms.Term:

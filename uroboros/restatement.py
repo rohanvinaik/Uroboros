@@ -52,8 +52,7 @@ _CALLS = {
     "len": "the length of {0}", "abs": "the absolute value of {0}", "sum": "the sum of {0}",
     "sorted": "{0} in order", "distinct": "the distinct values of {0}",
     "trunc": "the integer part of {0}",
-    # all and any over a sequence of Booleans (Phase 2M, unit 3): the wording is not given by the spec; these are the lead's to
-    # confirm.
+    # all and any over a sequence of Booleans (Phase 2M, unit 3): the wording is the lead's decision, 2026-12-08.
     "all": "every element of {0} holds", "any": "some element of {0} holds",
 }
 

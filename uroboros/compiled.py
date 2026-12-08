@@ -4,7 +4,7 @@ Frozen interface.
     compile_term(term) -> Callable[[dict], object]. compile_term(t)(env) is evaluate(t, env) for every term and env: the same
         value, the same Undefined and its reason, the same exceptions (a malformed relation use raises ValueError). The
         interpreter in evaluate.py is the reference; this is evaluated by the same rules, with the walk over the term done once.
-        An Apply or a Quant is left to the interpreter (relations are not supplied here, so an Apply is a malformed contract
+        An Apply, a Quant or a Comp is left to the interpreter (relations are not supplied here, so an Apply is a malformed contract
         and raises as it does there).
 
 Dependencies: evaluate (the reference and the operator semantics), terms, values. Standard library and the package's own modules only.
@@ -15,7 +15,7 @@ from typing import Any
 
 from uroboros import values
 from uroboros.evaluate import (UNLISTED, Undefined, _BINARY, _apply_op, _defined, _eval, _read, _unlisted_op)
-from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Var
+from uroboros.terms import AtEvent, Apply, Comp, Lit, Op, Quant, Role, Var
 
 Closure = Callable[[dict, dict], Any]  # (env, the quantifier bindings) -> the interpreter's value, UNLISTED included
 
@@ -40,7 +40,7 @@ def _compile(term) -> Closure:
         return lambda env, local: _read(local, name)
     if isinstance(term, Op):
         return _compile_op(term)
-    if isinstance(term, (Apply, Quant)):
+    if isinstance(term, (Apply, Quant, Comp)):
         return lambda env, local: _eval(term, env, {}, local)
     raise TypeError(f"not a term: {term!r}")
 

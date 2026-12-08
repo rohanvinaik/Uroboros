@@ -158,6 +158,8 @@ def _pythonic(term: terms.Term) -> terms.Term:
         return terms.Apply(term.relation, tuple(_pythonic(arg) for arg in term.args))
     if isinstance(term, terms.Quant):
         return terms.Quant(term.kind, term.binder, term.domain, _pythonic(term.body))
+    if isinstance(term, terms.Comp):
+        return terms.Comp(term.kind, term.binder, _pythonic(term.source), _pythonic(term.body))
     return term
 
 

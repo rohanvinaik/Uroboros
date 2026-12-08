@@ -29,7 +29,8 @@ a call (no receiver, no assignment), is one point Obligation per call, ids `x1.1
 function has no receiver state for the calls to share). Every other compiled block is a HistoryObligation, scoped to the one class
 its calls name, else the module.
 
-This module imports no model module: a compiled example makes no model call.
+A history whose event is named `before` or `after` is refused as `syntax`, naming the group's line (Phase 2M, unit 5, rule 4: they
+are the call's own events). This module imports no model module: a compiled example makes no model call.
 """
 
 import ast
@@ -37,6 +38,7 @@ import keyword
 from dataclasses import dataclass, replace
 
 from uroboros import histories, lifting, proposal_history, terms
+from uroboros.abstract_value import RESERVED_EVENTS
 from uroboros.brief import Brief, Callable, Declarations, ExampleBlock, line_of, roles_for
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.scope import Scope, Unit
@@ -211,10 +213,19 @@ def _judge(grouped: tuple[Group, ...], decl: Declarations) -> tuple[str, str, in
         code = "syntax"
     if code != "admitted" or history is None:
         return code, detail, grouped[-1].line, None
+    reserved = _reserved_event(history)
+    if reserved is not None:
+        return "syntax", f"the event {reserved} is reserved for the call under obligation", grouped[-1].line, None
     code, detail = lifting.check_literals(history, decl)
     if code != "admitted":
         return code, detail, grouped[-1].line, None
     return "compiled", "", 0, history
+
+
+def _reserved_event(history: histories.History) -> str | None:
+    """The first event of the history named `before` or `after`, which are the call's own events (Phase 2M, unit 5, rule 4)."""
+    events = [call.event for call in history.calls] + [expect.event for expect in history.expects]
+    return next((event for event in events if event in RESERVED_EVENTS), None)
 
 
 def _points(block: ExampleBlock, grouped: tuple[Group, ...], decl: Declarations) -> tuple[Obligation, ...]:

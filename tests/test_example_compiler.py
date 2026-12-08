@@ -358,3 +358,22 @@ def test_a_negative_number_inside_a_dict_literal_is_a_literal():
     compiled = _compiled(">>> lookup({'a': -1})\n-1", SCORES_MODULE, TABLE_SOURCE)
     assert compiled.code == "compiled"
     assert _history(compiled).calls[0].args == (Lit({"a": -1}),)
+
+
+def test_a_history_with_an_event_named_before_or_after_is_refused_as_syntax_on_its_line(monkeypatch):
+    # Phase 2M, unit 5 rule 4: `before` and `after` are the call's own events; the parser never names one so, so the refusal is
+    # pinned by giving the compiler a history that does.
+    real = example_compiler.proposal_history.parse_history
+
+    def reserved(text, decl):
+        code, history, detail = real(text, decl)
+        assert history is not None
+        renamed = History(tuple(Call("before", c.receiver, c.name, c.args, c.kwargs, c.result) for c in history.calls[:1]) + history.calls[1:],
+                          tuple(Expect("before", e.kind, e.term, e.exception) for e in history.expects[:1]) + history.expects[1:])
+        return code, renamed, detail
+
+    monkeypatch.setattr(example_compiler.proposal_history, "parse_history", reserved)
+    compiled = _compiled(">>> price_after(1000, 10, 50)\n850")
+    assert (compiled.code, compiled.line) == ("syntax", 1)
+    assert "before" in compiled.detail
+    assert codes.is_code("example_compiler", compiled.code)

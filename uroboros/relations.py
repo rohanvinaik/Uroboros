@@ -13,7 +13,7 @@ Standard library only.
 from dataclasses import dataclass
 
 from uroboros import terms
-from uroboros.terms import Apply, Op, Quant, Term
+from uroboros.terms import Apply, Comp, Op, Quant, Term
 
 
 @dataclass(frozen=True)
@@ -51,4 +51,6 @@ def _expand(term, relations: dict[str, Relation], stack: tuple[str, ...]) -> Ter
         return Op(term.name, tuple(_expand(arg, relations, stack) for arg in term.args))
     if isinstance(term, Quant):
         return Quant(term.kind, term.binder, term.domain, _expand(term.body, relations, stack))
+    if isinstance(term, Comp):
+        return Comp(term.kind, term.binder, _expand(term.source, relations, stack), _expand(term.body, relations, stack))
     return term

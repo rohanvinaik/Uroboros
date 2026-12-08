@@ -18,7 +18,7 @@ Frozen interface (L3, unit 2):
         every result role bound in its history with the sort of the declared return of its call. A role with no sort
         (an unannotated parameter, an undeclared return) is omitted.
     term_sites(term) -> tuple[(path, subterm), ...]: every subterm, pre-order. A path is a tuple of child indices:
-        Op and Apply arguments by index, a Quant body as (0,), an ifelse as its args (condition, then, else).
+        Op and Apply arguments by index, a Quant body as (0,), a Comp's source as (0,) and body as (1,), an ifelse as its args (condition, then, else).
     term_at(term, path) -> term. replace_at(term, path, new) -> term: the term with the subterm at path replaced.
     static_sort(term, roles) -> str | None: a Role takes roles[name] (else its own sort); a Lit its values.sort_of;
         comparisons (eq ne lt le gt ge in not_in), and, or, not are "bool"; len is "int"; arithmetic (add sub mul
@@ -139,6 +139,8 @@ def _children(term: Term) -> tuple[Term, ...]:
         return term.args
     if isinstance(term, Quant):
         return (term.body,)
+    if isinstance(term, Comp):
+        return (term.source, term.body)
     return ()
 
 
@@ -171,6 +173,9 @@ def replace_at(term: Term, path: tuple[int, ...], new: Term) -> Term:
         return Apply(term.relation, tuple(args))
     if isinstance(term, Quant) and index == 0:
         return dataclasses.replace(term, body=replace_at(term.body, rest, new))
+    if isinstance(term, Comp) and index in (0, 1):
+        field = "source" if index == 0 else "body"
+        return dataclasses.replace(term, **{field: replace_at(getattr(term, field), rest, new)})
     raise ValueError(f"path {path} leaves the term")
 
 

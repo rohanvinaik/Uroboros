@@ -78,7 +78,7 @@ from uroboros.evaluate import UNLISTED, Undefined, evaluate, ordered
 from uroboros.obligations import Obligation, weakest
 from uroboros.relations import Relation, expand
 from uroboros.scope import Unit, applies
-from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role
+from uroboros.terms import AtEvent, Apply, Comp, Lit, Op, Quant, Role
 
 BLOCKER_KINDS: tuple[str, ...] = (
     "proposed_refused",
@@ -287,6 +287,8 @@ def _keys(term) -> frozenset[str]:
         return frozenset().union(*(_keys(arg) for arg in term.args)) if term.args else frozenset()
     if isinstance(term, Quant):
         return _keys(term.body) | {term.domain}
+    if isinstance(term, Comp):
+        return _keys(term.source) | _keys(term.body)
     return frozenset()
 
 
@@ -368,6 +370,9 @@ def _nodes(term):
         for arg in term.args:
             yield from _nodes(arg)
     elif isinstance(term, Quant):
+        yield from _nodes(term.body)
+    elif isinstance(term, Comp):
+        yield from _nodes(term.source)
         yield from _nodes(term.body)
 
 

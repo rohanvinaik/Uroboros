@@ -54,7 +54,7 @@ from uroboros.brief import Brief, Callable
 from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.relations import Relation
 from uroboros.separators import Plan, Separation, probe_key
-from uroboros.terms import Apply, Op, Quant, Term
+from uroboros.terms import Apply, Comp, Op, Quant, Term
 
 NO_STRUCTURE = "no_structure"
 ENTANGLED = "entangled"
@@ -195,6 +195,8 @@ def _applied_in(term: Term) -> tuple[str, ...]:
         return tuple(name for arg in term.args for name in _applied_in(arg))
     if isinstance(term, Quant):
         return _applied_in(term.body)
+    if isinstance(term, Comp):
+        return _applied_in(term.source) + _applied_in(term.body)
     return ()
 
 

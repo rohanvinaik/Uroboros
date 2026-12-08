@@ -165,7 +165,7 @@ from uroboros.obligations import HistoryObligation, Obligation
 from uroboros.operators import Generated
 from uroboros.scope import Unit
 from uroboros.solver import Domain
-from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Term
+from uroboros.terms import AtEvent, Apply, Comp, Lit, Op, Quant, Role, Term
 
 SOURCE = "separator_planner"
 _ADMITTED = ("known", "interpolated")
@@ -271,6 +271,8 @@ def _keys(term: Term) -> frozenset[str]:
         return frozenset().union(*(_keys(arg) for arg in term.args)) if term.args else frozenset()
     if isinstance(term, Quant):
         return _keys(term.body) | {term.domain}
+    if isinstance(term, Comp):
+        return _keys(term.source) | _keys(term.body)
     return frozenset()
 
 
