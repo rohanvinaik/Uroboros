@@ -139,6 +139,10 @@ FIXTURE_ENTRIES_THIRD: tuple[Entry, ...] = (
     _third("adds", "INCREMENT", "state_verb"),
     _third("starts", "START", "initially"),
     _third("does not change", "KEEP", "state_verb"),
+    # The structural words of its sentences, read by role (the reader hard-codes no English word).
+    *(Entry((word,), Operator(None, 0, None, None, role), (THIRD_SOURCE,), register="third") for word, role in (
+        ("under", "container"), ("to", "destination"), ("onto", "destination"), ("into", "destination"), ("first", "ordinal"),
+        ("stored", "stored"), ("empty", "empty_state"), ("anything", "everything"))),
 )
 
 

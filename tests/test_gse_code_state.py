@@ -135,3 +135,18 @@ def test_a_counter_a_sequence_and_a_set_read_their_verbs():
         f.eq(AtEvent("members", "after"), Op("adjoin", (AtEvent("members", "before"), item)))]
     assert _bodies(_read("value returns the count.", brief, ("m", "Tally", "value"))) == [f.eq(Role("result", "int"), count_b)]
     assert _whys(_read("add stores n under the count.", brief, ("m", "Tally", "add"))) != []
+
+
+def test_a_lexicon_without_the_structural_words_refuses_the_sentences_that_need_them():
+    from uroboros.gse_code_lexicon import Lexicon
+    from gse_code_fixtures import FIXTURE_ENTRIES, FIXTURE_ENTRIES_THIRD
+    roles = {"container", "destination", "ordinal", "stored", "empty_state", "everything"}
+    bare = Lexicon(FIXTURE_ENTRIES + tuple(e for e in FIXTURE_ENTRIES_THIRD if e.operator is None or e.operator.role not in roles))
+    cases = (("put stores the value under the key.", STORE_BRIEF, STORE + ("put",)),
+             ("get returns the value stored under the key.", STORE_BRIEF, STORE + ("get",)),
+             ("A Store starts empty.", STORE_BRIEF, STORE),
+             ("size does not change anything.", STORE_BRIEF, STORE + ("size",)),
+             ("A Store holds values under keys.", BARE_BRIEF, STORE))
+    for text, brief, path in cases:
+        reading = read(text, frame_for(brief, path, THIRD), bare, span=(0, len(text)), id_prefix="s1")
+        assert reading.code == "refused" and reading.obligations == () and reading.values == (), text

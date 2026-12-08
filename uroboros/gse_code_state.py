@@ -17,7 +17,8 @@ The verb's label says what it does to the role it acts on, and the abstract sort
 verb does not take is `type_mismatch`): STORE is put for a map ("<value> under <key>") and append for a sequence ("<item> [to <noun>]");
 REMOVE is delete for a map or a set ("<key>"), tail for a sequence ("the first <noun>"); ADJOIN is adjoin for a set; INCREMENT is add for a
 counter ("<n> to <noun>"); START is the constructor's after.r == the empty value of each role ("empty"); KEEP is after.r == before.r for the
-roles named, or every role ("anything"). HOLD reads "<noun> under <noun>" as a map, its key and value sorts the sorts of the class's
+roles named, or every role ("anything"). Each structural word of these (under, to, first, stored, empty, anything) is a lexicon entry read by
+its role (container, destination, ordinal, stored, empty_state, everything); a lexicon without them refuses the sentence. HOLD reads "<noun> under <noun>" as a map, its key and value sorts the sorts of the class's
 parameters named by those nouns.
 The role a sentence acts on is the one the frame's state roles allow: a noun that names a role (its name or its plural) picks it, else the
 only role the verb takes; two such roles are `role_ambiguous`, none is `no_outcome` (the sentence needs a role the class does not name: a
@@ -39,8 +40,6 @@ from uroboros.gse_code_parse import Reader, Unread
 from uroboros.gse_code_tokens import Frame, Token
 from uroboros.terms import AtEvent, Lit, Op, Role, Term
 
-UNDER = ("under",)
-TO = ("to", "onto", "into")
 VERB_ROLES = ("holder", "initially", "state_verb")
 TAKES = {
     "STORE": ("map", "sequence"), "REMOVE": ("map", "set", "sequence"), "ADJOIN": ("set",), "INCREMENT": ("counter",), "KEEP": None,
@@ -123,16 +122,19 @@ def _read(reader: Reader, frame: Frame, label: str, i: int, end: int) -> tuple[S
     return _effect(reader, frame, label, i, end)
 
 
-def _words(reader: Reader, i: int, end: int) -> list[str]:
-    return [str(t.value).lower() for t in reader.tokens[i:end]]
+def _is(reader: Reader, i: int, end: int, role: str) -> int:
+    """The length of the entry of the role at i (within the sentence), 0 when there is none: the reader hard-codes no English word, so each
+    structural word of a sentence (under, to, first, stored, empty, anything) is a lexicon entry read by its role."""
+    found = reader.entry_of(i, role) if i < end else None
+    return 0 if found is None or i + found[1] > end else found[1]
 
 
 def _hold(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ...]:
-    words = _words(reader, i, end)
-    if frame.kind != "class" or len(words) != 3 or words[1] not in UNDER:
+    if frame.kind != "class" or end - i != 3 or not _is(reader, i + 1, end, "container"):
         raise _Refusal("unparsed", reader.span(i, end))
     if frame.state:
         return (StateItem("declared", "constructor", None),)
+    words = [str(t.value).lower() for t in reader.tokens[i:end]]
     sorts = dict(frame.members)
     key, item = sorts.get(_singular(words[2])), sorts.get(_singular(words[0]))
     if key is None or item is None:
@@ -145,7 +147,7 @@ def _hold(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ..
 
 
 def _start(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ...]:
-    if _words(reader, i, end) != ["empty"] or frame.kind != "class":
+    if frame.kind != "class" or not _is(reader, i, end, "empty_state") or i + _is(reader, i, end, "empty_state") != end:
         raise _Refusal("unparsed", reader.span(i, end))
     if not frame.state:
         raise _Refusal("no_outcome", reader.span(0, end))
@@ -166,9 +168,10 @@ def _keep(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ..
     if frame.kind != "method":
         raise _Refusal("subject_unread", reader.span(0, end))
     words = [str(t.value).lower() for k, t in enumerate(reader.tokens[i:end], start=i) if reader.role(k) != "determiner"]
+    everything = _is(reader, i, end, "everything") and i + _is(reader, i, end, "everything") == end
     if not frame.state:
         raise _Refusal("no_outcome", reader.span(0, end))
-    if words == ["anything"]:
+    if everything:
         chosen = frame.state
     elif len(words) == 1 and any(_names(words[0], role) for role in frame.state):
         chosen = tuple(role for role in frame.state if _names(words[0], role))
@@ -232,9 +235,10 @@ def _destination(reader: Reader, i: int, end: int) -> Token | None:
     """An optional `to [the] <noun>` at i, to the end of the sentence."""
     if i == end:
         return None
-    if reader.tokens[i].text.lower() not in TO:
+    link = _is(reader, i, end, "destination")
+    if not link:
         raise _Refusal("unparsed", reader.span(i, end))
-    noun, j = _phrase(reader, i + 1, end)
+    noun, j = _phrase(reader, i + link, end)
     if j != end:
         raise _Refusal("unparsed", reader.span(j, end))
     return noun
@@ -261,8 +265,8 @@ def _eq(role: StateRole, term: Term) -> Term:
 
 def _store(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int]) -> Term:
     first, j = _phrase(reader, i, end)
-    if j < end and reader.tokens[j].text.lower() in UNDER:
-        second, k = _phrase(reader, j + 1, end)
+    if _is(reader, j, end, "container"):
+        second, k = _phrase(reader, j + _is(reader, j, end, "container"), end)
         if k != end:
             raise _Refusal("unparsed", reader.span(k, end))
         role = _role(reader, frame, ("map",), second, whole)
@@ -280,8 +284,8 @@ def _store(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int
 
 def _remove(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int]) -> Term:
     start = i + (reader.length(i) if reader.role(i) == "determiner" else 0)
-    if start < end and reader.tokens[start].text.lower() == "first":
-        _noun, j = _phrase(reader, start + 1, end)
+    if _is(reader, start, end, "ordinal"):
+        _noun, j = _phrase(reader, start + _is(reader, start, end, "ordinal"), end)
         if j != end:
             raise _Refusal("unparsed", reader.span(j, end))
         role = _role(reader, frame, ("sequence",), None, whole)
@@ -316,18 +320,19 @@ def _select(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, 
         raise _Refusal("no_outcome", whole)
     result = Role(frame.result_role, dict(frame.roles)[frame.result_role])
     start = i + (reader.length(i) if reader.role(i) == "determiner" else 0)
-    if start < end and reader.tokens[start].text.lower() == "first":
-        _noun, j = _phrase(reader, start + 1, end)
+    if _is(reader, start, end, "ordinal"):
+        _noun, j = _phrase(reader, start + _is(reader, start, end, "ordinal"), end)
         if j != end:
             raise _Refusal("unparsed", reader.span(j, end))
         role = _role(reader, frame, ("sequence",), None, whole)
         read, sort = Op("getitem", (AtEvent(role.name, "before"), Lit(0))), role.element_sorts[0]
     else:
         noun, j = _phrase(reader, i, end)
-        if j < end and reader.tokens[j].text.lower() == "stored":
-            if j + 1 >= end or reader.tokens[j + 1].text.lower() not in UNDER:
+        if _is(reader, j, end, "stored"):
+            under = j + _is(reader, j, end, "stored")
+            if not _is(reader, under, end, "container"):
                 raise _Refusal("unparsed", reader.span(j, end))
-            key, k = _phrase(reader, j + 2, end)
+            key, k = _phrase(reader, under + _is(reader, under, end, "container"), end)
             if k != end:
                 raise _Refusal("unparsed", reader.span(k, end))
             role = _role(reader, frame, ("map",), None, whole)
