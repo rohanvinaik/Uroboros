@@ -4277,7 +4277,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | built |
 | `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | built |
 | `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet built |
-| `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet | |
+| `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet built |
 | `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet | |
 | `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku | |
 | `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet | |
