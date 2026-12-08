@@ -619,3 +619,38 @@ def test_a_raise_inside_a_container_literal_reads_raises_e_and_never_by_repr():
     text = _premise_of(Op("in", (Role("result", "int"), Lit((Raised("E"), 5)))))
     assert text == "(result in (raises E, 5)) [a3]"
     assert render_term(Lit((Raised("E"), 5))) == "(raises(E), 5)"
+
+
+# A region over a state probe (Phase 2M, unit 12): the derived history, and each reading's predicted outcome.
+
+def _state_question(ceiling: int | None = 300):
+    import state_fixtures as f
+    brief = f.store_brief()
+    rival_ob = dataclasses.replace(f.P, id="P~1", body=f.eq(f.AFTER, f.BEFORE))
+    entry = Generated("generated", "hand", "P", Rival("hand:P:1", "hand", "t", "P", "body", rival_ob, (), "by hand"), "by hand")
+    plan = separators.plan(f.NAMED, (entry,), brief, 300)
+    states = (RivalState("hand:P:1", "open_question", True, ""),)
+    resolutions = resolvers.resolve(states)
+    kappas = resolvers.kappa(plan, states, resolutions)
+    return questions.questions(plan, kappas, resolutions, (entry,), brief, f.NAMED, ceiling=ceiling), kappas
+
+
+def test_a_question_over_an_open_state_region_shows_the_derived_history_and_each_readings_outcome():
+    asked, _kappas = _state_question()
+    question = asked[0]
+    assert question.probe.kind == "state"
+    assert "obj = Store()" in question.calls and "obj.put(" in question.calls and "obj.get(" in question.calls
+    assert [r.label for r in question.readings] == ["A", "B"]
+    assert "the values after the call is" in question.readings[0].outcome
+    assert question.readings[0].outcome != question.readings[1].outcome
+
+
+def test_a_question_over_a_state_probe_needs_the_ceiling():
+    with pytest.raises(ValueError, match="ceiling"):
+        _state_question(ceiling=None)
+
+
+def test_a_state_probe_needs_the_calls_of_its_derived_history_to_be_shown():
+    probe = separators.Probe(("m", "Store", "put"), (), "state", ("e1",))
+    with pytest.raises(ValueError):
+        questions.calls_text(probe, None, kv_brief())

@@ -4282,7 +4282,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet built |
 | `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku built |
 | `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet built |
-| `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet | |
+| `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet built |
 | `op_effects.py` | 13: the effects family over effect obligations | Sonnet | |
 | `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py` | 14: the third register's mechanism | Sonnet | |
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | |

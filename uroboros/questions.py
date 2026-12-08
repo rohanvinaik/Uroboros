@@ -52,7 +52,7 @@ Standard library only.
 import dataclasses
 from dataclasses import dataclass
 
-from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, review, separators, terms, values
+from uroboros import detective_adapter, evaluate, histories, op_repair, resolvers, restatement, review, separators, state_tests, terms, values
 from uroboros.brief import Brief, roles_for
 from uroboros.evaluate import UNLISTED
 from uroboros.obligations import HistoryObligation, Obligation, claim
@@ -87,10 +87,15 @@ class Question:
 # The calls.
 
 def calls_text(probe: separators.Probe, calls: tuple[histories.Call, ...] | None, brief: Brief) -> str:
-    """Branches on the probe's kind. A history probe needs its sequence's calls; an expression probe needs none."""
+    """Branches on the probe's kind. A history probe needs its sequence's calls; an expression probe needs none; a state probe needs the
+    calls of the history derived for it (state_tests.derive)."""
     if probe.kind == "history":
         if calls is None:
             raise ValueError("a history probe needs the calls of its sequence")
+        return _history_calls(calls, probe)
+    if probe.kind == "state":
+        if calls is None:
+            raise ValueError("a state probe needs the calls of its derived history")
         return _history_calls(calls, probe)
     if probe.kind == "expression":
         return _expression_calls(probe, brief)
@@ -391,15 +396,17 @@ def answers_for(question: Question, letter: str, authority: str) -> tuple[resolv
 
 def questions(plan: separators.Plan, kappas: tuple[tuple[separators.Probe, int], ...],
               resolutions: tuple[resolvers.Resolution, ...], generated: tuple[Generated, ...], brief: Brief,
-              obligations: tuple) -> tuple[Question, ...]:
+              obligations: tuple, ceiling: int | None = None) -> tuple[Question, ...]:
+    """ceiling is the instrument ceiling, which a question over a state probe needs to derive its history (a state probe with none is a
+    ValueError); every other question is made without it."""
     pending = {r.rival_id for r in resolutions if r.code == "pending_teacher"}
     ranked = sorted(((i, probe, k) for i, (probe, k) in enumerate(kappas) if k > 0), key=lambda t: (-t[2], t[0]))
     return tuple(q for _i, probe, k in ranked
-                 for q in _questions_at(plan, probe, k, pending, generated, brief, obligations))
+                 for q in _questions_at(plan, probe, k, pending, generated, brief, obligations, ceiling))
 
 
 def _questions_at(plan: separators.Plan, probe: separators.Probe, kappa: int, pending: set[str],
-                  generated: tuple[Generated, ...], brief: Brief, obligations: tuple) -> tuple[Question, ...]:
+                  generated: tuple[Generated, ...], brief: Brief, obligations: tuple, ceiling: int | None = None) -> tuple[Question, ...]:
     separated = [(sep, sep.probes.index(probe)) for sep in plan.separations
                  if sep.rival_id in pending and probe in sep.probes]
     if len(separated) != kappa:
@@ -407,6 +414,9 @@ def _questions_at(plan: separators.Plan, probe: separators.Probe, kappa: int, pe
     if probe.kind == "history":
         ids = tuple(sep.rival_id for sep, _i in separated)
         return (_history_question(probe, kappa, separated, ids, generated, brief, obligations),)
+    if probe.kind == "state":
+        ids = tuple(sep.rival_id for sep, _i in separated)
+        return (_state_question(probe, kappa, separated, ids, generated, brief, obligations, ceiling),)
     called = [pair for pair in separated if _is_call(*pair)]
     outcome = [pair for pair in separated if not _is_call(*pair)]
     asked: list[Question] = []
@@ -493,6 +503,44 @@ def _assemble(target_text: str, rival_texts: list[tuple[str, str]]) -> tuple[tup
     letters = [chr(ord("B") + n) for n in range(len(order))]
     readings = (Reading("A", target_text),) + tuple(Reading(letter, text) for letter, text in zip(letters, order))
     return readings, tuple((letter, tuple(members[text])) for letter, text in zip(letters, order))
+
+
+def _state_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],
+                    generated: tuple[Generated, ...], brief: Brief, obligations: tuple, ceiling: int | None) -> Question:
+    """A state region asked as the history derived for its probe (the constructor, the witness, the call, the observations that separate
+    the readings) and each reading's predicted outcome, the state worded by restatement.words (Phase 2M, unit 12)."""
+    if ceiling is None:
+        raise ValueError("a question over a state probe needs the instrument ceiling")
+    by_rival = {e.rival.id: e for e in generated if e.code == "generated" and e.rival is not None}
+    entries = tuple(by_rival[sep.rival_id] for sep, _i in separated)
+    derived = state_tests.derive(brief, obligations, probe.unit[:-1], probe, entries, ceiling)
+    first, index = separated[0]
+    readings, letters = _assemble(_state_outcome_text(first.target[index]),
+                                  [(sep.rival_id, _state_outcome_text(sep.rival[i])) for sep, i in separated])
+    return Question(probe, kappa, calls_text(probe, derived.history_obligation.history.calls, brief), "", readings, rival_ids, letters)
+
+
+def _state_outcome_text(prediction: separators.Prediction) -> str:
+    """A reading's predicted outcome at a state probe: the state after the call, in words, and what the call returns or raises."""
+    if prediction.kind == "allows_nothing":
+        return _ALLOWS_NOTHING
+    if not prediction.allowed:
+        raise ValueError("an allows prediction names at least one outcome")
+    texts = [_joint_text(joint) for joint in prediction.allowed]
+    return texts[0] if len(texts) == 1 else "allows one of: " + " | ".join(texts)
+
+
+def _joint_text(joint: object) -> str:
+    assert isinstance(joint, tuple)
+    parts: list[str] = []
+    for key, value in joint:
+        if "@" in key:
+            parts.append(f"{restatement.words(terms.AtEvent(key.split('@')[0], 'after'))} is {_value_text(value)}")
+        elif values.is_raised(value):
+            parts.append(f"{RAISES_TEXT} {value.exception}")
+        elif value is not None:
+            parts.append(f"returns {_value_text(value)}")
+    return "; ".join(parts) or "changes nothing and returns nothing"
 
 
 def _history_question(probe: separators.Probe, kappa: int, separated: list, rival_ids: tuple[str, ...],

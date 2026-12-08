@@ -1275,3 +1275,21 @@ def test_a_formula_span_with_an_unconfirmed_reviewer_verdict_is_not_pending_and_
     for verdict_code in ("abstained", "dissent"):
         held = two_read(obligations=(one,), readings=(formula_span(one, "s1", (review(verdict_code),)),))
         assert pending_spans(held) == () and units_due(held) == ()
+
+
+# A probe of kind state (Phase 2M, unit 12): the enrolled test is the history the model predicts.
+
+def test_tests_for_enrols_a_state_probe_as_a_derived_history_test_with_a_history_probe():
+    import state_fixtures as f
+    store = dataclasses.replace(f.store_brief(), spans=(Span("s1", 0, 10, "put stores."),))
+    probe = Probe(f.STORE + ("put",), (("key", "a"), ("value", 1), ("values@before", {})), "state", ("e1",))
+    rival_ob = dataclasses.replace(f.P, id="P~1", body=f.eq(f.AFTER, f.BEFORE))
+    rival = Generated("generated", "hand", "P", Rival("r1", "hand", "test", "P", "body", rival_ob, (), "stores nothing"), "by hand")
+    separation = Separation("r1", "separating", "fence", (probe,), (), (), (), "", ("fence",))
+    state = base(brief=store, obligations=f.NAMED, generated=(rival,), plan=Plan((separation,), (probe,), 1, True),
+                 rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), ceiling=Ceiling(300, "flag"))
+    (test,) = enrolled(state)
+    assert test.probe.kind == "history" and test.probe.unit[0] == "history"
+    assert isinstance(test.obligation, HistoryObligation) and test.obligation.id.startswith("state:m.Store.put:")
+    assert [call.name for call in test.obligation.history.calls] == ["Store", "put", "get"]
+    assert test.id == observer.test_id(test.obligation, test.probe)

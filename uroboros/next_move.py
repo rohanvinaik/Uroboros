@@ -115,7 +115,7 @@ import ast
 from dataclasses import dataclass
 
 from uroboros import (budget, codes, confirm_acts, form_moves, graft, histories, observer, obligations, op_point, python_compiler,
-                      restatement, review, separators, values)
+                      restatement, review, separators, state_tests, values)
 from uroboros.bank_budget import AuthoredBound
 from uroboros.detective_adapter import Residual
 from uroboros.evaluate import UNLISTED, Undefined, evaluate
@@ -302,8 +302,22 @@ def _rival_tests(state: State) -> tuple[observer.Test, ...]:
         if target.sign not in _TESTED_SIGNS or _is_input_condition(state, target):
             continue
         covered = [probe for probe in _fences(separation) if probe in state.plan.cover]
-        tests.extend(observer.Test(observer.test_id(target, probe), target, probe) for probe in covered)
+        for probe in covered:
+            tests.append(_derived_test(state, probe) if probe.kind == "state" else observer.Test(observer.test_id(target, probe), target, probe))
     return tuple(tests)
+
+
+def _derived_test(state: State, probe: separators.Probe, rivals: tuple[Generated, ...] | None = None) -> observer.Test:
+    """The enrolled test of a probe of kind state: the history the model predicts for it (state_tests.derive), which the observer runs
+    through the public calls of the class, with the probe of that history (Phase 2M, unit 12). The rivals it must separate are those whose
+    separations name the probe."""
+    if rivals is None:
+        by_rival = _generated_by_rival(state)
+        rivals = tuple(by_rival[sep.rival_id] for sep in (state.plan.separations if state.plan is not None else ())
+                       if sep.code == "separating" and probe in sep.probes and sep.rival_id in by_rival)
+    derived = state_tests.derive(state.brief, confirmed(state), probe.unit[:-1], probe, rivals, state.ceiling.value)
+    made = derived.history_obligation
+    return observer.Test(observer.test_id(made, derived.probe), made, derived.probe)
 
 
 def _is_input_condition(state: State, ob: Obligation | HistoryObligation) -> bool:
@@ -326,7 +340,9 @@ def _answered_tests(state: State) -> tuple[observer.Test, ...]:
     tests = []
     for obligation_id, probe in state.answered:
         ob = chosen.get(obligation_id)
-        if ob is not None and (probe.kind == "history") == isinstance(ob, HistoryObligation):
+        if ob is not None and probe.kind == "state" and isinstance(ob, Obligation):
+            tests.append(_derived_test(state, probe, ()))
+        elif ob is not None and (probe.kind == "history") == isinstance(ob, HistoryObligation):
             tests.append(observer.Test(observer.test_id(ob, probe), ob, probe))
     return tuple(tests)
 
