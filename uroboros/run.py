@@ -605,7 +605,7 @@ def _read(run: Run, current: State, move: next_move.Move) -> Finish | None:
     spans = {span.id: span for span in run.brief.spans}
     again = any(span_id in run.readings for span_id in move.spans)
     pending = set(state.pending_spans(current))
-    for span_id in move.spans:
+    for span_id in _proposers_first(run, move.spans):
         if span_id not in pending:  # a pending span waits for its unit's confirmation, not for a reading
             _read_span(run, spans[span_id])
     _confirm_due(run)
@@ -613,6 +613,17 @@ def _read(run: Run, current: State, move: next_move.Move) -> Finish | None:
         progressed = _confirmed_spans(assemble(run)) > before
         _set_counters(run, "reading", budget.after_reading(run.counters, progressed), progressed)
     return None
+
+
+def _proposers_first(run: Run, span_ids: tuple[str, ...]) -> list[str]:
+    """The spans in the order they are read: where the third register is named and a class is declared, the spans whose deterministic reading
+    proposes an abstract value come first, so that a method's sentence reads the roles a holding sentence later in the brief proposes (the lead's
+    decision, 2026-12-08); otherwise the order given. Reading is pure, so a span is read here only to see whether it proposes."""
+    if "third" not in run.instruments.registers or not any(c.kind == "class" for c in run.brief.declarations.callables):
+        return list(span_ids)
+    spans = {span.id: span for span in run.brief.spans}
+    proposes = {span_id: bool(run.instruments.read_code(run.brief, spans[span_id], number_from=1).values) for span_id in span_ids}
+    return sorted(span_ids, key=lambda span_id: not proposes[span_id])
 
 
 def _confirm_due(run: Run) -> None:
@@ -941,12 +952,12 @@ def _took_verdict(run: Run, unit: str, restated: Any, result: confirm_module.Con
 
 
 def _with_proposals(run: Run, span: Span) -> Brief:
-    """The brief a span is read in: the known abstract values and every value the other spans propose for a class that has no known one (the
+    """The brief a span is read in: the known abstract values and every value the other spans propose, alongside any known one of the class (an annotated class may still gain a role from a sentence; the
     spans of a unit are confirmed together, so a method's sentence reads the roles its class's holding sentence proposes; the lead's
     decision, 2026-12-08). The run's own brief keeps only the known ones."""
-    held = {value.unit for value in run.brief.abstract}
+    held = {value.id for value in run.brief.abstract}
     proposed = tuple(value for other, reading in run.readings.items() if other != span.id and reading.code_reading is not None
-                     for value in reading.code_reading.values if value.unit not in held)
+                     for value in reading.code_reading.values if value.id not in held)
     return dataclasses.replace(run.brief, abstract=run.brief.abstract + proposed) if proposed else run.brief
 
 

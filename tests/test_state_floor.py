@@ -182,3 +182,32 @@ def test_a_unit_that_only_holds_is_due_and_its_confirmation_settles_the_span():
     assert state.units_due(current) == ("m.Store",)
     known = dataclasses.replace(current, brief=dataclasses.replace(brief, abstract=tuple(dataclasses.replace(v, status="known") for v in held.values)))
     assert state.reading_spans(known) == ()
+
+
+# The proposals of the unit's spans go alongside any known value (the lead's decision, 2026-12-08), and a proposer is read first.
+
+def test_a_class_with_a_known_value_still_gains_the_role_another_span_proposes():
+    declarations = "class Store:\n    values: dict[str, int]\n    def put(self, key: str, value: int) -> None: ...\n    def size(self) -> int: ...\n"
+    brief = read_brief("A.", "m", declarations)
+    proposed = AbstractValue("s1.state", f.STORE, (StateRole("counts", "map", ("str", "int")),), "proposed", f.SPAN)
+    held = SpanReading("s1", None, (), (), None, code_reading=gse_code.Reading("read", (), (), (), (), {}, (proposed,)))
+    fake = types.SimpleNamespace(brief=brief, readings={"s1": held})
+    view = run._with_proposals(fake, Span("s2", 33, 60, "x"))  # type: ignore[arg-type]
+    assert [value.id for value in view.abstract] == ["m.Store.state", "s1.state"]
+    frame = frame_for(view, ("m", "Store", "size"), ("first", "third"))
+    assert [role.name for role in frame.state] == ["values", "counts"]
+
+
+def test_the_span_that_proposes_a_role_is_read_before_the_spans_that_need_it():
+    brief, lexicon, _held = _separate()
+    reversed_brief = dataclasses.replace(brief, spans=(PUT_SPAN, HOLD_SPAN))
+    fake = types.SimpleNamespace(
+        brief=reversed_brief, readings={}, instruments=types.SimpleNamespace(
+            registers=("first", "third"), read_code=lambda b, span, **_k: gse_code.read_span(b, span, lexicon, registers=("first", "third"))))
+    assert run._proposers_first(fake, ("s2", "s1")) == ["s1", "s2"]  # type: ignore[arg-type]
+    assert run._proposers_first(fake, ("s1", "s2")) == ["s1", "s2"]  # type: ignore[arg-type]
+
+
+def test_a_run_with_no_third_register_keeps_the_order_of_its_spans():
+    fake = types.SimpleNamespace(brief=f.store_brief(), readings={}, instruments=types.SimpleNamespace(registers=("first", "second"), read_code=None))
+    assert run._proposers_first(fake, ("s2", "s1")) == ["s2", "s1"]  # type: ignore[arg-type]

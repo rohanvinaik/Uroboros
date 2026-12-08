@@ -67,11 +67,12 @@ def frame_for(brief: Brief, path: tuple[str, ...], registers: tuple[str, ...] = 
     result_role = next((name for name in roles if name not in inputs), "")
     callables = tuple(c.path[-1] for c in decl.callables)
     class_path = path if target.kind == "class" else path[:-1]
-    value = next((v for v in brief.abstract if v.unit == class_path and v.status in ("known", "proposed")), None)
+    held = [v for v in brief.abstract if v.unit == class_path and v.status in ("known", "proposed")]
+    state_roles = tuple(dict.fromkeys(role for v in held for role in v.roles))
     members = tuple((param.name, param.sort) for c in decl.callables if c.kind == "method" and c.path[:-1] == class_path
                     for param in c.params)
     return Frame(path, target.kind, tuple(roles.items()), inputs, callables, result_role, registers,
-                 () if value is None else value.roles, members)
+                 state_roles, members)
 
 
 def tokenize(text: str, frame: Frame) -> tuple[Token, ...]:
