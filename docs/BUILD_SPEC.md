@@ -4289,7 +4289,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | built |
 | `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | built |
 | the documents | 17: these rows and the rules that changed | Haiku | built |
-| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | Sonnet | |
+| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | built; strict xfails: check 3's question for a suspended role, check 6's repair question |
 
 #### Order of Phase 2M
 
