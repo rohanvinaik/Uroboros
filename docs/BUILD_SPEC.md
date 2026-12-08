@@ -4270,7 +4270,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `abstract_value.py` | 1: the abstract value, its sorts, its role keys | Haiku | built |
 | `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 2: the five state operators: evaluation, static sort, rendering, wording | Haiku | built |
 | `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 3: selection and mapping: `Comp`, `all`, `any`, the comprehension, wording | Haiku | built |
-| `obligations.py` | 4: the authority `frame_default` | Haiku | |
+| `obligations.py` | 4: the authority `frame_default` | Haiku | built |
 | `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | |
 | `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | |
 | `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet | |

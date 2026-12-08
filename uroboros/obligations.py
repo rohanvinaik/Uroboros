@@ -3,12 +3,12 @@
 Frozen interface (L1, unit 5):
     SIGNS = ("required", "forbidden", "permitted", "open").
     STATUSES = ("proposed", "interpolated", "known"), weakest first.
-    AUTHORITIES = ("brief", "person", "operator").
+    AUTHORITIES = ("brief", "person", "operator", "frame_default").
     Provenance(authority, span): span is a half-open character span of the brief, or None.
     Obligation(id, sign, body, scope, status, provenance, applicability=Lit(True)): frozen dataclass.
         ValueError for an unknown sign, status or authority; for status "interpolated" with an authority other
-        than "person" or "operator" (the person, or an operator answering in their place, with that authority
-        recorded: the lead's decision); and for status "known" with authority "brief" unless the span is a
+        than "person", "operator" or "frame_default" (the person, or an operator answering in their place, with that authority
+        recorded: the lead's decision; a frame default, Phase 2M, which has no span); and for status "known" with authority "brief" unless the span is a
         half-open character span with 0 <= start < end.
     HistoryObligation(id, sign, history, params, grounding, scope, status, provenance): frozen dataclass (the lead's
         decision). A history obligation is a sequence of calls, which no term expresses. history is the lifted
@@ -34,7 +34,9 @@ if TYPE_CHECKING:  # annotation only: separators imports this module, so it is n
 
 SIGNS: tuple[str, ...] = ("required", "forbidden", "permitted", "open")
 STATUSES: tuple[str, ...] = ("proposed", "interpolated", "known")
-AUTHORITIES: tuple[str, ...] = ("brief", "person", "operator")
+AUTHORITIES: tuple[str, ...] = ("brief", "person", "operator", "frame_default")
+# The authority of a frame default (Phase 2M, design item 6): interpolated, with no span; nothing else may promote it.
+FRAME_DEFAULT = "frame_default"
 
 
 @dataclass(frozen=True)
@@ -81,10 +83,17 @@ def _validate(sign: str, status: str, provenance: Provenance) -> None:
         raise ValueError(f"unknown status: {status}")
     if provenance.authority not in AUTHORITIES:
         raise ValueError(f"unknown authority: {provenance.authority}")
-    if status == "interpolated" and provenance.authority not in ("person", "operator"):
-        raise ValueError("an interpolated obligation needs the person's or the operator's adoption")
+    if status == "interpolated" and provenance.authority not in ("person", "operator", FRAME_DEFAULT):
+        raise ValueError("an interpolated obligation needs the person's, the operator's or a frame default's adoption")
+    if provenance.authority == FRAME_DEFAULT and (status != "interpolated" or provenance.span is not None):
+        raise ValueError("a frame default is interpolated, with no span")
     if status == "known" and provenance.authority == "brief" and not _valid_span(provenance.span):
         raise ValueError("a known obligation from the brief needs a span with 0 <= start < end")
+
+
+def is_default(ob: "Obligation | HistoryObligation") -> bool:
+    """Whether the obligation is a frame default (Phase 2M, unit 4)."""
+    return ob.provenance.authority == FRAME_DEFAULT
 
 
 def _valid_span(span: tuple[int, int] | None) -> bool:

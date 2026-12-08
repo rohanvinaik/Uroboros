@@ -2,9 +2,14 @@
 
 from typing import Any
 
+import dataclasses
+
 import pytest
 
-from uroboros import codes, obligations, separators
+from uroboros import codes, obligations, resolvers, separators, solver
+from uroboros.brief import read_brief
+from uroboros.operators import Generated, Rival
+from uroboros.solver import Domain
 from uroboros.evaluate import UNLISTED, evaluate
 from uroboros.values import Raised
 from uroboros.histories import Call, History
@@ -376,3 +381,75 @@ def test_a_pin_to_a_raise_collides_with_a_value_bound_with_no_nearest():
 def test_a_raise_body_is_never_a_precondition():
     ob = _ob(sign="required", body=Op("eq", (RAISE_RESULT, RAISE_E)))
     assert is_precondition(ob, ("age",)) is False
+
+
+# The authority frame_default (docs/BUILD_SPEC.md, Phase 2M, unit 4; INTENT_LANGUAGE.md, rule 2 and State and effects).
+
+
+def _default(status="interpolated", span=None, authority="frame_default", body=None):
+    return Obligation("frame:m.S.put:values", "required", body if body is not None else Lit(True), SCOPE, status,
+                      Provenance(authority, span))
+
+
+def test_a_frame_default_is_a_valid_interpolated_obligation_with_no_span():
+    assert _default().status == "interpolated"
+
+
+@pytest.mark.parametrize("status", ["known", "proposed"])
+def test_a_frame_default_is_refused_unless_interpolated(status):
+    with pytest.raises(ValueError):
+        _default(status=status)
+
+
+def test_a_frame_default_with_a_span_is_refused():
+    with pytest.raises(ValueError):
+        _default(span=(0, 5))
+
+
+@pytest.mark.parametrize("authority", ["person", "operator"])
+def test_interpolated_with_the_person_or_the_operator_is_valid_as_before(authority):
+    assert _default(authority=authority, span=None).provenance.authority == authority
+
+
+def test_interpolated_with_the_brief_is_still_refused():
+    with pytest.raises(ValueError):
+        _default(authority="brief", span=(0, 5))
+
+
+def test_is_default_is_true_only_for_the_frame_default():
+    assert obligations.is_default(_default())
+    assert not obligations.is_default(_default(authority="person"))
+    assert not obligations.is_default(_ob())
+    assert not obligations.is_default(_hob())
+
+
+def test_the_authorities_are_the_four_of_the_spec():
+    assert obligations.AUTHORITIES == ("brief", "person", "operator", "frame_default")
+
+
+def test_answers_are_still_given_only_by_the_person_or_the_operator():
+    assert resolvers.ANSWER_AUTHORITIES == ("person", "operator")
+
+
+def test_a_default_is_decided_as_an_interpolated_premise():
+    domains = {"x": Domain((0, 1, 2), closed=True)}
+    premise = Obligation("frame:m.S.put:x", "required", Op("eq", (Role("x", "int"), Lit(2))), SCOPE, "interpolated",
+                         Provenance("frame_default", None))
+    decision = solver.decide(Op("eq", (Role("x", "int"), Lit(2))), (premise,), SCOPE.unit, domains, 100)
+    assert decision.code == "entailed"
+    assert decision.status == "interpolated"
+
+
+def test_weakest_of_a_known_and_a_default_is_interpolated():
+    assert weakest(("known", "interpolated")) == "interpolated"
+
+
+def test_the_separator_planner_takes_a_default_in_its_unit_s_target_set():
+    brief = read_brief("A size.", "docs", "def size(n: int) -> int: ...\n")
+    scope = Scope(Unit("function", ("docs", "size")))
+    target = Obligation("frame:docs.size:n", "required", Op("eq", (Role("result", "int"), Role("n", "int"))), scope,
+                        "interpolated", Provenance("frame_default", None))
+    rival_ob = dataclasses.replace(target, body=Op("eq", (Role("result", "int"), Lit(0))), id="frame:docs.size:n~1")
+    rival = Rival("hand:frame:docs.size:n:body:1", "hand", "test", target.id, "body", rival_ob, (), "by hand")
+    plan = separators.plan((target,), (Generated("generated", "hand", target.id, rival, "by hand"),), brief, 1000)
+    assert [separation.code for separation in plan.separations] == ["separating"]

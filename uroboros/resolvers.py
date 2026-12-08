@@ -38,7 +38,7 @@ SOURCE = "resolvers"
 STRUCTURAL_STATES = ("refuted_by_authority", "observed", "unreached", "equivalent")
 CHOICES = ("chosen", "target", "other")
 CORPUS_UNMEASURED = "corpus_unmeasured"
-ANSWER_AUTHORITIES = tuple(a for a in obligations.AUTHORITIES if a != "brief")
+ANSWER_AUTHORITIES = tuple(a for a in obligations.AUTHORITIES if a not in ("brief", obligations.FRAME_DEFAULT))
 
 
 @dataclass(frozen=True)
