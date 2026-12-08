@@ -198,8 +198,17 @@ def abstention_settled(reading: SpanReading) -> bool:
             and (reading.abstention.source, reading.abstention.code) == ("reviewer", "confirmed"))
 
 
+def _proposing(state: State) -> dict[str, bool]:
+    """span id -> whether every value its reading proposes is known now: a span that proposes an abstract value awaits its unit's confirmation
+    as a span with a proposed obligation does (Phase 2M, unit 16)."""
+    known = {value.id for value in state.brief.abstract}
+    return {reading.span_id: all(value.id in known for value in reading.code_reading.values)
+            for reading in state.readings if reading.code_reading is not None and reading.code_reading.values and not reading.reread}
+
+
 def unconfirmed_spans(state: State) -> tuple[str, ...]:
     settled = {ob.provenance.span for ob in confirmed(state)}
+    settled |= {(span.start, span.end) for span in state.brief.spans if _proposing(state).get(span.id) is True}
     abstained = {reading.span_id for reading in state.readings if abstention_settled(reading)}
     return tuple(
         span.id
@@ -231,6 +240,9 @@ def pending_spans(state: State) -> tuple[str, ...]:
     readings = {reading.span_id: reading for reading in state.readings}
     proposed = {prose[ob.provenance.span] for ob in state.obligations if ob.provenance.span in prose and ob.status == "proposed"}
     known = {prose[ob.provenance.span] for ob in state.obligations if ob.provenance.span in prose and ob.status in CONFIRMED_STATUSES}
+    proposing = _proposing(state)
+    proposed |= {span_id for span_id, all_known in proposing.items() if not all_known}
+    known |= {span_id for span_id, all_known in proposing.items() if all_known}
     return tuple(
         span.id
         for span in state.brief.spans
@@ -278,6 +290,8 @@ def units_due(state: State) -> tuple[str, ...]:
     waiting = set(reading_spans(state))
     blocked = _blocked(state, waiting)
     units = dict.fromkeys(restatement.unit_key(ob) for ob in state.obligations if ob.provenance.span in prose and ob.status == "proposed")
+    units |= dict.fromkeys(".".join(value.unit[:2]) for reading in state.readings if reading.code_reading is not None and not reading.reread
+                           for value in reading.code_reading.values if value.id not in {v.id for v in state.brief.abstract})
     due = []
     for unit in units:
         spans = {prose[ob.provenance.span] for ob in unit_obligations(state, unit)}
@@ -390,8 +404,9 @@ def ending_of(state: State) -> str:
     return "delivered_on_defaults" if defaults_in_force(state) else "delivered"
 
 
-def unobserved(state: State) -> tuple[tuple[str, str], ...]:
-    """(method, role) for each effect obligation whose role no observer method reads: no history separates it from its rivals."""
+def unobserved(state: State, known_only: bool = False) -> tuple[tuple[str, str], ...]:
+    """(method, role) for each effect obligation whose role no observer method reads: no history separates it from its rivals. known_only:
+    only the effects stated with known authority (status known), not an interpolated one."""
     if state.brief is None:
         return ()
     known = tuple(ob for ob in confirmed(state) if isinstance(ob, Obligation))
@@ -402,7 +417,7 @@ def unobserved(state: State) -> tuple[tuple[str, str], ...]:
         for ob in known:
             for role, event in sorted(at_events(ob.body)):
                 identity = ob.body == Op("eq", (AtEvent(role, "after"), AtEvent(role, "before")))
-                if (event == "after" and ob.scope.unit.path[:-1] == value.unit and ob.scope.unit.path[-1] != "__init__" and not identity
+                if (event == "after" and (ob.status == "known" or not known_only) and ob.scope.unit.path[:-1] == value.unit and ob.scope.unit.path[-1] != "__init__" and not identity
                         and not seen.get(role) and (ob.scope.unit.path[-1], role) not in found):
                     found.append((ob.scope.unit.path[-1], role))
     return tuple(found)

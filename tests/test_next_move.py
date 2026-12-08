@@ -1293,3 +1293,33 @@ def test_tests_for_enrols_a_state_probe_as_a_derived_history_test_with_a_history
     assert isinstance(test.obligation, HistoryObligation) and test.obligation.id.startswith("state:m.Store.put:")
     assert [call.name for call in test.obligation.history.calls] == ["Store", "put", "get"]
     assert test.id == observer.test_id(test.obligation, test.probe)
+
+
+# An effect stated with known authority that no test can check blocks deliver (Phase 2M, unit 16, rule 4; the lead's decision, 2026-12-08).
+
+def _stash_state(known_status="known", observed=False):
+    import state_fixtures as f
+    from uroboros.abstract_value import AbstractValue, StateRole
+    from uroboros.terms import AtEvent
+    declarations = "class Stash:\n    def add(self, x: int) -> None: ...\n    def count(self) -> int: ...\n"
+    stash = ("m", "Stash")
+    value = AbstractValue("av", stash, (StateRole("items", "sequence", ("int",)), StateRole("log", "sequence", ("int",))), "known", f.SPAN)
+    brief_ = dataclasses.replace(read_brief("A.", "m", declarations), abstract=(value,), spans=(Span("s1", 0, 10, "A."),))
+    items_b, items_a, log_b, log_a = AtEvent("items", "before"), AtEvent("items", "after"), AtEvent("log", "before"), AtEvent("log", "after")
+    x = Role("x", "int")
+    effects = (f.ob("A1", stash, "add", f.eq(items_a, Op("append", (items_b, x)))), f.ob("L", stash, "add", f.eq(log_a, Op("append", (log_b, x)))))
+    effects = tuple(dataclasses.replace(ob, status=known_status, provenance=Provenance("person", None)) if ob.id == "L" else ob for ob in effects)
+    reads = (f.ob("K", stash, "count", f.eq(Role("result", "int"), Op("len", (items_b,)))),)
+    if observed:
+        reads += (f.ob("K2", stash, "count", f.eq(Role("result", "int"), Op("add", (Op("len", (log_b,)), Lit(0))))),)
+    return passing(brief=brief_, obligations=effects + reads, generated=(), plan=Plan((), (), 0, True), rival_states=())
+
+
+def test_an_effect_stated_with_known_authority_that_no_observer_reads_blocks_deliver_and_is_named():
+    blockers = next_move_module._delivery_blockers(_stash_state())
+    assert any("unobserved: add changes log" in blocker for blocker in blockers)
+
+
+def test_an_effect_that_an_observer_reads_or_that_is_only_interpolated_blocks_nothing():
+    assert not any("unobserved" in b for b in next_move_module._delivery_blockers(_stash_state(observed=True)))
+    assert not any("unobserved" in b for b in next_move_module._delivery_blockers(_stash_state(known_status="interpolated")))

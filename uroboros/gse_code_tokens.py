@@ -8,7 +8,8 @@ Frozen interface (2C unit 8, pure):
         kind is "function", "method" or "class"; roles are (name, sort) pairs of brief.roles_for; inputs the parameters' names;
         callables the names of every declared callable; result_role the return role's name, "" for a class or a callable with no
         declared return.
-        state (Phase 2M, unit 14): the roles of the class's abstract value, the declarations' known ones and this span's own proposals; members:
+        state (Phase 2M, unit 14; frame_for takes the brief's abstract value of the class, and the run hands a reader a brief whose abstract values
+        include the proposed ones of the unit's other spans, run._with_proposals): the roles of the class's abstract value, the declarations' known ones and this span's own proposals; members:
         (name, sort) of each parameter of each method of the class, which the third register reads the nouns of a sentence against. The
         third register is read only when registers names it (the caller names the registers a lexicon is read in).
     frame_for(brief, path, registers=("first", "second")) -> Frame: KeyError when the path is not declared.
@@ -66,7 +67,7 @@ def frame_for(brief: Brief, path: tuple[str, ...], registers: tuple[str, ...] = 
     result_role = next((name for name in roles if name not in inputs), "")
     callables = tuple(c.path[-1] for c in decl.callables)
     class_path = path if target.kind == "class" else path[:-1]
-    value = next((v for v in brief.abstract if v.unit == class_path and v.status == "known"), None)
+    value = next((v for v in brief.abstract if v.unit == class_path and v.status in ("known", "proposed")), None)
     members = tuple((param.name, param.sort) for c in decl.callables if c.kind == "method" and c.path[:-1] == class_path
                     for param in c.params)
     return Frame(path, target.kind, tuple(roles.items()), inputs, callables, result_role, registers,

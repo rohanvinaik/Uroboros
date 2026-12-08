@@ -138,3 +138,47 @@ def test_a_span_that_holds_and_starts_reads_the_roles_its_own_holding_sentence_p
     read = gse_code.read(text, frame_for(bare, f.STORE, ("first", "third")), fixture_lexicon_third(), span=(0, len(text)), id_prefix="s1")
     assert read.code == "read" and [ob.body for ob in read.obligations] == [f.eq(f.AFTER, Lit({}))]
     assert [role.name for value in read.values for role in value.roles] == ["values"]
+
+
+# A holding sentence and a method sentence in separate spans of one unit (the lead's decision, 2026-12-08: a span's Frame is the known values
+# plus every proposed value of the same unit's spans, which the unit's confirmation confirms together).
+
+SEPARATE = "A Store holds values under keys. put stores the value under the key."
+HOLD_SPAN, PUT_SPAN = Span("s1", 0, 32, SEPARATE[:32]), Span("s2", 33, len(SEPARATE), SEPARATE[33:])
+
+
+def _separate():
+    bare = dataclasses.replace(f.store_brief(), abstract=())
+    brief = dataclasses.replace(bare, text=SEPARATE, spans=(HOLD_SPAN, PUT_SPAN))
+    lexicon = fixture_lexicon_third()
+    held = gse_code.read_span(brief, HOLD_SPAN, lexicon, registers=("first", "third"))
+    return brief, lexicon, held
+
+
+def test_a_method_span_reads_with_the_proposed_values_of_the_other_spans_of_its_unit():
+    brief, lexicon, held = _separate()
+    assert held.values and gse_code.read_span(brief, PUT_SPAN, lexicon, registers=("first", "third")).code == "refused"
+    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=held)})
+    view = run._with_proposals(fake, PUT_SPAN)  # type: ignore[arg-type]
+    read = gse_code.read_span(view, PUT_SPAN, lexicon, registers=("first", "third"))
+    assert read.code == "read" and [ob.body for ob in read.obligations] == [f.eq(f.AFTER, Op("put", (f.BEFORE, f.KEY, f.VALUE)))]
+    assert fake.brief.abstract == ()  # the brief itself keeps only the known values
+
+
+def test_a_unit_whose_holding_sentence_is_a_span_of_its_own_is_due_for_confirmation():
+    brief, lexicon, held = _separate()
+    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=held)})
+    read = gse_code.read_span(run._with_proposals(fake, PUT_SPAN), PUT_SPAN, lexicon, registers=("first", "third"))  # type: ignore[arg-type]
+    readings = (SpanReading("s1", None, (), (), None, code_reading=held), SpanReading("s2", None, (), (), None, code_reading=read))
+    current = _state(brief=brief, known=read.obligations, readings=readings, attributed=(("s1", "m.Store"), ("s2", "m.Store")))
+    assert "s1" not in state.reading_spans(current) and "s1" in state.pending_spans(current)
+    assert state.units_due(current) == ("m.Store",)
+
+
+def test_a_unit_that_only_holds_is_due_and_its_confirmation_settles_the_span():
+    brief, _lexicon, held = _separate()
+    brief = dataclasses.replace(brief, spans=(HOLD_SPAN,))
+    current = _state(brief=brief, known=(), readings=(SpanReading("s1", None, (), (), None, code_reading=held),), attributed=(("s1", "m.Store"),))
+    assert state.units_due(current) == ("m.Store",)
+    known = dataclasses.replace(current, brief=dataclasses.replace(brief, abstract=tuple(dataclasses.replace(v, status="known") for v in held.values)))
+    assert state.reading_spans(known) == ()

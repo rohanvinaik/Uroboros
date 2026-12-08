@@ -673,7 +673,7 @@ def _code_log(run: Run, source: str, span: Span, result: gse_code.Reading) -> No
 def _rung_reader(run: Run, span: Span) -> tuple[SpanReading | None, gse_code.Reading | None]:
     """The deterministic reader reads the span (rung reader). read: proposed obligations; non_bearing: an abstention; refused: the
     next rung (no reading, the refused Reading kept for the record)."""
-    result = run.instruments.read_code(run.brief, span, number_from=1)
+    result = run.instruments.read_code(_with_proposals(run, span), span, number_from=1)
     run.readings[span.id] = SpanReading(span.id, None, (), (), None, rung="reader", code_reading=result)
     _took(run, "gse_code", {"span": span.id, "number_from": 1}, {"result": result})
     _code_log(run, gse_code.SOURCE, span, result)
@@ -938,6 +938,16 @@ def _took_verdict(run: Run, unit: str, restated: Any, result: confirm_module.Con
               {"result": reply, "reply": _reply_record(reply.reply)})
     else:
         _took(run, "example_check", {"unit": unit, "digest": restated.digest}, {"result": result})
+
+
+def _with_proposals(run: Run, span: Span) -> Brief:
+    """The brief a span is read in: the known abstract values and every value the other spans propose for a class that has no known one (the
+    spans of a unit are confirmed together, so a method's sentence reads the roles its class's holding sentence proposes; the lead's
+    decision, 2026-12-08). The run's own brief keeps only the known ones."""
+    held = {value.unit for value in run.brief.abstract}
+    proposed = tuple(value for other, reading in run.readings.items() if other != span.id and reading.code_reading is not None
+                     for value in reading.code_reading.values if value.unit not in held)
+    return dataclasses.replace(run.brief, abstract=run.brief.abstract + proposed) if proposed else run.brief
 
 
 def _promote(run: Run, unit: str) -> None:

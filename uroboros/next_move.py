@@ -137,6 +137,7 @@ from uroboros.state import (
     unconfirmed_spans,
     unit_obligations,
     units_due,
+    unobserved,
 )
 from uroboros.terms import Lit, Op, Role, Term
 from uroboros.transition import Transition
@@ -1274,6 +1275,8 @@ def _delivery_blockers(state: State) -> tuple[str, ...]:
     if _pending_form_moves(state):
         blockers.append("a constructive form move is pending")
     blockers.extend(_bound_blockers(state))
+    blockers.extend(f"unobserved: {method} changes {role}; no observer method reads it, so no test can check the effect the brief states"
+                    for method, role in unobserved(state, known_only=True))
     blockers.extend(_admission_blockers(state))
     return tuple(blockers)
 
