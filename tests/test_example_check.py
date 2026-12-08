@@ -70,10 +70,10 @@ def stack_reading(oid, expects, status="proposed"):
 
 # The source and the table.
 
-def test_the_source_is_example_check_and_its_codes_are_the_five_rows():
+def test_the_source_is_example_check_and_its_codes_are_the_six_rows():
     assert example_check.SOURCE == "example_check"
     assert codes.codes_of("example_check") == ("consistent", "contradicts_example", "bounded", "unsupported_query",
-                                                     "not_decidable")
+                                                     "not_decidable", "defeats_default")
 
 
 def test_a_finding_is_a_frozen_record_of_the_four_fields():

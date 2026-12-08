@@ -748,6 +748,12 @@ TABLE: dict[tuple[str, str], Row] = {
         "the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not consistent, and it does not block confirmation; the confirmer and the observer judge it",
         'confirm.py',
     ),
+    ('example_check', 'defeats_default'): Row(
+        'example_check',
+        'defeats_default',
+        'the example contradicts the readings only through a frame default: the default is suspended and reported, the reading stands',
+        'confirm.py, report.py',
+    ),
     ('code_reader', 'read'): Row(
         'code_reader',
         'read',

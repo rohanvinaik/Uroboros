@@ -6,7 +6,8 @@ violate a requirement that has been established".
 Frozen interface (2C unit 5a):
     SOURCE = "example_check": the code source of these findings (codes.TABLE).
     Finding(example_id, code, deciding, detail): frozen. code is one of codes.codes_of("example_check"): consistent,
-        contradicts_example, bounded, unsupported_query, not_decidable. deciding is the ids of the prose obligations that decide it.
+        contradicts_example, bounded, unsupported_query, not_decidable, defeats_default. deciding is the ids of the prose obligations that
+        decide it (for defeats_default, the ids of the frame defaults the example defeats).
     check(unit_obligations, examples, brief, ceiling) -> tuple[Finding, ...]: one per example the unit speaks to, in block order.
         unit_obligations are the unit's readings, proposed or known; examples are the compiled obligations of the brief
         (example_compiler), never part of unit_obligations. An example that no reading's scope reaches is skipped: it has no Finding.
@@ -21,18 +22,33 @@ event and class. An expression obligation scoped to a method is checked against 
 is contradicts_example; one that reads a state role or an event is not_decidable, a named residual that is not consistent and does not
 block confirmation. A reading is checked as known: the solver refuses a proposed premise, and the check is of what the reading says.
 
+A history example of a class with a known abstract value (Phase 2M, unit 11, design items 9 and 10) is decided by state_model.simulate over
+the readings, taken as known, with frame_default.defaults of them added: at each call with a stated outcome, the solver decides the stated
+value (a return) or class (a raise) at the step's state and arguments; refuted is contradicts_example when its deciding premises (the step's
+and those of the steps that reached the state) hold no frame default. When they hold one or more, the example defeats the default: they are
+suspended together (frame_default.settle, origin "example"), the check is run again without them, and the finding is defeats_default naming
+them, the readings standing (it does not block a unit's confirmation; contradicts_example does). A step whose before-state is open (an
+earlier step was not pinned) is allowed and never contradicts: the finding is consistent with the detail "state open after <call>".
+not_decidable stays for a reading that reads a role outside the abstract value or an event, and for a class with no known abstract value.
+lift(examples, brief, premises, ceiling) -> tuple[Obligation, ...]: for each step with a stated outcome whose before-state the floor model
+determines (no frame default among the steps that reached it), one known Obligation, authority brief, provenance the example's lines,
+scoped to the method: applicability the conjunction of parameter == literal and before.role == state value, body result == value or
+result == raises(E). Its id is <example id>.<event>. A step the floor does not determine is not lifted and its example stays a test.
+
 Standard library and the project's own non-model modules only.
 """
 
 from dataclasses import dataclass, replace
+from typing import Callable as Function
 
-from uroboros import histories, obligations, separators, solver, values
+from uroboros import frame_default, histories, obligations, separators, solver, state_model, state_outcome, values
+from uroboros.abstract_value import RESERVED_EVENTS, AbstractValue, role_key
 from uroboros.brief import Brief, Callable, line_of
 from uroboros.evaluate import UNLISTED, evaluate
-from uroboros.obligations import HistoryObligation, Obligation
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.operators import Generated, Rival
-from uroboros.scope import applies
-from uroboros.terms import Lit, Op, Role, at_events, free_roles
+from uroboros.scope import Scope, Unit, applies
+from uroboros.terms import AtEvent, Lit, Op, Role, at_events, free_roles
 
 SOURCE = "example_check"
 _UNDECIDED = ("bounded", "unsupported_query")
@@ -76,12 +92,16 @@ def _lines(example, brief: Brief) -> str:
     return f"{first}" if first == last else f"{first} to {last}"
 
 
-def _finding_of(example, brief: Brief, code: str, deciding: tuple[str, ...] = ()) -> Finding:
+def _finding_of(example, brief: Brief, code: str, deciding: tuple[str, ...] = (), detail: str = "") -> Finding:
     lines = _lines(example, brief)
     if code == "contradicts_example":
         return Finding(example.id, code, deciding, f"contradicts the example at brief line {lines}")
+    if code == "defeats_default":
+        return Finding(example.id, code, deciding,
+                       f"the example at brief line {lines} contradicts the readings only through the frame default {', '.join(deciding)}: "
+                       "the default is suspended and the readings stand")
     if code == "consistent":
-        return Finding(example.id, code, (), "")
+        return Finding(example.id, code, (), detail)
     if code == "not_decidable":
         return Finding(example.id, code, deciding, "not decidable from the example's calls")
     return Finding(example.id, code, (), f"the solver's {code}: the example at brief line {lines} is not checked")
@@ -128,26 +148,35 @@ def _inputs(example: Obligation) -> dict[str, object]:
 # A history example.
 
 def _history_finding(example: HistoryObligation, readings: tuple, brief: Brief, ceiling: int) -> Finding:
+    modelled = _model_class(example, brief)
     verdicts = [(reading.id, verdict) for reading in readings
-                if (verdict := _history_verdict(example, reading, brief, ceiling)) is not None]
+                if (verdict := _history_verdict(example, reading, brief, ceiling, modelled)) is not None]
     contradicting = tuple(oid for oid, verdict in verdicts if verdict == "contradicts_example")
+    model = _model_verdict(example, readings, brief, ceiling, modelled) if modelled is not None else None
+    if model is not None and model.code == "contradicts_example":
+        contradicting += model.deciding
     if contradicting:
         return _finding_of(example, brief, "contradicts_example", contradicting)
     for code in _UNDECIDED:
-        if any(verdict == code for _oid, verdict in verdicts):
+        if any(verdict == code for _oid, verdict in verdicts) or (model is not None and model.code == code):
             return _finding_of(example, brief, code)
+    if model is not None and model.code == "defeats_default":
+        return _finding_of(example, brief, "defeats_default", model.deciding)
     residual = tuple(oid for oid, verdict in verdicts if verdict == "not_decidable")
     if residual:
         return _finding_of(example, brief, "not_decidable", residual)
-    return _finding_of(example, brief, "consistent")
+    return _finding_of(example, brief, "consistent", (), "" if model is None else model.detail)
 
 
-def _history_verdict(example: HistoryObligation, reading, brief: Brief, ceiling: int) -> str | None:
+def _history_verdict(example: HistoryObligation, reading, brief: Brief, ceiling: int,
+                     modelled: tuple[str, ...] | None = None) -> str | None:
     """One reading's verdict on a history example, None when the reading is neither a history over its calls nor a method
-    obligation the example calls."""
+    obligation the example calls, or is a method obligation of a modelled class that reads only its state roles (the model decides it)."""
     if _comparable(example, reading):
         return _against(example, reading, brief, ceiling)
     if _is_method_reading(reading, example):
+        if modelled is not None and _reads_state_only(reading, brief, modelled):
+            return None
         return _method_verdict(example.history, reading, brief)
     return None
 
@@ -306,3 +335,218 @@ def _outcome(history: histories.History, call: histories.Call, stated: dict[str,
     if call.result is not None and call.result in stated:
         return (stated[call.result],)
     return None
+
+
+# A history example of a class with an abstract value (Phase 2M, unit 11).
+
+@dataclass(frozen=True)
+class _Verdict:
+    code: str
+    deciding: tuple[str, ...]
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class _Walk:
+    refuted: tuple[str, ...]  # the deciding ids of the first refuted step, () when none
+    undecided: str  # "bounded" or "unsupported_query" when a step's decision was cut
+    opened: str  # "state open after <call>" when a stated outcome came after a step that was not pinned
+
+
+def _value_of(brief: Brief, class_path: tuple[str, ...]) -> AbstractValue | None:
+    return next((v for v in brief.abstract if v.unit == class_path and v.status == "known"), None)
+
+
+def _model_class(example: HistoryObligation, brief: Brief) -> tuple[str, ...] | None:
+    """The class path when the example's calls are of one class with a known abstract value, else None."""
+    unit = example.scope.unit
+    return unit.path if unit.kind == "class" and _value_of(brief, unit.path) is not None else None
+
+
+def _reads_state_only(reading: Obligation, brief: Brief, class_path: tuple[str, ...]) -> bool:
+    """A method obligation of the modelled class that reads state roles at before or after, and nothing but those, its parameters and its
+    result: the model decides it. One that reads an event or a role outside the abstract value stays not_decidable."""
+    value = _value_of(brief, class_path)
+    path = reading.scope.unit.path
+    if value is None or path[:-1] != class_path:
+        return False
+    events = at_events(obligations.claim(reading))
+    state = {role.name for role in value.roles}
+    if not events or any(role not in state or event not in RESERVED_EVENTS for role, event in events):
+        return False
+    declared = next((c for c in brief.declarations.callables if c.path == path), None)
+    result = separators.result_role(brief, path)
+    names = state | ({param.name for param in declared.params} if declared is not None else set()) | ({result[0]} if result else set())
+    return free_roles(obligations.claim(reading)) <= names
+
+
+def _literal_arguments(declared: Callable, call: histories.Call, grounding: dict[str, object]) -> tuple | None:
+    """The call's arguments in the declared order of the parameters, each a literal (or a lifted role with its grounding); None when one
+    is not, or a parameter is not given."""
+    positional = [param.name for param in declared.params if param.kind != "keyword_only"]
+    given: dict[str, object] = dict(zip(positional, call.args))
+    given.update(call.kwargs)
+    found = []
+    for param in declared.params:
+        term = given.get(param.name)
+        if isinstance(term, Lit):
+            found.append(term.value)
+        elif isinstance(term, Role) and term.name in grounding:
+            found.append(grounding[term.name])
+        else:
+            return None
+    return tuple(found)
+
+
+def _example_calls(example: HistoryObligation, brief: Brief, class_path: tuple[str, ...]) -> tuple[tuple[str, tuple, str], ...] | None:
+    """The example's calls as (method, arguments, event), the constructor first as __init__; None when a call is not of the class or an
+    argument is not a literal."""
+    grounding = dict(example.grounding)
+    found = []
+    for call in example.history.calls:
+        constructor = call.receiver is None and call.name == class_path[-1]
+        path = class_path if constructor else class_path + (call.name,)
+        declared = next((c for c in brief.declarations.callables if c.path == path), None)
+        arguments = None if declared is None else _literal_arguments(declared, call, grounding)
+        if arguments is None:
+            return None
+        found.append(("__init__" if constructor else call.name, arguments, call.event))
+    return tuple(found)
+
+
+def _stated_outcomes(example: HistoryObligation) -> dict[str, tuple[str, object]]:
+    """By event: ("return", value) or ("raise", class name), for each call of a receiver that the example states an outcome of."""
+    history = example.history
+    stated = _stated(history)
+    found: dict[str, tuple[str, object]] = {}
+    for expect in history.expects:
+        if expect.kind == "raise":
+            found[expect.event] = ("raise", expect.exception or "")
+    for call in history.calls:
+        if call.receiver is not None and call.event not in found and call.result is not None and call.result in stated:
+            found[call.event] = ("return", stated[call.result])
+    return found
+
+
+def _named_arguments(brief: Brief, path: tuple[str, ...], args: tuple) -> tuple[tuple[str, object], ...]:
+    declared = next((c for c in brief.declarations.callables if c.path == (path[:-1] if path[-1] == "__init__" else path)), None)
+    return () if declared is None else tuple((param.name, value) for param, value in zip(declared.params, args))
+
+
+def _before_pairs(state: tuple[tuple[str, object], ...]) -> tuple[tuple[str, object], ...]:
+    return tuple((role_key(role, "before"), held) for role, held in state)
+
+
+def _walk(premises: tuple[Obligation, ...], brief: Brief, ceiling: int, class_path: tuple[str, ...],
+          calls: tuple[tuple[str, tuple, str], ...], stated: dict[str, tuple[str, object]]) -> _Walk:
+    """Run the example's calls through the model; the first step whose stated outcome the solver refutes gives the deciding premises of the
+    refutation and of the steps that reached its state."""
+    trace = state_model.simulate(brief, premises, class_path, tuple((method, args) for method, args, _event in calls), ceiling)
+    constructor = state_outcome.outcome_at(brief, premises, class_path + ("__init__",),
+                                           _named_arguments(brief, class_path + ("__init__",), calls[0][1]), ceiling)
+    reached = set(constructor.deciding)
+    for index, (method, args, event) in enumerate(calls[1:]):
+        if index >= len(trace.steps):
+            break
+        step = trace.steps[index]
+        path = class_path + (method,)
+        assignment = _named_arguments(brief, path, args) + _before_pairs(step.before)
+        if event in stated:
+            decision = _decide_stated(premises, brief, ceiling, path, assignment, stated[event])
+            if decision is not None and decision.code == "refuted":
+                return _Walk(tuple(sorted(set(decision.deciding) | reached)), "", "")
+            if decision is not None and decision.code in _UNDECIDED:
+                return _Walk((), decision.code, "")
+        reached |= set(state_outcome.outcome_at(brief, premises, path, assignment, ceiling).deciding)
+    return _Walk((), "", _open_text(trace, calls, stated))
+
+
+def _open_text(trace: state_model.Trace, calls: tuple[tuple[str, tuple, str], ...], stated: dict[str, tuple[str, object]]) -> str:
+    """"state open after <call>" when a call after the last step the model could pin states an outcome: it is allowed, never contradicted."""
+    beyond = calls[1 + len(trace.steps):]
+    if trace.complete or not any(event in stated for _method, _args, event in beyond):
+        return ""
+    return f"state open after {trace.steps[-1].call[0] if trace.steps else 'construction'}"
+
+
+def _decide_stated(premises: tuple[Obligation, ...], brief: Brief, ceiling: int, path: tuple[str, ...],
+                   assignment: tuple[tuple[str, object], ...], outcome: tuple[str, object]) -> solver.Decision | None:
+    result = separators.result_role(brief, path)
+    if result is None:
+        return None
+    value = values.Raised(str(outcome[1])) if outcome[0] == "raise" else outcome[1]
+    context, domains = state_outcome.domains_at(brief, premises, path, assignment, ceiling)
+    return solver.decide(Op("eq", (Role(result[0], result[1]), Lit(value))), premises, context, domains, ceiling)
+
+
+def _model_verdict(example: HistoryObligation, readings: tuple, brief: Brief, ceiling: int, class_path: tuple[str, ...]) -> _Verdict:
+    known = tuple(ob for ob in readings if isinstance(ob, Obligation) and ob.status in ("known", "interpolated")
+                  and not obligations.is_default(ob))
+    reads = tuple(ob.id for ob in known if at_events(ob.body) | at_events(ob.applicability))
+    calls = _example_calls(example, brief, class_path)
+    if calls is None or not calls or calls[0][0] != "__init__":
+        return _Verdict("not_decidable", reads)
+    premises = known + frame_default.defaults(brief, known)
+    stated = _stated_outcomes(example)
+
+    def refuted(current: tuple[Obligation, ...]) -> tuple[str, ...]:
+        return _walk(current, brief, ceiling, class_path, calls, stated).refuted
+
+    settled = frame_default.settle(premises, refuted, "example")
+    final = _walk(settled.premises, brief, ceiling, class_path, calls, stated)
+    if final.refuted:
+        return _Verdict("contradicts_example", final.refuted)
+    if final.undecided:
+        return _Verdict(final.undecided, ())
+    if settled.suspended:
+        return _Verdict("defeats_default", tuple(s.default_id for s in settled.suspended))
+    return _Verdict("consistent", (), final.opened)
+
+
+# The examples lifted to premises (M-S10).
+
+def lift(examples: tuple, brief: Brief, premises: tuple, ceiling: int) -> tuple[Obligation, ...]:
+    """The point premises of the floor: one for each step of a history example with a stated outcome whose before-state the floor model
+    determines, that is, reached by steps that used no frame default. A step the floor does not determine is not lifted."""
+    known = tuple(ob for ob in premises if isinstance(ob, Obligation) and ob.status in ("known", "interpolated")
+                  and not obligations.is_default(ob))
+    full = known + frame_default.defaults(brief, known)
+    found: list[Obligation] = []
+    for example in examples:
+        class_path = _model_class(example, brief) if isinstance(example, HistoryObligation) else None
+        calls = None if class_path is None else _example_calls(example, brief, class_path)
+        if class_path is not None and calls and calls[0][0] == "__init__":
+            found.extend(_lifted(example, brief, full, ceiling, class_path, calls))
+    return tuple(found)
+
+
+def _lifted(example: HistoryObligation, brief: Brief, premises: tuple[Obligation, ...], ceiling: int, class_path: tuple[str, ...],
+            calls: tuple[tuple[str, tuple, str], ...]) -> list[Obligation]:
+    trace = state_model.simulate(brief, premises, class_path, tuple((method, args) for method, args, _event in calls), ceiling)
+    stated = _stated_outcomes(example)
+    used: set[str] = set()
+    found: list[Obligation] = []
+    for (method, args, event), step in zip(calls[1:], trace.steps):
+        if event in stated and not used:
+            made = _lifted_obligation(example, brief, class_path + (method,), args, event, step.before, stated[event])
+            if made is not None:
+                found.append(made)
+        used |= set(step.rests_on)
+        if not step.pinned:
+            break
+    return found
+
+
+def _lifted_obligation(example: HistoryObligation, brief: Brief, path: tuple[str, ...], args: tuple, event: str,
+                       state: tuple[tuple[str, object], ...], outcome: tuple[str, object]) -> Obligation | None:
+    declared = next((c for c in brief.declarations.callables if c.path == path), None)
+    result = separators.result_role(brief, path)
+    if declared is None or result is None or example.provenance.span is None:
+        return None
+    conjuncts = tuple(Op("eq", (Role(param.name, param.sort), Lit(value))) for param, value in zip(declared.params, args)) \
+        + tuple(Op("eq", (AtEvent(role, "before"), Lit(held))) for role, held in state)
+    applicability = Lit(True) if not conjuncts else conjuncts[0] if len(conjuncts) == 1 else Op("and", conjuncts)
+    value = values.Raised(str(outcome[1])) if outcome[0] == "raise" else outcome[1]
+    body = Op("eq", (Role(result[0], result[1]), Lit(value)))
+    return Obligation(f"{example.id}.{event}", "required", body, Scope(Unit("method", path)), "known",
+                      Provenance("brief", example.provenance.span), applicability)

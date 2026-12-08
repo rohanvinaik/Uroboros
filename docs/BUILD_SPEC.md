@@ -164,6 +164,7 @@ table and the source table there.
 | Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
 | Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
 | Example check | not_decidable | the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not `consistent`, and it does not block confirmation; the confirmer and the observer judge it | `confirm.py` |
+| Example check | defeats_default | the example contradicts the readings only through a frame default: the default is suspended and reported, the reading stands | `confirm.py`, `report.py` |
 | Deterministic reader | read | the obligations are proposed, each with its clause; the unit's confirmer judges them | `confirm.py` |
 | Deterministic reader | non_bearing | the span states no requirement the reader sees: check the abstention | `review.py` |
 | Deterministic reader | refused | the 4B restates the span as clauses | `clauses.py` |
@@ -4280,7 +4281,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet built |
 | `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet built |
 | `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku built |
-| `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet | |
+| `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet built |
 | `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet | |
 | `op_effects.py` | 13: the effects family over effect obligations | Sonnet | |
 | `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py` | 14: the third register's mechanism | Sonnet | |
