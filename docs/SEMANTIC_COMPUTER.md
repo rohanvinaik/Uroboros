@@ -9,7 +9,7 @@ entries on where judgement lives, on the reader, on the operator tables and the 
 on the five gaps (the controller's moves, the ladder of error kinds, what the writer sees, survivors flowing back
 into meaning, the writer and run-record rows), on the examples, and on structural learning; 2026-12-05, on the stress levels
 and on negative specification (the two-sign partition), and on checking everything the small agent does; and 2026-12-06, on the contract
-writer (the brief's examples, the deterministic reader, the 4B proposing only what is checked, the whole brief confirming a restatement).
+writer (the brief's examples, the deterministic reader, the 4B proposing only what is checked, the whole brief confirming a restatement); 2026-12-07, on the realization scaffold (the writer's holes, how they are warranted, and what an operator is); and 2026-12-08, on state and effects (the effect premise, the frame default and its floor, selection and mapping terms).
 
 The theory is in [THESIS.md](THESIS.md). The language is in [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). The
 operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FORM.md](FORM.md). The build is in
@@ -32,9 +32,10 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
    last rung's reviewer and is the intended final reader: when it produces signed obligations it replaces the deterministic reader's
    layers. See The contract from the brief below.
 
-3. **Operator universe.** A fixed, versioned registry with one operator per semantic degree of freedom, in eight
-   families and a backstop. Each operator has a site pattern, an applicability, a transformation and a footprint.
-   See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
+3. **Operator universe.** A fixed, versioned registry of operators that generate rivals for the contract's degrees of freedom, in nine
+   families and a backstop. Each operator has a site pattern, an applicability, a transformation and a footprint, and an operator is
+   its footprint (Knowability, Proposition 2.4): the families are a generator of rivals, and the object is which outcomes, at which
+   inputs, the contract leaves undecided. See [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 
 4. **Solver.** `decide(query, premises, context, domains, ceiling, relations)` returns one of entailed, refuted, undetermined, inconsistent,
    out_of_scope, bounded or unsupported_query, with the minimal premises that decided it and the blockers that
@@ -85,6 +86,16 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 12. **Two-sign partition.** Each premise's sign at an input is computed. Each input of a unit is classed DOF⁺, DOF⁻, open,
     DOF⁰ or collision, and the classes are routed. See The two-sign partition below.
 
+13. **Realization scaffold.** The function's body is built from the confirmed premises with no model: a case table, guards, an
+    expression, the conventional interface of a sequence term, a standard representation of a class's state. The 4B fills only
+    the holes the premises warrant, and chooses only among finite labels. See The realization scaffold below.
+
+14. **State and effects.** A class declares an abstract value (a map, a set, a sequence, a counter, a scalar); a method's effect is an ordinary
+    obligation over it, with `before` and `after` roles. A declared interpolated default says a method changes only what its sentences say
+    (Rohan's A); the same roles left open are the floor (his B); a default is defeated, never chosen by order. The solver, the
+    partition and the planner work over states, and a history example of a class is decided against the abstract model. See
+    [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md), State and effects, and The two-sign partition, Over state, below.
+
 ## The controller's moves
 
 `next_move(state)` returns exactly one of these. Every outcome of every source is wired to one of them.
@@ -93,10 +104,10 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 |---|---|---|
 | `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`); a deterministic reader `refused`; clauses `unattested`; a confirmer dissent (`addition`, `omission`, `contradiction`, `decided_but_open`, `open_but_decided`) or `unattested`; a unit whose restatement is not yet confirmed | The affected spans are read, or read again one rung down the ladder, and the units that are due are confirmed. |
 | `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; confirmer `abstained`; a collision with a repair (partition `collision`); a negative survivor no obligation speaks for (the triage question); reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. A collision with a repair is asked first, as one repair question; a collision with none is a conflict, handed back as before. |
-| `construct` | the first request | One slot per procedure from the form plan, with tests from the separators at settled sites: the pins of DOF⁺ inputs and the fences of DOF⁻ inputs. With `--from`, there is no first request: the existing code is the incumbent and the first move is `read`. |
-| `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `lost` without `gained`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the procedure that owns it. When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung`, `rung_down`, `lost` or `repeated_request`, the previous realization is added to the excluded realizations, and the incumbent is kept. If nothing new can be excluded, the move is `hand_back`. |
+| `construct` | the first request | One scaffold per procedure from the form plan, derived from the confirmed premises (The realization scaffold), with tests from the separators at settled sites: the pins of DOF⁺ inputs and the fences of DOF⁻ inputs. A scaffold with no hole is the candidate, and no writer is called. With `--from`, there is no first request: the existing code is the incumbent and the first move is `read`. |
+| `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `lost` without `gained`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the hole of the procedure that owns it (a step whose site lies in derived text opens nothing: the run hands back, naming it; the spec's decision, BUILD_SPEC.md, Phase 2K, K-S14). When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung`, `rung_down`, `lost` or `repeated_request`, the previous realization is added to the excluded realizations, and the incumbent is kept. If nothing new can be excluded, the move is `hand_back`. |
 | `repair_prerequisite` | observer `prerequisite_failed`, or `unreached` | No behaviour verdict yet. The prerequisite is repaired. |
-| `reconstruct` | the compiler refused the reply; writer `reply_incomplete`; no admissible reply | The same slot, with the refusal and the excluded realization shown. After an incomplete reply the slot is narrowed. |
+| `reconstruct` | the compiler refused the reply; writer `reply_incomplete`; no admissible reply | The same hole or holes, with the refusal and the excluded realization shown. After an incomplete reply the reply is narrowed to the first hole. |
 | `isolate` | an edit gained obligations but lost a protected one | A construction experiment on part of the edit, to separate the effects: progress in one place and regress in another (prompt 100). It grafts a subset of the candidate's changed procedure bodies onto the incumbent. It is deterministic, and no writer is called (`graft.py`). |
 | `remeasure` | observer `unavailable`; writer `unavailable`; any instrument fault, writer or observer | The instrument is fixed. No behaviour verdict. |
 | `form_move` | the form controller is constructive and the move is gated | The move is carried out as a construction experiment ([FORM.md](FORM.md)). |
@@ -142,7 +153,9 @@ Rohan's.
 
 The writer receives one request, a rendering of the one move.
 
-- The open slots, as native Python definitions.
+- The open scaffolds: for each open slot, its derived Python with its holes named, never a bare header to write a whole
+  definition from. A hole is a Python expression, and the writer writes native Python for it.
+- For each hole, its result kind, its scope (the names it may read) and what syntax it may use; for each choice, its finite labels.
 - The read-only context.
 - The tests it must pass, as concrete histories.
 - On a repair, the one named semantic step. For example: "the remaining lifetime is taken at capture, not
@@ -151,8 +164,65 @@ The writer receives one request, a rendering of the one move.
 - The brief's own words, verbatim, prose and worked examples, as read-only context. The checks come from them and the writer reads
   both (the earlier writer was handed the brief's whole prose first). Nothing enforces the words, so the request and the compiler's
   enforcement still differ in wording, never in content.
-- One instruction. No menu.
-- Never a pass count.
+- One instruction, because the move is one. A finite, typed choice that is valid by construction is part of a hole's or a choice's
+  terms, not a second instruction: Communicating Determinism §6 ("one imperative and never a menu") is the criterion of Detective's command
+  surface for its model caller, whose legal move set is singular and to whom a menu invites grinding. It is not a rule that the writer
+  may be given no choice. Where the contract leaves a realization open, choosing among equivalent ones is the writer's part (DOF⁰,
+  Thm 6.2), and it is offered as an enumeration the decode-time schema enforces.
+- Never a pass count. This part of §6 does apply to the writer: a score is the most reliable way to make a model reach outside the tool and grind.
+
+## The realization scaffold
+
+Rohan, 2026-12-07, on how the earlier system wrote code: "The idea was to keep it to an AST subtree design, then I allowed some
+*warranted* hole-filling of specifics to cover an imperfect AST construction pipeline to encode the spec. Consider this from the
+underlying approach to information theory in Detective and its knowability paper". On where its shapes come from: "Derived from
+someplace principled." On a whole function written by the 4B when no shape fits (his answer to the lead's question 3 of 2026-12-07: may the writer still write a whole function when no derived shape fits): "I think not." The design below is the lead's, from
+those words and his approvals of the same day; the units are in BUILD_SPEC.md, Phase 2K. What is built is marked there.
+
+**The body is derived, with no model, from the contract's footprint structure.** From a unit's confirmed premises the body is an AST
+built by fixed rules, one shape per form of premise: finite case rules are a decision table, one branch per value guard (Knowability's
+γ_r: one branch per outcome value, its condition the rules' applicabilities taken together; Phase 2K, K-S15); a refusal (a raise
+under a condition) is a guard that precedes the table; a defining relation (`result == e`) is one return of `e`, written out when
+`e` is expressible in the approved Python subset. Control flow is never the 4B's. The shapes are found in the confirmed obligations'
+own terms, never in the problem the brief is about: that a term is `sum`, `len`, `min`, `max`, `all` or `any` over a sequence role, or
+that an obligation's body is `result == raises(E)`, is a structural fact about the obligation, as an operator's site is.
+Nothing here recognizes a problem or a problem shape (AGENTS.md).
+
+**Sequences take SICP's conventional interface.** SICP §2.2.3 designs programs around sequences as conventional interfaces: enumerate,
+filter, map, accumulate. A term that aggregates or quantifies over a sequence fixes the stages that exist and their order: the
+accumulate stage is the term's own operator, the enumerate stage is the sequence role, and the quantifier's body is the per-element
+stage. All four stages have a term: the filter and the map stage are `Comp` terms ([BUILD_SPEC.md](BUILD_SPEC.md), Phase 2M, unit 3; Rohan, 2026-12-08, "Yes it should").
+
+**Classes take SICP chapter 3's data abstractions.** A class's state is a standard mutable data abstraction behind an abstraction
+barrier (SICP §2.1, §3.3): a table (§3.3.3), a queue (§3.3.2), a counter (§3.1.1) or a set (§2.3.3, made mutable by §3.1's local
+state). Its methods are the abstraction's fixed operations, so the representation is fixed once, behind the barrier. In the first
+dictionary each abstraction has one representation, so there is no choice for the 4B; a second representation enters only by the
+admission law, and only then is a choice among mathematically equivalent realizations (SICP §4.4: "the user must choose from the set of
+mathematically equivalent networks") DOF⁰ by the partition. The state attribute takes the abstract role's own name. Which operation a
+method names is read from its effect obligations (Phase 2M): it binds to the operation of the abstraction whose defining relation those
+obligations equal, and where none binds nothing is written.
+
+**A hole is warranted by the partition, never by hope.** A hole is a place the derivation cannot write: an expression the approved
+subset cannot render, or an outcome the contract leaves free. Each hole carries the probes it moves, and the partition's class at
+each decides it ([BUILD_SPEC.md](BUILD_SPEC.md), Phase 2K, The warrant): pinned or fenced (DOF⁺, DOF⁻) with the test enrolled, or
+free (DOF⁰), is warranted; open is a question to the person, never a hole (the intent residual, Knowability §10); a collision
+is a repair question; a probe that is bounded is a named residual. No test, no hole. This is the same object as a rival's footprint
+([SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md), What an operator is), read a third way: what to ask, what to pin, what the writer may fill.
+
+**The 4B fills warranted holes and chooses among finite labels; it never authors structure.** Structure and choices come under
+DETERMINISTIC_SICP Law 4 (statistical components rank, never fence, never emit content): a choice is a finite label under a
+decode-time schema, so a label outside the set is undecodable. A hole's fill is not cited to Law 4: it is the "warranted hole-filling of
+specifics" Rohan allowed (2026-12-07), native Python text, parsed with `ast` and checked against the hole's syntax whitelist, its enumerated scope and its result kind
+before anything runs. A fill that fails is refused, in that hole, with the reason, as a writer's reply always was.
+
+**Where no shape fits, nothing is written.** A contract the dictionary derives nothing from is the intent residual, a question when the
+partition has an open region, or a hand-back naming what was not derivable. The 4B never writes a whole function.
+
+**One dictionary, one loop.** Construction places code at a shape, and a form move goes from one shape to another, gated (FORM.md):
+both read one dictionary, which is adapted from Detective's `templates.py` (DETERMINISTIC_SICP §6), not copied. A shape is added
+only by that document's admission law (§4.2, item 3). The scaffold is what `construct`, `reconstruct` and `repair` carry; there is no
+second writer path beside it. The operators' rivals, the partition and the separating tests are what name a hole's footprint, and
+Detective's banks read the code the scaffold produced.
 
 ## Rival resolution
 
@@ -337,6 +407,27 @@ then be able to problem-solve to reefactor to preserve earlier work while *chang
 RUN.md. The comparison basis is unchanged: an obligation the incumbent was observed to pass is protected (part 9), so a candidate that
 loses an obligation the earlier code satisfied is rejected whatever its raw count.
 
+### Over state
+
+Rohan, 2026-12-08, on the effect premise and its frame: "Let's go with A for now, see how it works, with b as the "reasoning floor" the
+"knowably correct" extent of the semantic computer that can serve as a warrant of correctness at the floor and "usefulness" from a, which is
+then checked against the formal spec so a proposed, interpolated reading can be allowed to stand so long as it passes the strict
+compiler style/specification contract". The units are in BUILD_SPEC.md, Phase 2M; the design is the lead's from that ruling and the sources
+it named: Knowability II's state codomain, the Clearinghouse's censors (eliminate with evidence; unknown is not false) and TrialLedger's
+defaults with defeaters.
+
+A method of a class with a known abstract value has regions. Its input is the pair of the abstract state before the call and the call's
+arguments, and its outcome is the joint assignment of the result and one `after` coordinate per role, each over the planner's open domain
+of named values and `UNLISTED`. The table above is read unchanged over that outcome. A state is reachable only through calls whose steps the
+premises pin (a test can choose only what the contract determines); a step that is not pinned ends the path and is named, not guessed. The
+probes are bounded by the machine's ceiling, so `bounded` counts rise for classes, and the report says so. The test of a state probe is
+a history the model predicts, observed through the class's public observer methods; an effect no observer reads is named `unobserved`.
+
+Each region carries what it rests on. A region whose deciding premises hold a frame default rests on it; one that holds none is
+warranted at the floor. A default that a known premise, an answer or an example contradicts is suspended with its defeaters (all
+that are in the minimal deciding set together, never one chosen by order), reported, and its roles are open where a rival differs. A report
+names each default a delivery rests on, and such a delivery ends `delivered_on_defaults` (exit 0), distinct from `delivered`; no default is ever written as known.
+
 ### Deferred
 
 Censors (NEGATIVE_SPECIFICATION Def 9.1 to 9.5, population-derived negative constraints) are deferred to L8, which holds the corpus
@@ -409,8 +500,8 @@ This is the one place judgement lives. A source is used only for what its second
 |---|---|---|---|
 | Brief (person) | intent | none | stated, open, conflict |
 | Example compiler (the brief's doctest blocks, no model) | the obligations its examples state, exactly, with literals kept: known, authority the brief | what an example does not state (a point example settles its own input, a history example its own calls); anything about the prose | compiled, syntax, undeclared_call, type_mismatch, contradiction |
-| Deterministic reader (GSE for code, rebuilt after GSE's architecture; layers lexicon, tokens, parse, operators, claims, emit; it reads functions, methods and classes) | the obligations the prose states in the registers its lexicon reads, each with the clause it came from | meaning outside its lexicon and grammar: it refuses, never guesses; anything, until its unit's confirmation | read, non_bearing, refused |
-| Example check (readings against the examples, no model) | whether the unit's readings can give each example's stated outcome at its input | which reading is right; the readings' own inconsistency (Phase 2S's collision); anything where the check was bounded or unsupported (not settled: the unit is not confirmed on that pass) | consistent, contradicts_example, bounded, unsupported_query |
+| Deterministic reader (GSE for code, rebuilt after GSE's architecture; layers lexicon, tokens, parse, operators, claims, emit; it reads functions, methods and classes) | the obligations the prose states in the registers its lexicon reads (a class's abstract value and its effects in the third), each with the clause it came from | meaning outside its lexicon and grammar: it refuses, never guesses; anything, until its unit's confirmation | read, non_bearing, refused |
+| Example check (readings against the examples, no model) | whether the unit's readings can give each example's stated outcome at its input; for a history example of a class with an abstract value, decided against the model, and whether it contradicts only through a frame default | which reading is right; the readings' own inconsistency (Phase 2S's collision); anything where the check was bounded or unsupported (not settled: the unit is not confirmed on that pass) | consistent, contradicts_example, defeats_default, bounded, unsupported_query |
 | Clauses (the 4B's plain-English restatement of a refused span) | a short plain-English restatement of a span, each clause citing exact words of it | a requirement, until each clause is attested and read by the deterministic reader | proposed, abstained, unattested |
 | Reader (4B formula proposal, the last resort) | a proposed reading in a proposal form, when the deterministic reader and the clauses were refused | anything, until checked, reviewed and confirmed with its unit | proposed, abstained |
 | Proposal checker | whether a proposal is admissible in the intent language and lifts | meaning | admitted, syntax, undeclared_call, unsupported_form, unlifted, type_mismatch |
@@ -424,8 +515,9 @@ This is the one place judgement lives. A source is used only for what its second
 | Rival state | the typed state of each rival: separable, reached, observed, and which resolver settles it | which rival is intended | refuted_by_authority, open_question, observed, unreached, no_separator, equivalent, admissible, out_of_scope, bounded |
 | Resolvers | whether a rival is settled, and by which resolver | which rival is intended, beyond what structure or the teacher gave | settled_by_structure, settled_by_teacher, pending_teacher, corpus_unmeasured |
 | Form planner (from the contract) | the decomposition the spec implies: procedures, seams where γ = 0, role names | behaviour | independent, entangled, seam, no_structure |
-| Writer | a reply text | anything about it | replied, reply_incomplete, unavailable |
-| Compiler | whether a writer reply is admissible Python in the issued slot | behaviour | admitted, syntax, scope, declaration, excluded_realization |
+| Scaffold (the derivation from the confirmed premises, the partition and the plan; no model) | the body's derived shapes and the holes the partition warrants, each with its footprint, kind and scope | which fill is right; behaviour | derived, holed, open_outcome, uncovered, no_shape |
+| Writer | the fills of a scaffold's holes, each as native Python text, and its choices as labels | anything about them | replied, reply_incomplete, unavailable |
+| Compiler | whether a fill is admissible in its hole (syntax, whitelist and scope, result kind, excluded realization) and the assembled def in its slot | behaviour | admitted, syntax, scope, declaration, excluded_realization, result_kind |
 | Runtime observer | what this source did on this history | intent, and which rival a contradiction matches | passed, contradicted, unreached, prerequisite_failed, unavailable |
 | Budget measurement (an authored performance bound) | a deterministic operation count against the bound | behaviour | within_bound, exceeds_bound, unmeasured |
 | Detective/Wesker | mutation standing of the candidate against its tests, under the two-sign policy also the μ⁻ survivors, each marked with its sign | whether a distinction matters (the intent residual, Knowability §10 in `/Users/rohanvinaik/tools/Detective/docs/theory/operator_completeness/KNOWABILITY.md`); whether a negative survivor's outcome is acceptable | Detective's own codes, carried unchanged |
@@ -437,7 +529,8 @@ This is the one place judgement lives. A source is used only for what its second
 | Controller | the one next move | success or failure | read, ask, construct, repair, repair_prerequisite, reconstruct, isolate, remeasure, form_move, deliver, hand_back |
 | Admission | delivery of the exact bytes | none | admitted, withheld |
 | Sign (a premise at an input) | the outcomes a premise allows by itself at an input, against the domain: its computed sign | intent, and the declared sign | positive, negative, silent |
-| Partition (a unit at an input) | the class of the input: pinned, fenced, open, free or colliding, from the confirmed premises and the pending rivals | which outcome is intended; which repair of a collision is intended | dof_plus, dof_minus, open, dof_zero, collision, bounded |
+| Partition (a unit at an input) | the class of the input: pinned, fenced, open, free or colliding, from the confirmed premises and the pending rivals; for a method of a class with an abstract value, of the reachable state and the arguments, with what each region rests on | which outcome is intended; which repair of a collision is intended | dof_plus, dof_minus, open, dof_zero, collision, bounded |
+| Frame default (the declared interpolated default that a method changes only what its sentences say; no model) | for each method and role that no known obligation names at `after`, that the role is unchanged: interpolated, authority `frame_default`, never known | anything known, or which role the person meant to change | standing, suspended |
 
 The rival states `equivalent` and `no_separator` differ in remedy. `equivalent`: the rival agrees with the target
 everywhere on the declared domain; it is out. `no_separator`: no probe exists; find another probe, or hand back.

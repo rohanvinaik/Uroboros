@@ -6,7 +6,7 @@ Rulings: the 2026-12-04 entries on the build workflow (the haiku workflow), on t
 and "Correct"), on the scope of the first build, on taste, on the five gaps, on the second review's five
 decisions, and on the examples; the 2026-12-05 entries on the stress levels and on negative specification (Phase 2S); the 2026-12-05 entry on checking
 what the small agent does and the 2026-12-06 entries on the contract writer (Phase 2C); the 2026-12-07 entry on the
-reader's second register (Phase 2R); prompts 164, 234, 235, 244, 246, 272, 283 and 284.
+reader's second register (Phase 2R); the 2026-12-07 and 2026-12-08 entries on state and effects and the reader's third register (Phase 2M); the 2026-12-07 and 2026-12-08 entries on the realization scaffold (Phase 2K); prompts 164, 234, 235, 244, 246, 272, 283 and 284.
 
 "The code should be organized and clean, SICP-style, flat modules. Professional, you know? Each single element
 is built coherently and atomically." (rulings, 2026-12-04)
@@ -378,7 +378,7 @@ L7 controller:
 
 ## Modules
 
-Nine layers, L0 to L8, Phase 2S between L7 and L8, and Phase 2C after it. A module's tier is in the Tier column (see Tiers). Where the interface of a module is not given
+Nine layers, L0 to L8, Phase 2S between L7 and L8, Phase 2C after it, Phase 2R after that, Phase 2M after Phase 2R, and Phase 2K after Phase 2M. A module's tier is in the Tier column (see Tiers). Where the interface of a module is not given
 here, it is fixed in its unit brief.
 
 ### L0 vocabulary
@@ -4160,16 +4160,1488 @@ Held-out evaluation (the lead, 2026-12-07; a procedure, not a gate): the first r
 Corpus re-measure, a report and not a target (all 44 briefs of `experiments/stress-20261205/MANIFEST.json`, `gse_code.read_span` with the seed): 2 of 404 prose spans read (Phase 2C: 0 of 404; 285 `unparsed`, 119 `unread_token`).
 Refusals of the other 402 by the first refusal's reason: `unread_token` 271, `unparsed` 106, `no_outcome` 14, `type_mismatch` 4, `subject_ambiguous` 4, `result_misplaced` 2, `range_unspecified` 1. As the design says, most of the corpus is the third register (Phase 2M) and the count was expected to move little.
 
-#### Phase 2M: the reader's third register (named here, out of scope)
+### Phase 2M: state and effects, and the reader's third register
 
-Rohan, 2026-12-07: "yes please", to method-effect sentences being a third register after the second. It is not specified here. It is the sentences that state what a method does to stored state ("drop removes a key", "a SessionCache starts empty",
-"next_up does not change anything", "receive adds qty units of a sku"), which most of the corpus's spans are. What it needs, so that it is its own phase with its own questions (the lead's name, decided):
+Between Phase 2R and Phase 2K. It gives the intent language what a class has and a function has not: a state that a call reads and changes. It adds an abstract value for a class, effect obligations over it, a declared frame default beside them, the solver, the partition and the planner over states, the history examples decided against the model, the operators of the effects family as rewrites of effect obligations, selection and mapping terms, and the reader's third register that reads all of it from the brief. Its units are built on the working core, in the order below, by the rules of the build above. It replaces the note that named this phase (2R, design item 13, "the third register", decided by the lead as Phase 2M) and answers Phase 2K's Q2 ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition, Over state; [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md), State and effects; [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md), Realization over state, are the design).
 
-- The reader emitting **history or effect obligations**, not only `Obligation`s over one call's roles: a body is a term (INTENT_LANGUAGE.md, History obligations), and "drop removes a key" is a statement across calls. The existing forms are `HistoryObligation` (a lifted history with grounding, run as a test), terms over `AtEvent` (a role as it stood at an event), and the effects family of `op_effects.py`. Which one an effect sentence becomes is the first question, and Rohan's.
-- A way to observe state with no recognizer for one problem: the sentence names an effect on a **stored attribute** ("on hand", "the queue"), which is not a parameter and so no role of the frame (`roles_for` holds parameters and the result). The reader would need the class's observing public calls named by the declarations or by the brief, and a rule for which call observes what, without a word of one problem's domain (AGENTS.md).
-- The **verbs of effect** as their own register (adds, removes, stores, starts, empties, does not change) and the sentence forms of "starts empty" and "changes nothing", each with its own ruled meaning: "does not change anything" is a statement that the state before a call equals the state after it, which needs an event reference.
-- The **ladder and the confirmer** need nothing new if those obligations are the language's: restatement and the example check already take histories. Whether `example_check` can decide an effect reading from the examples' calls is the same question as `not_decidable`.
-- The same discipline: held-out sentences, per unit, with the corpus a report and not a target.
+Rohan, 2026-12-07, approving the third register after the second ("yes please", Phase 2R). On Phase 2K's three open questions, 2026-12-08. Selection and mapping terms: "Yes it should". What an effect premise is: "Talk to me about this. I think it's a core part of the issue we've been having with the build", and: "Do recall and read to understand how decisions were meant to be made for this, both by recalling the "semantic computer" that was built from Detective's CLI and how it relates to knowability and truth, as well as the recent work in SquishOS I've been doing to instantiate the "Cybernetic brain" as a controls system, as well as the TrialLedger project for ow way this constraint ropogation has been instantiated, which should enable this sort of reasoning to be built". On the lead's proposal (an effect is an ordinary obligation over the class's abstract value with before and after roles) and the frame question, (a) a declared interpolated default "a method changes only what its sentences say" or (b) unstated effects stay open as questions: "Let's go with A for now, see how it works, with b as the "reasoning floor" the "knowably correct" extent of the semantic computer that can serve as a warrant of correctness at the floor and "usefulness" from a, which is then checked against the formal spec so a proposed, interpolated reading can be allowed to stand so long as it passes the strict compiler style/specification contract". Earlier rulings it acts on: 2026-12-04, the split on effects ("effects described only by example stay open and go to the person as questions; nothing infers what a method does", which this phase supersedes for stated effects and keeps for unstated ones at the floor); 2026-12-05, "anything that the small agent does should be checked"; prompt 284, "ONE loop". Sources read for the design: Knowability II (`/Users/rohanvinaik/tools/Detective/docs/theory/knowability_ii/KNOWABILITY_II.md`, §8 row D: the state codomain, the paper's §9 with ω = π_R, "a return-only assertion is a non-injective oracle on R × S"), the Fleet Clearinghouse design (`build-fleet-clearinghouse/design.md`, M4: censors eliminate with evidence, unknown is not false, `placed`, `certified_none`, `abstain`), TrialLedger's Theory of the Case (scoped relations; finite coordinate closure with recorded causes; known, interpolated, proposed; defaults with declared applicability and defeaters, conflicting defaults suspended and reported, not selected by order), and SICP §2.1.3 ("we can think of data as defined by some collection of selectors and constructors, together with specified conditions that these procedures must fulfill in order to be a valid representation"), §3.1, §3.3.2 and §3.3.3.
+
+The earlier contract's `after.<input>` relations, which the lead's proposal cites, were not read by this spec; nothing below is derived from them.
+
+#### What exists, and what this phase adds
+
+- A `HistoryObligation` is a test, not a premise (INTENT_LANGUAGE.md, History obligations): the solver never sees it, so no effect stated as a history is a premise and none decides a partition region.
+- `terms.AtEvent` and the solver's `role@event` keys exist, as does the typed role "a stored value" among the language's primitives; no unit makes them a state.
+- `op_effects.py` varies histories only; on an `Obligation` its five operators are inapplicable, `effect_target` and `return_phase` unsupported.
+- `example_check` marks a reading of a method that reads a state role `not_decidable`, a named residual that blocks nothing.
+- `separators` plans a method's obligations as an expression unit over the method's parameters and result; a method with no return has no outcome and no region.
+- `obligations.AUTHORITIES` is `brief`, `person`, `operator`, and `interpolated` is accepted only with `person` or `operator`: the language cannot hold the frame default.
+
+What this phase adds is the abstract value, the effect obligation, the frame default, the state outcome, and the consumers of each. Everything that was a test stays a test; what becomes a premise is stated below.
+
+#### The design of Phase 2M
+
+Everything in this list is the lead's decision from Rohan's words above, unless it is marked "the spec's", which is a decision needed to make a unit buildable (collected below, The spec's decisions, for the lead to confirm). Each can be overruled by a ruling.
+
+1. **A class's abstract value is declared, typed, and small.** (SICP §2.1.3: data is its selectors, its constructors and the conditions they fulfil; §2.1's abstraction barrier: nothing above it reads a representation.) An `AbstractValue` of a class is a tuple of roles, each a name with an abstract sort over the language's existing sorts: `map` (key sort, value sort; a `dict`), `set` (element sort; a `set`), `sequence` (element sort; a `list`), `counter` (an `int`) and `scalar` (a declared sort). An abstract sort is not a new value sort: it names the terms a role admits (item 3) and the representation family that can realize it (Phase 2K: table, set, queue, counter). It is read from a sentence of the brief that names what an instance holds ("holds values under keys": a map), `proposed` until its unit's confirmation confirms the restatement it is in, then `known`, with provenance as an obligation has. A class with no abstract value has no state roles, and its methods are judged as before. **Naming (the lead's decision, 2026-12-08, from prompt 092 and FORM.md's naming bank: a persistent object gets a meaningful, distinct name; a user-visible role a normal, obvious one; Q1).** A role takes the noun the brief uses for what an instance holds ("holds values under keys": a map named `values`, keyed by `key`). A later sentence refers to it by that noun or by its parts ("a key" is that map's key, bound to the parameter of that sort; if two parameters have it, the sentence is refused `role_ambiguous`). A name given in the declarations (a class-header annotation) wins: it is the person's authority. A class with no named holding has no role, and a sentence that needs one is a question (the intent residual), never a guess. `role_ambiguous` stays only for two holdings that share a noun.
+2. **State is read at the call's `before` and `after`.** A role `r` of the abstract value is `AtEvent(r, "before")` or `AtEvent(r, "after")` in an obligation of a method of the class: the existing term form, with the two event names reserved for the call under obligation (the example compiler's events are `e1`, `e2`, ...; a history event named `before` or `after` is refused). The solver's key is `r@before`; the method's role table gains `r` with its concrete sort, so the planner's domain for the key is the sort's (`_History._domains` already looks up `key.split("@")[0]`). `terms.free_roles` counts an `AtEvent` by its role name, so before and after are one name there: whatever must tell them apart (the frame default, the observer methods, the lifting of examples) uses `terms.at_events`. A constructor's obligation is scoped to the unit `(class path + ("__init__",))` of kind `method` and may read `after` only; scoping it to the class would apply it to every method, by `scope.applies`' prefix rule. A method's result may read `before`: "get returns the value stored under the key" is `result == getitem(before.values, key)`.
+3. **The terms over a state are the minimum the four abstractions need.** Five operators join `terms.OPS`: `put(m, k, v)` (the map with `k` mapped to `v`), `delete(c, x)` (a map without key `x`, or a set without element `x`), `adjoin(s, x)` (the set with `x`), `append(q, x)` (the sequence with `x` last) and `tail(q)` (all but the first). Membership (`in`), size (`len`), `getitem`, `eq`, `add`, `sorted` and `distinct` exist. `delete` and `tail` are partial: `Undefined` where the key, element or sequence is absent or empty, and Undefined is unresolved, never false, so a sentence "drop removes a key" leaves the case of an absent key undecided and the partition shows it as an open or free region: the contract leaves it undecided, and the system says so. The proposal forms (`proposal_expr`) do not parse these operators: the 4B's formula proposal has no state role to write, and only the deterministic reader (item 12) and the operators of the effects family (item 11) emit them. Nothing in them is the shape of a problem.
+4. **An effect is an ordinary obligation** (the lead's proposal; INTENT_LANGUAGE.md, State and effects). Sign, scope (the method), applicability, body, status and provenance as any obligation; the body is over the parameters, the result, and `before` and `after` roles. "put stores a value under a key": `after.values == put(before.values, key, value)`. "drop removes a key": `after.values == delete(before.values, key)`. "starts empty": on the constructor, `after.values == {}`. "next_up does not change anything": one obligation per role, `after.r == before.r`, known: a stated effect, to be told from the default of item 6. "peek returns the front without removing it": two obligations, `result == getitem(before.values, 0)` and `after.values == before.values`. A refusal that leaves state unchanged is two ordinary obligations. Every effect obligation is a solver premise; none is a test. The shapes the reader emits are whole-value relations (`after.r == T`); a form that constrains one key only (`after.values[key] == value`) is an obligation too, and constrains `values` (item 6), but the reader does not emit it (Q2).
+5. **A state is an outcome, joint with the result.** Knowability II's codomain, enlarged for a state: an input of a method is the pair of the abstract state before the call and the call's arguments, and its outcome is the joint assignment of the result role (when declared) and one `after` coordinate per role of the abstract value, each over the planner's open domain of named values (the values the unit's terms compute at the probe, the probe's own `before` value, fresh values, and `UNLISTED`). A method with no result role (no return annotation) and no state role still has no region; a method with a state role has regions, whether or not it declares a result (a `-> None` method has a result role of sort `none`, a one-valued domain that pins nothing, as it does today). `UNLISTED` stands for every state nothing names. This is the same two-sign partition, with the unit's outcome made joint, as history units already are; nothing else about it changes.
+6. **The frame default** (the lead's, from Rohan's A, adopted "for now, see how it works": provisional; TrialLedger's defaults with declared applicability and defeaters). For each method of a class with an abstract value and each role `r` of it, the language holds up to two kinds of default over what the known obligations of the method (or of the class, whose scope applies to its methods) leave unsaid; each is required, scoped to the method, **status `interpolated`, authority `frame_default`**, no span. (a) The **gap default**: body `after.r == before.r`, applicability `G`, the conjunction of `not(A)` over the applicability `A` of every known obligation that names `(r, "after")` (`at_events` of its body or its applicability); with none, `G` is `Lit(True)`; if some `A` is `Lit(True)` there is none (the role is wholly the sentence's). So a role constrained only under a condition has the default where the condition does not hold (Q3). (b) The **pointwise default**, for each known required obligation whose body is `eq(getitem(after.r, k), v)` (either order) under applicability `A`: applicability `A`, body `eq(delete(after.r, k), ifelse(in(k, before.r), delete(before.r, k), before.r))`, every key but `k` unchanged (Q2). It is a default the person adopted once, by the ruling quoted above, for all classes: "a method changes only what its sentences say". It is never promoted: no check, confirmation or delivery makes it known; a conclusion resting on it is interpolated (INTENT_LANGUAGE.md, rule 2). There is none for the constructor (nothing precedes it: an initial value no sentence states is open). The defaults are a pure function of the current known set, recomputed whenever it changes; the frame does not persist. The restatement for the confirmer does not render a default: it is no reading of the brief, and the confirmer would dissent "addition"; the report names it (unit 16).
+7. **The floor.** Rohan's B is the floor of the same computation, not a second one. A conclusion's status is the weakest of its premises, and the solver's `Decision.status` and `deciding` already say which premises a conclusion rests on. A region, a test, an example finding and a delivery **rests on a frame default** when a frame default is among its deciding premises (or, for a probe reached through a state, among the premises of the steps that reached it). What is warranted at the floor is what rests on none: `rests_on == ()`. What rests on a default is *useful*, never *known*, and every report and episode names the two apart. A second, known-only partition is not built: it would be a second reading of the same facts (Communicating Determinism §9, item 8).
+8. **A default stands while the candidate passes every strict check** (Rohan: "so long as it passes the strict compiler style/specification contract"). The default's tests are ordinary tests, enrolled by the plan's cover like any other fence (the frame default is a premise; a rival of an ordinary obligation, such as `change_sign`'s `permitted` variant, is one that a test of the unchanged role kills); the form banks, the compiler and Detective read the candidate as for any. Delivery stands on a candidate that passes all of them, and the report names each interpolated default it rests on, and what it was checked by (Communicating Determinism §9, item 4: a verb names the cause of what it could not establish; item 7: no default stands unnamed).
+9. **A default is defeated, never selected by order.** Defeat is a third outcome, separate from the two contradictions that exist. A reading that contradicts an example is `contradicts_example` and goes down the ladder; confirmed premises that contradict each other are Phase 2S's collision. A frame default that contradicts is neither: the reading is not wrong, and the person never asserted the default. The rule (the lead's, TrialLedger's): wherever a decision is `inconsistent`, or refutes an example's outcome, and its minimal deciding set holds one or more frame defaults, **every** frame default in that set is suspended, together, none chosen by their order, and the decision is made again without them, until its deciding set holds none. A minimal deciding set holds a premise only if the conclusion needs it, so a default in it is necessary to the contradiction. A suspended default is reported with its defeaters (the deciding obligations, the example's lines, or the answer), the roles it no longer covers are open (the floor's B), and a question is asked where a rival differs. Suspension is of the default for its method and role as a whole (the spec's, M-S3, Q4); nothing persists it, since defaults are recomputed and the defeaters are in the known set. A default is checked as known readings are (`example_check` reads its readings as known): the defaults it uses are those of the readings given it.
+10. **The model decides histories; the observer reaches the state only through public calls.** The abstract model is the unit's effect and result obligations taken as an executable relation: from the constructor's post-state, a call's outcome is what the premises allow, the next state the `after` coordinates of the pinned outcome (exactly one allowed). A history of a class is evaluated against it, so `example_check` decides a history example (retiring `not_decidable` where the model covers the roles read) and a derived test predicts every observed result. The probes of a method unit are the reachable states and the arguments of its calls; a state is reachable only by a sequence of calls whose steps the premises pin (a test can choose only what the contract determines); a step that is not pinned ends that path, and the states beyond it are named, not guessed. The set of states is bounded by the machine's ceiling; beyond it a probe is `bounded`, and the spec says in advance that bounded counts will rise for stateful classes (as Phase 2K, design item 13, says for its numbers). The observer reads the state through **public observer methods**: a method of the class whose obligations name no `after` of a role other than by the frame default or by identity, and whose result obligation reads `r@before`. It does not read the representation. (Phase 2K's representations carry an abstraction function that adds a stronger check on derived code; this phase has no dependency on Phase 2K.) An effect on a role that no observer method reads cannot be separated from its rivals by any history: it is a named residual `unobserved`, and the planner's own `no_separator` for its rivals. This is Knowability II's non-injective oracle on R × S, named.
+11. **The operators of the effects family are rewrites of effect obligations** (SEMANTIC_OPERATORS.md, Realization over state). Each keeps its meaning (the table of the families); what is new is its realization over the new terms. `reorder_effect` stays a rewrite of histories only; the lead's list does not include it and nothing here changes it.
+12. **The third register reads it from the brief**, with no model, refusing what it does not read: the holding sentence (item 1), the effect verbs ("stores", "adds", "removes", "returns ... without removing"), the initial state ("starts empty"), "does not change anything", and conditions that read state ("when the key is not stored"). Each entry has a test that reads a sentence through the reader; the lead's held-out evaluation on fresh class briefs written blind keeps or reverts each (as Phase 2R). It reads the verbs as relations over `before` and `after`, never as the problem the class is about.
+13. **Selection and mapping terms** (Rohan, 2026-12-08, "Yes it should"). `Comp(kind, binder, source, body)`, kind `filter` or `map`, `source` a term, `body` a term over `Var(binder)`; the unary operators `all` and `any` over a sequence of Booleans (Q5, decided); the existing `sorted` and `distinct` are the other two stages. A `Comp` renders as a Python comprehension (display and restatement); the 4B's proposal forms do not parse it (the formula rung stays as ruled on 2026-12-04), and the deterministic reader may emit it; SICP §2.2.3's enumerate, filter, map and accumulate each have a term.
+
+#### What this phase does not do
+
+- It does not build or choose a representation: that is Phase 2K, which now reads its class plan from this phase's effect obligations.
+- It does not let a history example be a solver premise. A history example is lifted into point premises only where the floor model determines its before-state (unit 11), as 2C decision 9 does for a single call.
+- It adds no move. The controller's moves carry what they carried; the partition's regions, the questions and the report carry the new classes.
+- It does not read a statement about more than one instance, or a method that changes the state of an argument (the last is `alias_or_copy`'s, unsupported already). The reader does not emit a pointwise effect, though the language holds one and gives it its pointwise default (Q2).
+- It reads nothing in the 4B's formula proposal form about state.
+
+#### Open questions, for Rohan
+
+None is open. Q1 to Q7 are decided by the lead on 2026-12-08, after the review of this section against Rohan's words, each with its source; they stay numbered because the units cite them.
+
+- **Q1 (decided; naming).** As design item 1: the noun the brief uses for what an instance holds; a later sentence refers to it or its parts; a name in the declarations wins (the person's authority); no named holding is no role and a question. Source: prompt 092 and FORM.md's naming bank (persistent objects get meaningful, distinct names; user-visible roles normal, obvious ones).
+- **Q2 (decided; pointwise).** A pointwise effect form gets a pointwise frame default for the other keys, interpolated (design item 6 (b)).
+- **Q3 (decided; conditional constraint).** A role constrained only under a condition gets the default in the gaps, where the condition does not hold (design item 6 (a)).
+- **Q4 (decided; suspension).** Suspension is of the whole default, a method and a role, as TrialLedger's "conflicting defaults are suspended and reported" reads (M-S3).
+- **Q5 (decided; `all`, `any`).** Unary operators over a sequence of Booleans, `Quant` unchanged, and a test that the two agree (unit 3).
+- **Q6 (decided; operations).** `remove` (table, set) and `count` (table, queue, set) are admitted: briefs state removal, and Python's container protocol has both. They are not in SICP's text for those structures, and stand provisionally (K13, rule 3). The language has no `init`: it is dropped.
+- **Q7 (decided; effect sentence against an example).** A sentence that contradicts an example is refused (`contradicts_example`), as for a function; a teacher's answer that contradicts a lifted example step is a collision and a repair question (unit 11; acceptance 6).
+
+#### The spec's decisions, for the lead to confirm
+
+Needed to make a unit buildable; none is a ruling and none is in the lead's brief.
+
+- **M-S1. Reserved events.** `before` and `after` are the call's own events; the example compiler's events and every history's events are refused if so named. An obligation scoped to a constructor reads `after` only (a read of `before` is `unsupported_form`, the checker's code).
+- **M-S2. The constructor's unit** is `(class path + ("__init__",))`, kind `method`, present in the declarations' roles through the class's constructor parameters (`brief.roles_for` of the class path).
+- **M-S3. Suspension is whole** (Q4, decided).
+- **M-S4. A default is generated per (method, role), by `at_events`**, never by `free_roles`; its id is `frame:<method path joined by .>:<role>`; the order is the declarations' for methods and the abstract value's for roles.
+- **M-S5. A state is reachable** when every step from the constructor's post-state is pinned (one allowed joint outcome, `Prediction` of kind `allows`); a raise is an outcome, and the state after a raised call is the pinned `after`. Arguments are drawn from the planner's input domains. A node is (the roles' values in role order); a witness is the shortest call sequence (ties by the order of the methods in the declarations, then of the arguments' domains).
+- **M-S6. A probe's kind is `state`** (beside `expression` and `history`), its events the witness prefix's events then the call's, and its assignment the call's arguments and the `r@before` values. Every consumer that branches on `kind` names the new branch (unit 12 lists them).
+- **M-S7. A derived test** of a state probe is a `HistoryObligation` the model predicts: the constructor, the witness calls, the call under test, and one observation call for each observer method needed to separate the target from each pending rival; expectations are the model's predicted results. Its status is the weakest of its deciding premises and its provenance that of the first of them (authority `frame_default`, no span, when the weakest is a default).
+- **M-S8. Observer methods** (design item 10) are found from the obligations' own terms, never from names.
+- **M-S9. Floor and default are one derivation** (design item 7): `rests_on` is read from `deciding`, never from a second partition.
+- **M-S10. A history example's lifting** (unit 11) uses floor states only: where the model's before-state of a step depends on a default, the step is not lifted and the example stays a test.
+- **M-S11. Codes** (Codes Phase 2M adds) are the spec's names, under Communicating Determinism §9 item 1.
+- **M-S12. The proposal forms are unchanged** for state and for selection and mapping (`parse_expr` refuses a comprehension as it does today); the deterministic reader and the operators emit state terms and `Comp`.
+
+#### Codes Phase 2M adds
+
+Not yet in The code table. A unit that first needs a source adds its rows to The code table, its source to `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit. The count is 129 now; unit 6 makes it 132 and unit 11 makes it 133. Phase 2K's counts are rebased on 133 (K5 makes it 138, K6 139). The new rows follow the rows of their source (the Example check's after `not_decidable`), both in the table and in `codes.py`, so that the table and `codes.py` stay equal row for row.
+
+| Source | Code | Remedy | Consumer |
+|---|---|---|---|
+| Frame default | standing | the default holds for this method and role: it is a premise, interpolated, never known; the report names it with what checked it | `report.py` |
+| Frame default | suspended | a known premise, an answer or an example contradicts it: it is suspended with its defeaters and reported; the roles it covered are open and a question is asked where a rival differs | `ask`, `report.py` |
+| Frame default | delivered_on_defaults | the candidate passed every strict check and rests on the defaults the report names: exit 0, a recorded ending distinct from `delivered`; the report and the episode name each default (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5) | `cli.py`, `report.py`, `episode.py` |
+| Example check | defeats_default | the example contradicts the readings only through a frame default: the default is suspended and reported, the reading stands | `confirm.py`, `report.py` |
+
+The source key in `codes.py` is `frame_default`. `delivered_on_defaults` is a recorded ending of the run beside `delivered`, handed back and fault (the Admission rows are unchanged: the bytes were admitted); `consistent`, `contradicts_example`, `bounded`, `unsupported_query` and `not_decidable` of the Example check serve the model as they served the single call: `not_decidable` stays for a reading that reads a role the model does not cover (a class with no abstract value, or an event role). The partition's, the separator planner's and the observer's codes are unchanged: `unobserved` is a named residual in the report (text), not a code, because its remedy is the planner's own `no_separator` ("find another probe, or hand back"). A `defeats_default` does not block a unit's confirmation; a `contradicts_example` does, as before.
+
+#### Prompt text
+
+No unit of this phase carries prompt text. The restatement's wording of the new terms (units 2 and 3) is the deterministic renderer's. The held-out evaluation below is of the reader's entries, which are lexicon forms and not prompt text.
+
+#### Held-out evaluation, a procedure of the phase
+
+Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its own. It decides whether an entry of the third register is kept, and it is also how the lead sees "how it works" (Rohan's words on A): how often the frame default is the intended one.
+
+1. **The categories** (names only; the worker sees no entry of the lexicon, no sentence of the corpus, this phase's spec or BUILD_SPEC at all): (a) a sentence naming what an instance holds; (b) a mutator sentence with an effect verb (stores, adds, removes, appends); (c) the initial state; (d) "does not change anything" and "without removing"; (e) a selector sentence returning something read from the state; (f) a raise or a refusal that reads the state ("when ... is not stored"); (g) a condition on the state's size or emptiness; (h) controls: sentences that state no effect, or an effect outside the register (a pointwise effect, an effect on an argument, a count across instances), written to be refused.
+2. **The set.** A separate worker, which has not read the reader, the lexicon, the corpus or this section, writes N briefs (N fixed by the lead), each a class declaration (constructor and methods with signatures) and sentences over its methods, on varied classes (a store, a queue, a counter, a set, a mix of two roles), and for every sentence the obligations it intends, in the intent language, in the canonical notation the lead gives it (`before.r`, `after.r`, the five state terms); **and, per method, the roles it intends unchanged and the roles it intends changed** (the frame the writer means). The lead reads every pair and strikes a sentence whose intended obligations do not say what it says, before any reading is run.
+3. **Measures**, per entry: (i) the fraction of non-control sentences read; (ii) of those, the fraction whose obligations equal the intended ones exactly, and the list of those that do not; (iii) the number of controls read (it should be 0); and, for the frame: (iv) the fraction of generated frame defaults that the writer's intended frame agrees with, and each default it contradicts, listed (a wrong default); (v) the number of roles the writer intends changed that no sentence states (a default that is missing a sentence, which the system leaves to the default and the tests); (vi) for each default contradicted, whether the run found it (an example or an answer that defeats it) or delivered on it.
+4. **Keeping.** An entry or rule group is kept only if (i) rises and neither (ii) nor (iii) is worse, per entry against the lexicon without it. The frame default is kept as a design while (iv) holds on the held-out set; a fall in (iv) is reported to the lead and Rohan, who decide between his A and B: the default is a ruling and no unit decides it. One set serves one decision round; the set is never committed.
+5. **The corpus** is re-measured as a report: the spans read of the 404 and the refusal reasons, before and after; and, for the briefs of `experiments/stress-20261205/MANIFEST.json` that declare a class, the units with an abstract value, the regions by class and by `rests_on`, the suspended defaults, and the `bounded` count. Never a target ("It's not an engineering "build target", it's a sanity check"); the `bounded` count is expected to rise (design item 10).
+6. The results are recorded in this section, counts and decisions, never the sentences.
+
+#### Modules of Phase 2M
+
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `SEMANTIC_OPERATORS.md`, `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md` | 0: state and effects; rule 2 amended for the frame default; Realization over state | Sonnet | written (uncommitted) |
+| `abstract_value.py` | 1: the abstract value, its sorts, its role keys | Haiku | |
+| `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 2: the five state operators: evaluation, static sort, rendering, wording | Haiku | |
+| `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 3: selection and mapping: `Comp`, `all`, `any`, the comprehension, wording | Haiku | |
+| `obligations.py` | 4: the authority `frame_default` | Haiku | |
+| `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | |
+| `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | |
+| `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet | |
+| `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet | |
+| `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet | |
+| `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku | |
+| `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet | |
+| `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet | |
+| `op_effects.py` | 13: the effects family over effect obligations | Sonnet | |
+| `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py` | 14: the third register's mechanism | Sonnet | |
+| `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | |
+| `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | |
+| the documents | 17: these rows and the rules that changed | Haiku | |
+| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | Sonnet | |
+
+#### Order of Phase 2M
+
+Unit 0 is written with this section. Units 1 to 4 have no dependency (2 and 3 share files, so they are built in order). Unit 5 needs 1 and 2. Unit 6 needs 1, 4 and 5. Unit 7 needs 2, 5 and 6. Unit 8 needs 7. Unit 9 needs 7 and 8. Unit 10 needs 9. Unit 11 needs 6, 7 and 8. Unit 12 needs 8 and 9. Unit 13 needs 1, 2 and 5. Unit 14 needs 1 and 5. Unit 15 needs 14. Unit 16 needs 6, 10, 11, 12 and 14. Unit 17 needs 16. Unit 18 needs 13, 15, 16 and 17. They are built one at a time, in the order 1 to 18, which respects every dependency. The held-out evaluation follows unit 15 and may reverse an entry. Phase 2K builds after this phase and has no unit that this phase depends on.
+
+The tests in every unit are written first and run failing. In every table below the frames are: `Store`: `class Store`, a constructor taking nothing, `def put(self, key: str, value: int) -> None`, `def get(self, key: str) -> int`, `def drop(self, key: str) -> None`, `def size(self) -> int`, with the abstract value `values`, a map from `str` to `int`; `Tally`: `class Tally`, a constructor taking nothing, `def add(self, n: int) -> None`, `def value(self) -> int`, with the abstract value `count`, a counter; `Line`: `class Line`, a constructor taking nothing, `def push(self, item: int) -> None`, `def pop(self) -> int`, `def peek(self) -> int`, with the abstract value `waiting`, a sequence of `int`. `before.r` is `AtEvent("r", "before")` and `after.r` is `AtEvent("r", "after")`. `E` is `KeyError`, `result` the result role, and a term is written as in Phase 2C's tables. A frame's role names follow design item 1.
+
+#### 2M unit 0: the documents (written with this section)
+
+Purpose. The language's account of state and effects, where the language is stated.
+
+Files. `docs/INTENT_LANGUAGE.md` (rulings line; selection and mapping among the means of combination; rule 2 amended for the frame default; the authority list; a section State and effects; the solver's key for a state role; examples of a class), `docs/SEMANTIC_COMPUTER.md` (part 14; the two-sign partition, Over state; the realization scaffold's class paragraph; the source table's Frame default row and the Example check, Deterministic reader and Partition rows), `docs/SEMANTIC_OPERATORS.md` (rulings line; the 12-04 split ruling marked superseded for stated effects; Realization over state), `docs/BUILD_SPEC.md` (this section; the Rulings line; the Modules intro; Order; Tiers). Every heading and every row of the Realization tables is verbatim, since built code and `tests/test_rivals.py` cite them. `docs/FORM.md`, `docs/THESIS.md`, `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are not changed. Depends on. Nothing. Tier Sonnet. Marked written, not committed, until the lead has read it.
+
+Tests. None of its own; every test that reads a document (`tests/test_codes.py`, `tests/test_rivals.py`, `tests/test_manifest.py`, the acceptance and reader tests) passes unchanged; The code table is not touched by this unit.
+
+#### 2M unit 1: `abstract_value.py`, the abstract value
+
+Purpose. Design item 1 and item 2: a class's declared state, its roles with their abstract sorts, and the keys the solver reads them by. Replaces: nothing.
+
+Files. `uroboros/abstract_value.py`, `tests/test_abstract_value.py`, the module row of this document. Depends on. Nothing. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+ABSTRACT_SORTS = ("map", "set", "sequence", "counter", "scalar")
+RESERVED_EVENTS = ("before", "after")
+StateRole(name, abstract, element_sorts)
+    # frozen. abstract in ABSTRACT_SORTS. element_sorts: map (key sort, value sort); set and sequence (element sort,); counter (); scalar (the sort,).
+    # ValueError for an unknown abstract sort, the wrong number of element sorts, an element sort outside values.SORTS, or a name that is not an identifier
+StateRole.concrete -> str                       # map "dict", set "set", sequence "list", counter "int", scalar its sort
+AbstractValue(id, unit, roles, status, provenance)
+    # frozen. unit: the class path; roles: a tuple of StateRole. ValueError: no roles, a duplicate role name, a role named "before" or "after",
+    # and, for status and provenance, the rules of an Obligation (obligations._validate), "interpolated" included
+state_roles(av) -> dict[str, str]               # role name -> concrete sort
+role_key(role, event) -> str                    # "values@before": the solver's key; ValueError for an event outside RESERVED_EVENTS
+constructor_path(unit) -> tuple[str, ...]       # unit + ("__init__",)
+```
+
+Rules.
+
+1. An `AbstractValue` is never a premise by itself and has no sign; it is a declaration. A `proposed` one is read by nothing downstream except the confirmer's restatement; defaults and probes read only a `known` one.
+2. A class has at most one `AbstractValue`; a second sentence for the same class adds roles to it in the reader (unit 14), not a second value.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `StateRole("values", "map", ("str", "int")).concrete` | `"dict"` |
+| `StateRole("n", "counter", ())`, `("q", "sequence", ("int",))`, `("s", "set", ("str",))`, `("x", "scalar", ("float",))` | concrete `"int"`, `"list"`, `"set"`, `"float"` |
+| `StateRole("values", "map", ("str",))` | ValueError (arity) |
+| `StateRole("values", "tree", ())` | ValueError |
+| `StateRole("values", "map", ("str", "widget"))` | ValueError (sort) |
+| an `AbstractValue` of two roles named `values` | ValueError |
+| a role named `before` | ValueError |
+| status `known` and authority `brief` with no span | ValueError, as for an `Obligation` |
+| `state_roles` of the `Store` value | `{"values": "dict"}` |
+| `role_key("values", "before")`; `role_key("values", "later")` | `"values@before"`; ValueError |
+| `constructor_path(("m", "Store"))` | `("m", "Store", "__init__")` |
+
+#### 2M unit 2: the five state operators
+
+Purpose. Design item 3: the terms over a state, with their evaluation, their static sort and their wording. Replaces: nothing.
+
+Files. `uroboros/terms.py` (`OPS`: `put` 3, `delete` 2, `adjoin` 2, `append` 2, `tail` 1; they are in `OPS` as the internal operators are, and the docstring says so), `uroboros/evaluate.py`, `uroboros/operators.py` (`static_sort`), `uroboros/proposal_expr.py` (`render_term` shows each as a call; `parse_expr` does not parse them), `uroboros/restatement.py` (`words`), their tests. Depends on. Nothing. Tier Haiku.
+
+Rules.
+
+1. Evaluation. Keys and elements are matched by `values.same`, as `getitem` on a dict does. `put(m, k, v)`: the dict `m` with `k` mapped to `v` (an existing key equal under `values.same` is replaced, else added); `Undefined("put: not a map")` for a non-dict; `Undefined("put: key collision")` when the result cannot be held as a Python dict (two keys equal under `==` but not under `values.same`). `delete(c, x)`: a dict without key `x`, or a set or frozenset without element `x`; `Undefined("delete: absent")` when it is absent; `Undefined("delete: not a map or set")` otherwise. `adjoin(s, x)`: the set with `x` (idempotent); `Undefined` for a non-set. `append(q, x)`: the list with `x` last; `Undefined` for a non-list. `tail(q)`: a non-empty list without its first item; `Undefined("tail: empty")` otherwise. Every other rule of `evaluate` (an Undefined argument propagates, `UNLISTED` and a `Raised` argument are Undefined) applies.
+2. Static sort: `put`, `delete`, `tail` have the sort of their first argument; `adjoin` is `set`; `append` is `list`; a first argument whose sort is not settled gives no sort.
+3. `render_term` writes `put(values@before, key, value)`; `parse_expr` of the same text is refused as any call outside its list is (a test pins the code it gives today for an unknown call, whatever it is). `restatement.words`: `put(m, k, v)` is "m with v stored under k"; `delete(c, x)` "c without x"; `adjoin(s, x)` "s with x added"; `append(q, x)` "q with x added at the end"; `tail(q)` "q without its first item"; an `AtEvent` at `before` reads "the values before the call" and at `after` "the items after the call" (the existing wording is kept for any other event).
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `put({"a": 1}, "b", 2)`; `put({"a": 1}, "a", 2)` | `{"a": 1, "b": 2}`; `{"a": 2}` |
+| `put([1], "a", 2)`; `put({1: "x"}, True, "y")` | Undefined; Undefined (key collision) |
+| `delete({"a": 1, "b": 2}, "a")`; `delete({"a": 1}, "z")` | `{"b": 2}`; Undefined |
+| `delete({1, 2}, 2)`; `delete({1, 2}, 3)`; `delete([1], 1)` | `{1}`; Undefined; Undefined |
+| `adjoin({1}, 2)`; `adjoin({1}, 1)`; `adjoin([1], 2)` | `{1, 2}`; `{1}`; Undefined |
+| `append([1], 2)`; `append((1,), 2)` | `[1, 2]`; Undefined |
+| `tail([1, 2, 3])`; `tail([])` | `[2, 3]`; Undefined |
+| `put(Role d, "k", Lit 1)` with `d = {}` and with `d` UNLISTED | `{"k": 1}`; Undefined |
+| `static_sort(put(Role("d", "dict"), k, v))`; `adjoin`; `append`; `tail(Role("q","list"))` | `"dict"`; `"set"`; `"list"`; `"list"` |
+| the wording of each of the five; of `before.values` and `after.values` | as in rule 3 |
+| every other operator's evaluation and every existing test | unchanged |
+
+#### 2M unit 3: selection and mapping terms
+
+Purpose. Design item 13 (Rohan, "Yes it should"): the filter and map stages of SICP §2.2.3 have a term, so a program over a sequence is enumerate, filter, map, accumulate. Replaces: nothing; `Quant` is unchanged.
+
+Files. `uroboros/terms.py` (`Comp(kind, binder, source, body)`; `OPS`: `all` 1, `any` 1; `free_roles`, `free_vars`, `at_events`, `substitute`), `uroboros/evaluate.py`, `uroboros/operators.py` (`static_sort`), `uroboros/proposal_expr.py` (`render_term` only: no parse), `uroboros/restatement.py`, their tests. Depends on. Nothing (built after unit 2, which shares its files). Tier Haiku.
+
+Rules.
+
+1. `Comp.kind` is `filter` or `map` (ValueError otherwise). `source` is a term; `body` a term that may read `Var(binder)`. `free_roles(Comp)` is the source's and the body's; `free_vars` is the body's minus the binder, plus the source's; `substitute` is capture-avoiding as `Quant`'s is (a renamed binder is free in no replacement, no body, and bound nowhere inside it).
+2. Evaluation. `source` must evaluate to a list, tuple, set, frozenset or str (a set or frozenset taken in order of (type name, repr), as a quantifier takes it), else `Undefined("filter: not a sequence")`. `filter` keeps, in order, the elements at which the body is `True`; an element at which it is not a bool, or is Undefined, makes the whole Undefined (membership unknown is not false). `map` is the list of the body's value at each element, Undefined if any is. The result is a list.
+3. `all` and `any` are unary over a list or tuple of Booleans, with a `Quant`'s Kleene rules (`all` of an empty sequence is True, `any` False; one False decides `all` and one True decides `any`, whatever else is Undefined; a non-bool element is Undefined). A test pins that `Quant("all", x, xs, p)` and `Op("all", (Comp("map", x, xs, p),))` agree at every assignment of a small grid (Q5, decided).
+4. Static sort: a `Comp` of kind `map` is `list`; of kind `filter` the source's sort; `all`, `any` are `bool`.
+5. `proposal_expr`. **The formula rung's parse is not widened** (the lead, 2026-12-08; the 2026-12-04 ruling that the 4B proposes in the two proposal forms stands): `parse_expr` of a comprehension is refused as it is today, and `all(p for x in xs)`, `any(...)` still parse to `Quant`. A `Comp` enters the intent language through its terms, its evaluation, its rendering and the deterministic reader's emission (and the operators', where one builds it). `render_term` writes a `filter` as `[x for x in <source> if <body>]`, a `map` as `[<body> for x in <source>]`, and a `map` over a `filter` on the same binder as one comprehension; a nested one as a parenthesized source; it is display and restatement text, as it is for `AtEvent`. No entry of this phase's third register emits a `Comp`; a form that does is a later register's, with its own held-out evaluation.
+6. `restatement.words`: a `filter` is "the items of S for which B"; a `map` is "B for each item of S".
+
+Tests that must fail before the unit exists (`xs = [1, -2, 3]`):
+
+| Case | Expected |
+|---|---|
+| `Comp("filter", "x", Role xs, gt(Var x, 0))` | `[1, 3]` |
+| `Comp("map", "x", Role xs, mul(Var x, 2))` | `[2, -4, 6]` |
+| `sum(Comp("map", x, Comp("filter", x, xs, gt(x, 0)), mul(x, x)))` | `10` |
+| `filter` at `xs = [1, "a"]` with `gt(x, 0)`; at `xs = 5` | Undefined; Undefined |
+| `all(map(x > 0))` at `[1, 2]`, `[1, -1]`, `[]`; `any` at `[]` | `True`, `False`, `True`; `False` |
+| `all` of `[Undefined, False]` and of `[Undefined, True]` | `False`; Undefined |
+| `substitute(Comp("map", "x", xs, add(Var x, Role y)), {"y": Var x})` | the binder is renamed, the replacement's `x` stays free |
+| `parse_expr("[x for x in xs if x > 0]", {"xs": "list"})`, `"{x for x in xs}"`, `"[x for x in xs for y in xs]"` | refused, with the code `parse_expr` gives for them today (a test pins it) |
+| `render_term` of the `filter`, of the `map`, of the `map` over a `filter` | the comprehension texts of rule 5, parenthesized as the renderer always does |
+| `parse_expr("all(x > 0 for x in xs)", ...)` | a `Quant`, as before |
+| `Quant("all", x, xs, p)` against `all` over `map`, on the grid | equal at every assignment |
+| the wording of a `filter` and a `map` | as in rule 6 |
+| every existing test | unchanged |
+
+#### 2M unit 4: the authority `frame_default`
+
+Purpose. Design item 6: the language holds a default as an interpolated obligation with its own authority, and nothing else may promote it. Rohan, 2026-12-08, "Let's go with A for now". Replaces: the rule that `interpolated` takes `person` or `operator` only.
+
+Files. `uroboros/obligations.py` (`AUTHORITIES`, `_validate`, `FRAME_DEFAULT`, `is_default`), each consumer of `AUTHORITIES` that `grep` finds (named in the unit's report), `tests/test_obligations.py`. Depends on. Nothing. Tier Haiku.
+
+Rules.
+
+1. `AUTHORITIES = ("brief", "person", "operator", "frame_default")`. `Provenance("frame_default", None)` is valid with status `interpolated` and no span; with status `known` or `proposed`, or with a span, ValueError. Every other combination is as it was. `is_default(ob)` is `True` for an obligation or history obligation whose authority is `frame_default`.
+2. `weakest` is unchanged: a conclusion resting on a default is `interpolated`.
+3. The solver already contributes an `interpolated` premise (only `proposed` contributes nothing), and `separators` already takes `known` and `interpolated` obligations of a unit into its target set: a default enters the computation with no change to either. A test pins it: `decide` over a default is `entailed` with status `interpolated`, and the plan's unit holds it.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `Obligation(..., "interpolated", Provenance("frame_default", None))` | valid |
+| the same with status `known`; with `proposed`; with span `(0, 5)` | ValueError, ValueError, ValueError |
+| `interpolated` with authority `person`, `operator`; with `brief` | valid; valid; ValueError (unchanged) |
+| `is_default` of each | True only for the first |
+| `decide(query, (a default premise,), ...)` where the default entails the query | `entailed`, status `interpolated` |
+| `weakest(("known", "interpolated"))` | `interpolated` |
+| `separators.plan` over a unit holding a default | the unit's target set holds it |
+| every existing test | unchanged |
+
+#### 2M unit 5: `effect_roles.py`, the roles of an effect obligation and its checks
+
+Purpose. Design item 2: a method's role table holds the abstract value's roles, an effect obligation is checked against them, and the brief carries the abstract values so every module that holds a brief sees them. Replaces: nothing.
+
+Files. `uroboros/effect_roles.py`, `uroboros/brief.py` (`Brief.abstract: tuple = ()`, a defaulted last field; `read_brief` leaves it empty), `uroboros/operators.py` (`role_table` takes the state roles through `roles_with_state`), `tests/test_effect_roles.py`, `tests/test_operators.py`. Depends on. Units 1 and 2. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+roles_with_state(brief, path) -> dict[str, str]
+    # roles_for(brief.declarations, path) plus, for a method of a class with a known AbstractValue, its roles (name -> concrete sort);
+    # for the constructor path (unit 1's constructor_path) the class's constructor parameters plus the roles; a path of no such class: roles_for
+check(ob, brief) -> tuple[str, str]
+    # (code, detail): ("admitted", "") or a code of the Proposal checker's: "unsupported_form" or "type_mismatch"
+```
+
+Rules for `check` (M-S1).
+
+1. Every `at_events` pair of the obligation's body and applicability has event `before` or `after` and a role of the abstract value of its scope's class; any other pair is `unsupported_form`. A plain `Role` of a state role (read with no event) is `unsupported_form`. At a constructor scope an event `before` is `unsupported_form`.
+2. An obligation whose scope is a method of a class with no known abstract value and that reads a pair is `unsupported_form`.
+3. The two sides of an `eq` or `ne` whose sorts are both settled (`operators.static_sort` with `roles_with_state`) and differ are `type_mismatch`; a state role's sort is its concrete sort.
+4. A history whose event is named `before` or `after` is refused by the example compiler's checks (`syntax`, the line named) and by the checker (`unsupported_form`).
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `roles_with_state(brief, ("m", "Store", "put"))` | the parameters `key: str`, `value: int`, the result `result: none` (declared `-> None`), and `values: dict` |
+| `roles_with_state(brief, ("m", "Store", "get"))` | `key`, `result: int`, `values: dict` |
+| `roles_with_state(brief, ("m", "Store", "__init__"))` | `values: dict` and no parameter |
+| `roles_with_state(brief, ("m", "other"))` | what `roles_for` gives |
+| `check` of `eq(after.values, put(before.values, key, value))` at `put` | admitted |
+| the same at the constructor | `unsupported_form` (a `before`) |
+| `eq(after.values, 5)` | `type_mismatch` |
+| `eq(Role("values", "dict"), {})` (no event) | `unsupported_form` |
+| `eq(after.nope, {})` | `unsupported_form` |
+| a history call whose event is `before` | refused |
+| `operators.role_table` of a `put` obligation | holds `values` |
+
+#### 2M unit 6: `frame_default.py`, the defaults and their suspension
+
+Purpose. Design items 6 and 9: the defaults as a pure function of the known set, and the rule that suspends them together. Replaces: nothing.
+
+Files. `uroboros/frame_default.py`, `uroboros/codes.py` (the `frame_default` source and its three rows), `tests/test_frame_default.py`, `tests/test_codes.py` (`SOURCE_NAMES["Frame default"] = "frame_default"`; the count 129 to 132), the code table of this document and the module row. Depends on. Units 1, 4 and 5. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+SOURCE = "frame_default"
+Suspension(default_id, defeaters, origin)      # frozen. defeaters: the other deciding ids; origin: "premises", "example" or "answer"
+Settled(premises, suspended)                   # frozen. premises: the premises without the suspended defaults; suspended: Suspensions in the order of the ids
+defaults(brief, known) -> tuple[Obligation, ...]
+    # known: obligations whose status is known or interpolated and whose authority is not frame_default (a proposed one, and a default given by mistake, are ignored)
+settle(premises, deciding_of, origin) -> Settled
+    # deciding_of(premises) -> the ids of a minimal contradiction of those premises (inconsistent, or the refutation of an example's outcome), () when there is none
+code_of(default_id, settled) -> str            # "suspended" if it is in settled.suspended, else "standing"
+```
+
+Rules.
+
+1. `defaults` (design item 6, M-S4). For each abstract value that is `known`, for each declared method of its class other than `__init__`, in the declarations' order, and for each role in the abstract value's order: let `named` be the obligations of `known`, of any sign, whose scope applies to the method (`scope.applies`, so a class's obligation counts) and that have `(role, "after")` in `at_events` of their body or their applicability. The **gap default** has id `frame:<path joined by ".">:<role>`, sign `required`, applicability `G` (the conjunction of `not(A)` over the applicability of each of `named`, `Lit(True)` when `named` is empty; none when some `A` is `Lit(True)`), body `eq(after.role, before.role)`. For each required obligation of `named` whose body is `eq(getitem(after.role, k), v)` in either order, a **pointwise default** with id `frame:<path>:<role>:pointwise:<obligation id>`, applicability the obligation's, body `eq(delete(after.role, k), ifelse(in(k, before.role), delete(before.role, k), before.role))`. All are status `interpolated`, provenance `("frame_default", None)`. The result is a pure function of its arguments, and mutates neither.
+2. `settle` (design item 9, M-S3). Take `ids = deciding_of(premises)`. If it holds no frame default, stop. Else remove **every** frame default in `ids`, record a `Suspension` for each (its defeaters the non-default ids of `ids`, and the other defaults removed in the same step), and repeat on what remains, until `deciding_of` holds none or is empty. No default is chosen by its position; the removal of a set is one step. A premise set whose contradiction holds no default is returned unchanged: Phase 2S's collision and `contradicts_example` are not this unit's.
+3. A role is "named" by `at_events` only, never by `free_roles`, which counts an `AtEvent` by its role name and merges before with after.
+
+Tests that must fail before the unit exists (`Store`; `known` as named):
+
+| Case | Expected |
+|---|---|
+| `known` holds `put`'s `after.values == put(...)`, `get`'s `result == getitem(before.values, key)`, `drop`'s `after.values == delete(...)`, `size`'s `result == len(before.values)` | defaults for `get` and `size`, none for `put` and `drop`; ids `frame:m.Store.get:values`, `frame:m.Store.size:values` |
+| `known` is empty | a default for each of the four methods; none for `__init__` |
+| `known` holds `put`'s pointwise `eq(getitem(after.values, key), value)` (required, applicability `Lit(True)`) | no gap default for `put` (its applicability is `Lit(True)`); one pointwise default `frame:m.Store.put:values:pointwise:<id>` with the body of rule 1 |
+| the same pointwise obligation under applicability `ge(value, 0)` | a gap default for `put` with applicability `not(ge(value, 0))`, and the pointwise default under `ge(value, 0)` |
+| a whole-value effect `eq(after.values, put(...))` under applicability `ge(value, 0)` | a gap default with applicability `not(ge(value, 0))` |
+| `known` holds an obligation whose applicability names `after.values` but not its body, under `Lit(True)` | no gap default (the applicability counts) |
+| a `forbidden` obligation naming `after.values` under `Lit(True)` | no gap default |
+| a class-scoped obligation naming `after.values` under `Lit(True)` | no gap default for any method of the class |
+| a `proposed` obligation naming `after.values`, and an abstract value that is `proposed` | defaults for the first case; none for the second |
+| two roles, `values` and `count`, a sentence for `values` only | a default for `count` only |
+| `defaults` called twice, and with `known` reordered | equal; a reordering changes nothing but the declared orders |
+| `settle` where the deciding set is `{frame:..., a}` | the default removed, `a` kept, one `Suspension` (defeaters `("a",)`) |
+| `settle` where the deciding set is `{frame:1, frame:2, a}` | both removed in one step; neither is preferred |
+| `settle` where the contradiction holds no default | unchanged |
+| `settle` where, after removing one default, a second contradiction holds another | both suspended, in two rounds |
+| `code_of` | `suspended` and `standing` |
+| `tests/test_codes.py` | 132 rows; the Frame default rows follow the Partition rows, in the table and in `codes.py` |
+
+#### 2M unit 7: `state_outcome.py`, the joint outcome at a state probe
+
+Purpose. Design item 5 and item 9: the outcome of a call at a state and arguments, joint over the result and every `after` role, decided by the solver; defaults suspended where they contradict. Replaces: nothing (the expression unit's outcome is unchanged).
+
+Files. `uroboros/state_outcome.py`, `uroboros/separators.py` (`ProbeOutcome` gains `rests_on: tuple = ()` and `suspended: tuple = ()`; `_computed` reads a `r@before` key of the assignment as it reads an input), `tests/test_state_outcome.py`, `tests/test_separators.py`. Depends on. Units 2, 5 and 6. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+outcome_at(brief, premises, path, assignment, ceiling) -> separators.ProbeOutcome
+    # path: a method or constructor path of a class with a known abstract value. assignment: (name, value) pairs: the parameters and the "r@before" keys
+    # (none for a constructor). premises: the known and interpolated obligations of the unit with the defaults (unit 6's defaults(brief, known) added by the caller).
+```
+
+Rules.
+
+1. The input roles and the `r@before` keys are closed singleton domains. The outputs are the result role, when `roles_with_state` has one, and each `r@after` key for every role `r` of the abstract value, each an open `Domain` of the named values of its sort: the values the premises' terms compute at the assignment (each subterm whose keys are all assigned, evaluated, when defined), the `before` value of the role, fresh values (as many as there are outputs of that sort), and `UNLISTED`.
+2. A joint outcome is a tuple of (key, value) pairs in sorted key order. It is allowed iff the solver does not refute the conjunction `and(eq(o1, v1), eq(o2, v2), ...)` from the premises scoped to the path; the allowed set is the product of the output domains' values the premises do not refute, taken coordinate by coordinate first (a value refuted alone is dropped from the product) and then jointly. A product beyond `ceiling` is `undecided = "bounded"`, the ProbeOutcome's existing meaning.
+3. `signs`, `deciding` and `excluded` are as for an expression unit (`obligations.sign_at`, `sign_over`; the preconditions that are False). `rests_on` is the ids among `deciding` that are frame defaults (`obligations.is_default`).
+4. If the premises are inconsistent at the probe (no joint outcome is allowed), `frame_default.settle` is applied with the solver's deciding ids, and the outcome is recomputed without the suspended defaults; `suspended` holds the suspended ids. If it is still empty, the outcome is a collision, as for an expression unit.
+5. A path with no result role and no abstract value has no outcome (a ValueError: the caller does not ask).
+
+Tests that must fail before the unit exists (`Store`; premises as named; `P` is `put`'s `after.values == put(before.values, key, value)`; `G` is `get`'s `result == getitem(before.values, key)`; `C` is the constructor's `after.values == {}`):
+
+| Case | Expected |
+|---|---|
+| constructor, no arguments, with `C` | allowed exactly `(("values@after", {}),)`, the one coordinate (a constructor has no result role); `deciding == ("C",)` |
+| `put`, before `{}`, key `"a"`, value 1, with `P` | allowed exactly `(("values@after", {"a": 1}), ("result", None))` |
+| `put` at a state `{"a": 1}`, key `"a"`, value 2 | allowed `values@after == {"a": 2}`, `result` `None` |
+| `get`, before `{"a": 1}`, key `"a"`, with `G` and the default for `values` | allowed `(("values@after", {"a": 1}), ("result", 1))`; `rests_on == ("frame:m.Store.get:values",)` |
+| `get`, before `{}`, key `"a"` | `getitem` is Undefined, `G` constrains nothing: the result's allowed values are every named value and `UNLISTED` (several outcomes); the state coordinate is still pinned by the default |
+| `size`, before `{"a": 1}` with `result == len(before.values)` | allowed result 1 |
+| `drop`, before `{}`, key `"z"`, with `after.values == delete(before.values, key)` | the `values@after` outcomes are every named value and `UNLISTED` (Undefined is unresolved); `result` is `None` |
+| `put` with a second premise `after.values == {}` | allowed `()`: a collision |
+| `size` where a known premise forces `after.values == {}` at `before = {"a": 1}` beside the default | the default is in the deciding set of the inconsistency: suspended; the outcome is recomputed and `suspended == ("frame:m.Store.size:values",)` |
+| product of domains beyond `ceiling` | `undecided == "bounded"` |
+| an expression unit's `outcome` (no state role) | unchanged (every existing test) |
+
+#### 2M unit 8: `state_model.py`, the model of a class
+
+Purpose. Design item 10: the reachable states, a history simulated against the model, and the observer methods. Replaces: nothing.
+
+Files. `uroboros/state_model.py`, `tests/test_state_model.py`. Depends on. Unit 7. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+Node(state, witness, rests_on)                 # frozen. state: ((role, value), ...) in the abstract value's role order; witness: ((method, args), ...) from construction; rests_on: ids of frame defaults used by the steps of the witness
+Graph(nodes, edges, bounded, unreached)        # frozen. edges: (node index, method, args, successor index or None). bounded: True when the ceiling cut it. unreached: (node index, method, args, why) for each step not pinned
+reachable(brief, premises, path_of_class, ceiling) -> Graph
+Step(call, before, outcomes, pinned, after, rests_on)    # frozen. outcomes: the allowed joint outcomes; pinned: exactly one; after: the state after when pinned, else None
+Trace(steps, complete)                                   # frozen. complete: True when every step was pinned
+simulate(brief, premises, path_of_class, calls) -> Trace # calls: ((method, args), ...) after construction (the constructor's own arguments first, as ("__init__", args))
+observers(brief, premises, path_of_class) -> dict[str, tuple[str, ...]]   # role -> method names
+```
+
+Rules.
+
+1. `reachable` starts at the constructor's post-state, taken from `outcome_at` of the constructor: it is a node only if exactly one joint outcome is allowed (pinned); an unpinned initial state gives a `Graph` with no node and `unreached` naming the constructor (an initial value no sentence states is open). From each node it applies each method of the class with each assignment of the product of the planner's input domains for that method's parameters; a step whose outcome is pinned adds (or finds) the successor node, and a step that is not pinned is an `unreached` entry and ends that path. Nodes are the states of M-S5, deduplicated by `values.same`; a node's witness is the first found in breadth-first order (ties by the order of the declarations, then of the arguments' domains). The number of steps examined is bounded by `ceiling`: beyond it `bounded` is True.
+2. A raise is an outcome: a step whose pinned outcome has the result `Raised(E)` has the successor of its pinned `after` coordinates.
+3. `simulate` runs the calls from the initial node, each step by `outcome_at` at the current state and the call's literal arguments; `pinned` and `after` as above; once a step is not pinned, the trace stops at the first step that is not pinned, with `complete = False`, and the later calls are not given a step.
+4. `observers` (design item 10, M-S8): a method `m` observes role `r` if, among the obligations scoped to `m`, none names `(r, "after")` except `eq(after.r, before.r)` (by term equality) or the frame default's, and some obligation's body or applicability names `(r, "before")` and the result role. The order is the declarations'.
+5. `rests_on` of a node and of a step is the union of the `rests_on` of the outcomes of its steps.
+
+Tests that must fail before the unit exists (`Store`; premises `C`, `P`, `G`, `D` (`after.values == delete(before.values, key)`), `S` (`result == len(before.values)`) and the defaults; input domains: keys `"a"`, `"b"`, values 1, 2):
+
+| Case | Expected |
+|---|---|
+| `reachable` | the initial node `{}` with witness `()`; `{"a": 1}` with witness `(("put", ("a", 1)),)`; a node for each subset-and-values up to the ceiling; no node reached through `drop` of an absent key (not pinned: `delete` Undefined) and an `unreached` entry for it |
+| the same with a small `ceiling` | `bounded` True |
+| `simulate(calls)` of `put("a", 1)`, `get("a")` | two pinned steps, `complete`, the second step's outcome has `result == 1` |
+| `simulate` of `get("a")` first | the step is not pinned (result open); `complete == False`; one step |
+| `simulate` of `put("a", 1)`, `size()` | the `size` step's `rests_on` holds the default of `size` (its `values` after) and `S` is known: `result == 1` |
+| `observers` for `values` | `("get", "size")` (each names `values@before` and the result, and `after.values` only by the default) |
+| `observers` for a mutator | `put` and `drop` are not observers |
+| a class where no method reads `values@before` in a result | `observers` gives `()` for `values` |
+| `reachable` twice | equal |
+
+#### 2M unit 9: `state_unit.py`, the state unit of the planner
+
+Purpose. Design item 5 and item 10: the planner's unit for a method or constructor with state roles, its probes of kind `state`, its rivals, its cover. Replaces: nothing (an expression unit is unchanged).
+
+Files. `uroboros/state_unit.py`, `uroboros/separators.py` (`Probe.kind` admits `"state"`; `_build`, `_unit_key`, `_groups`, `_enumerate`, `outcomes_at`, `plan` and `predict` route a unit whose obligations read a state role to `state_unit`; `_Unit` is the union of three), `tests/test_state_unit.py`, `tests/test_separators.py`. Depends on. Units 7 and 8. Tier Sonnet.
+
+Rules.
+
+1. The unit's probes are, for each node of `state_model.reachable` and each assignment of the method's parameters from the product of its input domains, `Probe(path, assignment, "state", events)`, where `assignment` is the parameters and the `r@before` pairs, and `events` the witness's call events (`e1`, ...) then the call's. The constructor's probes are its arguments' assignments, with no before. `probe_key` includes `kind` and `events` as it does.
+2. A rival's directions, predictions and cover are as for an expression unit, over the joint outcome: `Prediction.allowed` is the allowed joint outcomes of `outcome_at` for the target set and for the rival set; `kind` is `allows` or `allows_nothing`. Direction `fence` or `narrowing` is as in the table of the planner; `no_separator` is a rival no probe separates, so a rival whose difference no observer method reads is `no_separator` once the tests are derived (unit 12), and is reported `unobserved` (unit 16).
+3. `σ` is the sum over units as before; a state unit's probes are bounded by `ceiling` and a rival the cut probes do not separate is `bounded`.
+4. `outcomes_at` returns, for a state unit, one `ProbeOutcome` per probe, with `rests_on` and `suspended`.
+
+Tests that must fail before the unit exists (`Store`, the premises of unit 8, the rival `change_sign`'s of `P`, the planner's `ceiling` as named):
+
+| Case | Expected |
+|---|---|
+| probes of `put` | `kind == "state"`, one per (node, key, value) up to the ceiling; the events of a probe at a witness of two calls are `("e1", "e2", "e3")` |
+| the constructor | probes with no `before` pair |
+| a rival of `P` that stores nothing (`after.values == before.values`) | separating at the probes where `put` would change the state; direction `fence` where the rival allows what `P` forbids |
+| the cover | the minimum number of state probes separating every separable rival; `sigma` the sum |
+| `outcomes_at` for the `size` method | a region per node; `rests_on` holds the default of `size` |
+| a rival no observer separates (a role no method reads) | `no_separator` after unit 12; before it, the planner's own answer is `separating` |
+| an expression unit's plan | byte-for-byte unchanged (every existing test) |
+| a unit beyond the ceiling | its unseparated rivals are `bounded` |
+
+#### 2M unit 10: `rests_on` and `suspended` on the region
+
+Purpose. Design item 7: the floor is read from the one derivation. Replaces: nothing.
+
+Files. `uroboros/partition.py` (`Region` gains `rests_on: tuple = ()` and `suspended: tuple = ()` copied from the `ProbeOutcome`), `tests/test_partition.py`. Depends on. Unit 9. Tier Haiku.
+
+Rules. The class of a region is read as before, from the outcomes the premises allow; `rests_on` and `suspended` are the outcome's, unchanged. A region is *warranted at the floor* iff `rests_on == ()`; the property `floor` of `Partition` is the tuple of such regions and `useful` the rest. A region with `suspended` non-empty is open where a pending rival differs there, and is asked.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| a region over a state probe whose deciding ids hold a default | `rests_on` that id; not in `floor` |
+| a region whose deciding ids hold only known premises | `rests_on == ()`; in `floor` |
+| a region built from a `ProbeOutcome` with `suspended` set | `suspended` carried |
+| `Partition.floor` and `useful` | disjoint, and together every region |
+| a partition of expression units | unchanged (every existing test) |
+
+#### 2M unit 11: `example_check.py`, history examples decided against the model
+
+Purpose. Design item 9 and item 10: a history example of a class is decided by simulating it; where it contradicts only through a default, the default is suspended and the reading stands; a step the floor model determines is lifted into a premise. Rohan, 2026-12-08, "which is then checked against the formal spec so a proposed, interpolated reading can be allowed to stand so long as it passes the strict compiler style/specification contract". Replaces: `not_decidable` for a reading of a class whose abstract value covers the roles it reads.
+
+Files. `uroboros/example_check.py`, `uroboros/codes.py` (Example check: `defeats_default`, after `not_decidable`), `tests/test_example_check.py`, `tests/test_codes.py` (the count 132 to 133), the code table of this document. Depends on. Units 6, 7 and 8. Tier Sonnet.
+
+Frozen interface additions.
+
+```
+check(...)  # unchanged signature; Finding.code may now be defeats_default; Finding.deciding holds the defaults' ids for it
+lift(examples, brief, premises, ceiling) -> tuple[Obligation, ...]
+    # the point premises of unit 11's rule 4, known, authority brief, provenance the example's lines
+```
+
+Rules.
+
+1. A history example whose calls are of one class with a known abstract value is decided by `simulate` over the readings (as known, with `frame_default.defaults(brief, readings)` added), the calls being the example's, its literals the arguments. At each step with a stated outcome, the stated value (a return) or class (a raise) is compared with the step's allowed outcomes: not among them is **refuted**; among them but not the only one is **allowed**; the only one **entailed**.
+2. The verdicts: every step entailed or allowed is `consistent`; a refuted step whose minimal deciding ids hold no frame default is `contradicts_example`, naming the example's lines, as for a function; a refuted step whose deciding ids hold one or more frame defaults is `defeats_default` with those ids, and the default is suspended (`frame_default.settle`, origin `example`) and the check is run again over the readings without it, which is then `consistent`, `contradicts_example` or `defeats_default` of another default; `bounded` and `unsupported_query` as for a single call; `not_decidable` only for a reading that reads a role outside the abstract value (an event role) or a class with no known abstract value, and an expression obligation of a method that reads only its parameters and result is evaluated as it is today.
+3. A step whose before-state is open (the trace was not `complete`) is `allowed` for the stated outcome, and the check says `consistent` with the detail "state open after <call>"; it is never `contradicts_example`.
+4. `lift` (M-S10). For each step of an example with a stated outcome whose before-state the *floor* model determines (a trace through readings that are known, with no default used: `rests_on == ()` for every step so far), one `Obligation`: required, scoped to the method, applicability `and` of `eq(Role p, literal)` for each parameter and `eq(before.r, state value)` for each role, body `eq(result, value)` for a return or `eq(result, raises(E))` for a raise, status `known`, authority `brief`, provenance the lines of the example. It is a solver premise, DOF⁺ by authority; a step the floor does not determine is not lifted and its example stays a test.
+
+Tests that must fail before the unit exists (`Store`, `known` readings `C`, `P`, `G`, `D`, `S` unless named; example blocks as doctest):
+
+| Case | Expected |
+|---|---|
+| `s = Store(); s.put("a", 1); s.get("a")` expecting `1` | `consistent`; the model decided it, no `not_decidable` |
+| the same expecting `2` | `contradicts_example`, naming the lines (deciding holds `P`, `G`, no default) |
+| `s = Store(); s.put("a", 1); s.size()` expecting `1`, with readings `C`, `P`, `S` | `consistent` |
+| `s = Store(); s.put("a", 1); s.drop("a"); s.size()` expecting `1`, readings `C`, `P`, `S`, and no sentence for `drop` | `defeats_default`, deciding `("frame:m.Store.drop:values",)`; the default suspended; the finding does not block the unit |
+| the same, with `D` among the readings | `contradicts_example` (the readings force the other outcome) |
+| `s = Store(); s.get("a")` expecting `KeyError`, with `G` only | `consistent` (allowed: `getitem` Undefined, the result open) |
+| `s = Store(); s.drop("a"); s.size()` expecting `0`, with `D` | `consistent`, detail "state open after drop" |
+| a reading of a class with no abstract value | `not_decidable`, as before |
+| `lift` of the first example | one premise, the `get` step: scoped to `get`, applicability `and(eq(key, "a"), eq(before.values, {"a": 1}))`, body `eq(result, 1)` |
+| `lift` of the `size` example above, with no sentence for `drop` | the `size` step is not lifted: its before-state used the default of `drop`; the example stays a test |
+| `lift`, then a teacher's answer `get("a")` is `2` at that state | the partition has a collision at that state; the repair question names the example's lines (Phase 2S, `yield_on_region` with "the example yields") |
+| the count of `tests/test_codes.py` | 133 |
+
+#### 2M unit 12: `state_tests.py`, a state probe as a test and as a question
+
+Purpose. Design item 10: the enrolled test of a state probe is a history the model predicts, which the observer runs through the public calls of the class; the question of an open state region shows the same history for each reading. Replaces: nothing.
+
+Files. `uroboros/state_tests.py`, `uroboros/next_move.py` (test enrolment from the plan's cover derives a history for a probe of kind `state`), `uroboros/questions.py` (the probe kinds at lines 91 and 407 gain `state`), `tests/test_state_tests.py`, `tests/test_next_move.py`, `tests/test_questions.py`. Depends on. Units 8 and 9. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+derive(brief, premises, path_of_class, probe, rivals, ceiling) -> Derived
+    # Derived(history_obligation, probe, unobserved): the HistoryObligation the observer runs (probe.kind "history", unit ("history", id)) and the rivals no observation separates (ids)
+```
+
+Rules (M-S7).
+
+1. The history is the constructor's call, the witness calls of the probe's node, the call under test, and the observation calls: for each role of the abstract value whose after-state is pinned, an observer method of it (unit 8's `observers`) with arguments from the planner's domain, chosen as the smallest set such that, for each pending rival of the unit, some observation call has a different predicted result under the target and under the rival (a minimum cover, as σ is, within the ceiling). A rival no observation call separates is in `unobserved`.
+2. The expectations are the model's: a `return` expectation at the call under test when its result is pinned, a `raise` expectation when a raise is pinned, and a `return` expectation at each observation call with its predicted result. No expectation is stated where the model does not pin.
+3. `status` is the weakest of the deciding premises of the probe's outcome and of the witness's steps; `provenance` is that of the first of them in id order (`("frame_default", None)` when the weakest is a default). The id is `state:<method path joined by ".">:<sha256 of probe_key, first 12 hex digits>`.
+4. A question over a state region (`questions.py`) shows, for each reading, the derived history and the reading's predicted outcome, as for a history unit; its wording of the state is `restatement.words` of the roles at `before` and `after`.
+
+Tests that must fail before the unit exists (`Store`):
+
+| Case | Expected |
+|---|---|
+| probe `put("a", 1)` at `{}`, rival "stores nothing" | calls: construct, `put("a", 1)`, `get("a")`; expectations: `get` returns 1 |
+| the same with observers `get` and `size` and a rival that stores under another key | the observation set is the smaller set that separates both rivals |
+| a role no observer reads | `unobserved` holds the rival ids; the history has no observation call for it |
+| a probe through a witness of two calls | the calls are in order; the `e` names match the probe's events |
+| a default among the deciding premises | `status == "interpolated"` and `provenance.authority == "frame_default"` |
+| `derive` twice | equal |
+| `next_move`'s enrolment of a `state` probe | a `Test` with the derived history and a `history` probe |
+| the question over an open state region | one derived history per reading with each reading's predicted outcome |
+
+#### 2M unit 13: `op_effects.py`, the effects family over effect obligations
+
+Purpose. Design item 11: each operator of the effects family keeps its meaning and has a realization over effect obligations, as terms. SEMANTIC_OPERATORS.md, Realization over state, is the table. Replaces: "all five, on an Obligation: inapplicable" and the unsupported rows of `effect_target` and `return_phase`, for an obligation that reads a state role (the Realization table's rows stay, with a note). `reorder_effect` is unchanged: a rewrite of histories only.
+
+Files. `uroboros/op_effects.py`, `tests/test_op_effects.py`, `docs/SEMANTIC_OPERATORS.md` (the note under the Realization table, if unit 0 did not write it). Depends on. Units 1, 2 and 5. Tier Sonnet.
+
+Rules. The sites and variants are those of Realization over state; a variant that cannot be built (a ValueError from the obligation's own validation) is skipped, and a site with no variant is inapplicable with its detail, as in the Realization. The footprint is `later_read` for the effect operators and `return` for `return_phase`.
+
+Tests that must fail before the unit exists (`Store`, `P` and `G` of unit 7):
+
+| Operator and obligation | Expected rivals |
+|---|---|
+| `drop_effect` on `P` | one: body `eq(after.values, before.values)` |
+| `drop_effect` on the frame default, on `after.values == before.values`, and on `after.values == {}` at the constructor | inapplicable (an identity; the constructor has no `before`) |
+| `effect_on_refusal` on `P` with a known raise obligation `result == raises(E)` under `lt(value, 0)` | one: `P`'s applicability becomes `not(lt(value, 0))` (`and(A, not(C))` where `A` is not `Lit(True)`) |
+| `effect_on_refusal` on `P` with no raise obligation of the method | inapplicable |
+| `effect_target` on `P`, where `put` has no other parameter of sort `str` | inapplicable |
+| `effect_target` on `D`, in a class with a second map role `other` | one: the effect on `other` in place of `values`; and, where a second `str` parameter exists, one: the key replaced by it |
+| `repeat_policy` on `P` | `keep`: `after.values == ifelse(in(key, before.values), before.values, put(before.values, key, value))`; `accumulate`, since `value` is `int`: the value `add(getitem(before.values, key), value)` when the key is present |
+| `repeat_policy` on `adjoin` obligation of a set | inapplicable (already idempotent); on `append` of a sequence, `keep` only |
+| `return_phase` on a result obligation reading `before.values` where the method also has an effect on `values` | one: `before` read as `after` |
+| `return_phase` on `G` (no effect on `values` by the method) | inapplicable |
+| `reorder_effect`, `drop_effect` on a history | as before (every existing test) |
+| a refuse variant of `repeat_policy` | unsupported, "needs a raise alongside the effect: a second obligation" |
+
+#### 2M unit 14: the third register's mechanism
+
+Purpose. Design item 12: the reader reads a holding sentence into an abstract value, and effect sentences into obligations over `before` and `after`, refusing what it does not read. Mechanism only: the entries are unit 15's. Replaces: nothing.
+
+Files. `uroboros/gse_code_lexicon.py` (`REGISTERS` gains `third`; `LABELS` gain `HOLD`, `STORE`, `REMOVE`, `ADD`, `START`, `KEEP`; `ROLES` gain `state_verb`, `holder`, `initially`), `uroboros/gse_code_tokens.py` (`Frame` carries the abstract value's roles), `uroboros/gse_code_sentence.py`, `uroboros/gse_code_claims.py` (a state claim: one or several obligations, or an abstract value), `uroboros/gse_code_emit.py` (`Emitted.values`, the abstract values read), their tests, `tests/gse_code_fixtures.py` (`FIXTURE_ENTRIES_THIRD`, `fixture_lexicon_third()`). Depends on. Units 1 and 5. Tier Sonnet. The naming rule is design item 1 (Q1, decided): the unit takes the role a sentence acts on from the frame's roles; `role_ambiguous` only for two holdings sharing a noun or two parameters of the key's sort.
+
+Rules.
+
+1. A verb of effect (label `STORE`, `REMOVE`, `ADD`, `START`, `KEEP`) builds an obligation over the frame's state roles with the operator of the verb: `STORE` is `put` for a map and `append` for a sequence; `ADD` is `adjoin` for a set and `add` for a counter; `REMOVE` is `delete` for a map or a set and `tail` for a sequence; `START` is the constructor's `after.r == <value>`; `KEEP` is `after.r == before.r` for each role the sentence names (or every role for "anything"). A selector sentence is an ordinary result obligation reading `before.r`. A role of a sort the verb does not take is refused (`type_mismatch`).
+2. A sentence whose verb or noun is not in the third register's entries is refused, never partly read, as in the first two registers; `non_bearing` and `unresolved` are as they are. A pointwise form is not emitted (Q2).
+3. The obligations are `proposed`, scoped to the method (to the constructor unit for `START`), provenance the span; an abstract value is `proposed` with the span and its unit's confirmation promotes it. `effect_roles.check` is applied to every state obligation emitted and a refusal is the claim's refusal.
+4. The registers a lexicon is read in are named by the caller; the first and second register's behaviour is unchanged, and a sentence they refuse (`starts`, `removes`, `stores`, `does not change anything` are "not read in this build" in 2R) stays refused unless the third register is named.
+
+Tests that must fail before the unit exists (fixture lexicon third; `Store`):
+
+| Text | Expected |
+|---|---|
+| `put stores the value under the key.` (frame `put`) | one obligation: required, `eq(after.values, put(before.values, key, value))` |
+| `drop removes the key.` (frame `drop`) | `eq(after.values, delete(before.values, key))` |
+| `A Store starts empty.` (the class) | the constructor unit's obligation `eq(after.values, {})` |
+| `size does not change anything.` (frame `size`) | `eq(after.values, before.values)`, required, known after confirmation |
+| `get returns the value stored under the key.` | `eq(result, getitem(before.values, key))` |
+| two holding sentences with the same noun | refused `role_ambiguous` |
+| `A Store holds values under keys.` | an abstract value with the map role `values`, key sort and value sort from the parameters of that sort |
+| `drop removes a key.` | the key is `drop`'s parameter of the map's key sort; two such parameters refuse `role_ambiguous` |
+| a class-header annotation `values: dict[str, int]` and a holding sentence with another noun | the annotation's name and sorts (the person's authority) |
+| a sentence that needs a role, in a class with no named holding | refused, a question (the intent residual) |
+| `put stores the value under the key.` read with the first two registers | refused `unread_token`, as before |
+| `put stores a thing under the key.` (`thing` is no parameter) | refused, never partly read |
+| the `Tally` and `Line` frames: `add adds n to the count.`; `push appends the item to the line.`; `pop removes the first item.` | `eq(after.count, add(before.count, n))`; `eq(after.waiting, append(before.waiting, item))`; `eq(after.waiting, tail(before.waiting))` |
+| every first and second register test | unchanged |
+
+#### 2M unit 15: the third register's entries
+
+Purpose. The entries the third register ships with, in unit 7 of Phase 2C's format, each with its test that reads a sentence through the reader; role-neutral, with no word of any problem. Replaces: the "not read in this build" notes of 2R unit 9 for the forms it enters.
+
+Files. `uroboros/gse_code_seed_third.py` (`ENTRIES`), `uroboros/gse_code_seed.py` (`ENTRIES` is the first, second and third registers' entries; the root re-pinned on purpose), `tests/test_gse_code_seed_third.py`, `tests/test_gse_code_seed.py`. Depends on. Unit 14. Tier Haiku. The lead reads the entries (a worker does not judge its own unit).
+
+Entries (all `register="third"`, sources `curated:<role>`; the forms are the spec's drafts, for the lead to read and the held-out evaluation to keep or revert):
+
+| Forms | Role | Operator |
+|---|---|---|
+| holds, contains | holder | HOLD |
+| stores, puts, records | state_verb | STORE |
+| removes, deletes, drops (as a verb after a method name) | state_verb | REMOVE |
+| adds, appends | state_verb | ADD |
+| starts empty, is created empty | initially | START |
+| does not change anything, changes nothing, leaves ... unchanged | state_verb | KEEP |
+| without removing it | state_verb | KEEP |
+| under, by (the key link of a map) | noun | None |
+| is stored, is not stored, is present, is absent | comparator | `in`, `not_in` over the abstract value |
+| the number of | noun | `len` |
+
+Rules. 1. `tests/test_gse_code_seed_third.py` holds `ENTRY_TESTS` (each form to one sentence, its frame and the obligation terms), with the structural test of 2R unit 9. 2. `starts`, `removes`, `stores` and `does not change anything` leave the not-entered list of `tests/test_gse_code_seed_second.py` only under the third register, and stay refused under the first two. 3. The root of `seed()` is pinned. 4. A verb that is also a method name of the frame (`drop`, `put`) is read as a verb only after a subject that names a method, and a refusal otherwise.
+
+Tests that must fail before the unit exists: a row per form as in unit 14's table, on `Store`, `Tally` and `Line`; each not-entered form refused under the first two registers; a control "A Store holds many things." (no role, no sort) refused; the root equals the pinned constant.
+
+#### 2M unit 16: the abstract value, the defaults and the floor, carried through the run
+
+Purpose. Design items 6 to 9: the run holds the abstract values and the defaults, the restatement leaves a default out, the question asks the suspended roles, and the report and the episode tell the floor from the default. Replaces: nothing.
+
+Files. `uroboros/state.py` (the abstract values, the defaults, the suspensions), `uroboros/run.py` (the third register's abstract values go to `Brief.abstract` after their unit confirms; the defaults are recomputed whenever the known set changes), `uroboros/next_move.py` (an open region over a state is the question; `unobserved` and `unreached` are residuals), `uroboros/report.py`, `uroboros/episode.py`, `uroboros/cli.py`, their tests. Depends on. Units 6, 10, 11, 12 and 14. Tier Sonnet.
+
+Rules.
+
+1. **The restatement does not render a default.** It is no reading of the brief; the confirmer would dissent "addition". The restatement renders the abstract value and each effect obligation (known or proposed), nothing with authority `frame_default`.
+2. **The report** (design items 7 and 8) carries, in this order, with the existing quantities unchanged: `floor: <n> regions warranted by known premises; <m> rest on frame defaults`; for each default in force, `frame default <id>: standing, checked by <k> tests`; for each suspended one, `frame default <id>: suspended by <defeaters>`; for each effect with no observer, `unobserved: <method> changes <role>; no observer method reads it`; for each unreached step, `state: <method> at <state> leaves the next state undecided; states beyond it are not reached`; the `bounded` count with the states in it. A delivery that rests on at least one default in force is `delivered_on_defaults` (rule 5) and names every default it rests on, with the tests that checked it (Communicating Determinism §9, item 4), and `report.py` never writes a default as known, or the absence of one as an empty list (item 5): a unit with no abstract value says so.
+3. **The episode** encodes, for each region, `rests_on` and `suspended`, the defaults and suspensions of the state, and the run's ending, `delivered` or `delivered_on_defaults`, so that a learner reads the floor and the default as classes.
+4. **The move.** `next_move` is unchanged in its table: a region `open` over a state is `ask` by κ, and a suspended default whose role is open where a rival differs is that question; a `collision` is the repair question (Phase 2S); `unobserved` is a residual that blocks `deliver` only when the person's brief states the effect with `known` authority and no test can check it, otherwise it is named.
+5. **Delivery stands** on a candidate that passes every enrolled test, the compiler, the form banks and Detective, as for any candidate. **`delivered_on_defaults`** (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5: an exit that names what it rests on, and two states that differ in remedy do not share a signifier): when at least one frame default is in force for the delivered unit set (not suspended), the run ends with `delivered_on_defaults`, exit 0, a recorded ending distinct from `delivered`, and the report and the episode name each default it rests on with the tests that checked it; when none is in force (every role is the sentences'), the ending is `delivered`. `cli.py`'s exit-code text gains the ending ("0 delivered, or delivered on defaults"). Nothing here makes a default known.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| a run of the `Store` frame with readings for `put`, `get`, `drop` and none for `size` | the restatement has no line of `frame_default`; the report names `frame:m.Store.size:values` as standing |
+| a run where an example defeats a default | the report names it suspended with the example's lines; the question for the role is asked |
+| `report` of a unit with no abstract value | "no abstract value" and no floor line |
+| `episode` of a region over a state probe | `rests_on` and `suspended` encoded |
+| a delivery resting on a default | the ending `delivered_on_defaults`, exit 0; each default named in the report and the episode with its test count; `known` never written for it |
+| a delivery with every role constrained by a sentence | the ending `delivered` |
+| an effect with no observer | the `unobserved` line; `deliver` is not blocked for a default-covered role |
+| every first-register and function run | byte-for-byte unchanged |
+
+#### 2M unit 17: the documents
+
+Purpose. The rows of this phase and the rules that changed, in the documents that state them.
+
+Files. `docs/BUILD_SPEC.md` (the module rows of Phase 2M marked `built`; the code table's three rows; the Order and Tiers lines; unit 0's `written` replaced by the lead's decision; the results of the held-out evaluation, counts and decisions), `docs/SEMANTIC_COMPUTER.md`, `docs/INTENT_LANGUAGE.md`, `docs/SEMANTIC_OPERATORS.md` (the sentences that say "Phase 2M" in the future). `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched by a worker. Depends on. Unit 16. Tier Haiku.
+
+Tests. None of its own; `tests/test_codes.py` and the documents' consistency checks pass unchanged.
+
+#### 2M unit 18: the acceptance of the phase
+
+Purpose. Show, deterministically and through `cli.main` as `tests/test_contract_acceptance.py` does, that a class brief is read into an abstract value and effects with no model, that the default is interpolated and named, that a contradicting example defeats it, that a history example is decided with no `not_decidable`, and that the partition reports regions per state. Prompt 246: "Show that changing the contract changes what it derives, tests, and repairs on an unseen variation".
+
+Files. `tests/test_state_acceptance.py`. Depends on. Units 13, 15, 16 and 17. Tier Sonnet. The 4B's readings, clauses, the per-span reviewer, the confirmer and the writer are scripted and fail the test if called when they should not be; the lexicon is the real seed; everything else is real.
+
+See Acceptance of Phase 2M.
+
+#### Acceptance of Phase 2M
+
+1. **A fresh class brief is read with no model.** A brief of a class (not from the corpus) with a holding sentence, a constructor sentence, three effect sentences, a selector sentence and one example is read by the first three rungs' first rung alone: `code_reader` `read` for each span; no `clauses`, `reader.propose` or `review.review` call; the abstract value and the obligations are the intended terms; the restatement renders each in words and renders no default.
+2. **The frame default is interpolated and named.** On that brief, a method with no sentence has a default `frame:<path>:<role>` in force: the report names it standing with the tests that checked it and the floor line separates it from what rests on known premises only; the delivered module is the one the default and the sentences allow; the run ends `delivered_on_defaults` (exit 0) and names each default; the default is never known in the record or the episode.
+3. **A contradicting example defeats it.** An example block that contradicts a default (a method the brief says nothing of changes the state) gives `defeats_default`; the default is suspended and reported with the example's lines; the unit is confirmed; the role is open where a rival differs and the run asks the question, with the derived history for each reading.
+4. **A history example is decided by the model.** The example of check 1 is `consistent` with no `not_decidable`; the same example altered to expect another result is `contradicts_example` naming its lines, and the span goes down the ladder as before.
+5. **The partition reports per-state regions.** The record holds, for the class, a region per (reachable state, arguments) up to the ceiling, with `rests_on`, the counts by class, and the `bounded` count; the report says the `bounded` count includes the states cut.
+6. **A teacher's answer against a lifted example is a repair question.** An answer that contradicts an example step the floor determines (lifted, unit 11) is a collision at that state and is asked as the repair question of Phase 2S, naming the example's lines (the brief's check "a collision between an effect sentence and an example is asked as a repair question" is read as this; Q7); a sentence that contradicts an example is `contradicts_example`, as it is for a function.
+7. **Changing the contract changes what is derived, tested and repaired.** Two briefs differing in one effect verb ("removes" against "adds" for the same method): the obligations, the restatement, the planned state tests and the derived histories differ in that clause only.
+8. **An effect no observer reads is named.** A class whose mutator changes a role no method reads reports `unobserved` for it, and no test is enrolled for that effect.
+9. **Procedure, not a gate (the lead).** (a) The held-out evaluation above. (b) The corpus re-measure above. (c) Determinism of the defaults, the model and the derived tests is a test, not procedure.
+10. **Nothing downstream changes.** `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py` and `tests/test_reader_register_acceptance.py` pass; every function run is byte-for-byte unchanged; the code table's count is 133.
+
+### Phase 2K: the realization scaffold
+
+Between Phase 2M and L8. It gives the writer's side of the one loop its structure back: the body of each function is built from the confirmed premises by fixed rules, with no model, and the 4B is asked only for the holes the premises warrant and for finite choices. Its units are built on the working core, in the order below, by the rules of the build above. It changes what `construct`, `reconstruct` and `repair` ask of the writer; it adds no move and changes no other source ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The realization scaffold, is the design; [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md), What an operator is, is the reading of the operators it rests on).
+
+Rohan, 2026-12-07, on recovering the scaffold (the contract-history report: archetype catalogue, `ast_template` holes and choices, decode-time schema and scope, the 4B picking shapes; the collapse traced to the 11-29 invented receiver wire; the 12-04 restart rebuilt without the scaffold). Asked whether the lead was clear enough to spec it, the lead said not yet and put three questions. His answers: "1. Really look into what was working connected to my words. The idea was to keep it to an AST subtree design, then I allowed some *warranted* hole-filling of specifics to cover an imperfect AST construction pipeline to encode the spec. Consider this from the underlying approach to information theory in Detective and its knowability paper 2. Derived from someplace principled. We should have that, considering what these projects are and how they were working at one point. 3. I think not. I'd like you to re-read "semantic operators" in light of you having just read the "knowability" paper and also "communicating determinism" before you do that. I'm concerned that "Semantic operators" does not describe the thesis accurately, and this was the source of a lot of the drift". Earlier the same day: "This was how it worked before, something was broken by the other agent during the "semantic operators" refactor. I had built a rather specific contract, down to the level of specific contracts for functions and type-binding and whatnot."
+
+On the lead's re-reading of SEMANTIC_OPERATORS (an operator is its footprint; the thesis's object is which outcomes at which inputs the contract leaves undecided; the text-rewrite families are at most a generator; "One instruction. No menu." misapplied Communicating Determinism §6 to the writer): "Yes, I believe so, but I would also like you to briefly study where the "taste" elements of detective are described more formally. They weigh upon the information theory element of this part as well, in a way". On the lead's reading of Detective's formal taste theory as bearing on the scaffold (enumeration fidelity, regime conversion, Law 4 "statistical components rank, never fence, never emit content", no gate no arc, the admission law, one shared dictionary for construction and form): "Yes please". On SICP §2.2.3's conventional interfaces as the principled source of the iteration shapes: "Yes, it is. I even showed the other agent the literal SICP textbook and walked through some key sections, you can find it yourself on GitHub if you need". On the classes (the representation chosen from a standardized family of SICP chapter 3 mutable data abstractions behind an abstraction barrier, a DOF⁰ choice among equivalent representations, each method the fixed operation its effect relations name): "Yes, this is correct". Standing rulings it acts on: prompt 270, "The python interface was fine"; AGENTS.md, "No invented wire grammar. The writer writes native Python."; prompt 284, one loop; 2026-12-05, "anything that the small agent does should be checked".
+
+On Phase 2K's three open questions, 2026-12-08. How the 4B writes a hole: "Agree with your recommendation" (native Python text per hole, in a schema-fixed JSON object, parsed and checked against syntax, enumerated scope and result kind before running; choices enforced at decode time). Whether the language gains selection and mapping terms: "Yes it should". What an effect premise is: answered by Phase 2M (an effect is an ordinary obligation over the class's abstract value, with a declared interpolated frame default; Rohan, "Let's go with A for now, see how it works, with b as the "reasoning floor""), so that the class plan K13 and K14 build from is derived, no longer handed. The lead's decisions on the rest (Q3, Q5 to Q9) are recorded under Open questions below.
+
+#### What the history shows, and what this phase takes
+
+The lead's inventory of the earlier system (the contract-history report, 2026-12-07) found, at `c173836b^` and verified from its source: a per-function contract with `premises`; a scaffold `ast_template` (`signature`, `code` with `{"$slot": name}` markers, `choices`, `holes`, `syntax`, `results`) or an `archetype` expanded on every seat; a decode-time JSON schema (`call_schema`) under which the 4B filled only `choices` (finite labels the author fixed) and `holes` (subtrees held to the template's `syntax` whitelist); a per-hole scope enumeration (`_hole_scopes`: the parameters, the locals bound before the hole, the callables, the allowlisted builtins, a name outside it `bad_reply:scope:<name>`); a result kind per hole (`RESULT_KINDS`); `authoring._scaffold`, which derived with no model: finite rules emitted complete code, a refusal relation emitted a fixed `if cond: raise E`, a defining relation left one expression hole `result` after the guards; and `design.py`, an enumerated pick of shapes (at most 256 alternatives, `abstain` allowed). Control flow was never the 4B's. The collapse was not at that contract; the history traces it to the receiver route's invented typed wire (11-29), which the 12-04 restart then rebuilt without the scaffold.
+
+What the present package has: nothing of it. `writer.py` sends the request as free text and reads back whole native Python definitions; `python_compiler.py` checks them after the fact (one def, standard library imports, the declared header, names outside the slot, the excluded realization); `form_plan.py` opens one slot per procedure, and a slot is a bare header the writer completes. Control flow is the 4B's. `proposal_expr.py`'s static checks bind the reader's expressions only.
+
+**Taken** (rebuilt afresh, never ported): an AST-subtree design where the body is derived and the 4B fills only warranted holes; the shape of each hole (a result kind, an enumerated scope, a syntax whitelist); finite labels for choices, enforced at decode time; the principle that the 4B proposes and a deterministic check disposes. **Not taken**: the catalogue's problem-shaped entries (`scan_merge` "for merging intervals", `regex_parse`) and `operation_roles` (`least_sufficient_count`, `lower_median`), which are recognizers and are forbidden (AGENTS.md); the typed-AST and receiver wires (prompts 258, 270); a whole untemplated function written by the 4B under the full AST grammar (the old "untemplated function only" case), which Rohan refused ("I think not" (his answer to the lead's question 3 of 2026-12-07: may the writer still write a whole function when no derived shape fits)); the old module route's separate stack (prompt 284: one loop).
+
+#### The design of Phase 2K
+
+Everything in this list is the lead's decision, from Rohan's words above, unless it is marked "the spec's", which is a decision needed to make a unit buildable (the spec's decisions are collected below, for the lead to confirm). Each can be overruled by a ruling.
+
+1. **An operator is its footprint, and the hole is held to the same object.** The documents say so (unit K0, done with this section). The object is which outcomes, at which inputs, the confirmed premises leave undecided: the partition's classes (DOF⁺, DOF⁻, open, DOF⁰, collision, bounded). A rival's footprint says what to ask, a test's cover what to pin, a hole's footprint what the writer may fill. The scaffold reads `partition.Region.code` and `separators.Plan.cover`; it adds no classification of its own.
+2. **The body is derived from the premises' own forms, with no model.** A confirmed `Obligation` of a callable, required and over its inputs and result, becomes a row of the body by its form: a refusal (`result == raises(E)` under an applicability) is a guard `if c: raise E`, placed before the table; a case rule (`result == e` under an applicability that is not always true) is a branch `if c: return e`, in the obligations' order, the rules of one literal outcome being one branch (a value guard, K-S15); a defining relation (`result == e` under `Lit(True)`) is the final `return e`. The forms are those of the obligation's terms, so no recognizer of a problem or its shape is involved: "its body is `eq(result, Lit(Raised(E)))`" is a structural fact about an obligation, as an operator's site is (SEMANTIC_OPERATORS, Realization). This is `authoring._scaffold`'s idea, built afresh over the present language.
+3. **A row is written out when its expression is expressible.** Expressible (the spec's, K-S1) is: built from the operators the approved Python subset reads and writes back (`proposal_expr.parse_expr` and `render_term`: the arithmetic and comparison operators, `and`, `or`, `not`, `ifelse`, `getitem`, `len`, `abs`, `sorted`, `sum`, `round`, `min`, `max`, `distinct` as `set`, `all` and `any` as a quantifier), a literal of a sort, a role that is an input, a variable bound by an enclosing quantifier, and the call of a named relation (`Apply`), which is the call of that relation's own procedure ([FORM.md](FORM.md); `form_plan.py`). Not expressible: the internal operators `trunc`, `floor`, `ceil`, `round_half_up` and `fmod`, which have no Python builtin of their own, a state read at an event, and a raise used as a value.
+4. **A hole exists only at the maximal inexpressible subterm of a row, or where no row speaks.** Where an expression is not expressible, its maximal inexpressible subterm is one expression hole; the contract says what it must be, which is pinned by the tests the premises derive, so the hole is the "warranted hole-filling of specifics to cover an imperfect AST construction pipeline" (Rohan). Where no row speaks at an input (the probes no row claims), one expression hole `result` follows the table: the contract fences it (DOF⁻), pins it by examples (DOF⁺) or leaves it free (DOF⁰). A hole's result kind is the static sort of what it replaces, or the callable's declared return sort for the fall-through; one whose sort is not settled is not derived (`no_shape`).
+5. **Sequences take SICP's conventional interface.** SICP §2.2.3: a program over a sequence is enumerate, filter, map, accumulate, and "the use of conventional interfaces" is what lets the same signal flow serve different programs. The stage of a term is its operator's: the accumulate stage is `sum`, `len`, `min`, `max`, `all` or `any` itself (a quantifier renders as `all(<body> for x in xs)`), the enumerate stage is the sequence role it ranges over, and the quantifier's body is the per-element stage; a hole inside a body is an **element hole**. All four stages have a term (Phase 2M, unit 3; Rohan, 2026-12-08, "Yes it should"): the filter and the map stage are `Comp` terms (a `filter` or `map` over a source, written as a Python comprehension), and the accumulate stage is the term's own operator over them (`all` and `any` over a mapped sequence are unary operators; a `Quant` still renders as `all(<body> for x in xs)`). A hole inside the body of a `Quant` is an element hole, and inside the body of a `filter` or a `map` a filter hole or a map hole (the four stages of a hole: result, element, filter, map). `sorted` and `distinct` are sequence-to-sequence operators with no per-element body of their own, so they own no stage and no hole; the stages of their argument are read. The combiner is always the term's own operator; it is never a hole. This is the lead's mapping, and every part of it is in the term forms: nothing keys on what the brief is about.
+6. **Classes take SICP's mutable data abstractions behind a barrier.** The family is the lead's, approved by Rohan ("Yes, this is correct"): table (SICP §3.3.3), queue (§3.3.2), counter (§3.1.1, the accumulator of local state) and set (§2.3.3, where SICP gives sets; it is immutable there, and mutable here by §3.1's assignment). Each abstraction is its operations: a constructor, selectors, mutators. In the first dictionary each abstraction has **one** representation (the lead's decision, 2026-12-08, from the admission law: no second representation is justified yet), so the representation is fixed and is not a choice of the 4B; a second enters only by DETERMINISTIC_SICP §4.2 item 3 (K-S9), with its differential check against the first, and only then is the choice among "mathematically equivalent" realizations (SICP §4.4) a DOF⁰ choice offered as a label. A method is the fixed operation its effect names, instantiated with the method's parameters, and no other expression reads the state (the barrier). The state attribute takes the abstract role's own name (`self.values`), never a generic one (prompt 092, FORM.md's naming bank). **Which operation a method names is derived** from Phase 2M's effect obligations (an effect is an ordinary obligation over the class's abstract value with `before` and `after` roles, the lead's proposal, taken up in Rohan's ruling on its frame: "Let's go with A for now, see how it works, with b as the "reasoning floor""): a method binds to the operation of the abstraction whose defining relation its obligations over the abstract value equal (K14; the relations are K13's), so that a class plan is no longer handed to the scaffold. A class with no known abstract value, or one whose methods bind to no operation of the family, hands back naming what was not derivable.
+7. **The 4B fills warranted holes and chooses among finite labels; it never authors structure.** Structure and choices come under DETERMINISTIC_SICP Law 4 ("Statistical components rank, never fence, never emit content"): the body's structure is derived and a choice is a label from a finite list. A hole's fill is different, and is not cited to Law 4 (which says a statistical component never emits content): it is the "warranted hole-filling of specifics to cover an imperfect AST construction pipeline" that Rohan allowed (2026-12-07), bounded by the checks below. A choice is a finite list of labels and a hole is an expression. The reply is checked by the decode-time schema (the enum is the JSON schema, so a label outside the set is undecodable) and, for each hole, by a deterministic check before anything runs: the text parses with `ast`, uses only the hole's syntax whitelist, reads only its enumerated scope, and has the hole's result kind. **Recommendation (the lead's; Q1):** a hole's fill is native Python text (prompt 270; AGENTS.md), one string per hole in an object whose keys are fixed by the schema; the alternative, Python's own AST as JSON under a decode-time schema (the founder's form, prompts 216 and 217), is an open question for Rohan.
+8. **A hole is warranted by the partition, and by nothing else.** The table in The warrant, below. A hole whose footprint holds an open probe is a question, never a hole ("no gate, no hole"; Knowability §10: the intent residual stays the person's). Pinned and fenced probes need an enrolled test (the plan's cover); free probes need none. The 2026-12-07 words: warranted "only where every outcome they move is pinned and covered or behaviourally free".
+9. **No whole function by the 4B.** A contract the dictionary derives nothing from (no shape fits, no outcome role, a state operation that no relation of the family equals) is `no_shape`: the intent residual, asked where the partition has an open region, else handed back naming what was not derivable. No request, of any move, asks for a whole definition. (Rohan, 2026-12-07, "I think not" (his answer to the lead's question 3 of 2026-12-07: may the writer still write a whole function when no derived shape fits): "I think not.")
+10. **One dictionary.** `scaffold_shapes.py` holds the shapes construction places code at, their holes' whitelists, and the moves the form planner may make between shapes, each with its gate. It is adapted from Detective's `templates.py`: `TEMPLATE_GRAMMAR`'s transform names and gates are read from it, not copied, so a template named there is the one named here. A shape or a move joins it only by DETERMINISTIC_SICP §4.2, item 3 (the admission law; K-S9). The first dictionary is deliberately small and its entries are pairwise disjoint in the premise form that derives them; a unit test asserts it.
+11. **One loop, no parallel path.** The scaffold is what a `construct`, `reconstruct` or `repair` move carries, in place of a bare-header slot. A scaffold with no hole is the candidate and no writer is called. The operators' rivals, the partition and the separating tests are what the holes' footprints are read against; the form planner's slots are the keys of the scaffolds; Detective's banks and the form controller read the code the scaffold produced, as they read any candidate. The whole-definition path survives until K15 for build order only (units are built one at a time, and the path must work until the scaffold replaces it); the end state is one loop (prompt 284), and no move uses both.
+12. **Examples are tests, not rows** (the lead's decision, Q3, closed; K-S6). An obligation whose provenance span lies in an example block is a point obligation that pins its own input; a row built from it would be a mechanism that exists for one example (AGENTS.md). Rows come from obligations of the brief's prose (authority `brief`, outside the example blocks) and from a teacher's answers (authority `person` or `operator`).
+13. **What no longer builds.** With the whole-definition path retired (K15), a unit with no derivable shape hands back, and so does every class with no known abstract value or whose methods bind to no operation of the family (Phase 2M gives the abstract value and the effects a brief can state; Q2 is answered). Most of the stress corpus is classes (Phase 2R), and those the reader (Phase 2M, the third register) does not read into an abstract value and effects hand back. And the reader, at 2 of 404 spans read (Phase 2R's results), leaves most units with no row at all, so that their scaffold is one free `result` hole: what the corpus builds is then what one expression can compute (Q9, decided). The corpus re-run is a report, never a target; this paragraph says in advance that its numbers can fall.
+
+#### The warrant
+
+A hole's **footprint** is the set of probes of its unit at which the hole's expression is evaluated: for a row's hole, the probes where the row's applicability is True and no earlier row's is (an applicability that is not True, Undefined included, claims nothing: K-S7); for the fall-through, the probes no row claims. Its warrant is read from the partition's `Region.code` at each of those probes and from `Plan.cover`:
+
+| Class at a probe of the footprint | The hole |
+|---|---|
+| `dof_zero` | free: warranted, no test needed (the writer chooses; Thm 6.2) |
+| `dof_plus`, `dof_minus` | warranted only if the plan's cover holds a probe in the footprint (covered, K-S3); else `uncovered` |
+| `open` | `open_outcome`: a question, never a hole |
+| `collision` | `open_outcome`: the repair question |
+| `bounded` | `uncovered`: a named residual |
+| the footprint is empty | `uncovered`: a hole that moves no outcome is not warranted by any |
+
+Read over the whole footprint, and in this precedence: `open_outcome`, then `uncovered`, else warranted. A scaffold's code is `holed` when it has a hole or a choice and every hole is warranted, `derived` when it has neither, and otherwise the code of the first unwarranted hole.
+
+#### What Phase 2K replaces
+
+No path is left beside another.
+
+| Before | Now |
+|---|---|
+| `form_plan.Procedure.slot`: a bare header the writer completes | the slot keys a `Scaffold`: derived Python with named holes and choices; the header is the scaffold's own |
+| `render_request._functions`: "Functions to write:" fences of headers or kept def text | the scaffold's source with its holes, then "Holes:" and "Choices:"; a kept def text is shown with its holes' fills |
+| `render_request._INSTRUCTIONS`: "Write the body of each function ..." | per kind, an instruction over holes (Prompt text, below) |
+| `writer.write` and `writer.EXAMPLE`: one request, whole defs read back by `_FENCE`, one worked example that is a whole def | `scaffold_write.write_holes`: one request, one decode-time schema, one reply of fills and labels; no worked example is sent |
+| `python_compiler.compile_slots`: a reply's defs, its `Outside` code and duplicates judged | each fill checked by `scaffold_fill` (syntax, scope, result kind), the assembled def by `compile_reply` (declaration, excluded realization); the outside and duplicate judgements have no reply to judge and are retired in K15 |
+| `run._write` and `_take_reply`: the reply's defs kept per slot | derived slots are kept without a call; holed slots from the fills; the rest of `_take_reply` (kept, pending, refused, observed, settled) is unchanged |
+| `next_move` `construct`, `reconstruct`, `repair`: slots opened by header | the same moves open scaffolds; a `repair` opens the hole whose footprint holds the contradicted probe, and a contradicted probe in derived text is a hand-back |
+| `form_moves` writer requests ("Rewrite the function below ...") | a request over the holes of the region, or a named residual where the region has none (Q6) |
+| `SEMANTIC_COMPUTER.md` "One instruction. No menu." | corrected (K0) |
+
+#### Open questions, for Rohan
+
+Q1 to Q9 of the first draft are closed (2026-12-08), each recorded in the item it acts on. Q1 and Q4 are Rohan's rulings, quoted below; Q2 is answered by Phase 2M on Rohan's ruling of its frame; the others are the lead's decisions (the lead's message of 2026-12-08), recorded as the lead's.
+
+- **Q1 (decided; Rohan, 2026-12-08: "Agree with your recommendation").** A hole's fill is native Python text, one string per hole in a schema-fixed JSON object, parsed with `ast` and checked against syntax, enumerated scope and result kind before anything runs; choices are enforced at decode time (design item 7; K6, K8).
+- **Q2 (answered by Phase 2M).** An effect premise is an ordinary obligation over the class's abstract value with `before` and `after` roles, with a declared interpolated frame default (Rohan: "Let's go with A for now, see how it works, with b as the "reasoning floor""). K13 and K14 derive the class plan from those obligations; no fixture is handed (design item 6; K13, K14, K15, acceptance 3).
+- **Q3 (decided, the lead's).** A worked example never gives a row of the body (design item 12; K-S6).
+- **Q4 (decided; Rohan, 2026-12-08: "Yes it should").** The language has selection and mapping terms (Phase 2M, unit 3), so the filter and map stages exist (design item 5; K1, K3).
+- **Q5 (decided, the lead's).** A literal `trunc`, `floor`, `ceil`, `fmod` or `round_half_up` is a warranted hole.
+- **Q6 (decided, the lead's).** A form verdict on derived code is a named residual and no move (K12).
+- **Q7 (decided, the lead's).** `build --from` starts from the incumbent as the first candidate (K11 rule 6).
+- **Q8 (decided; the family is Rohan's, 2026-12-07, "Yes, this is correct"; the representations are the lead's, and one per abstraction in the first dictionary, 2026-12-08).** Table, queue, counter and set, each with K13's one representation; a second enters only by the admission law (K-S9).
+- **Q9 (decided, the lead's).** A hole is one expression for now; a statement hole only by the admission law (K-S9).
+
+Phase 2M's Q6 (`remove` and `count` admitted, `init` dropped) is decided and bears on K13.
+
+#### The spec's decisions, for the lead to confirm
+
+Needed to make a unit buildable; none is a ruling and none is in the lead's brief. Each is named in the unit that acts on it.
+
+- **K-S1. Expressible** is as design item 3, with `Apply` as the call of the relation's procedure, a `Comp` of kind `filter` or `map` (written as a comprehension) and the unary `all` and `any` over it (Phase 2M, unit 3). A term over a state role (`AtEvent`) and the six state operators are not expressible here; only K14 writes them, through a representation's `abstraction`.
+- **K-S2. The whitelists.** Two named sets (K1). `value`, for a hole of any sort but `bool`: the nodes Constant, Name (in scope), BinOp (`Add Sub Mult Div FloorDiv Mod`), UnaryOp `USub`, Subscript (not a slice) and Call to `len min max abs sum sorted round int float str set bool`. `condition`, for a hole of sort `bool`: the `value` nodes plus Compare, BoolOp, UnaryOp `Not`, and `all` or `any` over one generator with a Name target. Neither has IfExp, Lambda, any other comprehension, Attribute, Starred, NamedExpr, Await, an f-string or a call outside its list.
+- **K-S3. Covered** (the warrant's second row) is that the plan's cover holds at least one probe in the hole's footprint, not a test at every probe: σ is the minimum cover (SEMANTIC_COMPUTER, The two-sign partition), and one separating test kills the correlated rivals of a region (the bulk).
+- **K-S4. Names.** A hole in a scaffold is `h1`, `h2`, ... in the order of the source; its key in a reply and a schema is `<dotted slot path>#<id>`; in the scaffold's text it is the Name `HOLE_<id>`; a parameter named with the prefix `HOLE_` is `no_shape`.
+- **K-S5. Exclusions stay whole.** The excluded realizations are whole assembled defs (`python_compiler.realization_key`), as now: "Whole rejected replies remove whole assignments" (the earlier `constraints.narrow`). A hole's fills are recovered from a def by `scaffold_assemble.recover`, for the request to show them; no new State field holds fills.
+- **K-S6. Rows** come from obligations that are known or interpolated, required, scoped to the callable, over its inputs and result, whose provenance span lies outside every example block of the brief. An obligation that reads a state role (an effect obligation, or a frame default) is not a row: K2's `reads_outside_inputs` already says so, and it is K14's.
+- **K-S7. A probe is claimed by a row** when the row's applicability evaluates (`evaluate.evaluate`, at the probe's assignment) to True; False and Undefined claim nothing.
+- **K-S8. `holed` covers a choice** as well as a hole: both are what the writer is asked for.
+- **K-S9. The admission law, transposed.** DETERMINISTIC_SICP §4.2, item 3 admits "a new bank, norm, or template" only with "(i) a mechanistic justification independent of the failure that prompted it, (ii) a population-level measurement over the full corpus, (iii) out-of-sample validation. Parameterization is by rank/read/norm, never by identity of the function that annoyed us"; §8: "Until a move's gate exists, its arc does not". For a shape or a representation here: (i) a justification from the SICP text or the intent language, not from a brief; (ii) a measurement over every contract the loop has met, of how often its premise form occurs; (iii) the same measurement on held-out briefs (the held-out discipline of Prompt text); and a gate: the shape's derivation tested row by row, and for a representation the differential check of K13. Every entry of the first dictionary (its shapes, and the four abstractions with their operations and their one representation each) stands provisionally: "admitted on mechanism; population measurement and out-of-sample validation pending". Each is justified by (i) alone and carries its tests; none has had (ii) or (iii), and the report says so. The held-out evaluation of Phase 2M measures them before they are kept, and one that fails is reverted (the lead's decision, 2026-12-08).
+- **K-S10. The shared dictionary and Detective.** `TEMPLATE_GRAMMAR`'s five moves (`memoize`, `set_membership`, `hoist_invariant`, `closed_form`, `direct_iteration`) are read for their names and gates. Only `direct_iteration` (index bookkeeping to iteration over the elements) has a shape of the first dictionary as its target, `quantified`; the other four have none and are form moves on code a hole's fill could not contain (no loops, K1's whitelists), so they stay as they are.
+- **K-S11. The codes** (Codes Phase 2K adds) are the spec's names, under Communicating Determinism §9 item 1: no new bool where remedies differ.
+- **K-S12. No new move.** The scaffold is carried by `construct`, `reconstruct`, `repair` and `form_move`; deriving is part of building their Move, as the tests are.
+- **K-S13. A scaffold's code is not a verdict on success.** `derived` says the def is complete from the premises; it says nothing about behaviour, which only the observer and Detective decide (prompt 103).
+- **K-S14. A step whose site lies in derived text hands back.** A contradicted probe that no hole holds means the observer and the derivation disagree (a fault), so the move is `hand_back` with a residual and no request is sent; the alternative, a repair that rewrites derived text, would be the 4B's control flow.
+- **K-S16. One abstraction per class** in the first build (K14 rule 1): a class with more than one abstract role is `no_shape`; composing abstractions, one attribute per role, is not specified.
+- **K-S15. One branch per value guard, grouped.** The brief's "one branch per value guard" (Knowability's γ_r, Corollary 4.1: one guard per outcome value) is built as: case rules whose outcome is a literal of one value (`values.same`) are one branch, its condition the `or` of their applicabilities in the obligations' order, placed where the first of them stood; a case rule whose outcome is not a literal keeps its own branch; refusals are guards, one each, and are not grouped. The alternative, one branch per rule, gives the same behaviour and a longer text.
+
+#### Codes Phase 2K adds
+
+Not yet in The code table. A unit that first needs a source adds its rows to The code table, its source to `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit. The count is 133 after Phase 2M (129 now, Phase 2M's units 6 and 11 add four); K5 makes it 138 and K6 makes it 139. The Compiler's new row goes straight after its `excluded_realization` row, both in the table and in `codes.py`, so that the table and `codes.py` stay equal row for row. The consumer of every row exists in this phase.
+
+| Source | Code | Remedy | Consumer |
+|---|---|---|---|
+| Scaffold | derived | the def is complete from the confirmed premises, with no model: it is the candidate; no writer is called | `run.py` |
+| Scaffold | holed | the def has holes or choices the partition warrants: the writer is asked for them, and for nothing else | `render_request.py` |
+| Scaffold | open_outcome | a hole would move an outcome the contract leaves open, or a collision: never a hole; the question is asked | `next_move` |
+| Scaffold | uncovered | a hole moves a pinned or fenced probe with no enrolled test, a bounded probe, or none: no hole; a named residual | `hand_back` |
+| Scaffold | no_shape | no shape of the dictionary derives from the contract (no outcome role, an effect with no premise, an unsettled sort): the intent residual; hand back naming what was not derivable | `hand_back` |
+| Compiler | result_kind | the fill's result kind is not the hole's: show the refusal in the same hole | `reconstruct` |
+
+The source key in `codes.py` is `scaffold`. The Compiler's `syntax` and `scope` serve the fills (a fill that does not parse, a reply that does not conform to its envelope; a node, a name or a call outside the hole's whitelist or scope, a hole or label outside the schema), with the refusal's detail naming the hole and the node or name; `excluded_realization` and `declaration` serve the assembled def as they serve any def. `reply_incomplete` and `unavailable` of the Writer are as before. The three non-complete Scaffold codes have three remedies, each with its own owner: `open_outcome` is asked of the person; `uncovered` is a fault of the instrument (a cover with no test where the premises pin or fence), named and handed back; `no_shape` is the person's to state more (the intent residual), else handed back naming what was not derivable. That is why they are three codes (Communicating Determinism §9 item 1).
+
+#### Prompt text
+
+One unit carries prompt text: K10's instructions (the lead's drafts, in the unit). Rohan's rule for prompt text applies (rulings, 2026-12-05, as Phase 2C's Prompt text states it): an instruction or example is kept only if it improves results on fresh held-out contracts it was not built from, against the request without it, and is reverted otherwise; the held-out set is discarded after the decision; no new example is added during acceptance. So the request ships with no example turn: `writer.EXAMPLE` is a whole fenced def, shows the very thing this phase retires, and is not sent with a hole request. Whether a worked example of holes helps is for that evaluation, at temperature 0 on the live 4B, and is a procedure (Acceptance of Phase 2K, check 9), not a gate of the build.
+
+#### Modules of Phase 2K
+
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `SEMANTIC_OPERATORS.md`, `SEMANTIC_COMPUTER.md`, `FORM.md` | K0: an operator is its footprint; "One instruction. No menu." corrected; the scaffold's design; the shared dictionary | Sonnet | written (uncommitted) |
+| `scaffold_shapes.py` | K1: the one dictionary: shapes, whitelists, kinds, the moves read from Detective, and the types Hole, Choice, Scaffold | Haiku | |
+| `scaffold_rows.py` | K2: confirmed obligations to the rows of the body (guards, branches, the defining return), with what was not used | Haiku | |
+| `scaffold_stages.py` | K3: a term to Python text: expressible, the quantifier's conventional interface, the maximal inexpressible subterm as a hole | Haiku | |
+| `scaffold_warrant.py` | K4: a hole's footprint and its warrant from the partition and the plan | Sonnet | |
+| `scaffold.py` | K5: `derive`, the one entry: the scaffold of a slot, or why none | Sonnet | |
+| `scaffold_fill.py` | K6: a fill checked before anything runs: syntax, whitelist and scope, result kind | Haiku | |
+| `scaffold_assemble.py` | K7: fills substituted into a scaffold; fills recovered from a def | Haiku | |
+| `scaffold_schema.py`, `scaffold_write.py` | K8: the decode-time schema; the one writer call for holes and choices | Haiku | |
+| `next_move.py`, `state.py`, `episode.py` | K9: `Move.scaffolds`; construct, reconstruct and repair carry them; the episode encodes them | Sonnet | |
+| `render_enforcement.py`, `render_request.py` | K10: the holes in the enforcement and in the request: one derivation, two renderings | Sonnet | |
+| `run.py`, `cli.py`, `record.py` | K11: derived slots kept with no call; holed slots written, checked, assembled, observed; the record | Sonnet | |
+| `form_moves.py`, `next_move.py` | K12: the dictionary's gates; a form move over holes; no hole, a residual | Sonnet | |
+| `scaffold_repr.py` | K13: the four abstractions (table, queue, counter, set), each with its operations, their defining relations and its one representation, and the differential check that gates a second | Haiku | |
+| `scaffold_class.py`, `scaffold.py` | K14: a class's scaffold from its effect obligations: the binding of each method to an operation, the barrier, the derived operations | Sonnet | |
+| `writer.py`, `python_compiler.py`, `render_request.py` | K15: the whole-definition path retired | Sonnet | |
+| the documents | K16: these rows and the rules that changed | Haiku | |
+| `tests/test_scaffold_acceptance.py` | K17: the acceptance of the phase | Sonnet | |
+
+#### Order of Phase 2K
+
+Phase 2M is built before this phase: K3 needs Phase 2M unit 3, K13 unit 2, K14 units 5, 6 and 9. K0 is written with this section. K1 needs nothing. K2 needs K1. K3 needs K1. K4 needs K1 and the built partition and separators. K5 needs K2, K3 and K4. K6 needs K1. K7 needs K1. K8 needs K1 and K6. K9 needs K5 and K7. K10 needs K8 and K9. K11 needs K6, K7, K8, K9 and K10. K12 needs K1, K9 and K10. K13 needs K1 and Phase 2M unit 2 (K13a to K13d are one module built in four commits, one abstraction each: table, queue, counter, set). K14 needs K5, K13 and K7, and Phase 2M units 5, 6 and 9. K15 needs K11, K12 and K14. K16 needs K11. K17 needs K11, K14 and K16. They are built one at a time, in the order K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, which respects every dependency. The held-out evaluation of the prompt text follows K10 and may reverse its instructions.
+
+The tests in every unit are written first and run failing. In every table below the frames are: `band`: `def band(n: int) -> int`; `grade`: `def grade(mark: int) -> str`; `pay`: `def pay(hours: int, rate: int) -> int`; `share`: `def share(total: int, parts: int) -> int`; `small`: `def small(xs: list[int], limit: int) -> bool`; `total`: `def total(xs: list[int]) -> int`; `Stack`: `class Stack` with a constructor taking nothing, `def size(self) -> int`. `E` is `ValueError`, `result` the result role, and a term is written as in Phase 2C's tables; an obligation row names its sign, its applicability when it is not `Lit(True)`, its body, and its status (`known`, authority `brief`, a span outside every example block, unless said). Each unit's rows that rewrite an existing test name it, as 2R unit 1 did: the unit rewrites it in the same commit, none is deleted.
+
+#### 2K unit K0: the documents (written with this section)
+
+Purpose. An operator is its footprint; the writer's "one instruction" is one instruction and not a ban on a finite choice; the scaffold's design and the shared dictionary stated where the design lives.
+
+Files. `docs/SEMANTIC_OPERATORS.md` (the opening, a new section What an operator is: its footprint with the Knowability-to-Uroboros table, a guard sentence under Membership that being its footprint is no condition of membership, the families' lead-in; the Realization tables and every heading are unchanged, since built code cites them), `docs/SEMANTIC_COMPUTER.md` (part 13, the `construct` and `repair` and `reconstruct` rows, What the writer sees, the new section The realization scaffold, and the source table's rows Scaffold, Writer and Compiler), `docs/FORM.md` (the shared dictionary, the first writer request, the form move over holes), `docs/BUILD_SPEC.md` (this section). `docs/THESIS.md` is not changed: no claim there changes. `docs/INTENT_LANGUAGE.md` is not changed: no stated rule of the language changes; the scaffold reads obligations as they are. `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched by a worker. Depends on. Nothing. Tier Sonnet. Marked written, not committed, until the lead has read it.
+
+Tests. None of its own; every test that reads a document (`tests/test_codes.py`, `tests/test_manifest.py`, the acceptance and reader tests) passes unchanged; The code table is not touched by this unit.
+
+#### 2K unit K1: `scaffold_shapes.py`, the one dictionary
+
+Purpose. The shapes construction places code at, the whitelists and kinds their holes are held to, the moves the form planner may make, and the three value types every later unit passes. Replaces: nothing (the earlier `archetypes.CATALOG` is not ported).
+
+Files. `uroboros/scaffold_shapes.py`, `tests/test_scaffold_shapes.py`. Depends on. Nothing. Tier Haiku.
+
+Frozen interface.
+
+```
+Whitelist(name, nodes, calls)                 # frozen; nodes: frozenset of ast node class names; calls: frozenset of builtin call names
+WHITELISTS: dict[str, Whitelist]              # "value", "condition" (K-S2)
+Hole(id, kind, whitelist, scope, stage, moves, says)
+    # frozen. id "h1"...; kind: one of values.SORTS; whitelist: a WHITELISTS key; scope: the names a fill may read, in order;
+    # stage: "result", "element", "filter" or "map"; moves: the probe keys (separators.probe_key) of its footprint; says: the contract's term at the
+    # hole as render_term writes it, or "" for a fall-through
+Choice(id, labels)                            # frozen; labels: a non-empty tuple of distinct strings
+Scaffold(path, code, source, holes, choices, shapes, detail, fills=())
+    # frozen. code: one of codes.codes_of("scaffold") (K5 adds the source; until then the unit checks the names against SCAFFOLD_CODES here);
+    # source: the def's text with each hole the Name HOLE_<id>, None unless code is derived or holed; shapes: the shape names used, in order;
+    # detail: "" or why not; fills: ((hole id, text), ...) the fills the source was last assembled with
+SCAFFOLD_CODES = ("derived", "holed", "open_outcome", "uncovered", "no_shape")   # until K5 adds the source to codes.py; K5 replaces it by codes.codes_of("scaffold")
+Shape(name, form, holes, family)              # frozen. form: the premise form that derives it, a key of FORMS; holes: "none", "result" or "element"; family: a TEMPLATE_GRAMMAR transform name or None
+SHAPES: tuple[Shape, ...]                     # refusal_guard, decision_table, defining_return, fall_through, quantified
+FORMS = ("refusal", "case_rule", "defining_relation", "unrendered_remainder", "quantified_term")
+PLACEHOLDER = "HOLE_"
+placeholder(hole_id) -> str                   # "HOLE_h1"
+hole_key(path, hole_id) -> str                # "mod.f#h1", the path dotted
+shape(name) -> Shape                          # ValueError for an unknown name
+moves() -> tuple[tuple[str, str, str], ...]   # (family, template, gate) read from Detective.templates.TEMPLATE_GRAMMAR, in its order
+gate_of(family) -> str                        # ValueError for a family not in moves()
+```
+
+Rules.
+
+1. `FORMS` are pairwise distinct and each shape has its own: no two shapes derive from one premise form. A test asserts it (design item 10).
+2. The whitelists are K-S2's exactly; `value` has no `IfExp`, `BoolOp` or `Compare`; `condition` has them and `Not`; neither has `Lambda`, `ListComp`, `Attribute`, `Starred`, `NamedExpr`, `Await` or `JoinedStr`; `GeneratorExp` is allowed in `condition` only as the one argument of `all` or `any`.
+3. Only `quantified` has a `family`, `direct_iteration` (K-S10); every `family` that is not None is a transform name in `TEMPLATE_GRAMMAR`'s values.
+4. `moves()` reads `TEMPLATE_GRAMMAR` at call time and prefixes each gate as `form_moves._TEMPLATE_GATES` does ("Detective <gate>"), so a gate changed in Detective is changed here (adapted, not copied).
+5. A `Hole` with a `kind` outside `values.SORTS`, a `stage` other than the four, a whitelist not in `WHITELISTS` or `kind == "bool"` with whitelist `value` is a ValueError (a `bool` hole is held to `condition`; any other kind to `value`).
+6. A `Scaffold` whose `source` is not None must parse with `ast`; a `derived` one has no hole and no choice; a `holed` one has at least one; one whose code is neither has `source` None and a non-empty `detail`.
+7. The form `quantified_term` is a `Quant`, a `Comp`, or `all` or `any` over a `Comp` (Phase 2M, unit 3); no shape is added for the filter and map stages: they are the stages of that one shape, justified by SICP §2.2.3 alone (K-S9 (i)).
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `[s.name for s in SHAPES]` | `["refusal_guard", "decision_table", "defining_return", "fall_through", "quantified"]` |
+| `len(set(s.form for s in SHAPES)) == len(SHAPES)` and every form is in `FORMS` | True |
+| `shape("quantified").family`; every other shape's | `"direct_iteration"`; None |
+| `moves()` | five entries, the order of `TEMPLATE_GRAMMAR`, each gate starting `Detective ` |
+| `gate_of("memoize")`; `gate_of("nonsense")` | the gate of `memoizable_pure_recursion`; ValueError |
+| `WHITELISTS["value"].nodes` has `IfExp` | False; `condition` has `Compare`, `BoolOp`: True |
+| `Hole("h1", "bool", "value", ("n",), "result", (), "")` | ValueError; with `"condition"`: built |
+| `Hole("h1", "int", "condition", ...)` | ValueError |
+| `placeholder("h1")`; `hole_key(("m", "f"), "h1")` | `HOLE_h1`; `m.f#h1` |
+| `Scaffold(path, "derived", "def f():\n    return 1", (), (), (), "")` | built; with `holes=(Hole(...),)`: ValueError |
+| `Scaffold(path, "holed", source, (), (), (), "")` (no hole, no choice) | ValueError |
+| `Scaffold(path, "no_shape", "def f(): ...", ...)` (source set) | ValueError; with `source=None` and `detail=""`: ValueError |
+| `Scaffold(path, "derived", "def f(:", ...)` | ValueError (does not parse) |
+
+#### 2K unit K2: `scaffold_rows.py`, the premises to the rows of the body
+
+Purpose. Design item 2 and K-S6: which confirmed obligations are rows of a callable's body, of what kind, in what order; and, for every other obligation of the callable, why it is not a row, so that nothing is dropped silently (Communicating Determinism §9 item 5). Replaces: nothing; this is `authoring._scaffold`'s `finite_rules`, `refusal` and `defining` cases, rebuilt over `Obligation`.
+
+Files. `uroboros/scaffold_rows.py`, `tests/test_scaffold_rows.py`. Depends on. K1. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+Row(kind, obligation_id, condition, outcome, exception)   # frozen. kind: "refusal", "case_rule" or "defining_relation"; condition: a Term (Lit(True) for a defining relation); outcome: the Term e of `result == e`, None for a refusal; exception: the class name for a refusal, else None
+Unused(obligation_id, reason)                              # frozen. reason: "example", "not_confirmed", "not_required", "not_a_definition", "reads_outside_inputs", "defines_again"
+Rows(rows, unused)                                         # frozen; rows in body order
+rows_of(obligations, path, roles, brief) -> Rows
+```
+
+Rules.
+
+1. The candidates are the `Obligation`s whose `scope.unit.path == path`, in the order given. A `HistoryObligation` and an obligation of another scope are not listed in either field.
+2. In this order, a candidate is `Unused` with the first reason that holds: its provenance span lies inside an example block of `brief.examples` (`example`); its status is `proposed` (`not_confirmed`); its sign is not `required` (`not_required`); its body is not `eq` of the result role with another term, in either order, or is an `eq` that names the result role on both sides (`not_a_definition`: a bound, a relation, a prohibition); the applicability or the outcome term names a role that is not an input of `path`, a `Var` unbound by a quantifier, or an `AtEvent` (`reads_outside_inputs`).
+3. A candidate that is none of those is a row: `refusal` when its outcome is `Lit` of a `Raised` (its `exception` is the class name, its `outcome` None), `defining_relation` when its applicability is `Lit(True)`, else `case_rule`.
+4. Order: every refusal, in the obligations' order; then every case rule, in order; then the defining relation. A second `defining_relation` is `Unused` (`defines_again`), the first kept; its outcome differing from the first's is the solver's `inconsistent`, which `ask` has already met (a test fixes this).
+5. A row's roles are the declared roles of `path` (`brief.roles_for`); the result role is the one `roles_for` names.
+
+Tests that must fail before the unit exists (frame `band`, `roles = {"n": "int", "result": "int"}`):
+
+| Obligations | Expected |
+|---|---|
+| required, `lt(n, 10)`, `eq(result, 5)` | one row: case_rule, condition `lt(n, 10)`, outcome `Lit(5)` |
+| required, `Lit(True)`, `eq(result, 7)` | one row: defining_relation, outcome `Lit(7)` |
+| required, `lt(n, 0)`, `eq(result, raises(E))` | one row: refusal, exception `ValueError`, outcome None |
+| given in the order defining, refusal, case | rows in the order refusal, case, defining |
+| `eq(5, result)` under `lt(n, 10)` | a case_rule with outcome `Lit(5)` (either order) |
+| forbidden `eq(result, 3)` | no row; Unused `not_required` |
+| required `ge(result, 0)` | no row; Unused `not_a_definition` |
+| required `eq(result, result)` | Unused `not_a_definition` |
+| status `proposed` | Unused `not_confirmed` |
+| span inside an example block | Unused `example` |
+| required `eq(result, add(n, k))`, `k` no input | Unused `reads_outside_inputs` |
+| a body with `AtEvent` (an effect obligation or a frame default: K14's) | Unused `reads_outside_inputs` |
+| two defining relations, `Lit(7)` then `Lit(8)` | the first a row; the second Unused `defines_again` |
+| a `HistoryObligation` of the same scope; an obligation of another callable | neither listed |
+| `rows_of` called twice on the same arguments | equal values |
+
+#### 2K unit K3: `scaffold_stages.py`, a term to Python text, with its holes
+
+Purpose. Design items 3, 4 and 5: whether a term is expressible, its text when it is, the conventional interface of a quantifier, and, where it is not, its maximal inexpressible subterms as holes. Replaces: nothing; it is the part of the earlier archetypes that wrote `source` with `HOLE_<slot>` names, derived from terms and not catalogued by problem.
+
+Files. `uroboros/scaffold_stages.py`, `tests/test_scaffold_stages.py`. Depends on. K1. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+STAGES: dict[str, str]                 # operator, quantifier or Comp kind to its stage: sum, len, min, max, all, any: "accumulate"; filter: "filter"; map: "map"
+Rendered(text, holes, unsettled)       # frozen. text: Python expression text with HOLE_ names, None when unsettled; holes: Hole without moves (moves ()) in source order, ids from the counter given; unsettled: why text is None, else ""
+element_sorts(callable) -> dict[str, str]    # role name to element sort, from the declared annotation text: `list[int]` gives int; absent when the annotation does not say
+expressible(term, inputs, bound) -> bool
+render(term, roles, elements, inputs, first_id=1, bound=()) -> Rendered
+```
+
+Rules.
+
+1. `expressible` is K-S1: `Lit` of a sort (not a `Raised`, and a non-finite float is written as `render_enforcement.python_value` writes it), a `Role` in `inputs`, a `Var` in `bound`, an `Apply` whose arguments are all expressible, an `Op` whose name is in the approved subset (design item 3) with expressible arguments, a `Quant` of kind `all` or `any` whose domain is a role in `inputs` and whose body is expressible with its binder added to `bound`, and a `Comp` whose source is expressible and whose body is expressible with its binder added to `bound` (the unary `all` and `any` are in the approved subset). Everything else is not.
+2. `render` writes an expressible term with `proposal_expr.render_term`, an `Apply` as `name(arg, ...)`, a `Quant` as `all(<body> for <binder> in <domain>)` or `any(...)`, and a `Comp` as a comprehension (`[<body> for x in <source>]`, `[x for x in <source> if <body>]`; Phase 2M, unit 3, rule 5), the binder and domain being the contract's own names; the text returned is then normalized by `ast.unparse(ast.parse(text, mode="eval"))`, because `render_term` parenthesizes every binary and comparison form (`((hours * rate) + 1)`), so that every text of the scaffold is `ast.unparse`'s and one rule gives it (a generator that is the only argument of `all` is written by `ast.unparse` with its own parentheses: `all((x >= 0 for x in xs))`).
+3. A term that is not expressible is rendered with each of its **maximal** inexpressible subterms replaced by the Name `HOLE_h<n>` and a `Hole` for it: `kind` the static sort of the subterm (`operators.static_sort` over `roles`, with each bound variable taken as a role of the element sort of its domain role, `elements`; a domain whose element sort is not declared leaves the sort unsettled), `whitelist` `condition` for `bool` and `value` otherwise, `scope` the names in `inputs` then those in `bound` at that position, `stage` `element` when it lies inside a `Quant` body, `filter` or `map` when it lies inside the body of a `Comp` of that kind, and `result` otherwise, `says` the subterm as `render_term` writes it. Ids count from `first_id`, in source order.
+4. A subterm whose static sort is not settled (None, or a raise used as a value) makes the whole rendering `unsettled` with the reason naming the subterm; the text is None and the holes are ().
+5. `STAGES` names the accumulate stage of the six operators, and the `filter` and `map` stages of a `Comp`; `sorted` and `distinct` are in none (they have no per-element body: design item 5). A stage is assigned only where a term states it.
+
+Tests that must fail before the unit exists:
+
+| Term (frame) | Expected |
+|---|---|
+| `add(mul(hours, rate), 1)` (`pay`) | text `hours * rate + 1`, no hole |
+| `ifelse(lt(n, 3), 1, 2)` (`band`) | text `1 if n < 3 else 2` |
+| `len(xs)` (`total`, with `xs: list`) | text `len(xs)` |
+| `trunc(truediv(total, parts))` (`share`) | text `HOLE_h1`; one hole: kind `int`, whitelist `value`, scope `("total", "parts")`, stage `result`, says `trunc((total / parts))` |
+| `add(trunc(truediv(total, parts)), 1)` | text `HOLE_h1 + 1` |
+| `and(ge(total, 0), ge(trunc(truediv(total, parts)), 0))` | text `total >= 0 and HOLE_h1 >= 0`; one hole, kind `int`, not the whole conjunction |
+| `Quant("all", "x", "xs", ge(x, 0))` (`small`) | text `all((x >= 0 for x in xs))`; STAGES of `all` is `accumulate` |
+| `Quant("all", "x", "xs", ge(trunc(truediv(x, 2)), 0))` (`small`, elements `{"xs": "int"}`) | text `all((HOLE_h1 >= 0 for x in xs))`; one hole, stage `element`, scope `("xs", "limit", "x")`, kind `int`, says `trunc((x / 2))` |
+| the same term, `elements` empty | unsettled: the element sort of `xs` is not declared |
+| `element_sorts` of `small`; of a parameter `xs: list` | `{"xs": "int"}`; `{}` |
+| `Quant("any", "x", "ys", ...)` where `ys` is no input | `expressible` False; unsettled |
+| `Apply("cap", (n,))` with `cap` a relation | text `cap(n)` |
+| `Lit(Raised("E"))` in a value position | unsettled, the reason names the raise |
+| two disjoint inexpressible subterms | holes `h1`, `h2` in source order; `first_id=3` gives `h3`, `h4` |
+| a `Var` not in `bound` | unsettled |
+| `sum(Comp("map", "x", xs, mul(x, 2)))` (`total`) | text `sum([x * 2 for x in xs])`, no hole |
+| `len(Comp("filter", "x", xs, ge(trunc(truediv(x, 2)), 0)))` (`small`, elements `{"xs": "int"}`) | text `len([x for x in xs if HOLE_h1 >= 0])`; one hole, stage `filter`, scope `("xs", "limit", "x")`, kind `int` |
+| `Op("all", (Comp("map", "x", xs, ge(trunc(truediv(x, 2)), 0)),))` (`small`) | text `all([HOLE_h1 >= 0 for x in xs])`; one hole, stage `map` |
+| `STAGES` | the six accumulate keys, `filter` and `map`; `sorted` and `distinct` absent |
+| every rendered text | `ast.parse(text, mode="eval")` succeeds |
+
+#### 2K unit K4: `scaffold_warrant.py`, a hole's footprint and its warrant
+
+Purpose. Design item 8: the footprint of each row and of the fall-through, and the warrant read from the partition. It is one lookup over what exists, so that there is no second classification. Replaces: nothing; the earlier `scaffold_applicability` (removing alternatives that a bounded witness contradicts) is not ported.
+
+Files. `uroboros/scaffold_warrant.py`, `tests/test_scaffold_warrant.py`. Depends on. K1; the built `partition.py`, `separators.py`, `evaluate.py`. Tier Sonnet: it evaluates conditions at probes and reads two structures.
+
+Frozen interface (pure).
+
+```
+Warrant(code, detail, moves)                                  # frozen. code: "holed", "open_outcome" or "uncovered" (the Scaffold codes); moves: the probe keys of the footprint
+claimed(rows, regions) -> tuple[tuple[str, ...], ...]         # for each row, in order, the probe keys of the regions it claims and no earlier row claimed; then, last, the keys no row claims
+warrant(keys, regions, cover) -> Warrant                      # keys: the probe keys of one footprint
+```
+
+Rules.
+
+1. `regions` are the `partition.Partition.regions` of the unit (those whose `probe.unit == path`), `cover` is `Plan.cover`. A probe is identified by `separators.probe_key`.
+2. A row claims a region's probe when `evaluate.evaluate(row.condition, dict(probe.assignment))` is True (K-S7); a refusal row claims first. The returned groups are disjoint; the last group is the fall-through's.
+3. `warrant` reads the classes of the regions at `keys` and applies the table of The warrant, in this precedence: any `open` or `collision` is `open_outcome` (its detail names the class and the first probe); else any `bounded`, or an empty footprint, or any `dof_plus` or `dof_minus` with no probe of `cover` among `keys`, is `uncovered` (the detail names which); else `holed`. A footprint of only `dof_zero` regions is `holed` whatever the cover.
+4. A key with no region at all (the planner holds no probe for it) cannot occur from `claimed`, which reads the regions; `warrant` of a key with no region is a ValueError.
+
+Tests that must fail before the unit exists (frame `band`; regions built by hand with the stated codes):
+
+| Case | Expected |
+|---|---|
+| rows: case `lt(n, 10)` then defining; probes at n = 5, 10, 15 | groups: `[n=5]` for the case; `[n=10, n=15]` for the defining row; fall-through `[]` |
+| a refusal `lt(n, 0)` and a case `lt(n, 10)`; probe n = -1 | claimed by the refusal alone |
+| only a case `lt(n, 10)`; probes 5, 10 | fall-through `[n=10]` |
+| a row whose condition is Undefined at a probe | the probe is the fall-through's |
+| footprint all `dof_zero`, cover empty | `holed` |
+| one `dof_plus`, the cover holds a probe of the footprint | `holed` |
+| one `dof_plus`, the cover holds none of them | `uncovered`, the detail says so |
+| one `dof_minus` and one `dof_zero`, cover empty | `uncovered` |
+| one `open` | `open_outcome`, detail names `open` and the probe |
+| one `collision` | `open_outcome`, detail names `collision` |
+| one `bounded` | `uncovered`, detail `bounded` |
+| `open` and `bounded` together | `open_outcome` (the precedence) |
+| an empty footprint | `uncovered`, detail names an empty footprint |
+| `warrant` of a key with no region | ValueError |
+
+#### 2K unit K5: `scaffold.py`, `derive`, the one entry
+
+Purpose. Compose K2 to K4 into the scaffold of a slot, or the reason it has none: design items 2, 4, 8 and 9. Replaces: the bare-header slot of `form_plan` as what the first writer request opens (the slot stays the key).
+
+Files. `uroboros/scaffold.py`, `uroboros/codes.py` (the `scaffold` source and its five rows), `tests/test_scaffold.py`, `tests/test_codes.py` (`SOURCE_NAMES["Scaffold"] = "scaffold"`; the count 133 to 138), the module rows of this document. Depends on. K2, K3, K4. Tier Sonnet.
+
+Frozen interface.
+
+```
+derive(slot, obligations, partition, plan, brief, relations) -> Scaffold
+    # slot: python_compiler.Slot; obligations: the confirmed obligations (state.confirmed); relations: the named relations;
+    # the element sorts come from brief.declarations (scaffold_stages.element_sorts of the slot's Callable)
+```
+
+Rules.
+
+1. A slot whose callable has no outcome role (a class, a constructor, a method of a class, a callable with no return annotation) is `no_shape`. A slot of a class with a known abstract value, and its constructor, is K14's: `derive` returns `no_shape` with the detail "a class slot: scaffold_class" until K14 routes it. A slot of a class with no known abstract value, or of a callable with no return annotation, has the detail "no outcome role, and no abstract value declared for the class: the language has no state for it". A slot that is a relation procedure is a callable of its own and takes its body from the relation: the term of `Relation.body` is its one defining row (K3 renders it).
+1b. A method of a class with no known abstract value and no expression obligation of its own is `no_shape` with the detail "its behaviour is stated across calls and the class declares no abstract value", whether or not a history mentions it.
+2. The rows are `scaffold_rows.rows_of`. Each row is written by K3, a refusal as `if <condition>: raise <E>` and a case rule as `if <condition>: return <outcome>`, in row order, with case rules of one literal outcome grouped into one branch (K-S15), the defining relation as `return <outcome>`; holes of a row's outcome take ids in source order across the whole body. A row's `unsettled` makes the scaffold `no_shape` with that reason.
+3. Footprints come from `scaffold_warrant.claimed`; a hole of a row is given that row's keys as `moves`. If some probe is claimed by no row and the last row is not a defining relation, one fall-through hole follows the table: `return HOLE_<id>`, kind the declared return sort (`no_shape` when it is not a sort of `values.SORTS`), whitelist by kind, scope the inputs, stage `result`, says "", moves the unclaimed keys. When no row exists and the unit has regions, the fall-through is the whole body.
+4. Each hole is warranted by `scaffold_warrant.warrant`; the first unwarranted hole, `open_outcome` before `uncovered`, gives the code, with its detail and the probe keys; no source. Otherwise the code is `holed` when any hole exists, else `derived`.
+5. The source is the declared header (`Callable.header` without its trailing ` ...`) followed by the body, written by `ast.unparse` of the assembled def, so its text is deterministic. A name in the body that begins with `HOLE_` and is not a placeholder, a parameter so named, or a def whose header does not parse is `no_shape`.
+6. `derive` makes no model call and reads nothing but its arguments; the same arguments give an equal `Scaffold`.
+7. The codes: the `scaffold` source and its five rows are added to The code table after the Confirmer's, with `SCAFFOLD_CODES` of K1 replaced by `codes.codes_of("scaffold")`.
+
+Tests that must fail before the unit exists (the obligations are rows of K2's table; the partition and the plan are built by hand with the stated classes and a cover):
+
+| Case | Expected |
+|---|---|
+| `band`: case `lt(n, 10)` → 5; case `not(lt(n, 10))` → 7; every probe `dof_plus`, cover non-empty | `derived`; source `def band(n: int) -> int:` then `    if n < 10:` / `        return 5` / `    if not n < 10:` / `        return 7`; no hole |
+| `pay`: defining `mul(hours, rate)` | `derived`; the body `return hours * rate` |
+| `band`: case `lt(n, 3)` → 5, case `gt(n, 8)` → 5, case `eq(n, 5)` → 6 | one branch for the value 5: `if n < 3 or n > 8:` / `    return 5`, then `if n == 5:` / `    return 6` (K-S15) |
+| `band`: case `lt(n, 3)` → 5 and case `gt(n, 8)` → `add(n, 1)` | two branches (the second outcome is not a literal) |
+| `band`: two refusals of the same class | two guards, not grouped |
+| `band`: refusal `lt(n, 0)`, case `lt(n, 10)` → 5, defining → 7 | `derived`; the raise first, the branch second, the return last |
+| `share`: defining `trunc(truediv(total, parts))`, probes `dof_plus` with a cover | `holed`; `return HOLE_h1`; one hole, kind `int`, says `trunc((total / parts))`, moves the row's keys |
+| `band`: no obligation, every probe `dof_zero` | `holed`; `return HOLE_h1` with kind `int`, scope `("n",)`, says "" |
+| `band`: required `ge(result, 0)` only, probes `dof_minus`, cover holds one | `holed`, one fall-through hole |
+| the same with an empty cover | `uncovered` |
+| `band`: a probe `open` | `open_outcome`; no source |
+| `band`: a probe `collision` | `open_outcome` |
+| `small` (elements `{"xs": "int"}`): defining `Quant("all", "x", "xs", ge(trunc(truediv(x, 2)), 0))` | `holed`; `return all((HOLE_h1 >= 0 for x in xs))`; the hole stage `element`, kind `int` |
+| `Stack.size`: the constructor `Stack.__init__`, the class with no abstract value | `no_shape`, detail "no outcome role" |
+| a method with a declared return and only a `HistoryObligation` of its class, the class with no abstract value | `no_shape`, detail names the missing abstract value |
+| a callable with no return annotation | `no_shape` |
+| a parameter named `HOLE_x` | `no_shape` |
+| `share` with a term whose sort is not settled | `no_shape`, detail names the term |
+| the same arguments twice | equal `Scaffold`s |
+| `band` with the literal 10 changed to 11 in the case rule | the source differs in that line only; nothing else about the scaffold differs (the acceptance of prompt 246, at this layer) |
+| `band` with every obligation `proposed`, every probe `dof_zero` | `holed`, the fall-through hole only: a proposed obligation is never a row |
+| `tests/test_codes.py` | 138 rows; the sources in order |
+
+#### 2K unit K6: `scaffold_fill.py`, a fill checked before anything runs
+
+Purpose. Design item 7: the deterministic check of one fill against its hole, the answer to "a name outside the hole's scope is `bad_reply:scope:<name>`" of the earlier system, rebuilt over `ast`. Replaces: the part of `python_compiler.compile_reply` that judged a whole def's names after the fact, for fills.
+
+Files. `uroboros/scaffold_fill.py`, `uroboros/codes.py` (the Compiler's `result_kind`), `tests/test_scaffold_fill.py`, `tests/test_codes.py` (the count 138 to 139), the module rows of this document. Depends on. K1. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+Fill(code, hole_id, expr, text, detail)       # frozen. code: one of codes.codes_of("compiler"); expr: the ast.expr when admitted, else None
+check_fill(hole, text, function_name, roles) -> Fill
+```
+
+Rules. The checks run in order and the first refusal is the result; the detail names the hole and the node, name or kinds.
+
+1. `syntax`: `ast.parse(text, mode="eval")` fails, the text is empty, or it holds more than one expression or a statement.
+2. `scope`: a node whose class name is not in the hole's whitelist `nodes`; a `Call` whose function is not a Name in the whitelist `calls`; a `Name` that is not in the hole's `scope`, a variable bound by a generator inside it, or a whitelisted call name; the slot's own `function_name` (no recursion); a `GeneratorExp` that is not the one argument of `all` or `any`.
+3. `result_kind`: the static kind of the expression is decided and is not the hole's. The static kind is computed structurally: a `Constant` is its type's sort; a `Name` is its declared role sort; `BinOp`: `Div` is `float`, `FloorDiv` and `Mod` and `Add`, `Sub`, `Mult` over `int` and `int` are `int`, over a `float` operand `float`, `Add` over two `str` is `str`; `Compare`, `BoolOp`, `Not`, `all`, `any` and `bool(...)` are `bool`; `len` is `int`; `int(...)`, `float(...)`, `str(...)`, `round(x)` (one argument) are `int`, `float`, `str`, `int`; `abs(x)` is the sort of `x`; any other form is not decided. A decided kind that is not the hole's (an `int` hole given a `float` or a `bool`; an `int` and a `float` do not mix) is the refusal; an undecided kind is admitted (the observer decides).
+4. Otherwise `admitted`, with `expr` the parsed node.
+
+Tests that must fail before the unit exists (hole `h1`, kind `int`, whitelist `value`, scope `("total", "parts")`, function `share`, roles `total: int`, `parts: int`, unless said):
+
+| Fill | Expected |
+|---|---|
+| `total // parts` | admitted |
+| `int(total / parts)` | admitted |
+| `total //` | `syntax` |
+| `a; b`; `x = 1`; the empty string | `syntax` |
+| `rate * parts` | `scope`, the detail names `rate` |
+| `total.bit_length()` | `scope`, the detail names `Attribute` |
+| `[t for t in range(3)]` | `scope` |
+| `1 if total else 2` | `scope` (`IfExp`) |
+| `__import__('os')` | `scope` (a call outside the list) |
+| `share(total, parts)` | `scope` (the slot's own name) |
+| `total / parts` | `result_kind` (a `float` for an `int`) |
+| `total > parts` | `result_kind` (a `bool` for an `int`) |
+| `str(total)` | `result_kind` |
+| `min(total, parts)` | admitted |
+| hole kind `bool`, whitelist `condition`: `total > parts and parts != 0` | admitted |
+| the same hole: `total + parts` | `result_kind` |
+| the same hole: `all(t > 0 for t in xs)` with `xs` in scope | admitted; with `t` also read outside the generator: `scope` |
+| the same hole: `total > parts if parts else False` | `scope` |
+| `tests/test_codes.py` | 139 rows; the Compiler's `result_kind` row follows `excluded_realization` |
+
+#### 2K unit K7: `scaffold_assemble.py`, fills in, fills back out
+
+Purpose. The substitution of admitted fills into a scaffold, and the recovery of fills from a def built from it, for the request to show a kept or excluded def's fills (K-S5). Replaces: nothing; it is the step the earlier `contract.fill` did.
+
+Files. `uroboros/scaffold_assemble.py`, `tests/test_scaffold_assemble.py`. Depends on. K1. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+assemble(scaffold, fills) -> str            # fills: {hole id: ast.expr}; the def's text by ast.unparse
+recover(scaffold, source) -> dict[str, str] # {hole id: the fill's text} read from a def with the scaffold's shape; ValueError when source does not have it
+```
+
+Rules.
+
+1. `assemble` is ValueError for a scaffold that is not `holed`, a hole with no fill, or a fill for no hole. It replaces each `Name(HOLE_<id>)` by the fill's node (a fill is a complete expression, so parenthesization is `ast.unparse`'s), and returns the def's text. A scaffold with a choice and no fills for it is ValueError (a choice is resolved by K14, never here).
+2. `recover` parses `source` and the scaffold's source and walks them together; each placeholder position gives the text `ast.unparse` writes for the node there; any other difference between the two is a ValueError (the def was not built from this scaffold).
+3. `recover(scaffold, assemble(scaffold, fills))` gives `{id: ast.unparse(node)}` for every fill.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| scaffold `return HOLE_h1`, fill `total // parts` | `def share(total: int, parts: int) -> int:` then `    return total // parts` |
+| scaffold `return all((HOLE_h1 >= 0 for x in xs))`, fill `x // 2` | `    return all((x // 2 >= 0 for x in xs))` |
+| two holes, two fills | both substituted |
+| a fill that is a sum, in a position of higher precedence (`HOLE_h1 * 2`, fill `a + b`) | `(a + b) * 2` |
+| a missing fill; a fill for `h9` | ValueError each |
+| a scaffold that is `derived` | ValueError |
+| `recover` of an assembled def | the fills' text |
+| `recover` of a def with a changed derived line | ValueError |
+| the round trip | equal |
+
+#### 2K unit K8: `scaffold_schema.py` and `scaffold_write.py`, the decode-time schema and the one call
+
+Purpose. Design item 7: the schema the model is decoded under, derived from the scaffolds of a move, and the one writer call for holes and choices. Replaces: `writer.write`'s free-text call and its `EXAMPLE` for any request that has a scaffold.
+
+Files. `uroboros/scaffold_schema.py`, `uroboros/scaffold_write.py`, `tests/test_scaffold_schema.py`, `tests/test_scaffold_write.py`. Depends on. K1, K6; the built `model_client.py`, `budget.py`. Tier Haiku.
+
+Frozen interface.
+
+```
+schema(scaffolds) -> dict
+    # {"type": "object", "properties": {"choices": {"type": "object", "properties": {key: {"enum": labels}}, "required": [...], "additionalProperties": false},
+    #   "holes": {"type": "object", "properties": {hole key: {"type": "string", "minLength": 1}}, "required": [...], "additionalProperties": false}},
+    #  "required": ["choices", "holes"], "additionalProperties": false}
+HoleReply(code, text, fills, choices, missing, extra, reply)
+    # frozen. code: one of codes.codes_of("writer"); fills: ((hole key, text), ...); choices: ((choice key, label), ...); missing: the keys with no value; extra: the keys the reply held outside the schema; reply: the model_client.Reply
+write_holes(request, scaffolds, *, num_predict, timeout, chat=model_client.chat) -> HoleReply
+```
+
+Rules.
+
+1. The key of a hole is `scaffold_shapes.hole_key(path, id)`; of a choice, `<dotted path>#<id>` too. `schema` is ValueError for no scaffold with a hole or a choice.
+2. `write_holes` sends `request` as one user message with no system message and no example turn, `think=False`, `format=schema(scaffolds)`, through `chat` (the one client, `model_client.chat`'s `format` parameter), with the given `num_predict` and `timeout`.
+3. A reply whose `code` is not `replied` has no fills and every key missing, as `writer.write` does. A reply that is `replied` and parses as an object gives each present hole key's string as a fill, each present choice key's string as a choice, the keys not in the schema as `extra` (recorded and never used: "anything that the small agent does should be checked"), and the keys the schema requires but the reply lacks as `missing`. A reply that is not JSON or not an object is `replied` with no fills and every key missing, its text kept.
+4. `write_holes` makes exactly one `chat` call.
+5. `HoleReply` has the attributes `next_move` and `run` read of `WriterReply` (`code`, `text`, `reply`) and `missing`, here hole and choice keys; until K15 `State.writer_reply` is typed `WriterReply | HoleReply`.
+
+Tests that must fail before the unit exists (a fake `chat`):
+
+| Case | Expected |
+|---|---|
+| `schema` of one scaffold with hole `h1` and no choice | `holes` has the one key `m.share#h1`; `choices` has none; `additionalProperties` False throughout |
+| `schema` with a choice `representation` of labels `a`, `b` (a fixture: no abstraction has two representations in the first dictionary) | `choices.properties["m.Stack#representation"]["enum"] == ["a", "b"]` |
+| `schema` of two scaffolds | the keys of both; a hole key never occurs twice |
+| `schema` of scaffolds with no hole and no choice | ValueError |
+| a reply `{"choices": {}, "holes": {"m.share#h1": "total // parts"}}` | `replied`; fills `(("m.share#h1", "total // parts"),)`; none missing |
+| the reply lacks the hole | `missing` holds the key |
+| the reply holds `holes.m.other#h1` | `extra` holds it; it is in no fill |
+| the reply is `not json` | `replied`, no fills, every key missing, the text kept |
+| the fake reports `reply_incomplete` | no fills, every key missing, code `reply_incomplete` |
+| the fake reports `unavailable` | the same with `unavailable` |
+| the call made | one; `format` equals `schema(...)`; one message; no system message; `think` False |
+| the reply allowance is the caller's | `num_predict` is passed through unchanged |
+
+#### 2K unit K9: `next_move.py`, `state.py`, `episode.py`: the move carries the scaffolds
+
+Purpose. Design items 9 and 11: a `Move` that opens slots carries the scaffold of each; `repair` opens the hole that holds the contradicted probe; a scaffold that is not complete is a hand-back or a question. Replaces: a `construct`, `reconstruct` or `repair` that opens a bare header.
+
+Files. `uroboros/next_move.py` (`Move.scaffolds`, added last with default `()`; `construct`, `reconstruct`, `repair` and `form_move` build them), `uroboros/state.py` (no field is added: the plan, the partition, the obligations and the form plan are in the State; a helper `scaffolds_for(state, slots)` here or in `next_move`), `uroboros/episode.py` and `docs/EPISODE.schema.json` (a `Scaffold`, its holes and choices are encoded; the schema gains their entries), `tests/test_next_move.py`, `tests/test_state.py`, `tests/test_episode.py`, `tests/test_episode_schema.py`. Depends on. K5, K7. Tier Sonnet.
+
+Rules.
+
+1. `Move.scaffolds` is `((slot path, Scaffold), ...)` for the slots the move opens, in the slots' order, each from `scaffold.derive(slot, state.obligations confirmed, state.partition, state.plan, state.brief, relations)`; it is `()` for a move that opens no slot. A `Move` built without it is as before.
+2. A `construct` move is returned only when every scaffold is `derived` or `holed`: a module with one slot missing cannot be observed, so one slot without a shape hands the run back, naming it. A scaffold with `open_outcome` at construct (a question is pending for it, so `ask` has met it: the rule order puts `ask` before `construct`) is the move `hand_back`, its residual `scaffold: open_outcome at <slot>: <detail>` (a fault in the state, named, never a hole). `uncovered` and `no_shape` are `hand_back` with the residual `scaffold: <code> at <slot>: <detail>`. This is the intent residual of Knowability §10 where the partition has an open region, and a named absence otherwise.
+3. The warrant of such a move names the codes: `(scaffold, derived)` or `(scaffold, holed)` beside the existing warrant.
+4. `reconstruct` reopens exactly the refused or missing holes (a missing key reopens the slot its path part names; the scaffold of that slot is derived again, equal to the one before, so that the hole is the same): the scaffold of the slot is the same (derived again, equal to the one before), and `Move.refusals` carries `(slot path, code, "<hole key>: <detail>")`; after a `reply_incomplete` only the first hole is reopened.
+5. `repair`: the step names an obligation and the contradicted observation names a test and so a probe. The hole whose `moves` hold that probe's key is the one opened: the move's scaffold is that slot's, with `fills` set from `scaffold_assemble.recover` of the kept def (the incumbent's, else the candidate's), and the contradicted fill is the one to change. A probe that no hole holds is in derived text: the move is `hand_back` with the residual `scaffold: derived text contradicted at <probe> in <slot>: the premises derived it` (the observer and the derivation disagree: a fault, never a request; the spec's decision, K-S14).
+6. `Move.current` holds, for a scaffolded slot, the kept def text, as before; `exclusions` are whole def texts, as before (K-S5).
+7. `episode.py` encodes `Scaffold`, `Hole` and `Choice` exactly and totally, and decodes them; `EPISODE.schema.json` validates them.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| a state of the `band` contract, no incumbent | `construct`; `scaffolds` holds one `derived` scaffold; the warrant holds `("scaffold", "derived")`; `slots`, `tests`, `exclusions` as before |
+| a state of the `share` contract with a trunc definition | `construct`; one `holed` scaffold with one hole |
+| a state whose partition has an `open` probe and a pending question | `ask`, as before (a test that this rule precedes `construct`) |
+| a state whose scaffold is `open_outcome` and no question pending | `hand_back`, the residual names the slot and the probe |
+| a state whose scaffold is `no_shape` (a method of a class with no known abstract value) | `hand_back`, the residual `scaffold: no_shape at <slot>` with the detail |
+| a state whose scaffold is `uncovered` | `hand_back`, the residual `scaffold: uncovered at <slot>` |
+| `reconstruct` after a `scope` refusal of one hole of two | the scaffold of that slot; the refusal `("m.f", "scope", "m.f#h2: ...")` |
+| `repair`, the contradicted probe lies in a hole's footprint | the scaffold with `fills` set, the hole named by the step; the previous def in `exclusions` |
+| `repair`, the contradicted probe lies in derived text | `hand_back`, the residual names the probe |
+| `Move(...)` built as the existing tests build it | equal to before; `scaffolds == ()` |
+| episode round trip of a State and a Move with scaffolds | decodes equal; every entry validates against the schema |
+| the existing rows of `tests/test_next_move.py` that assert `slots`, `tests`, `exclusions`, `current` of construct, reconstruct and repair | pass unchanged; the rows that script a bare-header slot are listed by the suite's failure and rewritten in the same commit, none deleted |
+
+#### 2K unit K10: `render_enforcement.py`, `render_request.py`: the holes, one derivation, two renderings
+
+Purpose. Design items 7 and 11: the enforcement carries the scaffolds and the decode-time schema; the request shows the scaffold and its holes, never a bare header. Replaces: `render_request._functions` and `_INSTRUCTIONS` for a move that has scaffolds; the bare-header rendering for any move that opens a slot.
+
+Files. `uroboros/render_enforcement.py` (`Enforcement.scaffolds` and `Enforcement.schema`), `uroboros/render_request.py`, `tests/test_render_enforcement.py`, `tests/test_render_request.py`. Depends on. K8, K9. Tier Sonnet.
+
+Rules.
+
+1. `Enforcement` gains `scaffolds` (the move's) and `schema` (`scaffold_schema.schema` of the scaffolds that have a hole or a choice, else None). Both derive from the one Move, never from the State.
+2. `request(move, module, brief)` for a move with scaffolds: the sections of the present request in the present order, with section 2 replaced by **"Functions (derived; fill only the holes):"** (each scaffold's source in a Python fence, a hole as its `HOLE_` name; for a `repair` the kept def text with the hole's fill in place), then **"Holes:"** (one line per hole: its key, its kind, the names it may read, the syntax it may use as a short list from its whitelist, and, when `says` is not empty, "the contract says: <says>"), then **"Choices:"** (one line per choice: its key and its labels), then the rest as before. A scaffold with no hole and no choice is not shown to the writer at all; a move whose scaffolds are all so has no request, and `request` is a ValueError for it ("a derived move has no writer request"). No fence of a request holds a bare header (a line ending `: ...`).
+3. The section "Do not write these again:" shows, for each excluded def of the move, the fills of the holes the move opens (`scaffold_assemble.recover`), as `<hole key>: <fill>`.
+4. The request and the schema name the same holes, kinds, scope names and labels: a test derives both from one Move and compares the sets. They may differ in wording, never in content (prompt 284).
+5. **The instructions, the lead's drafts** (Prompt text; kept only after the held-out evaluation), one per kind: construct, `Fill each hole in the functions below so that every check under "Checks" holds. A hole is one Python expression; write only that expression, reading only the names listed for it.`; reconstruct, `Your last reply was refused. Fill these holes again so that the reasons under "Refused" no longer apply and every check holds.`; repair, `Change the fill of the hole below so that the function computes what the contract says, not what it computes now.`; repair_prerequisite, `Change the fill of the hole below so that every check can run to its end.`; form_move, `Change the fill of the hole below as described, keeping the function's behaviour exactly the same.`
+6. The request never contains a pass count, a score or a count of tests (as before).
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| construct, one holed scaffold (`share`) | sections in order: the instruction; the brief's words; "Functions (derived; fill only the holes):" with `return HOLE_h1`; "Holes:" with the line for `m.share#h1`, kind `int`, reads `total, parts`, "the contract says: trunc((total / parts))"; "Checks:" |
+| a scaffold with a choice | "Choices:" lists its key and labels |
+| two scaffolds | one "Functions" section with two fences |
+| repair on a hole | the kept def with the contradicted fill in place; "What is wrong:" as before; "Do not write these again:" shows `m.share#h1: <fill>` |
+| a move whose scaffolds are all `derived` | `request` is a ValueError; `enforce` still returns an Enforcement with `schema` None |
+| any request | no line ends with `: ...`; none contains "Write the body of" |
+| `enforce(move).schema` and the request's holes | the same keys, kinds, scopes, labels |
+| a bare-header move kind with no scaffolds (a hand-built Move) | unchanged output (`scaffolds == ()` keeps the existing rendering until K15) |
+| the repair's instruction text | the draft above, verbatim |
+| no pass count in any request | no digit run follows "pass" |
+| the existing rows of `tests/test_render_request.py` and `tests/test_render_enforcement.py` | pass unchanged for moves without scaffolds |
+
+#### 2K unit K11: `run.py`, `cli.py`, `record.py`: derived slots kept, holed slots written and checked
+
+Purpose. Design items 9 and 11: the run loop takes a derived scaffold as the candidate with no call, writes only the holes of the others, checks each fill, assembles, compiles, observes. One loop: `_take_reply`'s kept, pending, refused, observed and settled steps are unchanged. Replaces: `run._write`'s whole-definition request and `_send`'s `writer.write` for a slot that has a scaffold; the `run.kept` of a slot is now a derived or an assembled def.
+
+Files. `uroboros/run.py`, `uroboros/cli.py` (`real_instruments` gains `write_holes`), `uroboros/record.py` (the `scaffold` entry), `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py`, `tests/test_reader_register_acceptance.py`, `tests/test_cli.py`, `tests/test_episode*.py`. Depends on. K6, K7, K8, K9, K10. Tier Sonnet.
+
+Rules.
+
+1. `_write` for a move with scaffolds: each `derived` scaffold is kept at its slot at once (`run.kept`), with one `scaffold` entry in the run record (the slot, the code, the source's digest) and no request, no writer call and no `request` entry. If every slot of the move is derived, the module is assembled, compiled by `python_compiler.compile_reply` against the declared header, observed and settled, as `_take_reply` does after a reply.
+2. For the `holed` scaffolds one request is rendered (K10), `record.is_repeated` is applied to it as now, and `instruments.write_holes` is called once for all of them with an allowance in proportion to the size of what is shown (`budget.reply_allowance` over the scaffolds' sources, the holes' lines and the checks).
+3. Each fill of the reply is checked by `scaffold_fill.check_fill`; an admitted one is assembled (`scaffold_assemble.assemble`) and the assembled def is compiled by `compile_reply` (declaration, excluded realization). A refused fill, a missing key, a label outside the schema, or a refusal of the assembled def is a `Compiled` for the slot with the code of the refusal and the detail `<hole key>: <what>`; the slot is refused, the others kept, exactly as a refused def is today (`_refused`, the candidate, the ladder of error kinds). `reply_incomplete` and `unavailable` are as before.
+4. No choice arises on the run path in the first dictionary: each abstraction has one representation (design item 6). The choice machinery (K1's `Choice`, K8's schema) is exercised by fixtures and is for a second representation admitted by K-S9. A key outside the schema is refused as above.
+5. The record keeps the reply, the fills, the `extra` keys and the checks, as it keeps the reply and the compile of a def; the episode's `writer` call carries the schema and the fills.
+6. `--from` (Q7, the spec's recommendation, open): the incumbent is the first candidate; a `repair` on a slot with a scaffold opens its holes as above and the assembled def replaces the incumbent's def at that slot, the transition comparator keeping every protected obligation; a slot with `no_shape` hands back.
+7. The tests that script a whole-definition writer reply: the suite is run before the unit and the failures after it are listed with their reasons. A test whose reason is that its slot is now derived is rewritten to assert that `write_holes` is **not** called and that the candidate equals the derived text; one whose slot is now holed has its scripted reply rewritten to the hole's fill; any other failure stops the unit and goes to the lead. Each rewritten test is named in the commit, none deleted (2R unit 1's way). The files are `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py`, `tests/test_reader_register_acceptance.py`, `tests/test_cli.py` and `tests/test_episode*.py`.
+
+Tests that must fail before the unit exists (through `cli.main`, the readings supplied, every instrument but the writer real, the writer scripted and failing if called where a row says not):
+
+| Case | Expected |
+|---|---|
+| the `band` contract of two rules | `write_holes` is not called; the record has a `scaffold` entry `derived` and no `request`; the delivered module is the derived text |
+| the `share` trunc contract, a scripted fill `int(total / parts)` | one `write_holes` call; the fill admitted; assembled; observed; delivered, or repaired through the one hole by the tests |
+| a scripted fill naming `rate` | refused `scope`, naming `m.share#h1` and `rate`; the observer is not called for that candidate; the next move is `reconstruct` and its request names the refusal |
+| a scripted fill of the wrong kind | refused `result_kind` the same way |
+| a scripted reply not in the schema's keys | `extra` is recorded; the fill missing; refused |
+| a contradicted test on a holed slot | `repair`; the request opens the hole; the previous def is excluded; a repeated fill is refused `excluded_realization` |
+| a contradicted test on derived text | the run hands back with the residual of K9, and no request |
+| two slots, one derived and one holed | one call, for the holed; both kept; one module |
+| a request identical to an earlier one with the state unchanged | detected and not sent, as before |
+| the episode of a derived run | validates; its steps and calls show the `scaffold` entry |
+| `--from` with a derivable slot | the incumbent observed first; a repair opens a hole; a lost protected obligation rejects the candidate |
+
+#### 2K unit K12: `form_moves.py`, `next_move.py`: the dictionary's gates and a form move over holes
+
+Purpose. Design item 10 and FORM.md: `form_moves` reads the gates from the one dictionary; a form move that only the writer can carry out is a request over the holes of its region; a constructive verdict on a region with no hole is a named residual (Q6). Replaces: `form_moves._TEMPLATE_GATES`, built from `TEMPLATE_GRAMMAR` directly, and the whole-def form-move request.
+
+Files. `uroboros/form_moves.py`, `uroboros/next_move.py`, `tests/test_form_moves.py`, `tests/test_next_move.py`. Depends on. K1, K9, K10. Tier Sonnet.
+
+Rules.
+
+1. `form_moves._mechanism_and_gate` reads a template move's gate through `scaffold_shapes.gate_of`, and its family names through `scaffold_shapes.moves()`; the values are those it had (a test pins them).
+2. A `form_move` whose mechanism is `writer_request` is built only when the region's scaffold has a hole; the move carries that scaffold and the request is over the hole (K10). For a region whose scaffold has no hole, the verdict is constructive and no move is built: the residual `form: <family> at <region> is constructive on derived text: no hole to change` is named in `residuals`, and `deliver` is not blocked by it (it is an ambiguous-like named residual; Q6).
+3. `extract_function` and `lint_fix` keep their deterministic mechanisms (Detective's transform, the linter's own fix), as before.
+4. The form budget counts a residual of rule 2 as no progress and no move.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `moves()` through `form_moves` for a `memoize` verdict | the same `Move`, family and gate as before |
+| a constructive `deduplicate` on a holed region | one `form_move` carrying the scaffold; the request has "Holes:" |
+| a constructive `deduplicate` on a derived region | no move; the residual of rule 2 in the report |
+| a constructive `extract_function` on a derived region | the Detective transform, as before |
+| a destructive or ambiguous verdict | as before |
+| `deliver` with the residual of rule 2 pending | not blocked |
+
+#### 2K unit K13: `scaffold_repr.py`, the family of mutable data abstractions
+
+Purpose. Design item 6: the standard abstractions, each with its operations, their defining relations and its one representation, and the differential check that gates any further representation. Replaces: nothing (the earlier `collect_mapping` archetype was a problem-shaped catalogue entry and is not ported). The units K13a to K13d are one module built in four commits, one abstraction each, so that each is small.
+
+Files. `uroboros/scaffold_repr.py`, `tests/test_scaffold_repr.py`. Depends on. K1 and Phase 2M unit 2 (the state terms its relations are written in). Tier Haiku.
+
+Frozen interface (pure).
+
+```
+ATTRIBUTE = "{role}"                          # the placeholder in a body for the state attribute: the attribute is the abstract role's own name, self.<role> (prompt 092), never a generic name
+Operation(name, kind, params, relation)       # frozen. kind: "constructor", "selector" or "mutator"; params: the parameter names, after self; relation: ((applicability, body), ...) over the placeholder role R and the params, terms of Phase 2M (before.R, after.R, put, delete, adjoin, append, tail)
+Abstraction(name, operations, source)         # frozen. source: the SICP section it is taken from
+Representation(abstraction, name, attribute_init, bodies, abstraction_text)
+    # frozen. attribute_init: the Python expression the constructor assigns to the state attribute; bodies: {operation name: the Python source of the operation's body statements over ATTRIBUTE},
+    # for every operation but the constructor; abstraction_text: a Python expression over ATTRIBUTE that gives the abstract value (the role's concrete sort)
+ABSTRACTIONS: dict[str, Abstraction]          # table, queue, counter, set
+REPRESENTATIONS: dict[str, tuple[Representation, ...]]   # one entry per abstraction in the first dictionary
+representations(abstraction) -> tuple[str, ...]          # the labels; ValueError for an unknown abstraction
+operation_text(abstraction, representation, operation, params, role) -> str   # the body with the method's parameter names and the role's name in place of ATTRIBUTE, one statement list; ValueError for a role that is not an identifier or is a Python keyword
+relations(abstraction, operation) -> tuple[tuple[Term, Term], ...]
+abstract_text(abstraction, representation, role) -> str
+differential(abstraction, trace) -> bool      # run one trace of operations on each representation and compare each selector's result and the abstraction text with the abstraction's relations evaluated as a model
+```
+
+Rules.
+
+1. Every body mentions the state only as `ATTRIBUTE` (so `self.<role>`), and only the operations of its own abstraction are defined for it.
+2. **One representation per abstraction** (the lead's decision, 2026-12-08, from the admission law; Rohan's family "Yes, this is correct" is of the abstractions). With one representation the representation is fixed and is not a choice of the 4B (design item 6). A second enters only by DETERMINISTIC_SICP §4.2 item 3 (K-S9): a justification independent of any brief, a population measurement, an out-of-sample validation, and the differential check below against the first. A second `counter` representation has no justification.
+3. **Provisional.** The abstractions, their operations and their representations stand "admitted on mechanism; population measurement and out-of-sample validation pending" (K-S9); Phase 2M's held-out evaluation measures them, and one that fails is reverted. The operations marked † (`remove` of a table and of a set, `count` of a table, a queue and a set) are admitted by the lead (2026-12-08: briefs state removal, and Python's container protocol has both); they are not in SICP's text for those structures (§3.3.3 gives a table `lookup` and `insert!`, §2.3.3 a set `element-of-set?` and `adjoin-set`, §3.3.2 a queue `empty-queue?`, `front-queue`, `insert-queue!`, `delete-queue!`).
+4. `differential` is exhaustive over a finite alphabet: every trace of up to four operations drawn from the abstraction's operations with the arguments `{0, 1}`; after every operation each selector's result and `abstraction_text` equal the relations' model. It is the gate of an entry (K-S9) and the check a second representation must also pass against the first: an entry that fails it is not in `REPRESENTATIONS`.
+5. The relations (R is the one role; `before.R` and `after.R` are `AtEvent("R", ...)`). A selector's relation has two pairs: the identity `after.R == before.R` (applicability `Lit(True)`) and its result relation. `table`: `insert(key, value)`: `Lit(True)`, `after.R == put(before.R, key, value)`; `lookup(key)`: `in(key, before.R)`, `result == getitem(before.R, key)`; `remove(key)` †: `in(key, before.R)`, `after.R == delete(before.R, key)`; `count()` †: `Lit(True)`, `result == len(before.R)`. `queue`: `insert(item)`: `after.R == append(before.R, item)`; `front()`: `gt(len(before.R), 0)`, `result == getitem(before.R, 0)`; `delete()`: `gt(len(before.R), 0)`, `after.R == tail(before.R)`; `is_empty()`: `result == eq(len(before.R), 0)`; `count()` †. `counter`: `add(amount)`: `after.R == add(before.R, amount)`; `value()`: `result == before.R`. `set`: `adjoin(item)`: `after.R == adjoin(before.R, item)`; `contains(item)`: `result == in(item, before.R)`; `remove(item)` †: `in(item, before.R)`, `after.R == delete(before.R, item)`; `count()` †. The constructor of each is `after.R == {}`, `[]`, `0` or `set()`. Outside an applicability the relation says nothing; what the text does there is the contract's, by a refusal (K14 rule 3) or left free.
+6. The abstraction is what a differential test of derived code reads (K17); the observer does not read it (Phase 2M, design item 10).
+
+| Abstraction | Source | Operations | Representation |
+|---|---|---|---|
+| `table` | SICP §3.3.3 | `lookup(key)` selector, returns the value or `None`; `insert(key, value)` mutator; `remove(key)` mutator †; `count()` selector † | `dict`; attribute `{}`; abstraction text `ATTRIBUTE` |
+| `queue` | SICP §3.3.2 | `is_empty()` selector; `front()` selector, the oldest item (a ValueError on an empty queue, as SICP's error); `insert(item)` mutator at the rear; `delete()` mutator at the front, returns nothing; `count()` selector † | `deque` (`collections.deque`); attribute `deque()`; abstraction text `list(ATTRIBUTE)` |
+| `counter` | SICP §3.1.1 | `value()` selector; `add(amount)` mutator; the constructor sets 0 | `int`; attribute `0`; abstraction text `ATTRIBUTE` |
+| `set` | SICP §2.3.3, made mutable by §3.1's assignment | `contains(item)` selector; `adjoin(item)` mutator, a no-op when present; `remove(item)` mutator †; `count()` selector † | `set`; attribute `set()`; abstraction text `ATTRIBUTE` |
+
+Tests that must fail before the unit exists (each abstraction's block is its own commit; † rows are part of the block):
+
+| Case | Expected |
+|---|---|
+| `ABSTRACTIONS` | exactly `table`, `queue`, `counter`, `set`, in that order, each with its SICP section |
+| `representations("table")`, `("queue")`, `("counter")`, `("set")` | `("dict",)`, `("deque",)`, `("int",)`, `("set",)` |
+| `representations("stack")` | ValueError |
+| `operation_text("table", "dict", "lookup", ("k",), "values")` | `return self.values.get(k)` |
+| `operation_text("table", "dict", "insert", ("k", "v"), "values")`; `"remove"` ; `"count"` | `self.values[k] = v`; `del self.values[k]`; `return len(self.values)` |
+| `operation_text("queue", "deque", "insert", ("x",), "waiting")`; `"delete"`; `"front"` | `self.waiting.append(x)`; `self.waiting.popleft()`; `return self.waiting[0]` |
+| `operation_text("counter", "int", "add", ("n",), "count")` | `self.count += n` |
+| `operation_text("set", "set", "adjoin", ("x",), "members")`; `"remove"`; `"contains"` | `self.members.add(x)`; `self.members.remove(x)`; `return x in self.members` |
+| `operation_text(..., role="class")` or a role that is not an identifier | ValueError |
+| `relations("table", "insert")`; `relations("queue", "delete")` | the `put` pair; the `tail` pair with its applicability |
+| `abstract_text("queue", "deque", "waiting")` | `list(self.waiting)` |
+| `differential` of each abstraction over every trace of length at most 4 | True |
+| a deliberately wrong representation (`insert` that does not store) in a throwaway test | `differential` is False |
+| every body, parsed | `ast.parse` succeeds; the only attribute read is the role's own name |
+| the operation names of each abstraction | exactly those of the table above |
+
+#### 2K unit K14: `scaffold_class.py`, a class's scaffold from its effect obligations
+
+Purpose. Design item 6: a class's methods are the fixed operations of one abstraction behind the barrier, each method bound to its operation by the relation of its effect obligations (Phase 2M); the representation is the abstraction's one and is fixed. Replaces: the writer's whole-class and whole-method writing, for a class whose abstract value is known and whose methods bind; and the handed `ClassPlan` of the first draft, which `bind` now produces.
+
+Files. `uroboros/scaffold_class.py`, `uroboros/scaffold.py` (`derive` routes the slots of a class with a known abstract value, and its constructor, to `derive_class`; K5's detail "a class slot: scaffold_class" goes), `tests/test_scaffold_class.py`, `tests/test_scaffold.py`. Depends on. K5, K7, K13, and Phase 2M units 5, 6 and 9 (the abstract value and the effect obligations, the default, the regions per state). Tier Sonnet.
+
+Frozen interface.
+
+```
+Binding(method, operation, params)             # frozen. method: a declared method name; operation: an operation name of the abstraction; params: the method's parameter names, in the operation's order
+ClassPlan(path, role, abstraction, bindings, representation)
+    # frozen. role: the abstract role's name, which is also the state attribute (self.<role>); representation: the abstraction's one label
+NoPlan(path, why)                              # frozen. why: the method and what was not matched
+bind(brief, obligations, path) -> ClassPlan | NoPlan
+    # obligations: the confirmed obligations and the frame defaults (state.confirmed, Phase 2M unit 6's defaults)
+derive_class(plan, brief, obligations, partition, plan_of_separators, relations) -> dict[tuple[str, ...], Scaffold]
+    # one Scaffold per slot of the class: its `__init__` and each bound method, keyed by slot path
+```
+
+Rules.
+
+1. `bind` reads the class's known `AbstractValue` (Phase 2M unit 1). One role gives the abstraction by its abstract sort: `map` is `table`, `sequence` is `queue`, `counter` is `counter`, `set` is `set`; a `scalar`, or more than one role, is a `NoPlan` (K-S16).
+2. A method's state obligations are those of `obligations` (known, or the frame default, which is interpolated) scoped to the method that name `before` or `after` of the role (`terms.at_events`). The method binds to the operation of the abstraction whose `relation` pairs (K13) equal the state obligations' (applicability, body) pairs as sets, after substituting the method's own parameter names for the operation's and its role name for the placeholder `R`, term equality being `Lit` equality; the frame default `after.R == before.R` is the identity half of a selector's relation, and the other half is the method's result obligation. No operation, or two, is a `NoPlan` naming the method and what did not match. A method with only the frame default and no result obligation is a `NoPlan` ("no premise says what it does").
+3. A method's other obligations are not dropped silently. A refusal whose applicability reads `before.R` is a guard written before the operation, each `before.R` read through the representation's `abstraction` (K13); a refusal and a case rule over the inputs alone are K2's rows. A state-reading result obligation that is not the operation's relation is a `NoPlan`. The text is the guards, then `operation_text` with the method's parameter names.
+4. `__init__` binds to the constructor operation iff its constructor obligation `after.R == v` has `v` equal to the abstraction's initial value (`{}`, `[]`, `0`, `set()`); any other is a `NoPlan`.
+5. The representation is the abstraction's one (K13 rule 2): every slot is `derived`; there is no choice and no label on this path. The scaffold of a class with a second representation, admitted later by K-S9, would offer a choice only where the partition (Phase 2M unit 9: a region per reachable state and arguments) has no `open` or `collision` region at any probe of the class's methods, else `open_outcome`; that is not built here.
+6. The state attribute is the role's own name. A role whose name is a method or parameter name of the class, or a Python keyword, is a `NoPlan` (the attribute would shadow it). The role's name appears as `self.<role>` only in the constructor, the operation bodies and the abstraction text (the barrier; a test asserts it).
+7. A `NoPlan` makes every slot of the class `no_shape` with its `why`; `derive_class` makes no model call and reads nothing but its arguments.
+
+Tests that must fail before the unit exists (class `Store`, role `values`, `put(key, value)` and `get(key)`; the obligations `C` (`after.values == {}` at the constructor), `P` (`after.values == put(before.values, key, value)`), `G` (`result == getitem(before.values, key)`) and the frame default of `get`; `drop` and `size` rows use K13's † operations):
+
+| Case | Expected |
+|---|---|
+| `bind` of `C`, `P`, `G` and the default | a `ClassPlan` with abstraction `table`, bindings `put` to `insert`, `get` to `lookup`, representation None |
+| `bind` then `derive_class` | `__init__` is `self.values = {}`; `put` is `self.values[key] = value`; `get` is `return self.values.get(key)`; all `derived`; no choice |
+| the open region (`get` at an absent key, the contract silent) | the class is still `derived` (the representation is fixed); the open region is the question the partition already asks, not a hole |
+| the same, with a refusal `result == raises(KeyError)` under `not_in(key, before.values)` | `get` has the guard `if key not in self.values:` / `raise KeyError` before the lookup (the abstraction text is `self.values`) |
+| `Tally`: `after.count == add(before.count, n)` for `add`, `result == before.count` for `value`, `after.count == 0` for the constructor | `derived`; no choice (one representation) |
+| a method whose state obligation is `after.values == {}` (a `clear`) | `NoPlan` naming `clear`; every slot `no_shape` |
+| a class with two roles | `NoPlan`, the detail names K-S16 |
+| a constructor obligation `after.values == {"a": 1}` | `NoPlan` |
+| a method with only the frame default | `NoPlan`, "no premise says what it does" |
+| the barrier | in every scaffold's source `self.values` occurs only in the constructor, the operation bodies and the abstraction text; no body mentions another abstraction's operation |
+| a role named `get` or `key` or `class` | `NoPlan` (shadowing or keyword) |
+| the same arguments twice | equal |
+
+#### 2K unit K15: the whole-definition path retired
+
+Purpose. Design items 9 and 11, and the lead's G: "no parallel path". After this unit no request of any move asks for a whole definition. Replaces: `writer.write`, `writer.EXAMPLE`, the def-finding and `Outside` judgement of `writer.py`, `python_compiler.compile_slots` and `Outside`, `render_request._functions`' header branch and `_INSTRUCTIONS`' bare-header texts, `run._slots_allowance`, and every test of them. A function with no caller after K11 to K14 and no test but its own is deleted; the unit lists what it deleted by `grep` in its commit message.
+
+Files. `uroboros/writer.py` (removed; `HoleReply` replaces `WriterReply` in `State.writer_reply`, `next_move`, `run` and the episode encoding), `uroboros/python_compiler.py`, `uroboros/render_request.py`, `uroboros/run.py`, their tests. Depends on. K11, K12 and K14. With Phase 2M a class whose abstract value is stated and whose methods bind is derived (K14); a class with none, or one the family does not cover, hands back, which design item 13 says in advance. Tier Sonnet.
+
+Rules. `scripts/ci_local.sh` passes on the exact tree. The Writer source's rows and the Compiler's are unchanged except their remedies' text, if the lead rules so. `tests/test_scaffold_acceptance.py` check 5 (no request asks for a whole def) is added here as a scan of the module, not only of a run: no function of the package builds a request from a bare header.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `render_request._INSTRUCTIONS` | has no text that begins "Write the body of each function" |
+| `writer.EXAMPLE`; `python_compiler.compile_slots`; `python_compiler.Outside` | absent |
+| a scan of the package's string literals for "Functions to write:" | none |
+| the suite | passes; the deleted modules' tests are gone, and no test of a retained module is deleted |
+
+#### 2K unit K16: the documents
+
+Purpose. The rows of this phase and the rules that changed, in the documents that state them.
+
+Files. `docs/BUILD_SPEC.md` (the module rows of Phase 2K marked `built`; the code table's six rows (units K5 and K6 added them); the Order and Tiers lines; K0's `written` replaced by the lead's decision), `docs/SEMANTIC_COMPUTER.md` (any sentence that still says a class's scaffold is built from a premise handed to it), `docs/FORM.md`. `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched by a worker. Depends on. K11. Tier Haiku.
+
+Tests. None of its own; `tests/test_codes.py` and the documents' consistency checks pass unchanged.
+
+#### 2K unit K17: the acceptance of the phase
+
+Purpose. Show, deterministically and through `cli.main` as `tests/test_contract_acceptance.py` does, that the scaffold derives, writes only holes, refuses before running, and asks where the contract is open. Prompt 246: "Show that changing the contract changes what it derives, tests, and repairs on an unseen variation."
+
+Files. `tests/test_scaffold_acceptance.py`. Depends on. K11, K14, K16. Tier Sonnet. The readings are supplied as the earlier acceptance tests supply them; the 4B's clauses, the per-span reviewer, the confirmer and the writer are scripted and fail the test if called when they should not be; everything else is real.
+
+See Acceptance of Phase 2K.
+
+#### Acceptance of Phase 2K
+
+1. **Finite rules build with no writer call.** A brief of the `band` frame with two rules (a branch and its complement, the second a refusal in a variant) is delivered with `write_holes` never called; the record holds `scaffold` entries `derived` and no `request`; the episode validates; the delivered module is the derived text.
+2. **A sequence aggregation builds from its conventional interface.** A contract whose defining relation is a quantifier over a sequence role with a body holding an internal operator is built with the body of the quantifier as the one hole: the request shows `return all((HOLE_h1 >= 0 for x in xs))`, one hole of stage `element`, and the fill is the only thing the writer produced.
+3. **A class builds from its effect obligations.** Through `cli.main`, a fresh class brief of Phase 2M's kind (a holding sentence, effect and selector sentences, a refusal that reads the state): the abstract value and the effect obligations are read (Phase 2M, the third register), `bind` gives the plan, and the module is derived with no writer call; the state attribute is the role's own name; the representation is the abstraction's one, with no choice; a differential test of the derived class reads the abstraction text against the model after each call; the barrier test holds.
+4. **A fill that names an out-of-scope name or has the wrong result kind is refused before running.** The observer is not called for the refused candidate; the refusal's code is the Compiler's `scope` or `result_kind`, its detail names the hole and the name or the kinds; `reconstruct` reopens that hole alone.
+5. **No request ever asks for a whole def.** Every request in the record of every check above holds a scaffold with `HOLE_` names and no bare header; after K15 the package has no function that builds one.
+6. **A contract that leaves an outcome open yields a question, never a hole.** Two readings that differ at a probe leave it `open`: the move is `ask`; no scaffold with holes is derived; no request is sent; the collision of an unconditional and a conditional rule is the repair question, not a hole.
+7. **Changing the contract changes what is derived, tested and repaired.** Two briefs differing in one comparator or one literal: the derived text, the planned tests and the restatement differ in that clause only; a contradicted fill is repaired through the one hole that holds its probe, and the repair request differs between the two.
+8. **A derived row contradicted by the observer hands back.** A scripted observation that contradicts derived text ends in `hand_back` with the residual of K9, and no request.
+9. **Procedure, not a gate (the lead).** (a) The held-out evaluation of the prompt text (Prompt text). (b) The corpus re-run: the briefs of `experiments/stress-20261205/MANIFEST.json` run as a report: the units derived, holed, `open_outcome`, `uncovered` and `no_shape`, by count, and the number delivered; never a target ("It's not an engineering "build target", it's a sanity check"), and expected, by design item 13, to fall for classes the third register does not read. (c) The shape disjointness and the derivation's determinism are tests, not procedure.
+10. **Nothing downstream changes.** `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py` and `tests/test_reader_register_acceptance.py` pass; the tests K11 rewrote are listed in its commit and decided by the lead, and their claims are kept where they still hold, in particular the derivation pairs of Acceptance (2026-12-05) whose "the writer request changed with the clause" now reads "the derived text changed with the clause" (prompt 246, at this layer); the code table's count is 139.
 
 ### L8 composition
 
@@ -4185,7 +5657,7 @@ After the single-module core works. The same obligations, scoped to the export a
 
 ## Order
 
-L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → Phase 2R → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
+L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → Phase 2R → Phase 2M → Phase 2K → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
 
 Scope of the first build: functions, modules, and supplied classes (behaviour across calls). Multi-module work is
 specified here and built after, as the composition family on the working core (rulings, scope of the first
@@ -4202,7 +5674,7 @@ The haiku workflow (rulings, 2026-12-04).
   `gse_code_complement.py` (units 9, 10, 12 and 13), the conditional raise's solver and partition (units 0b and 0c), the wiring of
   `state.py`, `next_move.py`, `run.py` and `cli.py` (units 20 and 21) and the acceptance (unit 25). The other Phase 2C units are Haiku's. In Phase 2R: the sentence and
   claims change that commits an unconditional outcome (unit 1), `gse_code_refer.py` (unit 4), `gse_code_outcome.py` (unit 5), the precondition (unit 5a), `gse_code_arith.py` (unit 6) and the acceptance (unit 11) are Sonnet's; the lexicon format, the number words, the operations
-  of the new labels and `trunc`'s rendering (units 7 and 7a), the pinned conjunction rows, the second register's entries and the documents (units 2, 3, 7, 7a, 8, 9 and 10) are Haiku's, and the lead reads the entries (unit 9). The held-out evaluation is the lead's.
+  of the new labels and `trunc`'s rendering (units 7 and 7a), the pinned conjunction rows, the second register's entries and the documents (units 2, 3, 7, 7a, 8, 9 and 10) are Haiku's, and the lead reads the entries (unit 9). The held-out evaluation is the lead's. In Phase 2M: the documents (unit 0), the frame default (6), the state outcome, the model and the state unit (7 to 9), the example check over the model (11), the derived tests and questions (12), the effects family over effect obligations (13), the third register's mechanism (14), the run's wiring (16) and the acceptance (18) are Sonnet's; the abstract value, the state operators, selection and mapping terms, the authority, the effect roles, the region fields, the third register's entries and the documents' rows (1 to 5, 10, 15, 17) are Haiku's, and the lead reads the entries (15). The held-out evaluation is the lead's. In Phase 2K: the documents (K0), the warrant, `scaffold.py`, the move's carrying of scaffolds, the two renderings, the run loop's wiring, the form moves over holes, the class scaffold, the retirement of the whole-definition path and the acceptance (K4, K5, K9 to K12, K14, K15, K17) are Sonnet's; the dictionary, the rows, the stages, the fill check, the assembly, the schema and the one call, the family of data abstractions and the documents' rows (K1 to K3, K6 to K8, K13, K16) are Haiku's, and the lead reads each dictionary entry, whitelist and representation (K1, K13). The held-out evaluation of the prompt text is the lead's.
 - Anything a unit's row does not cover stops and escalates to the lead. That includes a new code, and a source
   claiming something outside its column of the source table. The lead checks it against Rohan's words and
   records a ruling if one is needed.

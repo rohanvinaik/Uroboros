@@ -29,6 +29,14 @@ The transform dictionary for the candidate moves is closed. Its first version is
 `DETERMINISTIC_SICP.md` §3.1, each with its gate: extract-function, inline-function, deduplicate, hoist-invariant,
 memoize, vectorize-loop, parallelize-map, batch-io and relocate. Rewrite-in-another-language is excluded.
 
+The dictionary is one object with construction. Construction places code at a shape of it (the realization scaffold,
+[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The realization scaffold), and a form move goes from one shape to another, behind its
+gate: `DETERMINISTIC_SICP.md` §6 calls the same kind of object a computation-shape template, and §8's rule is the same on both sides, no
+gate, no arc. The dictionary is adapted from Detective's `templates.py` (its `TEMPLATE_GRAMMAR` is read for the names and gates of
+the moves it already has), not copied, so that a template named there is the one named here. A shape or a move is added only by
+`DETERMINISTIC_SICP.md` §4.2, item 3, the admission law: a mechanistic justification independent of the failure that prompted it, a
+population-level measurement, out-of-sample validation. [BUILD_SPEC.md](BUILD_SPEC.md), Phase 2K, K1 and K12, say what is in it.
+
 ## The banks
 
 The bank protocol is Detective's (`/Users/rohanvinaik/tools/Detective/docs/PARSIMONY_ADVISORY.md` §§3–5).
@@ -85,7 +93,7 @@ From that:
 - Named relations become procedures.
 - Independent rival groups go in separate functions.
 - Entangled groups stay together.
-- The first writer request opens one slot per procedure, with seams where γ = 0.
+- The first writer request opens one scaffold per procedure, with seams where γ = 0: the procedure's slot is the key of its scaffold, whose holes are all the writer is asked for.
 
 The form planner reports independent, entangled, seam or no_structure.
 
@@ -172,7 +180,12 @@ The declaration form is fixed in the unit brief, for its exact syntax only.
 ## How a form move is carried out
 
 - A form move uses Detective's deterministic transform where one exists, such as its extract-function gate.
-- Otherwise it is a writer request, rendered from the move by `render_request.py`.
+- Otherwise it is a writer request, rendered from the move by `render_request.py`. Under the scaffold a form move does not ask for a
+  whole definition (no request does): a move between shapes is a re-derivation at the target shape, with no model; a move that only
+  the writer can carry out is a request over the holes of the region. What a constructive verdict on a region with no hole becomes
+  is open (BUILD_SPEC.md, Phase 2K, Q6, for Rohan). The spec's recommendation: such a region is derived from the contract and has
+  nothing for the writer to change, so its verdict is a named residual and no move. Until it is ruled, K12 builds the recommendation and
+  marks it so.
 
 ## The form budget
 

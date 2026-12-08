@@ -6,7 +6,8 @@ built as SICP builds a language. What is built is marked in BUILD_SPEC.md's modu
 Rulings: the 2026-12-04 entries in [rulings.md](rulings.md) on the reader (GSE, the proposal checked against the
 spec), on the form of the small model's proposed reading, on its extension to sequences of calls, and on the scope
 of the first build; the 2026-12-05 entry on checking everything the small agent does, and the 2026-12-06 entries on the contract writer
-(the brief's examples, the deterministic reader rebuilt, the 4B proposing only what is checked); prompts 103 and 093.
+(the brief's examples, the deterministic reader rebuilt, the 4B proposing only what is checked); the 2026-12-08 entries on state and effects (the effect
+premise, the frame default, selection and mapping terms; BUILD_SPEC.md, Phase 2M); prompts 103 and 093.
 
 The theory is in [THESIS.md](THESIS.md). The sources that use this language are in
 [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md). The operators that act on it are in
@@ -26,6 +27,8 @@ Primitives, means of combination and means of abstraction.
   - Relations over roles.
   - Guards.
   - Event-linked histories (see Histories below).
+- Selection and mapping over a sequence (`Comp`, of kind `filter` or `map`), beside the aggregates and quantifiers, with `sorted` and
+  `distinct`: SICP §2.2.3's enumerate, filter, map and accumulate each have a term (Rohan, 2026-12-08, "Yes it should").
 - **Means of abstraction.**
   - Named relations with parameters.
   - A named relation is instantiated with capture avoidance.
@@ -41,7 +44,8 @@ An obligation is scoped, after TrialLedger's `ScopedAssertion`
 - an **applicability condition**;
 - a **scope**: a unit (function, method, class, module or export) plus an optional anchoring event;
 - a **status**: proposed, interpolated or known;
-- a **provenance**: the source span and the authority.
+- a **provenance**: the source span and the authority (`brief`, `person`, `operator`, or, for the one declared default below,
+  `frame_default`).
 
 What the obligation contributes to a query, in an entry context:
 
@@ -58,7 +62,11 @@ Three rules.
 2. A conclusion's status is the weakest of its premises. Nothing promotes interpolated to known. An obligation is
    interpolated when it is a working default adopted by the person, or by an operator answering in their place,
    with that authority recorded ("assume X unless I say otherwise"; the lead's decision).
-   The system never creates one.
+   The system never creates one, with one exception: the frame default (State and effects, below), whose authority is `frame_default`.
+   Rohan adopted it once, for now ("see how it works"), for every class, in his ruling of 2026-12-08 ("Let's go with A for now, see how it works, with b as the
+   "reasoning floor" ... so a proposed, interpolated reading can be allowed to stand so long as it passes the strict compiler
+   style/specification contract"); the system makes an instance of it for each method and role that no known obligation constrains,
+   and nothing promotes it.
    A reading of the brief is `proposed`. It becomes `known`, with the brief span as authority, when its unit's confirmation
    confirms the restatement it is in. A formula proposal (the last rung of The reader) needs the checker `admitted` and the
    per-span reviewer `confirmed` as well. A worked example in the brief is `known` when it is compiled, with the brief's lines as
@@ -84,6 +92,56 @@ An obligation's body is a term; a history is a sequence of calls, which no term 
 (universally quantified over), and each role's witness literal as grounding. It has the same sign, scope, status
 and provenance rules. The solver works on obligations; history obligations go to the planner and the observer as
 tests. This is the lead's decision.
+
+## State and effects
+
+Rulings: 2026-12-08 (the effect premise and its frame; selection and mapping). The units are in BUILD_SPEC.md, Phase 2M. The design
+follows SICP §2.1.3: data is defined by selectors, constructors and "specified conditions that these procedures must fulfill".
+
+**The abstract value.** A class declares what an instance holds as typed roles, each with an abstract sort: `map` (a `dict`), `set`,
+`sequence` (a `list`), `counter` (an `int`) or `scalar` (a declared sort). An abstract sort is not a value sort. It names the terms a
+role takes and the representation family that can realize it (Phase 2K). The declaration has a status and a provenance as an obligation
+has: `proposed` until its unit's confirmation confirms the restatement it is in, then `known`. A class with no abstract value has no
+state roles. A role takes the noun the brief uses for what an instance holds; a later sentence refers to it or its parts; a name in the declarations wins; no named holding is no role and a question (BUILD_SPEC.md, Phase 2M, design item 1).
+
+**Before and after.** A method's obligation reads a role `r` at the call's `before` or `after`: `AtEvent(r, "before")`, key `r@before`
+in the solver. The two event names are reserved for the call under obligation. A constructor's obligation is scoped to the unit
+`(class path, "__init__")` and reads `after` only. A method's result may read `before`. `terms.at_events`, not `free_roles`, tells
+before from after.
+
+**Terms over a state.** `put(m, k, v)` (a map with `k` mapped to `v`), `delete(c, x)` (a map without key `x`, or a set without `x`),
+`adjoin(s, x)`, `append(q, x)` and `tail(q)` (all but the first), with membership, size, `getitem`,
+equality and arithmetic. `delete` and `tail` are partial: Undefined where the key, element or sequence is absent or empty.
+Undefined is unresolved, never false, so a sentence that says what a method does at a present key leaves the absent key undecided,
+and the partition shows it so.
+
+**An effect is an ordinary obligation.** It has a sign, a scope (the method), an applicability, a body over the parameters, the result
+and the `before` and `after` roles, a status and a provenance, and it is a solver premise: "put stores a value under a key" is
+`after.values == put(before.values, key, value)`; "starts empty" is the constructor's `after.values == {}`; "next_up does not change
+anything" is one `after.r == before.r` per role, stated and known. A `HistoryObligation` stays a test.
+
+**The frame default.** For each method and each role of the abstract value that no known obligation names at `after` (in its body or
+its applicability: `at_events`), the language holds `after.r == before.r`, required, status `interpolated`, authority `frame_default`, no span: "a method changes only what its
+sentences say". Its applicability is the gaps: where none of the applicabilities of the known obligations that name the role holds (`Lit(True)`
+when none names it, and no default when one is unconditional). A known pointwise effect, `getitem(after.r, k) == v`, gets a pointwise default for
+the other keys under its own applicability. The default is Rohan's A, adopted "for now, see how it works", so it is provisional; it is never known; a conclusion that
+rests on it is interpolated. There is none for the constructor. It is a function of the current known set and is recomputed when that set
+changes.
+
+**The floor.** Rohan's B is the same computation read with the default left out: what is warranted at the floor is what rests on no
+default (a conclusion's status is the weakest of its premises, and the solver's deciding ids say which premises it rests on). A report
+and an episode tell the two apart. A default stands while the candidate passes every strict check, and the report names each one the
+delivery rests on; such a delivery ends `delivered_on_defaults`, exit 0, distinct from `delivered`.
+
+**A default is defeated, never chosen by order.** Where a decision is inconsistent, or refutes an example's outcome, and its minimal
+deciding set holds frame defaults, all of them in it are suspended together and reported with their defeaters; the roles they covered
+are open, and a question is asked where a rival differs. This is neither `contradicts_example` (the reading is not wrong) nor a Phase 2S
+collision (the person never asserted the default).
+
+**Observation and examples.** The model is the unit's effect and result obligations taken as an executable relation from the
+constructor's post-state. A history of a class is evaluated against it, so a history example is decided with no `not_decidable`
+(`example_check`), and an enrolled test of a state probe is a history the model predicts, run through the class's public observer
+methods. An effect no observer method reads cannot be separated from its rivals by any history: it is named, never silently trusted.
 
 ## Entry contexts
 
@@ -129,6 +187,7 @@ A history is an ordered list of public calls.
   over it is `unsupported_query`.
 - An assignment where the query is undefined is feasible and known neither way, so the verdict is then at most
   `undetermined`.
+- A role read at an event is keyed `role@event`; for a class's state role the events are `before` and `after` (State and effects).
 - A role that a premise compares with a raise (`result == raises(E)`) takes that raise among its named values, as it takes a number it is
   compared with; `UNLISTED` then stands for every outcome nothing names, a raise of another class included. A role of an input never takes a
   raise. A claim that only bounds a returned value is Undefined at a raise, so it leaves the raise unconstrained (Undefined is
@@ -158,7 +217,8 @@ in BUILD_SPEC.md, Phase 2C.
    reads the roles of a function, a method or a class's constructor. It abstains rather than guesses. A span it cannot read is refused with a reason, never
    partly read, and every token must be accounted for. The registers it reads, and the entries of its lexicon, are the person's to
    widen; a register it does not read is refused, not guessed. A statement that gives an outcome and no condition is committed under an
-   applicability that is always true; the registers are `first` and `second`.
+   applicability that is always true; the registers are `first`, `second` and `third` (a class's abstract value and its effects: State and
+   effects).
 2. **The 4B's clauses.** For a refused span the local model (qwen3.5:4b) restates the span as short plain-English clauses, each citing
    exact words of the span, checked by substring. Each clause goes back through the deterministic reader. The model writes no formula here.
 3. **The 4B's formula proposal**, the last resort, as before: the model proposes in a proposal form, a checker validates the proposal
@@ -257,6 +317,11 @@ IndexError
 - A reading of the brief that forces an outcome other than an example's, at the example's input, is refused with `contradicts_example`,
   naming the example's lines; the spans that decide it go down the ladder (the example check, unit 5a; SEMANTIC_COMPUTER.md, The contract
   from the brief).
+
+- A history example of a class with a known abstract value is decided against the abstract model (State and effects): a stated outcome the
+  model refutes through known premises is `contradicts_example`; through a frame default it is `defeats_default`, and the default is
+  suspended. A step whose before-state the floor determines is lifted into a known point obligation over the state (a solver premise, DOF⁺ by
+  authority), so that a teacher's answer contradicting it is a collision and a repair question, as for a single call.
 
 ## Witness lifting
 

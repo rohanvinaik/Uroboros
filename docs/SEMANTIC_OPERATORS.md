@@ -5,8 +5,17 @@ Each one rewrites a program at a site and produces a mutant. A semantic operator
 contract at a site and produces a rival meaning: a reading of the request that differs from the intended one at
 that point (prompt 188, in [rulings.md](rulings.md)).
 
+What such an operator is, is its footprint (Knowability, Proposition 2.4; What an operator is, below). The
+thesis's object is not a list of text rewrites. It is which outcomes, at which inputs, the contract leaves
+undecided. The two-sign partition computes that object ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign
+partition); the operators are how it is probed and asked about.
+
 Rulings: 2026-11-28 (prompt 188), 2026-12-02 (prompt 282), 2026-12-01 (prompt 272), the 2026-12-04 entries on
-the operator tables and on the six additions to the operator universe, and the 2026-12-05 entry on the two-sign layer (the repair family). What is built is marked in BUILD_SPEC.md's module tables.
+the operator tables and on the six additions to the operator universe, the 2026-12-05 entry on the two-sign layer (the repair family), the 2026-12-08 entry on state and effects (Realization over state, below), and the 2026-12-07 entries on the
+realization scaffold, where Rohan, on the concern that "Semantic operators" does not describe the thesis accurately
+("this was the source of a lot of the drift"), agreed to the lead's re-reading of this document (an operator is its footprint; the
+object is which outcomes at which inputs the contract leaves undecided; the families are at most a generator): "Yes, I believe so". The
+section What an operator is, below, states that re-reading in the document's own terms; Rohan has not yet read that section's text. What is built is marked in BUILD_SPEC.md's module tables.
 
 The operators are not mathematical or coding operators. They act on semantic concepts. Sites, roles and
 histories are those of [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
@@ -22,6 +31,46 @@ the operator's question. It is settled elsewhere, by the sources in [SEMANTIC_CO
 An operator is applied wherever it applies. Whether a rival equals the target everywhere on the declared domain
 is decided by the separator planner, which reports it `agreeing`. The operator generator never drops a rival. The planner may classify a rival
 `equivalent`. It then leaves H* and is recorded, not deleted (Rohan: "equivalent → out").
+
+That an operator is its footprint (What an operator is, below) is a statement of what an operator is, not a condition of
+belonging. An operator whose footprint is empty at a site, or is a union of other operators' footprints there, is still in the
+universe: that is redundancy, not invalidity (The addition criterion).
+
+## What an operator is: its footprint
+
+Detective's Knowability paper (`/Users/rohanvinaik/tools/Detective/docs/theory/operator_completeness/KNOWABILITY.md`) gives the
+frame. A program is a function f from inputs D to results R. An operator p is a map on results, and its **footprint** is
+Mov(p), the set of results it changes (Definition 2.2). Writing I for the results the program can reach and O for those a
+suite observes, Proposition 2.4 says an operator is its footprint: p∘f is equivalent iff Mov(p) ∩ I = ∅, and a suite kills
+it iff Mov(p) ∩ O ≠ ∅. Whether a rival survives depends on nothing but its footprint, and two operators with one footprint
+are interchangeable. What a regime of operators can establish is a property of the family of its footprints (Theorem 3.2:
+sufficient for a target class iff every target footprint is a union of regime footprints contained in it).
+
+Transposed to meaning, and read with the two-sign partition:
+
+| Knowability | Uroboros |
+|---|---|
+| the footprint Mov(p) | the probes at which a rival and the target differ: the separations of the separator planner (`separators.Separation.probes`), at one site |
+| equivalent: Mov(p) ∩ I = ∅ | the rival agrees with the target everywhere on the declared domain: `agreeing`, rival state `equivalent`, out |
+| killed: Mov(p) ∩ O ≠ ∅ | a separating history the confirmed premises settle: a test at a settled site |
+| a surviving non-equivalent mutant | a rival no premise refutes: an open site, a question to the person (the intent residual, Knowability §10) |
+| the value guard γ_r, footprint {r} (Corollary 4.1) | `point_outcome`: one outcome on one grounded history on one channel |
+| σ(f), the number of reachable outputs (Theorem 8.1) | σ, the minimum cover of the separating histories |
+| the ceiling: a full score means O = I (Theorem 4.5) | a settled unit: every outcome the premises leave allowed is pinned or fenced by a test, or is free (DOF⁰) |
+
+So the object the thesis cares about is the set of outcomes the contract leaves undecided at each input, and it is the
+partition's: at an input the allowed outcomes are one (DOF⁺), a proper subset (DOF⁻), several with a rival differing
+(open), several with none differing (DOF⁰), or none (collision). An operator's footprint says where that object can be
+probed; it does not define a different object. The text rewrites of the families below are one **generator** of the
+plausible rivals: the freedoms a reader of English would hold open. A generator is sufficient for a target footprint only if
+that footprint is a union of the footprints it generates; the structured families do the bulk, and `point_outcome` makes the
+universe sufficient on its declared channels (Corollary 4.1: a value guard for every reachable result). Nothing in the
+families is the definition of an operator, and an operator that is not a text rewrite (a value guard, a repair of a collision)
+is as much an operator as one that is.
+
+The footprint is also what a derived function's holes are held to ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The realization
+scaffold): a hole may exist only where every outcome it moves is pinned and covered by a test, or is free. One object, read
+three ways: a rival's footprint (what to ask), a test's cover (what to pin), a hole's footprint (what the writer may fill).
 
 ## What an operator has
 
@@ -41,15 +90,18 @@ The operator generator reports one code per attempt at a site: `generated`, `ina
 `bounded`. The remedy and consumer of each are in the code table described in
 [BUILD_SPEC.md](BUILD_SPEC.md).
 
-## One operator per semantic degree of freedom
+## The degrees of freedom, and the registry that generates rivals for them
 
-A semantic degree of freedom is a choice the request leaves open that changes observable behavior. The registry
-holds one operator per such freedom. It is fixed and versioned. An operator does not know which problem it is
-looking at; it knows a pattern.
+A semantic degree of freedom is a choice the request leaves open that changes observable behavior. It is the partition's region: the
+inputs (and, for a class, the states) at which the confirmed premises leave several outcomes allowed, and which rival differs there
+([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition). The registry is not a list of those freedoms. It is a fixed,
+versioned set of operators, each with a pattern, that **generates rivals** for the freedoms the contract leaves open; a rival is a
+reading that differs at a site, and its footprint is the region it moves. An operator does not know which problem it is looking at; it
+knows a pattern. Redundancy among operators is not invalidity (Membership, above).
 
 ## The families
 
-Nine families and a backstop; the ninth, repair, acts on a collision and not on a site. The families group the freedoms. They are not a classifier of problems.
+Nine families and a backstop; the ninth, repair, acts on a collision and not on a site. The families group the freedoms, and their tables are the generator of rivals (What an operator is, above): each row writes down one rewrite and the footprint it is expected to have. They are not a classifier of problems, and they are not the definition of an operator.
 
 ### 1. Binding and reference
 
@@ -218,6 +270,11 @@ the solver. History obligations: operators act only on what the history states (
 the exception class and the assert terms), and effects described only by example stay open and go to the person
 as questions; nothing infers what a method does.
 
+Superseded for stated effects (2026-12-08): an effect a sentence states is an ordinary obligation over the class's abstract value, and the
+effects family acts on it as on any obligation (Realization over state, below). What stays as the split ruling put it is the unstated:
+an effect no sentence states is not inferred from an example; at the floor it is open, and above the floor it is the declared frame
+default ([INTENT_LANGUAGE.md](INTENT_LANGUAGE.md), State and effects).
+
 Vocabulary. "Terms" means an Obligation's body and applicability, and a HistoryObligation's assert and return
 terms. "Histories" means HistoryObligation only. A rival never changes anything except its one site. An operator
 produces one rival per variant.
@@ -269,3 +326,24 @@ The lead's realization (2026-12-05), built in Phase 2S ([BUILD_SPEC.md](BUILD_SP
 | op_repair | both | no pinning premise, or X reading a role other than an input | not generated; the collision stays a conflict, handed back as before | none |
 
 The rival's id is `f"{operator}:{obligation_id}:{site}:{n}"` as for the other families, `n` running through the rivals in the order emitted (each member's full yield, the pinning premise's minimal yield straight after its full yield, then the exclusion); its varied obligation's id is `f"{obligation_id}~{n}"`, and the `exclude_region` obligation's id is `f"{pinning premise id}~{n}"` with the next n. Neither is passed to `separators.plan`.
+
+### Realization over state
+
+The lead's realization (2026-12-08), built in Phase 2M ([BUILD_SPEC.md](BUILD_SPEC.md), unit 13). Vocabulary as above; an **effect obligation** is a
+required `Obligation` scoped to a method whose body is `eq(after.r, T)` for a role `r` of the class's abstract value; `before.r` and `after.r`
+are `AtEvent(r, "before")` and `AtEvent(r, "after")`. This realization supersedes, for an obligation that reads a state role, the
+Realization rows "`effect_target`, `return_phase`: unsupported" and "all five, on an Obligation: inapplicable"; those rows stay as they are for
+every other obligation, and `reorder_effect` stays a rewrite of histories only. The operators act on a frame default as on any obligation
+(`change_sign`, `drop_guard`), except where a row below says otherwise.
+
+| Module | Operator | Site and applicability | Transformation | Footprint |
+|---|---|---|---|---|
+| op_effects | `drop_effect` | an effect obligation whose `T` is not `before.r` (an effect that is the identity, and a constructor's, have no variant) | body := `eq(after.r, before.r)`: the effect → none | later_read |
+| op_effects | `effect_on_refusal` | an effect obligation with applicability `A`, when another required obligation of the method has body `eq(result, raises(E))` under applicability `C` and `A` is not already `not(C)` | one variant per such `C`: applicability := `not(C)` when `A` is `Lit(True)`, else `and(A, not(C))`: a refused call preserves state. "Applies part of its effect" is unsupported: it needs a stated split of the effect | later_read |
+| op_effects | `effect_target` | an effect obligation whose `T` is rooted at `put`, `delete`, `adjoin` or `append`: (a) the method has another parameter of the sort of the key or item argument; (b) the class has another role of the same abstract sort and element sorts | (a) the key or item argument := each such parameter, one variant each; (b) the obligation retargeted to the other role (`after.r'`, `before.r'`), one variant each. The function's own arguments as a region are unsupported: "histories carry no handle writes yet" | later_read |
+| op_effects | `repeat_policy` | an effect obligation whose `T` is rooted at `put` or `append` | `keep`: `T` := `ifelse(in(k, before.r), before.r, T)` (`in(item, ...)` for `append`); `accumulate`, for `put` with a numeric value sort: the value argument := `ifelse(in(k, before.r), add(getitem(before.r, k), v), v)`. `refuse` is unsupported: "needs a raise alongside the effect: a second obligation". `adjoin` is idempotent already: inapplicable | later_read |
+| op_effects | `return_phase` | a required obligation whose body reads `before.r` and the result role, where the method has an effect obligation on `r` whose `T` is not `before.r` | every `before.r` in the body := `after.r` (the returned value read after the operation's own effect); the reverse for a body that reads `after.r` and the result | return |
+
+A variant that cannot be constructed is skipped; a site with no variant is inapplicable and its detail says so, as above. An effect no
+observer method reads has rivals no history separates: the planner's own `no_separator` ("find another probe, or hand back"), reported as
+unobserved.
