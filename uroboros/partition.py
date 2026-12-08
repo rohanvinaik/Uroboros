@@ -5,17 +5,21 @@ DOF- (dof_minus) or DOF0 (dof_zero), read in that order.
 
 Frozen interface.
     SOURCE = "partition".
-    Region(probe, code, allowed, domain, signs, deciding, rival_ids, detail): frozen. code is one of codes.codes_of("partition"),
+    Region(probe, code, allowed, domain, signs, deciding, rival_ids, detail, rests_on, suspended): frozen. code is one of codes.codes_of("partition"),
         else ValueError. signs is the ProbeOutcome's, unchanged. deciding: the ProbeOutcome's for a collision, () for bounded,
         else the ids of the signs that are not silent, in order. rival_ids: the pending_teacher rivals the plan says differ at
         this probe, in plan order. detail: the undecided code (or text) for bounded; "no premise speaks of the result here" for an empty domain
         (dof_zero, the lead's decision, 2026-12-05); else "<n> of <m> outcomes allowed".
+    rests_on and suspended (Phase 2M, unit 10; both default to ()): the frame defaults among the outcome's deciding premises and the
+        defaults suspended to decide it, copied from the ProbeOutcome. A region is warranted at the floor iff rests_on == (); what rests on
+        a default is useful, never known (design item 7). A region with suspended set is open where a pending rival differs there.
     A probe the confirmed preconditions exclude (ProbeOutcome.excluded) has no region unless a pending rival differs there (a
         call question of an input condition): then an open region, deciding the excluded preconditions' ids, detail
         "outside the declared inputs unless <ids> is varied", allowed the outcomes with them lifted (the lead's decision,
         2026-12-05).
     Group(ids, regions): frozen; one collision and its regions. ids is the first region's deciding.
-    Partition(regions, collisions): frozen.
+    Partition(regions, collisions): frozen. floor: the regions that rest on no frame default; useful: the rest. Disjoint, and together every
+        region, in order.
     partition(outcomes, plan, resolutions) -> Partition. The collision regions are grouped by frozenset(region.deciding): the
         same ids in another order are one collision; groups are in order of first appearance.
 
@@ -42,6 +46,8 @@ class Region:
     deciding: tuple[str, ...]
     rival_ids: tuple[str, ...]
     detail: str
+    rests_on: tuple[str, ...] = ()
+    suspended: tuple[str, ...] = ()
 
     def __post_init__(self):
         if not codes.is_code(SOURCE, self.code):
@@ -58,6 +64,16 @@ class Group:
 class Partition:
     regions: tuple[Region, ...]
     collisions: tuple[Group, ...]
+
+    @property
+    def floor(self) -> tuple[Region, ...]:
+        """The regions warranted at the floor: those that rest on no frame default."""
+        return tuple(region for region in self.regions if region.rests_on == ())
+
+    @property
+    def useful(self) -> tuple[Region, ...]:
+        """The regions that rest on a frame default: useful, never known."""
+        return tuple(region for region in self.regions if region.rests_on != ())
 
 
 def _differing(plan: separators.Plan, resolutions: tuple[Resolution, ...]) -> dict[tuple, tuple[str, ...]]:
@@ -78,6 +94,8 @@ def _code(outcome: separators.ProbeOutcome, rival_ids: tuple[str, ...]) -> str:
         return "dof_zero"  # no premise speaks of the result here: nothing is said, so every outcome stands
     if outcome.allowed == ():
         return "collision"
+    if outcome.suspended != () and rival_ids != ():
+        return "open"  # a suspended default left the roles it covered open: asked where a pending rival differs
     if len(outcome.allowed) == 1 and len(outcome.domain) >= 2:
         return "dof_plus"
     if rival_ids != ():
@@ -109,7 +127,7 @@ def _region(outcome: separators.ProbeOutcome, differing: dict[tuple, tuple[str, 
         return _excluded_region(outcome, rival_ids)
     code = _code(outcome, rival_ids)
     return Region(outcome.probe, code, outcome.allowed, outcome.domain, outcome.signs, _deciding(outcome, code),
-                  rival_ids, _detail(outcome, code))
+                  rival_ids, _detail(outcome, code), outcome.rests_on, outcome.suspended)
 
 
 def _excluded_region(outcome: separators.ProbeOutcome, rival_ids: tuple[str, ...]) -> Region | None:
@@ -117,7 +135,8 @@ def _excluded_region(outcome: separators.ProbeOutcome, rival_ids: tuple[str, ...
     if not rival_ids:
         return None
     detail = f"outside the declared inputs unless {', '.join(outcome.excluded)} is varied"
-    return Region(outcome.probe, "open", outcome.allowed, outcome.domain, outcome.signs, outcome.excluded, rival_ids, detail)
+    return Region(outcome.probe, "open", outcome.allowed, outcome.domain, outcome.signs, outcome.excluded, rival_ids, detail,
+                  outcome.rests_on, outcome.suspended)
 
 
 def _collisions(regions: tuple[Region, ...]) -> tuple[Group, ...]:

@@ -4279,7 +4279,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet built |
 | `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet built |
 | `state_unit.py`, `separators.py` | 9: the state unit of the planner: probes of kind `state`, rivals, cover | Sonnet built |
-| `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku | |
+| `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku built |
 | `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet | |
 | `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet | |
 | `op_effects.py` | 13: the effects family over effect obligations | Sonnet | |
