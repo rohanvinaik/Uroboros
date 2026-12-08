@@ -15,7 +15,7 @@ from uroboros.gse_code_tokens import Frame
 from uroboros.obligations import Obligation, Provenance
 from uroboros.scope import Scope, Unit
 
-PINNED_ROOT = "c5791b8b6ec450f1c072df5e15c6fec7de20d9975ee918caa541fc1c02472601"
+PINNED_ROOT = "4e09698afd8a76d9c2a3d86d29af1d4353e5016ab888fb69bf8f376896c110a5"
 
 AGE = terms.Role("age", "int")
 RESULT = terms.Role("result", "str")
@@ -222,10 +222,10 @@ def _forms() -> set[str]:
     return {" ".join(entry.form) for entry in seed().entries if entry.register == "first"}
 
 
-def test_the_seed_builds_and_its_entries_are_in_the_first_and_second_registers():
+def test_the_seed_builds_and_its_entries_are_in_the_first_second_and_third_registers():
     lexicon = seed()
     assert len(lexicon.entries) > 0
-    assert {entry.register for entry in lexicon.entries} == {"first", "second"}  # the third register's entries are unit 15's
+    assert {entry.register for entry in lexicon.entries} == {"first", "second", "third"}  # the third: tests/test_gse_code_seed_third.py
     assert set(REGISTERS) == {"first", "second", "third"}
 
 

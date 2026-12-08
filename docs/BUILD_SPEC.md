@@ -4286,7 +4286,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet built |
 | `op_effects.py`, `operators.py`, `rivals.py` | 13: the effects family over effect obligations | Sonnet | built |
 | `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py`, `gse_code_state.py`, `gse_code.py`, `brief.py` | 14: the third register's mechanism | Sonnet | built |
-| `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | |
+| `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | built |
 | `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | |
 | the documents | 17: these rows and the rules that changed | Haiku | |
 | `tests/test_state_acceptance.py` | 18: the acceptance of the phase | Sonnet | |

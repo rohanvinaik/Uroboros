@@ -94,10 +94,6 @@ NOT_ENTERED: list[tuple[str, str, str]] = [
     ("can't", "band", "The result can't be negative."),
     ("may", "band", "The result may be 5."),
     ("dividing", "band", "The code must raise ZeroDivisionError when dividing by zero."),
-    ("starts", "band", "A StockRoom starts with no stock."),
-    ("removes", "band", "drop removes a key."),
-    ("stores", "band", "The class stores a value."),
-    ("does not change anything", "band", "next_up does not change anything."),
     ("no", "band", "No result is 5."),
     ("a zero balance", "band", "If a zero n is under 5, the result is 1."),
 ]
@@ -142,5 +138,7 @@ def test_a_form_not_read_in_this_build_is_refused(word, frame, sentence):
     assert reading.refused, (word, reading)
 
 
-def test_the_second_register_is_appended_to_the_first_in_the_seed():
-    assert seed().entries[-len(SECOND):] == tuple(SECOND)
+def test_the_second_register_is_appended_to_the_first_and_the_third_follows_it_in_the_seed():
+    from uroboros.gse_code_seed_third import ENTRIES as THIRD
+    assert seed().entries[-len(SECOND) - len(THIRD):-len(THIRD)] == tuple(SECOND)
+    assert seed().entries[-len(THIRD):] == tuple(THIRD)

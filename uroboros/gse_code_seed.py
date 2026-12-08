@@ -2,12 +2,13 @@
 2026-12-06: "You can bootstrap from the old one, use it as a "cheat sheet", but the point is to build it right/afresh. So, both,
 essentially". The old lexicon (`git show d0973f54:uroboros/semantics/lexicon.py`) chose which forms to cover; each entry here is derived
 for the intent language as it is now, and each has its own test in tests/test_gse_code_seed.py (ENTRY_TESTS). The first register is these
-entries; the second (2R unit 9, Rohan's "yes please", 2026-12-07) is gse_code_seed_second.ENTRIES, appended here. Read by gse_code_lexicon.seed().
+entries; the second (2R unit 9, Rohan's "yes please", 2026-12-07) is gse_code_seed_second.ENTRIES, appended here; the third (Phase 2M, unit 15) is gse_code_seed_third.ENTRIES, appended after it. Read by gse_code_lexicon.seed().
 
 Sources: "curated:<role>" for a form the build chose; "stdlib:builtins.<sort>" for a type word (the sort it stands for)."""
 
 from uroboros.gse_code_lexicon import Entry, Operator
 from uroboros.gse_code_seed_second import ENTRIES as SECOND_ENTRIES
+from uroboros.gse_code_seed_third import ENTRIES as THIRD_ENTRIES
 
 SIGN_SETS = {"lt": frozenset({-1}), "le": frozenset({-1, 0}), "gt": frozenset({1}), "ge": frozenset({0, 1}),
              "eq": frozenset({0}), "ne": frozenset({-1, 1})}
@@ -106,5 +107,5 @@ TYPES: list[Entry] = _types()
 ENTRIES: tuple[Entry, ...] = (
     *COMPARATORS, *POSTFIX_BOUNDS, *SIGNS, *RANGES, *OUTCOMES, *SUBJECTS, *COPULAS, *DETERMINERS, *CONNECTIVES,
     *COMPLEMENTS, *THEN, *NEGATION, *TYPES,
-    *SECOND_ENTRIES,
+    *SECOND_ENTRIES, *THIRD_ENTRIES,
 )
