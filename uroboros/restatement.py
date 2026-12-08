@@ -52,6 +52,9 @@ _CALLS = {
     "len": "the length of {0}", "abs": "the absolute value of {0}", "sum": "the sum of {0}",
     "sorted": "{0} in order", "distinct": "the distinct values of {0}",
     "trunc": "the integer part of {0}",
+    # all and any over a sequence of Booleans (Phase 2M, unit 3): the wording is not given by the spec; these are the lead's to
+    # confirm.
+    "all": "every element of {0} holds", "any": "some element of {0} holds",
 }
 
 
@@ -105,6 +108,11 @@ def _words(term: terms.Term, nested: bool, result: str | None) -> str:
         return f"{word} {term.binder} in {term.domain}: {_words(term.body, nested=False, result=result)}"
     if isinstance(term, terms.Apply):
         return f"{term.relation}({', '.join(_words(arg, nested=False, result=result) for arg in term.args)})"
+    if isinstance(term, terms.Comp):
+        source, body = _words(term.source, nested=False, result=result), _words(term.body, nested=False, result=result)
+        if term.kind == "filter":
+            return f"the items of {source} for which {body}"
+        return f"{body} for each item of {source}"
     text = _op_words(term, result)
     if nested and (term.name in _INFIX or term.name in ("eq", "ne")):
         return f"({text})"

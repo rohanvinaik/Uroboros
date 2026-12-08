@@ -49,7 +49,7 @@ from uroboros import brief as brief_mod
 from uroboros import histories, obligations, values
 from uroboros.brief import Declarations, roles_for
 from uroboros.proposal_expr import render_term
-from uroboros.terms import Apply, Lit, Op, Quant, Role, Term
+from uroboros.terms import Apply, Comp, Lit, Op, Quant, Role, Term
 
 CHANNELS: tuple[str, ...] = tuple(channel for channel in histories.CHANNELS if channel != "emitted_output")
 REGISTRY_VERSION = "1"
@@ -186,11 +186,14 @@ def static_sort(term: Term, roles: dict[str, str]) -> str | None:
         return _op_sort(term, roles)
     if isinstance(term, Quant):
         return "bool"
+    if isinstance(term, Comp):
+        # A map is a list; a filter keeps its source's sort (Phase 2M, unit 3).
+        return "list" if term.kind == "map" else static_sort(term.source, roles)
     return None
 
 
 def _op_sort(term: Op, roles: dict[str, str]) -> str | None:
-    if term.name in _COMPARISONS or term.name in _BOOLEAN:
+    if term.name in _COMPARISONS or term.name in _BOOLEAN or term.name in ("all", "any"):
         return "bool"
     if term.name == "len":
         return "int"

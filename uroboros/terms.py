@@ -69,6 +69,10 @@ OPS: dict[str, int | None] = {
     "adjoin": 2,
     "append": 2,
     "tail": 1,
+    # Selection (Phase 2M, unit 3, docs/INTENT_LANGUAGE.md): all and any are unary over a sequence of Booleans, the
+    # Kleene rules of a Quant; a Comp is the filter and map stages (Comp below).
+    "all": 1,
+    "any": 1,
 }
 
 # The minimum and maximum argument counts for the variadic operators.
@@ -81,6 +85,7 @@ _VARIADIC_RANGE: dict[str, tuple[int, int | None]] = {
 }
 
 QUANT_KINDS = ("all", "any")
+COMP_KINDS = ("filter", "map")
 
 
 @dataclass(frozen=True, eq=False)
@@ -162,7 +167,22 @@ class Quant:
             raise ValueError(f"unknown quantifier kind: {self.kind}")
 
 
-Term = Lit | Role | Var | Op | AtEvent | Apply | Quant
+@dataclass(frozen=True)
+class Comp:
+    """A selection or mapping over a sequence (Phase 2M, unit 3; SICP §2.2.3's filter and map). kind "filter" keeps the
+    elements of source at which body holds; kind "map" is body at each element. body reads Var(binder)."""
+
+    kind: str
+    binder: str
+    source: "Term"
+    body: "Term"
+
+    def __post_init__(self):
+        if self.kind not in COMP_KINDS:
+            raise ValueError(f"unknown comprehension kind: {self.kind}")
+
+
+Term = Lit | Role | Var | Op | AtEvent | Apply | Quant | Comp
 
 
 def free_roles(term: Term) -> frozenset[str]:
@@ -180,6 +200,8 @@ def free_roles(term: Term) -> frozenset[str]:
         return frozenset().union(*(free_roles(arg) for arg in term.args)) if term.args else frozenset()
     if isinstance(term, Quant):
         return free_roles(term.body) | {term.domain}
+    if isinstance(term, Comp):
+        return free_roles(term.source) | free_roles(term.body)
     return frozenset()
 
 
@@ -191,6 +213,8 @@ def free_vars(term: Term) -> frozenset[str]:
         return frozenset().union(*(free_vars(arg) for arg in term.args)) if term.args else frozenset()
     if isinstance(term, Quant):
         return free_vars(term.body) - {term.binder}
+    if isinstance(term, Comp):
+        return (free_vars(term.body) - {term.binder}) | free_vars(term.source)
     return frozenset()
 
 
@@ -202,6 +226,8 @@ def at_events(term: Term) -> frozenset[tuple[str, str]]:
         return frozenset().union(*(at_events(arg) for arg in term.args)) if term.args else frozenset()
     if isinstance(term, Quant):
         return at_events(term.body)
+    if isinstance(term, Comp):
+        return at_events(term.source) | at_events(term.body)
     return frozenset()
 
 
@@ -211,6 +237,8 @@ def _bound_vars(term: Term) -> frozenset[str]:
         return frozenset().union(*(_bound_vars(arg) for arg in term.args)) if term.args else frozenset()
     if isinstance(term, Quant):
         return _bound_vars(term.body) | {term.binder}
+    if isinstance(term, Comp):
+        return _bound_vars(term.source) | _bound_vars(term.body) | {term.binder}
     return frozenset()
 
 
@@ -243,6 +271,15 @@ def substitute(term: Term, mapping: dict[str, Term]) -> Term:
             body = _rename_var(body, binder, fresh)
             binder = fresh
         return Quant(term.kind, binder, domain, substitute(body, mapping))
+    if isinstance(term, Comp):
+        # The source is outside the binder's scope, so only the body is renamed; the binder is renamed as a Quant's is.
+        incoming = frozenset().union(*(free_vars(value) for value in mapping.values())) if mapping else frozenset()
+        source, body, binder = term.source, term.body, term.binder
+        if binder in incoming:
+            fresh = _fresh_name(binder, incoming | free_vars(body) | _bound_vars(body))
+            body = _rename_var(body, binder, fresh)
+            binder = fresh
+        return Comp(term.kind, binder, substitute(source, mapping), substitute(body, mapping))
     return term
 
 
@@ -270,6 +307,9 @@ def _rename_var(term: Term, old: str, new: str) -> Term:
         if term.binder == old:
             return term
         return Quant(term.kind, term.binder, term.domain, _rename_var(term.body, old, new))
+    if isinstance(term, Comp):
+        body = term.body if term.binder == old else _rename_var(term.body, old, new)
+        return Comp(term.kind, term.binder, _rename_var(term.source, old, new), body)
     return term
 
 

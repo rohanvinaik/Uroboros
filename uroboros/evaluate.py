@@ -33,7 +33,7 @@ from dataclasses import dataclass
 
 from uroboros import values
 from uroboros.relations import Relation, expand
-from uroboros.terms import AtEvent, Apply, Lit, Op, Quant, Role, Var
+from uroboros.terms import AtEvent, Apply, Comp, Lit, Op, Quant, Role, Var
 
 _BINARY = {
     "add": operator.add,
@@ -96,9 +96,34 @@ def _eval(term, env: dict, relations: dict, local: dict):
         return _eval(expand(term, relations), env, relations, local)
     if isinstance(term, Quant):
         return _quant(term, env, relations, local)
+    if isinstance(term, Comp):
+        return _comp(term, env, relations, local)
     if isinstance(term, Op):
         return _op(term, env, relations, local)
     raise TypeError(f"not a term: {term!r}")
+
+
+def _comp(term: Comp, env: dict, relations: dict, local: dict):
+    """A selection or mapping (Phase 2M, unit 3). The source must be a sequence (a set in order). filter keeps, in order, the
+    elements at which the body is True; an element at which it is not a bool, or is Undefined, makes the whole Undefined
+    (membership unknown is not false). map is the body's value at each element, Undefined if any is."""
+    source = _defined(_eval(term.source, env, relations, local))
+    if isinstance(source, Undefined):
+        return source
+    if not isinstance(source, (list, tuple, set, frozenset, str)):
+        return Undefined(f"{term.kind}: not a sequence")
+    kept: list = []
+    for item in ordered(source):
+        value = _defined(_eval(term.body, env, relations, {**local, term.binder: item}))
+        if isinstance(value, Undefined):
+            return value
+        if term.kind == "map":
+            kept.append(value)
+        elif not isinstance(value, bool):
+            return Undefined("not boolean: filter")
+        elif value:
+            kept.append(item)
+    return kept
 
 
 def _read(scope: dict, key: str):
@@ -241,7 +266,28 @@ def _apply_op(name: str, args: list):
         return _BUILTIN[name](*args)
     if name in _STATE:
         return _apply_state(name, args)
+    if name in ("all", "any"):
+        return _sequence_quant(name, args[0])
     raise ValueError(f"unknown operator: {name}")
+
+
+def _sequence_quant(name: str, items):
+    """all and any, unary, over a list or tuple of Booleans, with the Kleene rules of a Quant (Phase 2M, unit 3): one False
+    decides all and one True decides any; an Undefined or non-bool element is unresolved."""
+    if not isinstance(items, (list, tuple)):
+        return Undefined(f"{name}: not a sequence")
+    decisive = name == "any"
+    unresolved: Undefined | None = None
+    for value in items:
+        if isinstance(value, Undefined):
+            unresolved = unresolved or value
+        elif values.is_raised(value):
+            unresolved = unresolved or Undefined("raised")
+        elif not isinstance(value, bool):
+            unresolved = unresolved or Undefined(f"not boolean: {name}")
+        elif value is decisive:
+            return decisive
+    return unresolved if unresolved is not None else not decisive
 
 
 _INTERNAL = frozenset({"distinct", "floor", "ceil", "trunc", "round_half_up", "fmod"})

@@ -348,7 +348,27 @@ def render_term(term: terms.Term, raised: Callable[[str], str] = _raise_text) ->
         return f"{term.kind}({render_term(term.body, raised)} for {term.binder} in {term.domain})"
     if isinstance(term, terms.Op):
         return _render_op(term, raised)
+    if isinstance(term, terms.Comp):
+        return _render_comp(term, raised)
     raise ValueError(f"{type(term).__name__} has no Python form in the expression subset")
+
+
+def _render_comp(comp: terms.Comp, raised: Callable[[str], str]) -> str:
+    """A comprehension (Phase 2M, unit 3): `[x for x in S if B]` for a filter, `[B for x in S]` for a map, and a map over a
+    filter on the same binder as one comprehension. A comprehension source is parenthesized. Display and restatement only:
+    parse_expr refuses a comprehension, as it does today (the formula rung is not widened)."""
+    source = comp.source
+    if comp.kind == "filter":
+        return f"[{comp.binder} for {comp.binder} in {_source_text(source, raised)} if {render_term(comp.body, raised)}]"
+    if isinstance(source, terms.Comp) and source.kind == "filter" and source.binder == comp.binder:
+        return (f"[{render_term(comp.body, raised)} for {comp.binder} in {_source_text(source.source, raised)}"
+                f" if {render_term(source.body, raised)}]")
+    return f"[{render_term(comp.body, raised)} for {comp.binder} in {_source_text(source, raised)}]"
+
+
+def _source_text(source: terms.Term, raised: Callable[[str], str]) -> str:
+    text = render_term(source, raised)
+    return f"({text})" if isinstance(source, terms.Comp) else text
 
 
 def _render_op(op: terms.Op, raised: Callable[[str], str]) -> str:
