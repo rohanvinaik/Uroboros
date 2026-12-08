@@ -46,10 +46,10 @@ from dataclasses import dataclass
 from typing import Callable
 
 from uroboros import brief as brief_mod
-from uroboros import histories, obligations, values
+from uroboros import effect_roles, histories, obligations, values
 from uroboros.brief import Declarations, roles_for
 from uroboros.proposal_expr import render_term
-from uroboros.terms import Apply, Comp, Lit, Op, Quant, Role, Term
+from uroboros.terms import Apply, AtEvent, Comp, Lit, Op, Quant, Role, Term
 
 CHANNELS: tuple[str, ...] = tuple(channel for channel in histories.CHANNELS if channel != "emitted_output")
 REGISTRY_VERSION = "1"
@@ -97,13 +97,14 @@ class Operator:
 
 
 def role_table(obligation: Ob, brief: brief_mod.Brief) -> dict[str, str]:
-    """Role name -> sort, for the roles an operator may substitute between (see the module docstring)."""
+    """Role name -> sort, for the roles an operator may substitute between (see the module docstring). A method of a class
+    with a known abstract value has its state roles too (Phase 2M, unit 5: effect_roles.roles_with_state)."""
     if isinstance(obligation, obligations.HistoryObligation):
         return _clean(_history_sorts(obligation, brief.declarations))
     unit = obligation.scope.unit
     if unit.kind not in ("function", "method", "export"):
         return {}
-    return _clean(roles_for(brief.declarations, unit.path))
+    return _clean(effect_roles.roles_with_state(brief, unit.path))
 
 
 def _clean(sorts: dict[str, str]) -> dict[str, str]:
@@ -186,6 +187,9 @@ def static_sort(term: Term, roles: dict[str, str]) -> str | None:
         return _op_sort(term, roles)
     if isinstance(term, Quant):
         return "bool"
+    if isinstance(term, AtEvent):
+        # A state role read at an event has the role's concrete sort (Phase 2M, unit 5).
+        return roles.get(term.role) or None
     if isinstance(term, Comp):
         # A map is a list; a filter keeps its source's sort (Phase 2M, unit 3).
         return "list" if term.kind == "map" else static_sort(term.source, roles)

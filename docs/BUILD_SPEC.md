@@ -4271,7 +4271,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 2: the five state operators: evaluation, static sort, rendering, wording | Haiku | built |
 | `terms.py`, `evaluate.py`, `operators.py`, `proposal_expr.py`, `restatement.py` | 3: selection and mapping: `Comp`, `all`, `any`, the comprehension, wording | Haiku | built |
 | `obligations.py` | 4: the authority `frame_default` | Haiku | built |
-| `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | |
+| `effect_roles.py`, `brief.py`, `operators.py` | 5: the roles of an effect obligation and its checks; `Brief.abstract` | Haiku | built |
 | `frame_default.py`, `codes.py` | 6: the defaults, their suspension, their two codes | Sonnet | |
 | `state_outcome.py`, `separators.py` | 7: the joint outcome at a state probe | Sonnet | |
 | `state_model.py` | 8: reachable states, a history simulated, the observer methods | Sonnet | |

@@ -52,6 +52,8 @@ import tokenize
 import types
 from dataclasses import dataclass, field
 
+from uroboros.abstract_value import AbstractValue
+
 
 @dataclass(frozen=True)
 class Span:
@@ -133,6 +135,7 @@ class Brief:
     spans: tuple[Span, ...]
     declarations: Declarations
     examples: tuple[ExampleBlock, ...] = ()
+    abstract: tuple[AbstractValue, ...] = ()  # the classes' abstract values (Phase 2M, unit 5); read_brief leaves them empty
 
 
 _SCALAR_SORTS = frozenset({"int", "bool", "float", "str"})

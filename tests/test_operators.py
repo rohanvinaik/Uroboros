@@ -22,7 +22,10 @@ from uroboros.operators import (
     unsupported,
     vary_terms,
 )
-from uroboros.terms import Lit, Op, Quant, Role, Var
+from uroboros import operators
+from uroboros.abstract_value import AbstractValue, StateRole
+from uroboros.brief import read_brief
+from uroboros.terms import AtEvent, Lit, Op, Quant, Role, Var
 from operator_fixtures import brief, expression_obligation, history_obligation, relation_term
 
 
@@ -185,3 +188,18 @@ def test_vary_terms_skips_a_site_whose_replacement_overflows_and_names_it():
     variants = vary_terms(expression_obligation(body=Lit(1)), overflowing, skipped)
     assert variants == ()
     assert any(entry.startswith("body:") for entry in skipped)
+
+
+def test_role_table_of_a_put_effect_holds_the_state_role():
+    # Phase 2M, unit 5: the role table takes the abstract value's roles through effect_roles.roles_with_state.
+    declarations = "class Store:\n    def put(self, key: str, value: int) -> None: ...\n"
+    abstract = AbstractValue("av1", ("m", "Store"), (StateRole("values", "map", ("str", "int")),), "known",
+                             Provenance("brief", (0, 5)))
+    brief_value = dataclasses.replace(read_brief("A store.", "m", declarations), abstract=(abstract,))
+    effect = Obligation("o1", "required", Op("eq", (AtEvent("values", "after"), Op("put", (AtEvent("values", "before"),
+                        Role("key", "str"), Role("value", "int"))))), Scope(Unit("method", ("m", "Store", "put"))), "known",
+                        Provenance("brief", (0, 5)))
+    table = operators.role_table(effect, brief_value)
+    assert table["values"] == "dict"
+    assert table["key"] == "str"
+
