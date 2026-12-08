@@ -1,0 +1,140 @@
+"""Tests for the abstract value, the defaults and the floor carried through the run, the report and the episode (docs/BUILD_SPEC.md, Phase 2M,
+unit 16, design items 6 to 9)."""
+
+import dataclasses
+import types
+from typing import Any
+
+import state_fixtures as f
+from gse_code_fixtures import fixture_lexicon_third
+from uroboros import cli, episode, gse_code, report, restatement, run, state
+from uroboros.abstract_value import AbstractValue, StateRole
+from uroboros.brief import Span, read_brief
+from uroboros.budget import Ceiling, Counters
+from uroboros.confirm import ConfirmResult
+from uroboros.example_check import Finding
+from uroboros.gse_code_tokens import frame_for
+from uroboros.partition import Partition, Region
+from uroboros.separators import Probe
+from uroboros.state import Confirmation, SpanReading, State
+from uroboros.terms import AtEvent, Lit, Op, Role
+
+SIZE_DEFAULT = "frame:m.Store.size:values"
+TEXT = "A store keeps values. It puts, gets and drops."
+
+
+def _brief(base=None):
+    base = base or f.store_brief()
+    return dataclasses.replace(base, text=TEXT, spans=(Span("s1", 0, 5, TEXT[:5]),))
+
+
+def _state(brief=None, known=(f.P, f.G, f.D), **overrides) -> State:
+    fields: dict[str, Any] = dict(
+        brief=brief or _brief(), readings=(SpanReading("s1", None, (), (), None),), obligations=tuple(known), generated=(), plan=None,
+        rival_states=(), resolutions=(), kappas=(), questions=(), answers=(), answered=(), answer_log=(), form_plan=None, incumbent=None,
+        candidate=None, writer_reply=None, transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(),
+        counters=Counters(), ceiling=Ceiling(200, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
+        partition=Partition((), ()), repairs=(), confirmations=(), attributed=(),
+    )
+    fields.update(overrides)
+    return State(**fields)
+
+
+def test_the_restatement_has_no_line_of_a_frame_default_and_the_report_names_the_default_standing():
+    current = _state()
+    text = state.restated(current, "m.Store").text
+    assert "frame:" not in text and "frame_default" not in text
+    made = report.report(current, report.DELIVERED, "")
+    assert (SIZE_DEFAULT, 0) in made.defaults
+    assert f"frame default {SIZE_DEFAULT}: standing, checked by 0 tests" in report.render(made)
+    assert "known" not in [line for line in report.render(made).splitlines() if SIZE_DEFAULT in line][0]
+
+
+def test_a_default_an_example_defeats_is_suspended_with_the_example_and_is_not_in_force():
+    current = _state()
+    finding = Finding("x1", "defeats_default", (SIZE_DEFAULT,), "the example at brief line 3 contradicts the readings only through the frame default")
+    digest = state.restated(current, "m.Store").digest
+    held = Confirmation("m.Store", digest, ConfirmResult("example_check", "defeats_default", "", None, None, (finding,)), ())
+    current = dataclasses.replace(current, confirmations=(held,))
+    assert state.suspensions(current) == ((SIZE_DEFAULT, finding.detail),)
+    assert SIZE_DEFAULT not in [ob.id for ob in state.defaults_in_force(current)]
+    text = report.render(report.report(current, report.DELIVERED, ""))
+    assert f"frame default {SIZE_DEFAULT}: suspended by {finding.detail}" in text
+    assert f"frame default {SIZE_DEFAULT}: standing" not in text
+
+
+def test_a_class_with_no_abstract_value_says_so_and_has_no_floor_line():
+    bare = dataclasses.replace(f.store_brief(), abstract=())
+    text = report.render(report.report(_state(brief=_brief(bare), known=()), report.DELIVERED, ""))
+    assert "state: m.Store: no abstract value" in text and "floor:" not in text
+
+
+def test_a_region_over_a_state_probe_is_encoded_with_what_it_rests_on_and_suspended():
+    probe = Probe(f.STORE + ("size",), (("values@before", {}),), "state", ("e1",))
+    region = Region(probe, "dof_plus", (), (), (), (), (), "", (SIZE_DEFAULT,), (SIZE_DEFAULT,))
+    fields = episode.encode(region)["fields"]
+    assert episode.encode((SIZE_DEFAULT,)) == fields["rests_on"] and episode.encode((SIZE_DEFAULT,)) == fields["suspended"]
+
+
+def test_the_report_counts_the_floor_and_the_regions_resting_on_defaults():
+    probe = Probe(f.STORE + ("size",), (("values@before", {}),), "state", ("e1",))
+    other = Probe(f.STORE + ("get",), (("key", "a"), ("values@before", {})), "state", ("e1",))
+    regions = (Region(probe, "dof_plus", (), (), (), (), (), "", (SIZE_DEFAULT,)), Region(other, "dof_plus", (), (), (), (), (), ""))
+    made = report.report(_state(partition=Partition(regions, ())), report.DELIVERED, "")
+    assert made.floor == (1, 1)
+    assert "floor: 1 regions warranted by known premises; 1 rest on frame defaults" in report.render(made)
+
+
+def test_a_delivery_resting_on_a_default_ends_delivered_on_defaults_and_names_each_default():
+    current = _state()
+    assert state.ending_of(current) == "delivered_on_defaults"
+    made = report.report(current, report.DELIVERED_ON_DEFAULTS, "")
+    assert made.outcome == "delivered_on_defaults" and "outcome: delivered_on_defaults" in report.render(made)
+    assert [ident for ident, _k in made.defaults] == [ob.id for ob in state.defaults_in_force(current)]
+    assert "delivered on defaults" in cli.EXIT_CODES and run.DELIVERED_ON_DEFAULTS == "delivered_on_defaults"
+
+
+def test_a_delivery_with_every_role_constrained_by_a_sentence_ends_delivered():
+    keep_get = f.store_ob("KG", "get", f.eq(f.AFTER, f.BEFORE))
+    keep_size = f.store_ob("KS", "size", f.eq(f.AFTER, f.BEFORE))
+    current = _state(known=(f.P, f.G, f.D, f.S, keep_get, keep_size))
+    assert state.defaults_in_force(current) == () and state.ending_of(current) == "delivered"
+    assert report.render(report.report(current, report.DELIVERED, "")).count("frame default") == 0
+
+
+def test_an_effect_no_observer_method_reads_is_named_and_a_default_covered_role_is_not():
+    declarations = "class Stash:\n    def add(self, x: int) -> None: ...\n    def count(self) -> int: ...\n"
+    stash = ("m", "Stash")
+    value = AbstractValue("av", stash, (StateRole("items", "sequence", ("int",)), StateRole("log", "sequence", ("int",))), "known", f.SPAN)
+    brief = _brief(dataclasses.replace(read_brief("A.", "m", declarations), abstract=(value,)))
+    items_b, items_a, log_b, log_a = AtEvent("items", "before"), AtEvent("items", "after"), AtEvent("log", "before"), AtEvent("log", "after")
+    x = Role("x", "int")
+    known = (f.ob("A1", stash, "add", f.eq(items_a, Op("append", (items_b, x)))), f.ob("L", stash, "add", f.eq(log_a, Op("append", (log_b, x)))),
+             f.ob("K", stash, "count", f.eq(Role("result", "int"), Op("len", (items_b,)))))
+    current = _state(brief=brief, known=known)
+    assert state.unobserved(current) == (("add", "log"),)
+    assert "unobserved: add changes log; no observer method reads it" in report.render(report.report(current, report.DELIVERED, ""))
+
+
+def test_a_units_confirmation_promotes_the_abstract_value_its_restatement_held_and_the_digest_stays():
+    bare = dataclasses.replace(f.store_brief(), abstract=())
+    text = "A Store holds values under keys."
+    brief = dataclasses.replace(bare, text=text, spans=(Span("s1", 0, len(text), text),))
+    read = gse_code.read(text, frame_for(brief, f.STORE, ("first", "third")), fixture_lexicon_third(), span=(0, len(text)), id_prefix="s1")
+    (proposed,) = read.values
+    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=read)})
+    before = restatement.restate("m.Store", (), brief, state.values_of_unit(brief, fake.readings.values(), "m.Store"))
+    assert proposed.status == "proposed" and "holds values, a map from str keys to int values" in before.text
+    run._promote(fake, "m.Store")  # type: ignore[arg-type]
+    (known,) = fake.brief.abstract
+    assert (known.status, known.roles) == ("known", proposed.roles)
+    after = restatement.restate("m.Store", (), fake.brief, state.values_of_unit(fake.brief, fake.readings.values(), "m.Store"))
+    assert after.digest == before.digest
+
+
+def test_a_span_that_holds_and_starts_reads_the_roles_its_own_holding_sentence_proposes():
+    bare = dataclasses.replace(f.store_brief(), abstract=())
+    text = "A Store holds values under keys. A Store starts empty."
+    read = gse_code.read(text, frame_for(bare, f.STORE, ("first", "third")), fixture_lexicon_third(), span=(0, len(text)), id_prefix="s1")
+    assert read.code == "read" and [ob.body for ob in read.obligations] == [f.eq(f.AFTER, Lit({}))]
+    assert [role.name for value in read.values for role in value.roles] == ["values"]

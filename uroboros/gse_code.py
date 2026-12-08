@@ -28,6 +28,7 @@ Decisions of the build (the lead's review is the check):
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field
 
 from uroboros import values
@@ -62,6 +63,29 @@ class Reading:
 
 
 def read(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading:
+    """The span read once; where the third register is named and a class's holding sentences propose roles, read again with those roles in the
+    frame, so that the span's own sentences (a class that starts empty) read them: the frame is the known values plus the span's own
+    proposals (Phase 2M, unit 16; the lead's decision, 2026-12-08)."""
+    found = _read_once(text, frame, lexicon, span=span, id_prefix=id_prefix, number_from=number_from)
+    if "third" not in frame.registers or frame.kind != "class" or frame.proposed:
+        return found
+    proposed = _proposals(text, frame, lexicon, span)
+    if not proposed:
+        return found
+    return _read_once(text, dataclasses.replace(frame, state=frame.state + proposed, proposed=proposed), lexicon, span=span,
+                      id_prefix=id_prefix, number_from=number_from)
+
+
+def _proposals(text: str, frame: Frame, lexicon: Lexicon | None, span: tuple[int, int]) -> tuple:
+    """The roles the span's holding sentences propose, each sentence read alone (a refusal elsewhere in the span does not take them)."""
+    roles: list = []
+    for group in _sentences(tokenize(text, frame)):
+        alone = _read_once(text[group[0].span[0]:group[-1].span[1]], frame, lexicon, span=span, id_prefix="proposal")
+        roles.extend(role for value in alone.values for role in value.roles)
+    return tuple(roles)
+
+
+def _read_once(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading:
     _check_frame(frame)
     lexicon = seed() if lexicon is None else lexicon
     tokens = tokenize(text, frame)
@@ -91,23 +115,24 @@ def _check_frame(frame: Frame) -> None:
         raise ValueError(f"the class {frame.path} has no declared return, so it has no result role {frame.result_role!r}")
 
 
-def read_span(brief: Brief, span: Span, lexicon: Lexicon | None = None, *, number_from: int = 1) -> Reading:
-    return _select(brief, span, lexicon, number_from)[1]
+def read_span(brief: Brief, span: Span, lexicon: Lexicon | None = None, *, number_from: int = 1, registers: tuple[str, ...] = ("first", "second")) -> Reading:
+    return _select(brief, span, lexicon, number_from, registers)[1]
 
 
-def chosen_callable(brief: Brief, span: Span, lexicon: Lexicon | None = None) -> Callable | None:
+def chosen_callable(brief: Brief, span: Span, lexicon: Lexicon | None = None, registers: tuple[str, ...] = ("first", "second")) -> Callable | None:
     """The declared callable read_span reads the span as (the one whose reading it returns), or None when no single callable
     can be chosen: no callable is declared, or two callables read the span (subject_ambiguous)."""
-    return _select(brief, span, lexicon, 1)[0]
+    return _select(brief, span, lexicon, 1, registers)[0]
 
 
-def _select(brief: Brief, span: Span, lexicon: Lexicon | None, number_from: int) -> tuple[Callable | None, Reading]:
+def _select(brief: Brief, span: Span, lexicon: Lexicon | None, number_from: int,
+            registers: tuple[str, ...] = ("first", "second")) -> tuple[Callable | None, Reading]:
     """The one selection of the span's callable and its reading (the header's rules); read_span and chosen_callable use it."""
     lexicon = seed() if lexicon is None else lexicon
     if not brief.declarations.callables:
         return None, Reading("refused", (), (), (Refusal(0, len(span.text), span.text, "no_rule"),), (), {"lexicon": lexicon.root(), "tokens": 0})
-    readings = [(c, _reading_of(brief, c, span, lexicon, number_from)) for c in brief.declarations.callables]
-    readers = [(c, reading) for c, reading in readings if _reads(c, reading, brief, span)]
+    readings = [(c, _reading_of(brief, c, span, lexicon, number_from, registers)) for c in brief.declarations.callables]
+    readers = [(c, reading) for c, reading in readings if _reads(c, reading, brief, span, registers)]
     if len(readers) == 1:
         return readers[0]
     if len(readers) > 1:
@@ -152,18 +177,18 @@ def frame_unbuilt(frame: Frame, text: str, lexicon: Lexicon) -> Reading | None:
     return Reading("refused", (), (), (Refusal(0, len(text), text, "frame_unbuilt"),), (), trace)
 
 
-def _reading_of(brief: Brief, c: Callable, span: Span, lexicon: Lexicon, number_from: int) -> Reading:
-    frame = frame_for(brief, c.path)
+def _reading_of(brief: Brief, c: Callable, span: Span, lexicon: Lexicon, number_from: int, registers: tuple[str, ...] = ("first", "second")) -> Reading:
+    frame = frame_for(brief, c.path, registers)
     unbuilt = frame_unbuilt(frame, span.text, lexicon)
     if unbuilt is not None:
         return unbuilt
     return read(span.text, frame, lexicon, span=(span.start, span.end), id_prefix=span.id, number_from=number_from)
 
 
-def _reads(c: Callable, reading: Reading, brief: Brief, span: Span) -> bool:
+def _reads(c: Callable, reading: Reading, brief: Brief, span: Span, registers: tuple[str, ...] = ("first", "second")) -> bool:
     if reading.code != "read":
         return False
-    tokens = tokenize(span.text, frame_for(brief, c.path))
+    tokens = tokenize(span.text, frame_for(brief, c.path, registers))
     return all(token.text == c.path[-1] for token in tokens if token.kind == "FUNCTION")
 
 

@@ -124,10 +124,11 @@ from uroboros.python_compiler import Compiled
 from uroboros.record import Record
 from uroboros.render_enforcement import Enforcement
 from uroboros.resolvers import Answer
-from uroboros.state import Candidate, Confirmation, SpanReading, State
+from uroboros.state import Candidate, Confirmation, SpanReading, State, defaults_in_force, suspensions, values_of_unit
 from uroboros.transition import COMPILER_ADMITTED, Attempt, Outcome, Transition
 
 DELIVERED = "delivered"
+DELIVERED_ON_DEFAULTS = "delivered_on_defaults"  # a delivery that rests on a frame default in force (Phase 2M, unit 16)
 HANDED_BACK = "handed_back"
 FIRST_LETTER = "A"
 Path = tuple[str, ...]
@@ -151,6 +152,7 @@ class Instruments:
     lint_fixable: Callable[[str, str], frozenset]
     lint_fix: Callable[[str, str], str | None]
     decompose: Callable[..., str | None]
+    registers: tuple[str, ...] = ("first", "second")  # the registers the span's unit is chosen in, as `read_code` reads them
     lexicon: Lexicon | None = None  # the lexicon the clauses rung reads with (None: the seed); rung 1's `read_code` carries its own
 
 
@@ -262,7 +264,18 @@ def _took(run: Run, instrument: str, inputs: dict, outputs: dict) -> State | Non
 
 
 def _facts(run: Run) -> dict:
-    """The run's facts outside the State that steer its behaviour: the loop's own memory."""
+    """The run's facts outside the State that steer its behaviour: the loop's own memory. Where a class has an abstract value (Phase 2M, unit 16),
+    also the frame defaults in force and the suspended ones, which are pure in the known set, so that a learner reads the floor and the default
+    as classes."""
+    found = _loop_facts(run)
+    if run.brief.abstract:
+        current = assemble(run)
+        found["defaults"] = [ob.id for ob in defaults_in_force(current)]
+        found["suspended"] = [list(pair) for pair in suspensions(current)]
+    return found
+
+
+def _loop_facts(run: Run) -> dict:
     return {"remeasured": run.remeasured, "asked": sorted(run.asked), "kept": run.kept, "imports": run.imports, "pending": run.pending,
             "resolved": run.resolved, "resolved_fates": run.resolved_fates, "request": run.request,
             "attempt": None if run.attempt is None else run.attempt.kind}
@@ -310,7 +323,7 @@ def assemble(run: Run) -> State:
     outcomes = _outcomes(run, obligations, generated)
     split = partition.partition(outcomes, plan, resolutions)
     kappas = resolvers.kappa(plan, states, resolutions)
-    asked = questions.questions(plan, kappas, resolutions, generated, run.brief, obligations)
+    asked = questions.questions(plan, kappas, resolutions, generated, run.brief, obligations, ceiling=run.options.ceiling.value)
     return State(
         brief=run.brief,
         readings=tuple(run.readings[span.id] for span in run.brief.spans if span.id in run.readings),
@@ -353,10 +366,15 @@ def _attributed(run: Run) -> tuple[tuple[str, str | None], ...]:
     if run.attribution is None:
         found = []
         for span in run.brief.spans:
-            chosen = gse_code.chosen_callable(run.brief, span, run.instruments.lexicon)
+            chosen = gse_code.chosen_callable(run.brief, span, run.instruments.lexicon, run.instruments.registers)
             found.append((span.id, None if chosen is None else ".".join(chosen.path[:2])))
         run.attribution = tuple(found)
     return run.attribution
+
+
+def _restate(run: Run, unit: str, held: tuple) -> Any:
+    """The unit's restatement, with its abstract values (state.values_of_unit): the one derivation the digests of State and of the run share."""
+    return restatement.restate(unit, held, run.brief, values_of_unit(run.brief, run.readings.values(), unit))
 
 
 def _outcomes(run: Run, obligations: tuple, generated: tuple) -> tuple:
@@ -396,7 +414,7 @@ def _confirmed_units(run: Run, prose: tuple) -> frozenset[str]:
     """The units whose last Confirmation at their current digest is `confirmed`."""
     confirmed_units: set[str] = set()
     for unit in dict.fromkeys(restatement.unit_key(ob) for ob in prose):
-        digest = restatement.restate(unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit), run.brief).digest
+        digest = _restate(run, unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit)).digest
         if any(c.unit == unit and c.digest == digest and c.result.code == "confirmed" for c in run.confirmations):
             confirmed_units.add(unit)
     return frozenset(confirmed_units)
@@ -667,7 +685,7 @@ def _rung_clauses(run: Run, span: Span, previous: tuple[str, ...], refused: gse_
     """The 4B's clauses, each read by the deterministic reader (rung clauses). A span with no callable to read it skips the rung and
     the record names the skip. proposed and read: proposed obligations; abstained, or every clause non_bearing: an abstention;
     unattested, or a clause refused: the next rung; a writer fault stands at this rung (the instrument's remeasure)."""
-    if gse_code.chosen_callable(run.brief, span) is None:
+    if gse_code.chosen_callable(run.brief, span, None, run.instruments.registers) is None:
         _log(run, "reply", source=clauses_module.SOURCE, span=span.id, code="skipped", detail=NO_CALLABLE)
         return None, refused, None
     opts = run.options
@@ -842,12 +860,12 @@ def _proposal_text(obligation: object) -> str:
 def _confirm(run: Run, unit: str) -> None:
     current = assemble(run)
     held = state.unit_obligations(current, unit)
-    restated = restatement.restate(unit, held, run.brief)
+    restated = _restate(run, unit, held)
     examples = tuple(ob for item in run.examples for ob in item.obligations)
     findings = example_check.check(held, examples, run.brief, run.options.ceiling.value)
     noted = tuple(f for f in findings if f.code != "consistent")
-    for finding in (f for f in noted if f.code == "not_decidable"):  # a named residual that does not block: State holds it for the report
-        run.confirmations.append(Confirmation(unit, restated.digest, _verdict_of("not_decidable", (finding,)), ()))
+    for finding in (f for f in noted if f.code in ("not_decidable", "defeats_default")):  # named, and they do not block: State holds them for the report
+        run.confirmations.append(Confirmation(unit, restated.digest, _verdict_of(finding.code, (finding,)), ()))
     if noted:
         _log(run, "reply", source=example_check.SOURCE, unit=unit, findings=[(f.example_id, f.code, f.deciding, f.detail) for f in noted])
     contradicted = tuple(f for f in findings if f.code == "contradicts_example")
@@ -905,6 +923,8 @@ def _took_verdict(run: Run, unit: str, restated: Any, result: confirm_module.Con
     """The verdict joins the run's facts, is written to the record as a `confirmation` entry (the unit, its digest, the code, the reason,
     the quotes, `broad`, the acts), and, for a model call, to the episode."""
     run.confirmations.append(Confirmation(unit, restated.digest, result, spans))
+    if result.source == "confirmer" and result.code == "confirmed":
+        _promote(run, unit)
     dissent, attested = result.dissent, result.attested
     _log(run, "confirmation", unit=unit, digest=restated.digest, source=result.source, code=result.code, reason=result.reason,
          brief_quote=None if dissent is None else dissent.brief_quote,
@@ -918,6 +938,15 @@ def _took_verdict(run: Run, unit: str, restated: Any, result: confirm_module.Con
               {"result": reply, "reply": _reply_record(reply.reply)})
     else:
         _took(run, "example_check", {"unit": unit, "digest": restated.digest}, {"result": result})
+
+
+def _promote(run: Run, unit: str) -> None:
+    """The unit's confirmation makes the abstract values its restatement held known (Phase 2M, unit 16): the declarations' own are already
+    known; a proposed one becomes `known` in Brief.abstract, once for its class. The restatement's digest is the same either way."""
+    held = {".".join(v.unit): v for v in run.brief.abstract}
+    for value in values_of_unit(run.brief, run.readings.values(), unit):
+        if value.status == "proposed" and ".".join(value.unit) not in held:
+            run.brief = dataclasses.replace(run.brief, abstract=run.brief.abstract + (dataclasses.replace(value, status="known"),))
 
 
 # ask.
@@ -1148,7 +1177,7 @@ def _replace(run: Run, obligation_id: str, replacement: Any) -> None:
 def _unit_digests(run: Run) -> dict[str, str]:
     """Each unit's digest now: its prose obligations, replaced ones as they stand, in obligation order."""
     prose = tuple(ob for ob, _passed in _prose(run))
-    return {unit: restatement.restate(unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit), run.brief).digest
+    return {unit: _restate(run, unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit)).digest
             for unit in dict.fromkeys(restatement.unit_key(ob) for ob in prose)}
 
 

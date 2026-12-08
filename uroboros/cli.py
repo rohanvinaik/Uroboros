@@ -6,7 +6,7 @@ about Urobros itself": the person is read from standard input, and --authority r
 operator's in their place. Admission delivers the exact bytes (SEMANTIC_COMPUTER, deliver). Commits carry no AI attribution.
 
 Frozen interface (L7, cli.py; the lead's brief for the build loop):
-    Exit codes, also in --help: 0 delivered, 1 handed back, 2 refused to start, 3 a fault of Uroboros itself: an uncaught exception
+    Exit codes, also in --help: 0 delivered (or delivered on defaults: the ending delivered_on_defaults, a frame default in force), 1 handed back, 2 refused to start, 3 a fault of Uroboros itself: an uncaught exception
         in the run, recorded as a "fault" entry (the traceback's last line) and printed.
     uroboros build --brief PATH --declarations PATH --module NAME --out DIR [--ceiling N] --authority {person,operator}
         [--model-timeout S] [--test-timeout S] [--detective-deadline S] [--no-detective]
@@ -71,6 +71,7 @@ from uroboros import (
     report,
     review,
     run,
+    state as state_module,
     writer,
 )
 
@@ -79,7 +80,7 @@ TEST_TIMEOUT = 10.0
 DETECTIVE_DEADLINE = 120.0
 REFUSED = 2
 FAULT = 3
-EXIT_CODES = "exit codes: 0 delivered, 1 handed back, 2 refused to start, 3 fault of Uroboros itself (an uncaught exception, recorded)"
+EXIT_CODES = "exit codes: 0 delivered, or delivered on defaults, 1 handed back, 2 refused to start, 3 fault of Uroboros itself (an uncaught exception, recorded)"
 RECORD_DIRECTORY = "record"
 EPISODE_DIRECTORY = "episode"
 
@@ -219,9 +220,10 @@ def _finish(args: argparse.Namespace, started: run.Run, out: TextIO) -> int:
     if finished.outcome == run.DELIVERED:
         finished = _deliver(args, finished)
     if finished.outcome == run.DELIVERED:
-        written = _write_report(args.out, finished)
-        _outcome(started, args.out, args.module, run.DELIVERED, finished.reason, written)
-        print(f"delivered: {args.out / f'{args.module}.py'}", file=out)
+        ending = state_module.ending_of(finished.state)  # delivered_on_defaults where a frame default is in force, else delivered
+        written = _write_report(args.out, finished, ending)
+        _outcome(started, args.out, args.module, ending, finished.reason, written)
+        print(f"{'delivered on defaults' if ending == run.DELIVERED_ON_DEFAULTS else 'delivered'}: {args.out / f'{args.module}.py'}", file=out)
         return 0
     _hand_back(args, finished)
     written = _write_report(args.out, finished)
@@ -247,9 +249,9 @@ def _hand_back(args: argparse.Namespace, finished: run.Finish) -> None:
         (args.out / f"{args.module}.handed_back.py").write_bytes(incumbent.source.encode("utf-8"))
 
 
-def _write_report(directory: Path, finished: run.Finish) -> str:
-    """Write report.txt and report.json; the JSON text."""
-    made = report.report(finished.state, finished.outcome, finished.reason)
+def _write_report(directory: Path, finished: run.Finish, ending: str | None = None) -> str:
+    """Write report.txt and report.json; the JSON text. ending is the delivered run's ending (delivered or delivered_on_defaults)."""
+    made = report.report(finished.state, ending or finished.outcome, finished.reason)
     (directory / "report.txt").write_text(report.render(made), encoding="utf-8")
     saved = report.as_json(made)
     (directory / "report.json").write_text(saved, encoding="utf-8")
@@ -268,6 +270,8 @@ def _outcome(started: run.Run, directory: Path, module: str, result: str, reason
 
 # The real instruments.
 
+THIRD_REGISTERS = ("first", "second", "third")  # the registers the real reader reads in: the third reads a class's state (Phase 2M)
+
 def real_instruments() -> run.Instruments:
     lexicon = gse_code_lexicon.seed()
     return run.Instruments(
@@ -275,7 +279,7 @@ def real_instruments() -> run.Instruments:
         review=review.review,
         review_abstention=review.review_abstention,
         read_gse=gse_reader.read_span,
-        read_code=functools.partial(gse_code.read_span, lexicon=lexicon),
+        read_code=functools.partial(gse_code.read_span, lexicon=lexicon, registers=THIRD_REGISTERS),
         clauses=clauses.propose,
         confirm=confirm.confirm,
         write=writer.write,
@@ -288,6 +292,7 @@ def real_instruments() -> run.Instruments:
         lint_fix=_lint_fix,
         decompose=_decompose,
         lexicon=lexicon,
+        registers=THIRD_REGISTERS,
     )
 
 

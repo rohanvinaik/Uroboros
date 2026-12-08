@@ -53,6 +53,7 @@ class Frame:
     registers: tuple[str, ...] = ("first", "second")
     state: tuple[StateRole, ...] = ()
     members: tuple[tuple[str, str], ...] = ()
+    proposed: tuple[StateRole, ...] = ()  # the roles this span's own holding sentences propose (they are also in state)
 
 
 def frame_for(brief: Brief, path: tuple[str, ...], registers: tuple[str, ...] = ("first", "second")) -> Frame:

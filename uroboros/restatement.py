@@ -9,7 +9,7 @@ Frozen interface (pure, 2C unit 17):
     Restatement(unit, text, lines, digest): frozen; digest is the sha256 hex of text.
     unit_key(obligation) -> str: the scope path cut to its first two names, dotted (a module-scope obligation: the module).
     words(term, result=None) -> str: a term in English; result is the callable's result role (None when there is none).
-    restate(unit, obligations, brief) -> Restatement.
+    restate(unit, obligations, brief, values_of_unit=()) -> Restatement.
 """
 
 from __future__ import annotations
@@ -164,24 +164,45 @@ def _raise_comparison(name: str, args: tuple, result: str | None) -> str | None:
     return None
 
 
-def restate(unit: str, obligations_of_unit: tuple, brief: Brief) -> Restatement:
-    statements = []
+def restate(unit: str, obligations_of_unit: tuple, brief: Brief, values_of_unit: tuple = ()) -> Restatement:
+    """values_of_unit (Phase 2M, unit 16): the unit's abstract values, known or proposed, each a numbered statement of what an instance
+    holds, before the obligations; the confirmer confirms them with the unit (a proposed value is promoted by that confirmation). A
+    statement is the same whatever the value's status, so promoting it does not change the digest. An obligation with authority
+    frame_default is never rendered (_statement gives it none: it is no reading of the brief)."""
+    statements = [(value.id, f"{_value_statement(value)} The brief: {_value_clause(brief, value)}") for value in values_of_unit]
     for ob in obligations_of_unit:
         statement = _statement(ob, brief)
         if statement is not None:
-            statements.append((ob, statement))
-    numbered = [f"{n}. [{ob.id}] {statement} The brief: {_clause(brief, ob)}" for n, (ob, statement) in enumerate(statements, 1)]
+            statements.append((ob.id, f"{statement} The brief: {_clause(brief, ob)}"))
+    numbered = [f"{n}. [{ident}] {text}" for n, (ident, text) in enumerate(statements, 1)]
     head = [f"Callable: {unit}", _declared(brief, unit), GLOSSARY_HEAD, *GLOSSARY, STATEMENTS_HEAD]
     body = numbered if numbered else [NO_STATEMENTS]
     out = head + body + [CLOSING]
     text = "\n".join(out)
     lines = []
     offset = sum(len(line) + 1 for line in out[: len(head)])
-    for n, (ob, _statement_text) in enumerate(statements, 1):
+    for n, (ident, _text) in enumerate(statements, 1):
         start, end = offset, offset + len(numbered[n - 1])
-        lines.append(Line(f"L{n}", (ob.id,), start, end))
+        lines.append(Line(f"L{n}", (ident,), start, end))
         offset = end + 1
     return Restatement(unit, text, tuple(lines), digest_of(text))
+
+
+_VALUE_WORDS = {"map": "a map from {0} keys to {1} values", "set": "a set of {0}", "sequence": "a sequence of {0}",
+                "counter": "a counter (an int)", "scalar": "a single {0}"}
+
+
+def _value_statement(value) -> str:
+    """What an instance of the class holds: one clause for each role, by its abstract sort."""
+    held = "; ".join(f"{role.name}, {_VALUE_WORDS[role.abstract].format(*role.element_sorts)}" for role in value.roles)
+    return f"An instance of {'.'.join(value.unit)} holds {held}."
+
+
+def _value_clause(brief: Brief, value) -> str:
+    span = value.provenance.span
+    if span is None:
+        return json.dumps("declared in the declarations", ensure_ascii=False)
+    return json.dumps(re.sub(r"\s+", " ", brief.text[span[0]:span[1]]), ensure_ascii=False)
 
 
 def _declared(brief: Brief, unit: str) -> str:

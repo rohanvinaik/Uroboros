@@ -18,6 +18,10 @@ Frozen interface (L7, report.py, the lead's brief):
     as_json(report) -> str.
 
 Derivations (the lead's decisions, from the code table and the resolvers, not Rohan's words):
+    Phase 2M, unit 16: the state facts (floor, defaults, suspended, unobserved, unreached, bounded_states, no_value), each present only where a class
+        is declared, rendered after the two-sign regions in the order: no abstract value, the floor, each default in force with the tests that check
+        it, each suspended one with its defeaters, each unobserved effect, each step left undecided, the bounded count; a default is never written as
+        known. The outcome may be delivered_on_defaults.
     - h0: the generated rivals (operators.Generated with code "generated", point_outcome's included).
     - l: the resolutions settled_by_structure. resolvers.STRUCTURAL_STATES includes "equivalent", so an equivalent rival is
         counted here as well as listed in `equivalent`.
@@ -44,10 +48,14 @@ Derivations (the lead's decisions, from the code table and the resolvers, not Ro
 import json
 from dataclasses import asdict, dataclass
 
-from uroboros import codes, detective_adapter, questions, restatement
-from uroboros.state import State, abstention_settled, pending_questions, unit_obligations
+from uroboros import codes, detective_adapter, questions, restatement, state_model
+from uroboros.next_move import tests_for
+from uroboros.obligations import Obligation
+from uroboros.state import (State, abstention_settled, confirmed, default_obligations, defaults_in_force, pending_questions, restated,
+                            suspensions, unit_obligations, unobserved)
 
 DELIVERED = "delivered"
+DELIVERED_ON_DEFAULTS = "delivered_on_defaults"
 HANDED_BACK = "handed_back"
 UNMEASURED = "unmeasured"
 NOT_READ = "not read"
@@ -83,6 +91,13 @@ class Report:
     regions: tuple[tuple[str, str, int], ...] | str = NOT_READ
     survivor_signs: tuple[tuple[str, str, int], ...] = ()
     settled_spans: tuple[tuple[str, str, str], ...] = ()
+    floor: tuple[int, int] | None = None  # (regions warranted by known premises, regions resting on frame defaults), None with no state region
+    defaults: tuple[tuple[str, int], ...] = ()  # (default id, the tests that check it), each default in force
+    suspended: tuple[tuple[str, str], ...] = ()  # (default id, what defeated it)
+    unobserved: tuple[tuple[str, str], ...] = ()  # (method, role): an effect no observer method reads
+    unreached: tuple[tuple[str, str], ...] = ()  # (method, state): a step that leaves the next state undecided
+    bounded_states: tuple[tuple[str, int], ...] = ()  # (class, states reached) where the ceiling cut the model
+    no_value: tuple[str, ...] = ()  # the classes with no abstract value: absence is said, never an empty list
 
 
 def report(state: State, outcome: str, reason: str) -> Report:
@@ -106,7 +121,64 @@ def report(state: State, outcome: str, reason: str) -> Report:
         regions=_regions(state) if state.readings else NOT_READ,
         survivor_signs=_survivor_signs(state),
         settled_spans=_settled_spans(state),
+        **_state_facts(state),
     )
+
+
+def _state_facts(state: State) -> dict:
+    """The floor, the defaults, the suspensions and what the model leaves open (Phase 2M, unit 16; design items 7 to 10): nothing for a
+    brief with no class, and for a class with no abstract value only that it has none."""
+    if state.brief is None:
+        return {}
+    classes = tuple(c.path for c in state.brief.declarations.callables if c.kind == "class")
+    valued = {value.unit for value in state.brief.abstract}
+    proposed = {value.unit for reading in state.readings if reading.code_reading is not None for value in reading.code_reading.values}
+    facts: dict = {"no_value": tuple(".".join(path) for path in classes if path not in valued and path not in proposed)}
+    if not valued:
+        return facts
+    regions = [region for region in state.partition.regions if region.probe.kind == "state"]
+    if regions:
+        facts["floor"] = (sum(1 for r in regions if r.rests_on == ()), sum(1 for r in regions if r.rests_on != ()))
+    facts["defaults"] = tuple((ob.id, _checked_by(state, ob.id)) for ob in defaults_in_force(state))
+    facts["suspended"] = suspensions(state)
+    facts["unobserved"] = unobserved(state)
+    facts.update(_model_facts(state))
+    return facts
+
+
+def _checked_by(state: State, default_id: str) -> int:
+    """The enrolled tests that check the default: the histories derived for its method (state_tests: state:<method path>:<digest>)."""
+    method = default_id.split(":")[1]
+    return sum(1 for test in tests_for(state) if test.obligation.id.startswith(f"state:{method}:"))
+
+
+def _model_facts(state: State) -> dict:
+    """The steps the model leaves undecided and the classes whose states the ceiling cut: from the reachable states of each class."""
+    known = tuple(ob for ob in confirmed(state) if isinstance(ob, Obligation))
+    full = known + default_obligations(state)
+    unreached: list[tuple[str, str]] = []
+    bounded: list[tuple[str, int]] = []
+    for value in state.brief.abstract:  # type: ignore[union-attr]
+        graph = state_model.reachable(state.brief, full, value.unit, state.ceiling.value)  # type: ignore[arg-type]
+        for node, method, _args, _why in graph.unreached:
+            if node >= 0 and (method, repr(graph.nodes[node].state)) not in unreached:
+                unreached.append((method, repr(graph.nodes[node].state)))
+        if graph.bounded:
+            bounded.append((".".join(value.unit), len(graph.nodes)))
+    return {"unreached": tuple(unreached), "bounded_states": tuple(bounded)}
+
+
+def _state_lines(report: Report) -> list[str]:
+    lines = [f"state: {unit}: no abstract value" for unit in report.no_value]
+    if report.floor is not None:
+        lines.append(f"floor: {report.floor[0]} regions warranted by known premises; {report.floor[1]} rest on frame defaults")
+    lines += [f"frame default {ident}: standing, checked by {k} tests" for ident, k in report.defaults]
+    lines += [f"frame default {ident}: suspended by {why}" for ident, why in report.suspended]
+    lines += [f"unobserved: {method} changes {role}; no observer method reads it" for method, role in report.unobserved]
+    lines += [f"state: {method} at {where} leaves the next state undecided; states beyond it are not reached"
+              for method, where in report.unreached]
+    lines += [f"bounded: {unit}: {n} states reached, cut by the ceiling" for unit, n in report.bounded_states]
+    return lines
 
 
 def _settled_spans(state: State) -> tuple[tuple[str, str, str], ...]:
@@ -147,11 +219,11 @@ def _probe_text(probe) -> str:
 
 
 def _check_outcome(outcome: str, reason: str) -> None:
-    if outcome not in (DELIVERED, HANDED_BACK):
+    if outcome not in (DELIVERED, DELIVERED_ON_DEFAULTS, HANDED_BACK):
         raise ValueError(f"unknown outcome: {outcome}")
     if outcome == HANDED_BACK and not reason:
         raise ValueError("a handed_back report needs its reason")
-    if outcome == DELIVERED and reason:
+    if outcome in (DELIVERED, DELIVERED_ON_DEFAULTS) and reason:
         raise ValueError("a delivered report has no reason")
 
 
@@ -226,8 +298,7 @@ def _example_check_texts(state: State) -> tuple[str, ...]:
         return ()
     found = []
     for unit in dict.fromkeys(c.unit for c in state.confirmations):
-        here = [c for c in state.confirmations if c.unit == unit and c.digest == restatement.restate(
-            unit, unit_obligations(state, unit), state.brief).digest and c.result.source == "example_check"]
+        here = [c for c in state.confirmations if c.unit == unit and c.digest == restated(state, unit).digest and c.result.source == "example_check"]
         found.extend(f"example check not decidable (did not block): unit {unit}: {c.result.reason}" for c in here if c.result.code == "not_decidable")
         blocking = [c for c in here if c.result.code in _CHECK_BLOCKS]
         if blocking and not any(c.result.source == "confirmer" and c.result.code == "confirmed"
@@ -307,6 +378,7 @@ def render(report: Report) -> str:
         f"reason: {report.reason or 'none'}",
     ]
     lines += _two_sign_region_lines(report.regions)
+    lines += _state_lines(report)
     lines += [f"H* (still open): {NOT_READ}"] if isinstance(report.h_star, str) else _section("H* (still open)", report.h_star)
     lines += _section("out_of_scope (kept for L8)", report.out_of_scope)
     lines += _section("teacher's queue (I_ext), by kappa", [f"kappa {k}:\n{text}" for text, k in report.i_ext])

@@ -65,6 +65,10 @@ Standard library and the source modules' types only.
 
 from dataclasses import dataclass
 
+from uroboros import frame_default, obligations as obligations_module, state_model
+from uroboros.obligations import Obligation
+from uroboros.terms import AtEvent, Op, at_events
+
 from uroboros import gse_code, observer, restatement
 from uroboros.admission import Admission
 from uroboros.bank_budget import AuthoredBound
@@ -241,9 +245,26 @@ def reading_spans(state: State) -> tuple[str, ...]:
     return tuple(span.id for span in state.brief.spans if span.id in waiting | reread)
 
 
+def values_of_unit(brief: Brief, readings, unit: str) -> tuple:
+    """The abstract values of the unit (restatement.unit_key of its class), known in the brief's declarations or proposed by the readings
+    that stand, one for each id: what the unit's restatement renders and its confirmation promotes (Phase 2M, unit 16)."""
+    found = {value.id: value for value in brief.abstract if ".".join(value.unit[:2]) == unit}
+    for reading in readings:
+        code = reading.code_reading
+        for value in () if code is None else code.values:
+            if ".".join(value.unit[:2]) == unit:
+                found.setdefault(value.id, value)
+    return tuple(found.values())
+
+
+def restated(state: State, unit: str) -> restatement.Restatement:
+    """The unit's restatement as it stands: its prose obligations and its abstract values."""
+    return restatement.restate(unit, unit_obligations(state, unit), state.brief, values_of_unit(state.brief, state.readings, unit))
+
+
 def confirmation_at(state: State, unit: str) -> Confirmation | None:
     """The last Confirmation of the unit at the digest its restatement has now, or None."""
-    digest = restatement.restate(unit, unit_obligations(state, unit), state.brief).digest
+    digest = restated(state, unit).digest
     found = [c for c in state.confirmations if c.unit == unit and c.digest == digest]
     return found[-1] if found else None
 
@@ -262,7 +283,7 @@ def units_due(state: State) -> tuple[str, ...]:
         spans = {prose[ob.provenance.span] for ob in unit_obligations(state, unit)}
         if spans & waiting or blocked is None or unit in blocked:
             continue
-        digest = restatement.restate(unit, unit_obligations(state, unit), state.brief).digest
+        digest = restated(state, unit).digest
         if not any(c.unit == unit and c.digest == digest and c.result.code in _DONE_CODES for c in state.confirmations):
             due.append(unit)
     return tuple(due)
@@ -329,3 +350,59 @@ def constructive_regions(state: State) -> int:
     if state.incumbent is None:
         return 0
     return sum(1 for verdict in state.incumbent.verdicts if verdict.code == _CONSTRUCTIVE)
+
+
+# The floor and the defaults (Phase 2M, unit 16; docs/BUILD_SPEC.md, design items 6 to 9).
+
+def default_obligations(state: State) -> tuple:
+    """The frame defaults of the confirmed obligations: a pure function of the known set (frame_default.defaults)."""
+    if state.brief is None or not state.brief.abstract:
+        return ()
+    known = tuple(ob for ob in confirmed(state) if isinstance(ob, Obligation) and not obligations_module.is_default(ob))
+    return frame_default.defaults(state.brief, known)
+
+
+def suspensions(state: State) -> tuple[tuple[str, str], ...]:
+    """(default id, what defeated it) for each default an example defeated, at the digest each unit's restatement has now: the example check's
+    defeats_default findings, which did not block the confirmation."""
+    found: dict[str, str] = {}
+    for confirmation in state.confirmations:
+        result = confirmation.result
+        if result.source != "example_check" or result.code != "defeats_default":
+            continue
+        if confirmation.digest != restated(state, confirmation.unit).digest:
+            continue
+        for finding in result.reply if isinstance(result.reply, tuple) else ():
+            for default_id in finding.deciding:
+                found.setdefault(default_id, finding.detail)
+    return tuple(found.items())
+
+
+def defaults_in_force(state: State) -> tuple:
+    """The defaults not suspended: what a delivery can rest on."""
+    suspended = {default_id for default_id, _why in suspensions(state)}
+    return tuple(ob for ob in default_obligations(state) if ob.id not in suspended)
+
+
+def ending_of(state: State) -> str:
+    """The ending of a delivered run: delivered_on_defaults when at least one frame default is in force for it, else delivered (the lead's
+    decision, 2026-12-08, after Communicating Determinism sections 4 and 5)."""
+    return "delivered_on_defaults" if defaults_in_force(state) else "delivered"
+
+
+def unobserved(state: State) -> tuple[tuple[str, str], ...]:
+    """(method, role) for each effect obligation whose role no observer method reads: no history separates it from its rivals."""
+    if state.brief is None:
+        return ()
+    known = tuple(ob for ob in confirmed(state) if isinstance(ob, Obligation))
+    full = known + default_obligations(state)
+    found = []
+    for value in state.brief.abstract:
+        seen = state_model.observers(state.brief, full, value.unit)
+        for ob in known:
+            for role, event in sorted(at_events(ob.body)):
+                identity = ob.body == Op("eq", (AtEvent(role, "after"), AtEvent(role, "before")))
+                if (event == "after" and ob.scope.unit.path[:-1] == value.unit and ob.scope.unit.path[-1] != "__init__" and not identity
+                        and not seen.get(role) and (ob.scope.unit.path[-1], role) not in found):
+                    found.append((ob.scope.unit.path[-1], role))
+    return tuple(found)

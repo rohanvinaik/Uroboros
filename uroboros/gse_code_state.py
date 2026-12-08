@@ -178,7 +178,7 @@ def _is(reader: Reader, i: int, end: int, role: str) -> int:
 def _hold(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ...]:
     if frame.kind != "class" or end - i != 3 or not _is(reader, i + 1, end, "container"):
         raise _Refusal("unparsed", reader.span(i, end))
-    if frame.state:
+    if [role for role in frame.state if role not in frame.proposed]:
         return (StateItem("declared", "constructor", None),)
     words = [str(t.value).lower() for t in reader.tokens[i:end]]
     sorts = dict(frame.members)
