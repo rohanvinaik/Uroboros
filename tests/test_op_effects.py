@@ -198,3 +198,54 @@ def test_reorder_effect_is_inapplicable_when_a_call_bears_a_result():
         Call("e2", "store", "get", (Lit("k"),), (), "v"),
     ]
     assert _codes(OPS["reorder_effect"].apply(_history(calls, []), {})) == ["inapplicable"]
+
+
+# Over state (Phase 2M, unit 13): drop_effect and repeat_policy over an effect obligation.
+
+def _roles(ob):
+    from uroboros.operators import role_table
+    import state_fixtures as f
+    return role_table(ob, f.store_brief())
+
+
+def _state_rivals(name, ob):
+    return [g for g in OPS[name].apply(ob, _roles(ob))]
+
+
+def test_drop_effect_on_an_effect_gives_the_identity():
+    import state_fixtures as f
+    (made,) = _state_rivals("drop_effect", f.P)
+    assert made.code == "generated" and _obligation(made).body == f.eq(f.AFTER, f.BEFORE)
+    assert _rival(made).footprint == ("later_read",)
+
+
+def test_drop_effect_is_inapplicable_to_an_identity_and_to_a_constructors_effect():
+    import state_fixtures as f
+    from uroboros.frame_default import defaults
+    default = defaults(f.store_brief(), ())[0]
+    assert [g.code for g in _state_rivals("drop_effect", default)] == ["inapplicable"]
+    assert [g.code for g in _state_rivals("drop_effect", f.C)] == ["inapplicable"]
+
+
+def test_repeat_policy_on_put_keeps_or_accumulates_and_names_refuse_unsupported():
+    import state_fixtures as f
+    out = _state_rivals("repeat_policy", f.P)
+    bodies = [_obligation(g).body for g in out if g.code == "generated"]
+    present = Op("in", (f.KEY, f.BEFORE))
+    keep = f.eq(f.AFTER, Op("ifelse", (present, f.BEFORE, f.P.body.args[1])))  # type: ignore[union-attr]
+    accumulate = f.eq(f.AFTER, Op("put", (f.BEFORE, f.KEY, Op("ifelse", (present, Op("add", (Op("getitem", (f.BEFORE, f.KEY)), f.VALUE)), f.VALUE)))))
+    assert bodies == [keep, accumulate]
+    unsupported = [g for g in out if g.code == "unsupported"]
+    assert len(unsupported) == 1 and "needs a raise alongside the effect" in unsupported[0].detail
+
+
+def test_repeat_policy_on_append_keeps_only_and_on_adjoin_is_inapplicable():
+    import state_fixtures as f
+    from uroboros.terms import AtEvent
+    before, after, item = AtEvent("waiting", "before"), AtEvent("waiting", "after"), Role("item", "int")
+    pushed = f.ob("A", ("m", "Line"), "push", f.eq(after, Op("append", (before, item))))
+    out = OPS["repeat_policy"].apply(pushed, {"item": "int", "waiting": "list"})
+    generated = [g for g in out if g.code == "generated"]
+    assert len(generated) == 1 and _obligation(generated[0]).body == f.eq(after, Op("ifelse", (Op("in", (item, before)), before, Op("append", (before, item)))))
+    added = f.ob("B", ("m", "Bag"), "add", f.eq(AtEvent("s", "after"), Op("adjoin", (AtEvent("s", "before"), item))))
+    assert [g.code for g in OPS["repeat_policy"].apply(added, {"item": "int", "s": "set"})] == ["inapplicable"]

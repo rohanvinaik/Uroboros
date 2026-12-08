@@ -4283,7 +4283,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `partition.py`, `separators.py` | 10: `rests_on` and `suspended` on the outcome and the region | Haiku built |
 | `example_check.py`, `codes.py` | 11: history examples decided against the model; their lifting; `defeats_default` | Sonnet built |
 | `state_tests.py`, `next_move.py`, `questions.py` | 12: a state probe as a derived history test and as a question | Sonnet built |
-| `op_effects.py` | 13: the effects family over effect obligations | Sonnet | |
+| `op_effects.py` | 13: the effects family over effect obligations | Sonnet partial: `drop_effect`, `repeat_policy`; the other three need the method's other obligations |
 | `gse_code_lexicon.py`, `gse_code_tokens.py`, `gse_code_sentence.py`, `gse_code_claims.py`, `gse_code_emit.py` | 14: the third register's mechanism | Sonnet | |
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | |
 | `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | |

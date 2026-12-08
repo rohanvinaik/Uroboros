@@ -10,12 +10,21 @@ operator here is inapplicable. On a history:
 - reorder_effect swaps two consecutive effect calls with no expectation between them; the calls keep their events.
 - effect_target and return_phase are unsupported: effects described only by example stay open (2026-12-04 split).
 
+Over state (Phase 2M, unit 13, docs/SEMANTIC_OPERATORS.md, Realization over state): drop_effect and repeat_policy also act on an effect
+obligation, a required Obligation with body eq(after.r, T). drop_effect: T becomes before.r (an identity and a constructor's effect have no
+variant). repeat_policy, for T rooted at put or append: keep (T := ifelse(in(k, before.r), before.r, T)); accumulate, for put with a numeric
+value (the value argument := ifelse(in(k, before.r), add(getitem(before.r, k), v), v)); refuse is unsupported; adjoin is idempotent already.
+effect_on_refusal, effect_target and return_phase over state need the method's other obligations or the class's other roles, which an
+operator is not given (apply(ob, roles)): they are as before for an Obligation.
+
 Standard library only.
 """
 
+import dataclasses
+
 from uroboros import histories, obligations
-from uroboros.operators import Generated, Operator, history_variant, results, with_history
-from uroboros.terms import Op, Role
+from uroboros.operators import Generated, Operator, history_variant, results, static_sort, with_history
+from uroboros.terms import AtEvent, Op, Role, Term
 
 FAMILY = "Effects, order and preservation"
 _FOOTPRINT = ("later_read",)
@@ -161,9 +170,66 @@ def _unsupported_history(name: str, footprint: tuple[str, ...], reason: str):
     return apply
 
 
-drop_effect = _negation_operator("drop_effect", _effect_selector)
+# Over state.
+
+_REFUSE_REASON = "needs a raise alongside the effect: a second obligation"
+
+
+def _effect_of(ob) -> tuple[AtEvent, Term] | None:
+    """(after.r, T) when the obligation is a required effect obligation, body eq(after.r, T); else None."""
+    if not isinstance(ob, obligations.Obligation) or ob.sign != "required":
+        return None
+    body = ob.body
+    if isinstance(body, Op) and body.name == "eq" and isinstance(body.args[0], AtEvent) and body.args[0].event == "after":
+        return body.args[0], body.args[1]
+    return None
+
+
+def _with_target(ob: obligations.Obligation, after: AtEvent, target: Term, site: str, description: str):
+    return (site, description, dataclasses.replace(ob, body=Op("eq", (after, target))))
+
+
+def _drop_effect_over_state(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    found = _effect_of(ob)
+    if found is None or ob.scope.unit.path[-1:] == ("__init__",) or found[1] == AtEvent(found[0].role, "before"):
+        return results("drop_effect", FAMILY, _FOOTPRINT, ob, ())
+    after, _target = found
+    variant = _with_target(ob, after, AtEvent(after.role, "before"), "body/1", "body/1: the effect -> none")
+    return results("drop_effect", FAMILY, _FOOTPRINT, ob, (variant,))
+
+
+def _repeat_policy_over_state(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+    found = _effect_of(ob)
+    root = None if found is None else found[1]
+    if found is None or not isinstance(root, Op) or root.name not in ("put", "append") or ob.scope.unit.path[-1:] == ("__init__",):
+        return results("repeat_policy", FAMILY, _FOOTPRINT, ob, ())
+    after, target = found[0], root
+    before = AtEvent(after.role, "before")
+    key = target.args[1]
+    present = Op("in", (key, before))
+    variants = [_with_target(ob, after, Op("ifelse", (present, before, target)), "body/1", "body/1: keep the stored value on a repeat")]
+    extra: tuple[Generated, ...] = ()
+    if target.name == "put":
+        value = target.args[2]
+        if static_sort(value, roles) in ("int", "float"):
+            summed = Op("ifelse", (present, Op("add", (Op("getitem", (before, key)), value)), value))
+            variants.append(_with_target(ob, after, Op("put", (before, key, summed)), "body/1/2", "body/1/2: accumulate on a repeat"))
+        extra = (Generated("unsupported", "repeat_policy", ob.id, None, _REFUSE_REASON),)
+    return results("repeat_policy", FAMILY, _FOOTPRINT, ob, tuple(variants)) + extra
+
+
+def _over_state(name: str, history_apply, state_apply):
+    def apply(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
+        if isinstance(ob, obligations.HistoryObligation):
+            return history_apply(ob, roles)
+        return state_apply(ob, roles)
+
+    return apply
+
+
+drop_effect = _over_state("drop_effect", _negation_operator("drop_effect", _effect_selector), _drop_effect_over_state)
 effect_on_refusal = _negation_operator("effect_on_refusal", _refusal_selector)
-repeat_policy = _negation_operator("repeat_policy", _repeat_selector)
+repeat_policy = _over_state("repeat_policy", _negation_operator("repeat_policy", _repeat_selector), _repeat_policy_over_state)
 effect_target = _unsupported_history("effect_target", ("later_read", "return"), _TARGET_REASON)
 return_phase = _unsupported_history("return_phase", ("return",), _TARGET_REASON)
 
