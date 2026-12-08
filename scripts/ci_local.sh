@@ -4,7 +4,7 @@
 #   1. the revision, and the uv version;
 #   2. the frozen sync: uv.lock must already hold what pyproject.toml asks for (--locked), and nothing is fetched;
 #   3. the environment receipt: the interpreter, and the sibling engines Detective and Wesker by revision;
-#   4. the fast suite;
+#   4. the fast suite, in parallel (pytest-xdist, the logical cores minus 2);
 #   5. --help on each console script declared in pyproject.toml, as installed; with none declared, it says so and passes.
 # What the gate covers grows with docs/BUILD_SPEC.md; a new step is added there in the same unit that needs it.
 # It needs no network (UV_OFFLINE) and no model. Every step after the sync runs the environment the sync checked
@@ -38,7 +38,10 @@ for root in ../Detective ../Wesker; do
 done
 
 step "fast suite"
-uv run --no-sync pytest -q -rs
+# In parallel across the cores (Rohan, 2026-12-08, "Yes, parallel"): the logical cores minus 2, at least 1.
+cores="$(sysctl -n hw.logicalcpu 2>/dev/null || nproc 2>/dev/null || echo 3)"
+workers=$(( cores > 3 ? cores - 2 : 1 ))
+uv run --no-sync pytest -q -rs -n "$workers"
 
 step "entry points"
 entries="$(uv run --no-sync python -c 'import tomllib; print("\n".join(tomllib.load(open("pyproject.toml", "rb")).get("project", {}).get("scripts", {})))')"
