@@ -46,7 +46,8 @@ OPERATOR_HAS: dict[str, str] = {"ADD": "op:add", "SUB": "op:sub", "MUL": "op:mul
                                 "ROUND_DOWN": "op:floordiv", "INT_PART": "op:trunc", "MEMBER": "op:in",
                                 "ABSENT": "op:not_in"}
 
-Step = tuple[int, int, Entry | None]  # (token index, token count, entry or None)
+Step = tuple[int, int, tuple[Entry, ...]]  # (token index, token count, every entry of the surface; empty if unread)
+Raw = tuple[str, str, frozenset[str], str]  # (coordinate, polarity, atoms, kind)
 
 
 def window_of(tokens: tuple[Token, ...], anchor_index: int, lexicon: Lexicon, registers: tuple[str, ...]) -> tuple[int, int]:
@@ -99,40 +100,68 @@ def rulings_of_tokens(tokens: tuple[Token, ...], window: tuple[int, int], lexico
         return condition if in_condition(i) and condition is not None else window
 
     unread_in_condition = condition is not None and any(
-        tokens[i].kind == "WORD" and entry is None and in_condition(i) for i, _n, entry in steps)
+        tokens[i].kind == "WORD" and not entries and in_condition(i) for i, _n, entries in steps)
 
     def add(index: int, coord: str, polarity: str, atoms: set[str], kind: str, word: str) -> None:
         raw.append((index, len(raw), coord, polarity, frozenset(atoms), kind, word))
 
-    for i, count, entry in steps:
-        if entry is None:
-            token = tokens[i]
-            if token.kind == "EXCEPTION":
-                add(i, "raises", "has", {str(token.value)}, "strict", token.text)
-            elif token.kind == "INPUT":
-                add(i, "mentions", "has", {f"role:{token.value}"}, "strict", token.text)
-            continue
-        label = _label(entry)
+    for i, count, entries in steps:
         word = _text(tokens, i, count)
-        if label in STATE_LABELS:
-            add(i, "channel", "in", {"state"}, "strict", word)
-            add(i, "effect", "in", {label.lower()}, "strict", word)
-        elif label == "RETURN":
-            add(i, "channel", "in", {"return"}, "strict", word)
-        elif label == "RAISE":
-            add(i, "channel", "in", {"raise"}, "strict", word)
-        elif label == "IMPLIES":
-            add(i, "condition", "not", {"unconditional"}, "strict", word)
-        elif label in OPERATOR_HAS:
-            kind = _comparator_kind(label, i, unread_in_condition, in_condition)
-            add(i, "operator", "has", {OPERATOR_HAS[label]}, kind, word)
-        elif label in ("COMPARE", "SIGN") and _signs(entry) in COMPARISON_OF_SET:
-            _comparison_rulings(tokens, steps, entry, i, count, word, clause_of, unread_in_condition, in_condition, add,
-                                label)
+        for coord, polarity, atoms, kind in _agreed_rulings(
+                [_entry_rulings(tokens, steps, entry, i, count, unread_in_condition, in_condition, clause_of)
+                 for entry in entries] or [_unentered(tokens[i])]):
+            add(i, coord, polarity, set(atoms), kind, word)
     _sign_rulings(tokens, steps, window, in_condition, add)
     ordered = sorted(raw, key=lambda row: (row[0], row[1]))
     return tuple(_ruling(f"{site_id}.r{n}", coord, polarity, atoms, kind, word)
                  for n, (_index, _seq, coord, polarity, atoms, kind, word) in enumerate(ordered, 1))
+
+
+def _unentered(token: Token) -> list[Raw]:
+    """The rulings of a token with no entry: only an EXCEPTION or an INPUT token rules (an unread word rules nothing)."""
+    if token.kind == "EXCEPTION":
+        return [("raises", "has", frozenset({str(token.value)}), "strict")]
+    if token.kind == "INPUT":
+        return [("mentions", "has", frozenset({f"role:{token.value}"}), "strict")]
+    return []
+
+
+def _agreed_rulings(per_entry: list[list[Raw]]) -> list[Raw]:
+    """2L unit 5a: a token with several entries rules only what every entry rules alike (same coordinate, polarity and atoms; the
+    weaker kind where the kinds differ); on the rest it rules nothing, each entry's reading staying a candidate."""
+    first, rest = per_entry[0], per_entry[1:]
+    agreed: list[Raw] = []
+    for coord, polarity, atoms, kind in first:
+        kinds = [k for others in rest for c, p, a, k in others if (c, p, a) == (coord, polarity, atoms)]
+        if len(kinds) == len(rest):
+            agreed.append((coord, polarity, atoms, "default" if "default" in [kind, *kinds] else kind))
+    return agreed
+
+
+def _entry_rulings(tokens, steps, entry: Entry, i: int, count: int, unread_in_condition: bool, in_condition,
+                   clause_of) -> list[Raw]:
+    """The coordinate rulings that one entry states at index i (the table of unit 5, before the sign)."""
+    found: list[Raw] = []
+
+    def add(_index: int, coord: str, polarity: str, atoms: set[str], kind: str, _word: str) -> None:
+        found.append((coord, polarity, frozenset(atoms), kind))
+
+    label = _label((entry,))
+    if label in STATE_LABELS:
+        add(i, "channel", "in", {"state"}, "strict", "")
+        add(i, "effect", "in", {str(label).lower()}, "strict", "")
+    elif label == "RETURN":
+        add(i, "channel", "in", {"return"}, "strict", "")
+    elif label == "RAISE":
+        add(i, "channel", "in", {"raise"}, "strict", "")
+    elif label == "IMPLIES":
+        add(i, "condition", "not", {"unconditional"}, "strict", "")
+    elif label in OPERATOR_HAS:
+        kind = _comparator_kind(str(label), i, unread_in_condition, in_condition)
+        add(i, "operator", "has", {OPERATOR_HAS[str(label)]}, kind, "")
+    elif label in ("COMPARE", "SIGN") and _signs((entry,)) in COMPARISON_OF_SET:
+        _comparison_rulings(tokens, steps, (entry,), i, count, "", clause_of, unread_in_condition, in_condition, add, label)
+    return found
 
 
 def condition_ruling(term: Term, site_id: str) -> Premise:
@@ -195,7 +224,7 @@ def _comparator_kind(label: str, index: int, unread_in_condition: bool, in_condi
     return "default" if unread_in_condition and in_condition(index) and label in COMPARATOR_LABELS else "strict"
 
 
-def _comparison_rulings(tokens, steps, entry: Entry, index, count, word, clause_of, unread_in_condition, in_condition, add,
+def _comparison_rulings(tokens, steps, entry: tuple[Entry, ...], index, count, word, clause_of, unread_in_condition, in_condition, add,
                         label):
     """The operator of a COMPARE or SIGN entry, negated by a negation in its clause, and its subject and object bindings."""
     clause = clause_of(index)
@@ -238,9 +267,10 @@ def _sign_rulings(tokens, steps, window, in_condition, add) -> None:
     """The sign is ruled only by a read word (L-S10): forbidden by a negation with a bearing entry; else required by a modal,
     or by a bearing entry with no negation. A modal beside a negation with a bearing entry gives forbidden (the row 'must not'
     of unit 5: the negation governs)."""
-    bearing = [(i, n, e) for i, n, e in steps if _label(e) in BEARING_LABELS]
-    modal = [(i, n, e) for i, n, e in steps if _role(e) == "modal"]
-    negation = [(i, n, e) for i, n, e in steps if _role(e) in NEGATION_ROLES and not in_condition(i)]
+    bearing = [(i, n, e) for i, n, e in steps if _every(e, lambda x: _label((x,)) in BEARING_LABELS)]
+    modal = [(i, n, e) for i, n, e in steps if _every(e, lambda x: _role((x,)) == "modal")]
+    negation = [(i, n, e) for i, n, e in steps
+                if _every(e, lambda x: _role((x,)) in NEGATION_ROLES) and not in_condition(i)]
     if bearing and negation:
         i, n, _e = negation[0]
         add(i, "sign", "in", {"forbidden"}, "strict", _text(tokens, i, n))
@@ -257,13 +287,13 @@ def _walk(tokens, words: tuple[str, ...], window: tuple[int, int], lexicon: Lexi
     steps: list[Step] = []
     i, end = window
     while i < end:
-        found = lexicon.lookup(words, i, registers)
+        found = lexicon.lookup_all(words, i, registers)
         if found is None:
-            steps.append((i, 1, None))
+            steps.append((i, 1, ()))
             i += 1
         else:
-            entry, count = found
-            steps.append((i, count, entry))
+            entries, count = found
+            steps.append((i, count, entries))
             i += count
     return steps
 
@@ -273,20 +303,36 @@ def _words(tokens: tuple[Token, ...]) -> tuple[str, ...]:
     return tuple(str(t.value) if t.kind == "WORD" else f"<{t.kind}>" for t in tokens)
 
 
-def _signs(entry: Entry | None) -> frozenset[int] | None:
-    return entry.operator.signs if entry is not None and entry.operator is not None else None
+def _agreed(entries, attribute: str):
+    """The value of the operator's attribute that every entry of the surface has, or None: one entry gives its own, entries that
+    differ give none (2L unit 5a)."""
+    if isinstance(entries, Entry):
+        entries = (entries,)
+    if not entries or any(e.operator is None for e in entries):
+        return None
+    found = {getattr(e.operator, attribute) for e in entries}
+    return found.pop() if len(found) == 1 else None
 
 
-def _label(entry: Entry | None) -> str | None:
-    return entry.operator.label if entry is not None and entry.operator is not None else None
+def _every(entries: tuple[Entry, ...], test) -> bool:
+    """Whether the surface has an entry and every one of its entries passes the test (a token bears only what all its entries bear)."""
+    return bool(entries) and all(test(e) for e in entries)
 
 
-def _role(entry: Entry | None) -> str | None:
-    return entry.operator.role if entry is not None and entry.operator is not None else None
+def _signs(entries) -> frozenset[int] | None:
+    return _agreed(entries, "signs")
+
+
+def _label(entries) -> str | None:
+    return _agreed(entries, "label")
+
+
+def _role(entries) -> str | None:
+    return _agreed(entries, "role")
 
 
 def _label_at(words: tuple[str, ...], index: int, lexicon: Lexicon, registers: tuple[str, ...]) -> str | None:
-    found = lexicon.lookup(words, index, registers)
+    found = lexicon.lookup_all(words, index, registers)
     return _label(found[0]) if found is not None else None
 
 

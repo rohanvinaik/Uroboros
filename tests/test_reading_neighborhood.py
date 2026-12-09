@@ -279,19 +279,17 @@ def test_sites_text_order_ids_numbered_over_the_whole_span():
 # neighborhood: the fills of an unread outcome.
 
 def test_neighborhood_p1_derived_product_of_fills_applicabilities_and_signs():
-    # 4 fills of the key and value over name and amount; the window holds `under` (a COMPARE), so the applicabilities are
-    # Lit(True) and in/not_in of each input role over before.quantities (no two inputs share a sort, no literal): 5;
-    # 4 * 5 * 3 signs + NONE = 61 (the first draft's 13 forgot that `under` bears a condition).
+    # 4 fills of the key and value over name and amount; `under` is ambiguous (the first register's COMPARE and the third's container
+    # word), so it bears no condition (unit 5a) and the one applicability is Lit(True): 4 * 1 * 3 signs + NONE = 13.
     brief, span, _site, hood = _hood(P1)
-    assert len(hood.candidates) == 61 and not hood.bounded and hood.detail == ""
-    assert len(_generated(hood)) == 4 * 5 * 3
+    assert len(hood.candidates) == 13 and not hood.bounded and hood.detail == ""
+    assert len(_generated(hood)) == 4 * 1 * 3
     assert _ring_only(hood) == []
     key = "required|True|" + render_term(_put("quantities", NAME, AMOUNT))
     chosen = [c for c in hood.candidates if c.key == key]
     assert len(chosen) == 1 and chosen[0].origins == frozenset({"generated"})
     applicabilities = {_ob(c).applicability for c in hood.candidates if c.obligation is not None}
-    assert applicabilities == {TRUE} | {Op(name, (key_role, AtEvent("quantities", "before")))
-                                        for key_role in (NAME, AMOUNT) for name in ("in", "not_in")}
+    assert applicabilities == {TRUE}
 
 
 def test_neighborhood_p1_ids_follow_key_order_and_every_candidate_is_proposed_in_the_span():
@@ -314,14 +312,15 @@ def test_neighborhood_p1_ceiling_five_keeps_none_and_four_in_key_order():
 
 
 def test_neighborhood_l1_ledger_derived_seeds_and_the_ring():
-    # 9 fills (key and value over name, label, amount); applicabilities: Lit(True), the six comparisons of the str pair
-    # (name, label) and (label, name) = 12, and in/not_in of the three inputs over before.entries = 6: 19; 9 * 19 * 3 = 513.
+    # 9 fills (key and value over name, label, amount); `under` bears no condition (unit 5a), so the one applicability is Lit(True):
+    # 9 * 1 * 3 = 27 seeds; every ring rival of a seed is another seed (a rebinding of the key or the value) or equals its seed on
+    # every coordinate, so the ring adds no candidate of its own.
     brief, span, _site, hood = _hood(L1, LEDGER)
-    assert len(_generated(hood)) == 9 * 19 * 3 == 513
-    assert len(hood.candidates) == 1 + 513 + 324
+    assert len(_generated(hood)) == 9 * 1 * 3 == 27
+    assert len(hood.candidates) == 1 + 27
     seed_keys = {c.key for c in _generated(hood)}
     ring = _ring_only(hood)
-    assert len(ring) == 324 and not any(c.key in seed_keys for c in ring)
+    assert ring == []
     for key_role in (NAME, Role("label", "str")):
         key = "required|True|" + render_term(_put("entries", key_role, AMOUNT))
         assert [c.origins for c in hood.candidates if c.key == key] == [frozenset({"generated", "ring"})]
@@ -331,7 +330,7 @@ def test_neighborhood_the_ring_is_the_only_source_of_extras():
     brief, span, found = _sites(L1, LEDGER)
     with_ring = neighborhood(found[0], brief, LEXICON, CEILING)
     without = neighborhood(found[0], brief, LEXICON, CEILING, ring_families=())
-    assert len(without.candidates) == 1 + 513
+    assert len(without.candidates) == 1 + 27
     assert {c.key for c in without.candidates} <= {c.key for c in with_ring.candidates}
     assert all(c.origins == frozenset({"generated"}) for c in without.candidates[1:])
 

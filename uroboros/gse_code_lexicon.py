@@ -12,6 +12,8 @@ Frozen interface (2C unit 7, pure):
     Lexicon(entries): ValueError for two entries with one form and register, a label, role, sign, position or register outside its
         set, or a source id with no known prefix.
     Lexicon.lookup(words, start, registers) -> (Entry, length) | None: the longest form at start within the registers named.
+    Lexicon.lookup_all(words, start, registers) -> (entries, length) | None: every entry of that longest form within the registers
+        (2L unit 5a: a token whose surface has several entries is ambiguous).
     Lexicon.root() -> str: the Merkle root over canonical(entry), in form order (then register): leaves are sha256 of the canonical
         text, a pair is sha256 of its two hex digests joined, an odd one is carried up; the empty lexicon's root is sha256(b"").
     canonical(entry) -> str: sorted-key JSON; sign sets as sorted lists.
@@ -84,6 +86,16 @@ class Lexicon:
             if best is None or length > best[1]:
                 best = (entry, length)
         return best
+
+    def lookup_all(self, words: tuple[str, ...], start: int, registers: tuple[str, ...]) -> tuple[tuple[Entry, ...], int] | None:
+        """Every entry of the longest form at start within the registers named (2L unit 5a: an ambiguous token has several)."""
+        found = self.lookup(words, start, registers)
+        if found is None:
+            return None
+        length = found[1]
+        entries = tuple(e for e in self.entries if e.register in registers and len(e.form) == length
+                        and tuple(words[start:start + length]) == e.form)
+        return entries, length
 
     def root(self) -> str:
         ordered = sorted(self.entries, key=lambda e: (e.form, e.register))

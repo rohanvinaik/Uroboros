@@ -95,8 +95,9 @@ def _cause_text(premises):
 
 # P1, P2: the Pantry frame, the seed lexicon, the whole sentence.
 
-def test_p1_gives_the_seven_rulings_of_its_read_tokens():
-    # "under" is the first register's COMPARE (lt), so the rule of the COMPARE entries rules it (see not_as_written).
+def test_p1_gives_the_five_rulings_of_its_read_tokens():
+    # "under" has two entries (the first register's COMPARE lt and the third register's container word): it rules only what
+    # both agree on, which is nothing (unit 5a).
     premises = _premises(P1)
     assert _ids(premises) == {
         "channel:in:state",
@@ -104,11 +105,8 @@ def test_p1_gives_the_seven_rulings_of_its_read_tokens():
         "mentions:has:role:amount",
         "mentions:has:role:name",
         "sign:in:required",
-        "operator:in:op:lt",
-        "binding:in:*:lt/0=role:amount",
-        "binding:in:*:lt/1=role:name",
     }
-    assert len(premises) == 8
+    assert len(premises) == 5
 
 
 def test_p1_nothing_is_cited_for_the_the_or_item():
@@ -119,9 +117,8 @@ def test_p1_nothing_is_cited_for_the_the_or_item():
 
 def test_p2_has_no_mention_or_binding_for_the_unnamed_key():
     premises = _premises(P2)
-    assert _ids(premises) == {"channel:in:state", "effect:in:store", "mentions:has:role:amount", "sign:in:required",
-                              "operator:in:op:lt", "binding:in:*:lt/0=role:amount"}
-    assert len(premises) == 6
+    assert _ids(premises) == {"channel:in:state", "effect:in:store", "mentions:has:role:amount", "sign:in:required"}
+    assert len(premises) == 4
     assert "mentions:has:role:name" not in _ids(premises)
 
 

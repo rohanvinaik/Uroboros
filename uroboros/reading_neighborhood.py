@@ -33,7 +33,7 @@ from uroboros.gse_code_tokens import Frame, Token, frame_for, tokenize
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.proposal_expr import render_term
 from uroboros.reading_coordinates import features_of
-from uroboros.reading_rulings import OUTCOME_LABELS, _label, _walk, _words, condition_clause, window_of
+from uroboros.reading_rulings import OUTCOME_LABELS, _label, _role, _walk, _words, condition_clause, window_of
 from uroboros.reading_types import Candidate, candidate_key, candidate_size
 from uroboros.scope import Scope, Unit
 from uroboros.terms import AtEvent, Lit, Op, Role, Term
@@ -203,7 +203,7 @@ def _keep_roles(tokens, window, frame: Frame, lexicon, registers) -> tuple[State
                   if any(token.kind == "WORD" and _names(str(token.value), role) for token in tokens[window[0]:window[1]]))
     if named:
         return named
-    everything = any(entry is not None and entry.operator is not None and entry.operator.role == "everything"
+    everything = any(_role(entry) == "everything"
                      for _i, _n, entry in _steps(tokens, window, lexicon, registers))
     if everything and frame.state:
         return frame.state
