@@ -374,38 +374,25 @@ def test_a_doubted_site_never_resolves_on_a_candidate_only_the_widened_ring_adde
     assert survivor.key.endswith("put(quantities@before, name, amount))")
 
 
-# Closure re-run to a fixed point (L-S6, rule 3): rounds, and bounded when the bound 1 + candidates is reached with a site still changing.
+# L-S6: the examples read the base and never the knowns a closure with the examples derived; the second closure is taken once per closing.
 
-def test_rounds_stop_at_the_first_round_that_resolves_what_the_last_read():
-    seen: list[tuple[dict, frozenset]] = []
+def test_the_example_premises_read_the_base_and_each_site_is_closed_with_the_examples_once_per_closing(tmp_path, monkeypatch):
+    real = run.reading_closure.close
+    with_examples: list[tuple[str, tuple]] = []
 
-    def step(known, changing):
-        seen.append((known, changing))
-        return [min(len(seen), 2)]  # the second round resolves what the first resolved
+    def spy(site_id, candidates, premises, snapshot):
+        if any(p.source == "example" for p in premises):
+            with_examples.append((site_id, snapshot.known))
+        return real(site_id, candidates, premises, snapshot)
 
-    found = run.rounds({"a": 0}, step, lambda found: {"a": found[0]}, 10)
-    assert found == [2] and [changing for _known, changing in seen] == [frozenset()] * 3
-    assert [known for known, _ in seen] == [{"a": 0}, {"a": 1}, {"a": 2}]
-
-
-def test_rounds_that_never_settle_stop_at_the_bound_and_close_the_changing_sites_once_more_bounded():
-    seen: list[frozenset] = []
-
-    def step(known, changing):
-        seen.append(changing)
-        return [len(seen)]  # every round resolves something new
-
-    found = run.rounds({"a": 0, "b": 0}, step, lambda found: {"a": found[0], "b": 0}, 4)
-    assert len(seen) == 1 + 4 + 1 and seen[:-1] == [frozenset()] * 5 and seen[-1] == frozenset({"a"})  # b never changed
-    assert found == [6]
-
-
-def test_rounds_that_settle_on_the_last_permitted_round_are_not_bounded():
-    seen: list[frozenset] = []
-
-    def step(known, changing):
-        seen.append(changing)
-        return [min(len(seen), 3)]
-
-    run.rounds({"a": 0}, step, lambda found: {"a": found[0]}, 3)
-    assert all(not changing for changing in seen)
+    monkeypatch.setattr(run.reading_closure, "close", spy)
+    real_base = run._base_known
+    bases: list[dict] = []
+    monkeypatch.setattr(run, "_base_known", lambda *args: bases.append(real_base(*args)) or bases[-1])
+    started = ledger(tmp_path, extra="\n" + CROSSING)
+    run._close_sites(started, "key")
+    sites = [site for sites in started.sites.values() for site in sites]
+    assert sorted(site_id for site_id, _ in with_examples) == sorted(site.id for site in sites)  # once each, no extra round
+    assert len(bases) == 1  # the base is taken once and nothing a later closure resolved is fed back
+    assert all(set(known) <= set(bases[0].values()) for _site, known in with_examples)
+    assert not hasattr(run, "rounds")
