@@ -23,14 +23,13 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
    [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
 
 2. **The contract from the brief.** The brief carries worked examples in doctest form, which an example compiler turns into known
-   histories with no model. Its prose is read on a ladder of three rungs. The first is a deterministic reader (GSE for code, rebuilt), which
-   emits obligations with the clause each came from, and refuses what it cannot read. The second is the 4B restating a refused span as short
-   plain-English clauses, each citing exact words of the span, each read by the deterministic reader. The third, the last resort, is the 4B's
-   formula proposal in one of two proposal forms, which a checker validates against the intent language and its span and an independent
-   reviewer compares with the original wording. Whatever rung read it, a unit's obligations are then rendered as a restatement in plain
-   English, and one fresh call compares the whole brief with that restatement. GSE proper (`gse_reader.py`) stays a cross-check for the
-   last rung's reviewer and is the intended final reader: when it produces signed obligations it replaces the deterministic reader's
-   layers. See The contract from the brief below.
+   histories with no model. Its prose is read as a **closure** (Rohan, 2026-12-09; STORY_OF_STORIES.md, THE_REGULATORS_MODEL.md §6): each
+   span is cut into sites, each site has a finite typed neighborhood of candidate readings, and every source narrows it only through its own
+   column: the deterministic reader's complete reading and the rulings of the tokens it recognises, the declarations' sorts, the examples,
+   the person's answers. An unread token rules nothing. The 4B's clauses and formula proposal add candidates and a rank and never narrow or
+   confirm. A site ends `resolved`, `ask`, `certified_none` or `abstain`. A unit's obligations are then rendered as a restatement in plain
+   English and one fresh call compares the whole brief with it: an audit whose dissent is a doubt and whose agreement promotes nothing. GSE proper (`gse_reader.py`) is the
+   intended final reader and stays, as a proposal source: a signed obligation it produces is a candidate of origin `gse`, never a premise (Phase 2L, Q5). See Reading as closure below and BUILD_SPEC.md, Phase 2L.
 
 3. **Operator universe.** A fixed, versioned registry of operators that generate rivals for the contract's degrees of freedom, in nine
    families and a backstop. Each operator has a site pattern, an applicability, a transformation and a footprint, and an operator is
@@ -60,7 +59,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 
 8. **Controller.** `next_move(state)` is a pure function that returns one move, from the table in The
    controller's moves. Its inputs are the outputs of every source in the table below: the brief, the example compiler, the deterministic
-   reader, the 4B's clauses, the reader, the checker, GSE, the reviewer, the confirmer, the solver, the operator generator, the rival state, the resolvers, the separator
+   reader, the 4B's clauses, the reader, the checker, GSE, the reviewer, the confirmer, the closure, the solver, the operator generator, the rival state, the resolvers, the separator
    planner, the form planner, the authored form, the compiler, the writer, the observer, Detective, the taste
    banks, the form controller, the transition comparator, admission and the run record.
 
@@ -102,7 +101,7 @@ operators are in [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Form is in [FOR
 
 | Move | Called by | What it does |
 |---|---|---|
-| `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`); a deterministic reader `refused`; clauses `unattested`; a confirmer dissent (`addition`, `omission`, `contradiction`, `decided_but_open`, `open_but_decided`) or `unattested`; a unit whose restatement is not yet confirmed | The affected spans are read, or read again one rung down the ladder, and the units that are due are confirmed. |
+| `read` | reviewer `dissent`; a checker refusal (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`); solver `unsupported_query`; spans not yet read (reader `abstained`); a deterministic reader `refused`; clauses `unattested`; a confirmer dissent (`addition`, `omission`, `contradiction`, `decided_but_open`, `open_but_decided`) or `unattested`; a unit whose restatement is not yet confirmed | The affected spans are read, or read again one rung down the ladder, and the units that are due are confirmed. (Phase 2L, unit 14, replaces this row with the closure's: the sites of the spans are closed, the 4B asked only where Reading as closure says, the units due audited.) |
 | `ask` | an open-site rival with κ > 0; brief `conflict`; solver `inconsistent`; confirmer `abstained`; a collision with a repair (partition `collision`); a negative survivor no obligation speaks for (the triage question); reviewer `abstained`; any open intent, conflicts included | The highest-κ question goes to the person, in their terms. A collision with a repair is asked first, as one repair question; a collision with none is a conflict, handed back as before. |
 | `construct` | the first request | One scaffold per procedure from the form plan, derived from the confirmed premises (The realization scaffold), with tests from the separators at settled sites: the pins of DOF⁺ inputs and the fences of DOF⁻ inputs. A scaffold with no hole is the candidate, and no writer is called. With `--from`, there is no first request: the existing code is the incumbent and the first move is `read`. |
 | `repair` | a test failed and the observed outcome matches a rival's prediction; a contradiction that matches no structured rival; `same_rung` after a repair; `rung_down`; `lost` without `gained`; `repeated_request` | The request names the semantic step, the operator and the site, and opens only the hole of the procedure that owns it (a step whose site lies in derived text opens nothing: the run hands back, naming it; the spec's decision, BUILD_SPEC.md, Phase 2K, K-S14). When nothing structured matches, `point_outcome` supplies the rival: every single changed outcome on a grounded history matches some rival, so a repair always names a step. After `same_rung`, `rung_down`, `lost` or `repeated_request`, the previous realization is added to the excluded realizations, and the incumbent is kept. If nothing new can be excluded, the move is `hand_back`. |
@@ -459,7 +458,7 @@ example's lines, and the spans that decide it go down the ladder. Rohan, 2026-12
 does not violate a requirement that has been established". Readings that are inconsistent among themselves are Phase 2S's collision,
 not this check's.
 
-**The ladder.** A prose span is read by the deterministic reader first. It abstains rather than guesses: a span it cannot read is refused
+**The ladder.** *(Superseded by Reading as closure, below: the three rungs are replaced by one closure, and the 4B's rungs are proposal sources. Kept as the record of Phase 2C.)* A prose span is read by the deterministic reader first. It abstains rather than guesses: a span it cannot read is refused
 with a reason, never partly read, and a span it reads gives obligations with the clause each came from. A refused span goes to the 4B,
 which restates it as short plain-English clauses, each citing exact words of the span (a clause whose words are not in the span is refused:
 `unattested`); each clause goes back through the deterministic reader. Only if the reader refuses the restatement too does the 4B's
@@ -485,14 +484,28 @@ A quote is checked by substring (up to whitespace) in the text the call received
 not there, or that lacks a quote its class needs, is `unattested`: it is not acted on, and the unit is confirmed again within the reading
 budget. The reader is shown only the fact that an independent check found the reading does not say what the brief says, never the
 reason or the quotes (rulings, 2026-12-05). The confirmer sees the examples and may quote them: a quote from an example block is attested. An example is brief authority and is never
-changed by a dissent; a quote only inside an example sends every span of the unit down the ladder.
+changed by a dissent; a quote only inside an example doubts every site of the unit (Phase 2L: a dissent is a doubt and never moves a span down a ladder).
 
-**Status.** An obligation read from the brief is `proposed` until its unit's confirmation confirms the restatement it is in; a formula
-proposal needs the per-span reviewer's confirmation as well. An example is `known` when compiled. This is the status rule of
-INTENT_LANGUAGE.md with the unit's confirmation as the check that promotes.
+**Status.** *(Superseded by Reading as closure, below.)* An example is `known` when compiled. A reading is `known` when closure resolves its site at the known level, from premises none of which is the 4B's; what only the 4B proposed is `proposed` and is never a premise. The unit's confirmation promotes nothing (INTENT_LANGUAGE.md, rule 2).
 
 **What is not here.** The typed-AST wire of the earlier system, its problem-specific operation frames, and any recognizer for a problem
 shape (AGENTS.md). Any prompt text of this part is kept only after the held-out evaluation of BUILD_SPEC.md, Prompt text.
+
+## Reading as closure
+
+Rohan, 2026-12-09: "Spec it out fully so a bunch of haiku agents can build it with a workflow, let's see if it recorvers the actual intended build properly". The design is the lead's from STORY_OF_STORIES.md (§§1 to 3, 5 to 7, 11, 12) and THE_REGULATORS_MODEL.md (§§3.4 to 3.6, 4.4, 6.1 to 6.4), TrialLedger's `layer2/coherence.py`, SquishOS's `close_nodes` and Homeostat's `eliminate_two_sign`; the units and their rows are in BUILD_SPEC.md, Phase 2L. Where the sections above say a span is read on a ladder, or that a reading becomes `known` when its unit's confirmation confirms, this section replaces them.
+
+**Sites and neighborhoods.** A span is cut into **sites**: one per outcome a recognised token anchors, or the whole sentence when it anchors none; where the deterministic reader reads a sentence whole, its reading is the site's. A site has a finite **neighborhood** of **candidates**, each one obligation or the reading NONE ("this statement states no requirement"), generated deterministically from the span's recognised tokens (the lexicon's labels), the declared callables, parameters and sorts, the abstract values and their sorts, the literals of the span and the operator registry's binding family as the generator of rivals, bounded by the ceiling with a named `bounded`. A condition or an outcome clause that the first and second registers' parsers read rules it and is the one seed; one they do not read is seeded wide (comparisons of each role with each other role and each literal of the span, membership over the state roles, connectives only as the span's tokens say). It is never made from a list of problems. A candidate is ruled on eleven **coordinates** (scope, sign, channel, raises, effect, state_role, mentions, operator, condition, literals, binding), each a finite set of atoms: a source may rule a coordinate yes (the candidate has the atoms), in (it has one) or no (it has none), or leave it unruled. This is the ternary of the Story of Stories on one dimension: a ruled yes or no narrows, and what is not ruled contributes nothing and is never counted as a no.
+
+**Premises, each in its own column.** A premise removes a candidate only through its own test, and the removal is recorded with the premise and its cause. Its **kind** is `strict` (supports `known`), `default` (supports `interpolated`) or `proposal` (supports `proposed`; shown on its own and never built on). The deterministic reader gives a complete reading of a site, or the rulings of the tokens it recognises; the declarations give sorts; the examples give what a point or a history says; the person's answers give the chosen reading. The 4B's clauses and formula proposal are `proposal` kind: they add candidates and a rank; a ruling is never read out of the 4B's text, because provenance decides the kind and never the label. Nothing the 4B proposed becomes known by itself.
+
+**Closure.** The candidates are narrowed to a fixed point that does not depend on the order of the premises: a premise applies by its own test against the frozen snapshot of the round and never because of another candidate's removal (SquishOS's `close_nodes`, not TrialLedger's guard). Premises of one source and one identity count once. A candidate's status is the weakest of what supports it; a candidate only the 4B proposed is `proposed`.
+
+**Four endings per site.** `resolved`: one survivor, its status its weakest support. `ask`: several survivors that a probe separates: the existing separator and question machinery puts the highest-κ question, the survivors shown as peers (none is "the brief's reading"), and the answer is a strict premise. `certified_none`: no survivor, a named conflict with the causes that removed each candidate; where the cause is an example against a reading, Phase 2S's collision repair asks which yields. `abstain`: several survivors that nothing separates, nothing read, or a lone proposal of the 4B: a named residual. The check for `certified_none` comes first, so that no premise that empties a site is read as a resolution.
+
+**What the 4B and the confirmer are.** The 4B proposes candidates and ranks them. The unit's confirmer is an independent second reader of each decided unit: its `confirmed` is recorded and promotes nothing, its dissent is a **doubt** that withdraws the standing of the deterministic reader's complete reading at the sites it names and widens their ring, so that it can cost the person a question and can never decide a reading true or false. The guard (THE_REGULATORS_MODEL.md §4.4): only a signal independent of the memory can teach it.
+
+**What the examples tell.** As strict premises an example removes any candidate that cannot give its stated outcome. Across a unit's several point examples, agreement, joint absence and contradiction on a coordinate give hypotheses (STORY_OF_STORIES.md §3), of kind `proposal`: they are shown on their own and order what the strict premises leave, and they are never `known` and, until a ruling of Rohan's says otherwise, never `interpolated`.
 
 ## The source table
 
@@ -502,15 +515,16 @@ This is the one place judgement lives. A source is used only for what its second
 |---|---|---|---|
 | Brief (person) | intent | none | stated, open, conflict |
 | Example compiler (the brief's doctest blocks, no model) | the obligations its examples state, exactly, with literals kept: known, authority the brief | what an example does not state (a point example settles its own input, a history example its own calls); anything about the prose | compiled, syntax, undeclared_call, type_mismatch, contradiction |
-| Deterministic reader (GSE for code, rebuilt after GSE's architecture; layers lexicon, tokens, parse, operators, claims, emit; it reads functions, methods and classes) | the obligations the prose states in the registers its lexicon reads (a class's abstract value and its effects in the third), each with the clause it came from | meaning outside its lexicon and grammar: it refuses, never guesses; anything, until its unit's confirmation | read, non_bearing, refused |
-| Example check (readings against the examples, no model) | whether the unit's readings can give each example's stated outcome at its input; for a history example of a class with an abstract value, decided against the model, and whether it contradicts only through a frame default | which reading is right; the readings' own inconsistency (Phase 2S's collision); anything where the check was bounded or unsupported (not settled: the unit is not confirmed on that pass) | consistent, contradicts_example, defeats_default, bounded, unsupported_query |
-| Clauses (the 4B's plain-English restatement of a refused span) | a short plain-English restatement of a span, each clause citing exact words of it | a requirement, until each clause is attested and read by the deterministic reader | proposed, abstained, unattested |
-| Reader (4B formula proposal, the last resort) | a proposed reading in a proposal form, when the deterministic reader and the clauses were refused | anything, until checked, reviewed and confirmed with its unit | proposed, abstained |
+| Deterministic reader (GSE for code, rebuilt after GSE's architecture; layers lexicon, tokens, parse, operators, claims, emit; it reads functions, methods and classes) | the complete reading of a site it reads whole (a strict premise), and the rulings of the tokens it recognises (strict, each a coordinate yes, in or no); the abstention that a span states nothing | anything for a token it does not recognise: an unread token rules nothing; a candidate by its own reading of the 4B's clauses (those are proposals) | read, non_bearing, refused |
+| Example check (readings against the examples, no model) | whether the unit's readings can give each example's stated outcome at its input; for a history example of a class with an abstract value, decided against the model, and whether it contradicts only through a frame default | which reading is right; the readings' own inconsistency (Phase 2S's collision); anything where the check was bounded or unsupported (not settled: the site is `bounded` and never resolved on it) | consistent, contradicts_example, defeats_default, bounded, unsupported_query |
+| Clauses (the 4B's plain-English restatement of a span whose closure ends silent) | candidates for the neighborhood, each clause citing exact words of the span and read by the deterministic reader, and their rank | a ruling, a removal or a status: a candidate only the 4B proposed is `proposed` | proposed, abstained, unattested |
+| Reader (4B formula proposal) | a candidate in a proposal form, where the clauses added none that survived | a ruling, a removal or a status | proposed, abstained |
 | Proposal checker | whether a proposal is admissible in the intent language and lifts | meaning | admitted, syntax, undeclared_call, unsupported_form, unlifted, type_mismatch |
-| GSE reader | the structure it recovers from a span (such as a conditional) | sign, until it produces signed obligations | structured, unread, partial |
-| Independent reviewer | whether a formula proposal matches its span, and whether an abstention is one | behaviour | confirmed, dissent, abstained |
 | Restatement renderer (a deterministic renderer of a unit's obligations) | the unit's obligations in plain English, each with its clause, under a fixed glossary | whether they are right: it decides nothing and has no codes | none |
-| Confirmer (one fresh call per unit, the whole brief in view) | whether the restatement says what the whole brief says; each dissent is of a class and carries checked quotes | behaviour; intent beyond the brief | confirmed, abstained, unattested, addition, omission, contradiction, decided_but_open, open_but_decided |
+| GSE reader | the structure it recovers from a span (such as a conditional); when it produces signed obligations, candidates for the neighborhood, proposal kind (Phase 2L: it stays as a proposal source; the reviewer's cross-check use is retired) | sign, until it produces signed obligations; a ruling, a removal or a status | structured, unread, partial |
+| Independent reviewer | whether a formula proposal matches its span, and whether an abstention is one | behaviour | confirmed, dissent, abstained |
+| Confirmer (one fresh call per decided unit, the whole brief in view; an audit) | whether the restatement says what the whole brief says; each dissent is of a class and carries checked quotes and is a doubt: the site's complete reading loses its standing and its ring is widened | any status: it confirms nothing and removes nothing; behaviour; intent beyond the brief | confirmed, abstained, unattested, addition, omission, contradiction, decided_but_open, open_but_decided |
+| Closure (premises of every source above, over a site's neighborhood; no model) | for each site its survivors with the cause of every removal and the weakest support of each, and one of four endings | which survivor is intended, beyond what the premises said | resolved, ask, certified_none, abstain, silent, proposed_only, bounded |
 | Solver | consequences of confirmed premises | intent | entailed, refuted, undetermined, inconsistent, out_of_scope, bounded, unsupported_query |
 | Operator generator | rival meanings at a site | which rival is intended | generated, inapplicable, unsupported, bounded |
 | Separator planner | histories where target and rival differ, or that they agree everywhere on the declared domain; σ exactly or bounded | which rival is intended | separating, agreeing, no_probe, bounded |

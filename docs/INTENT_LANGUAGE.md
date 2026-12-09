@@ -67,11 +67,13 @@ Three rules.
    "reasoning floor" ... so a proposed, interpolated reading can be allowed to stand so long as it passes the strict compiler
    style/specification contract"); the system makes an instance of it for each method and role that no known obligation constrains,
    and nothing promotes it.
-   A reading of the brief is `proposed`. It becomes `known`, with the brief span as authority, when its unit's confirmation
-   confirms the restatement it is in. A formula proposal (the last rung of The reader) needs the checker `admitted` and the
-   per-span reviewer `confirmed` as well. A worked example in the brief is `known` when it is compiled, with the brief's lines as
-   authority. A teacher answer is `known`, with the person (or the operator in their place) as
-   authority. These status rules are the lead's.
+   A reading of the brief is `known`, with the brief span as authority, when closure (The reader, below) resolves its site at the
+   known level: every other candidate was removed by a strict premise, and no premise is a 4B's. A candidate that only the 4B
+   proposed (the clauses, the formula proposal) is `proposed` and is never a premise, whatever the unit's confirmer says: known
+   comes only from sources independent of the 4B (the declarations, the deterministic reader, the examples, the person's answers;
+   THE_REGULATORS_MODEL.md §4.4, "only a signal independent of the memory can teach it"). A worked example in the brief is `known`
+   when it is compiled, with the brief's lines as authority. A teacher answer is `known`, with the person (or the operator in their
+   place) as authority. These status rules are the lead's (Phase 2L, 2026-12-09, replacing those of Phase 2C).
 3. An obligation whose scope is false in the asked context reports `out_of_scope`. That is a code distinct from
    `undetermined`.
 
@@ -101,7 +103,7 @@ follows SICP §2.1.3: data is defined by selectors, constructors and "specified 
 **The abstract value.** A class declares what an instance holds as typed roles, each with an abstract sort: `map` (a `dict`), `set`,
 `sequence` (a `list`), `counter` (an `int`) or `scalar` (a declared sort). An abstract sort is not a value sort. It names the terms a
 role takes and the representation family that can realize it (Phase 2K). The declaration has a status and a provenance as an obligation
-has: `proposed` until its unit's confirmation confirms the restatement it is in, then `known`. A class with no abstract value has no
+has: `known` when closure resolves its site at the known level (Phase 2L), `proposed` before. A class with no abstract value has no
 state roles. A role takes the noun the brief uses for what an instance holds; a later sentence refers to it or its parts; a name in the declarations wins; no named holding is no role and a question (BUILD_SPEC.md, Phase 2M, design item 1). A class-level annotation in the declarations declares a known role with the person's authority: `values: dict[str, int]` is a map role named `values`, `set` a set, `list` a sequence, a bare `int` a counter, and any other sort of the language a scalar.
 
 **Before and after.** A method's obligation reads a role `r` at the call's `before` or `after`: `AtEvent(r, "before")`, key `r@before`
@@ -208,40 +210,36 @@ A history is an ordered list of public calls.
 
 ## The reader
 
-A prose span of the brief is read on a ladder of three rungs, each a source with its own row in the source table. The lead's design, from
-the 2026-12-06 rulings and the 2026-12-04 ruling on the reader ("GSE is the intended *final* reader ... If not, the workarround was for
-the small model to propose and have that be checked against the spec, like code is checked/corrected against a compiler"); the units are
-in BUILD_SPEC.md, Phase 2C.
+A prose span of the brief is read as a **closure** over a neighborhood of candidate readings, not on a ladder and not parse-or-refuse. The
+lead's design (2026-12-09), from Rohan's ruling of that date, STORY_OF_STORIES.md and THE_REGULATORS_MODEL.md §6 and the rulings of
+2026-12-04 and 2026-12-05 on the reader; the units are in BUILD_SPEC.md, Phase 2L.
 
-1. **The deterministic reader**, GSE for code, rebuilt after GSE's architecture and for this language: a lexicon of forms under a Merkle
-   root, tokens with exact spans, a left-to-right parse into operators over operands (NOT a sign, never an operator), one function per operator
-   label giving terms, claims with a commitment gate, and an emission to obligations of this language, each with the clause it came from. It
-   reads the roles of a function, a method or a class's constructor. It abstains rather than guesses. A span it cannot read is refused with a reason, never
-   partly read, and every token must be accounted for. The registers it reads, and the entries of its lexicon, are the person's to
-   widen; a register it does not read is refused, not guessed. A statement that gives an outcome and no condition is committed under an
-   applicability that is always true; the registers are `first`, `second` and `third` (a class's abstract value and its effects: State and
-   effects).
-2. **The 4B's clauses.** For a refused span the local model (qwen3.5:4b) restates the span as short plain-English clauses, each citing
-   exact words of the span, checked by substring. Each clause goes back through the deterministic reader. The model writes no formula here.
-3. **The 4B's formula proposal**, the last resort, as before: the model proposes in a proposal form, a checker validates the proposal
-   against this language and its source span, and the independent reviewer compares it with the original wording. It is a fresh call of
-   the local model that sees only the span, the declarations and the proposal, never the reader's prompt or reasoning. Calls to the same
-   model family can share a misreading, and the record notes that.
-
-Whatever rung read a span, the unit's readings are checked against the brief's examples with no model (a reading that forces an outcome
-other than an example's is refused, `contradicts_example`), and then confirmed as a restatement in words against the whole brief
-(SEMANTIC_COMPUTER.md, The contract from the brief). A reading that is dissented from moves one rung down, so that a deterministic reading
-is never re-read the same way; at the last rung the span is proposed again, within the reading budget.
+1. **The deterministic reader**, GSE for code (a lexicon under a Merkle root, tokens with exact spans, a parse into operators over
+   operands, one function per operator label giving terms, claims with a commitment gate, an emission to obligations of this language),
+   reads a site whole where it can: that complete reading is a strict premise. Where it cannot it still rules: each token it recognises
+   rules one coordinate of a reading yes, in or no, and a token it does not recognise rules nothing ("silence never narrows"). Its registers
+   are `first`, `second` and `third`, the person's to widen.
+2. **The neighborhood** of a site is generated from the span's recognised tokens, the declared callables, parameters and sorts, the
+   abstract values, the literals of the span and the operator registry's binding family, and holds the reading NONE ("this statement states
+   no requirement"). The declarations remove what is ill-sorted, with a recorded cause; the examples remove what cannot give their stated
+   outcome; the person's answers choose.
+3. **The 4B** (qwen3.5:4b) proposes: its plain-English clauses, each citing exact words of the span and read by the deterministic reader,
+   and its formula proposal in a proposal form (below), add candidates to a site's neighborhood and rank them. They never rule, never
+   remove and never confirm. Provenance decides: a reading of the 4B's words is a proposal and never a strict premise.
+4. **Closure** removes candidates to a fixed point independent of the order of the premises and ends the site in `resolved`, `ask`,
+   `certified_none` or `abstain` (SEMANTIC_COMPUTER.md, Reading as closure). The unit's confirmer, one fresh call per decided unit that sees
+   the whole brief and a restatement in words, is an audit: it promotes nothing, and its dissent is a doubt that widens the site's
+   neighborhood and can cost the person a question.
 
 GSE proper (`GSEEncoder`, `propositions`) keeps its own row. The lead's run on 2026-12-04 returned a Conditional for "If the key is
 missing, the method raises KeyError." but lost the prohibition in "Restoring a backup must not change the remaining lifetime of a
-document.", with polarity None. So it is a cross-check for the third rung's reviewer. When it produces signed obligations it replaces the
-deterministic reader's layers; it does not run beside them.
+document.", with polarity None. Phase 2L (Q5) keeps it as a proposal source: it is asked with the 4B's formula proposal, and a signed obligation it produces is a
+candidate of origin `gse`, proposal kind, never a premise; its role as the per-span reviewer's cross-check is retired with the reviewer.
 
 ## Proposal forms
 
-The last rung's model writes in one of two forms. (The second rung's model writes plain English clauses, and the example compiler reads
-doctest: see The reader and Examples.) Sign and scope come from structure, not from the expression. "Structure"
+The 4B's formula proposal writes in one of two forms. (Its clauses are plain English, and the example compiler reads
+doctest: see The reader and Examples.) What it writes is a candidate for a site's neighborhood and never a premise. Sign and scope come from structure, not from the expression. "Structure"
 here means a constrained field of the proposal entry, not the Python expression.
 
 A reader proposal entry is:
@@ -252,8 +250,8 @@ A reader proposal entry is:
 - a Python body, in form (a) or form (b);
 - optionally, for form (a), a `when` (the applicability) and a `raises`: an exception class name, as a constrained field.
 
-The model writes only the body. The checker validates the fields. The independent reviewer confirms them against
-the span. A conditional raise has no Python expression ("sign and scope come from structure"), so a form (a) entry that states one gives
+The model writes only the body. The checker validates the fields. Whether the candidate stands is closure's: the strict premises of the
+sentence's own tokens, the declarations and the examples remove it or leave it, and only the person's answer chooses among several. A conditional raise has no Python expression ("sign and scope come from structure"), so a form (a) entry that states one gives
 its class in `raises` and an empty body: the checker builds the body `result == raises(E)` over the scope's result role, under the
 `when`. A form (b) history keeps `with raises(E):`, which holds for its lifted inputs and has no applicability.
 
@@ -350,5 +348,5 @@ A proposed history is a witness, not the obligation. The checker lifts it into i
 A proposal entry's `raises` is refused with these codes: `unsupported_form` (with a body, on a history, or at a scope with no result role)
 and `undeclared_call` (a name that is not an exception class).
 
-`admitted` says the proposal is admissible and lifts. It says nothing about meaning. Meaning is the person's,
-confirmed by the independent reviewer against the brief.
+`admitted` says the proposal is admissible and lifts. It says nothing about meaning. Meaning is the person's:
+what the brief's words and the examples leave standing, or the person's answer.

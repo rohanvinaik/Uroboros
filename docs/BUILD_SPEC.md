@@ -6,7 +6,7 @@ Rulings: the 2026-12-04 entries on the build workflow (the haiku workflow), on t
 and "Correct"), on the scope of the first build, on taste, on the five gaps, on the second review's five
 decisions, and on the examples; the 2026-12-05 entries on the stress levels and on negative specification (Phase 2S); the 2026-12-05 entry on checking
 what the small agent does and the 2026-12-06 entries on the contract writer (Phase 2C); the 2026-12-07 entry on the
-reader's second register (Phase 2R); the 2026-12-07 and 2026-12-08 entries on state and effects and the reader's third register (Phase 2M); the 2026-12-07 and 2026-12-08 entries on the realization scaffold (Phase 2K); prompts 164, 234, 235, 244, 246, 272, 283 and 284.
+reader's second register (Phase 2R); the 2026-12-07 and 2026-12-08 entries on state and effects and the reader's third register (Phase 2M); the 2026-12-07 and 2026-12-08 entries on the realization scaffold (Phase 2K); the 2026-12-09 entry on reading as closure (Phase 2L, which falls between 2M and 2K); prompts 164, 234, 235, 244, 246, 272, 283 and 284.
 
 "The code should be organized and clean, SICP-style, flat modules. Professional, you know? Each single element
 is built coherently and atomically." (rulings, 2026-12-04)
@@ -1460,6 +1460,8 @@ Each is answerable in a line. A unit that depends on one builds the mechanism an
 
 #### The reading of a span, in one loop
 
+*Superseded by Phase 2L (2026-12-09): the ladder below, the status table and "What replaces what" are replaced by closure over a neighborhood of candidate readings (units 7 to 14 of Phase 2L). Kept as the record of what Phase 2C built.*
+
 A prose span is read on a ladder of three rungs. A span at a rung is read by that rung's source, and a refusal or a dissent moves it down.
 
 | Rung | Source | Emits | A refusal or a dissent goes to |
@@ -1480,7 +1482,7 @@ A prose span is read on a ladder of three rungs. A span at a rung is read by tha
 - The reader and the clauses emit obligations only as `proposed`. The unit's confirmation is what makes them known.
 - A span with no callable to read it (`gse_code.chosen_callable` is `None`) skips the clauses rung: the clauses are not asked for, the span goes to the formula rung, and the run record names the skip with the detail "no callable to read the clauses for", so the skip is never silent. Decision of the lead, 2026-12-06 (option b). Units 20 and 21 consume it.
 
-**Status.** The statuses of INTENT_LANGUAGE's second rule, as they are with this phase:
+**Status.** (Superseded by Phase 2L: a reading is `known` when closure resolves its site at the known level, from sources independent of the 4B, and the unit's confirmer promotes nothing; the table is the record of what Phase 2C built.) The statuses of INTENT_LANGUAGE's second rule, as they are with this phase:
 
 | Origin | Becomes `known` when |
 |---|---|
@@ -3085,6 +3087,8 @@ Built: `uroboros/confirm_acts.py`, `tests/test_confirm_acts.py` (21 tests, the p
 
 #### 2C unit 20: `state.py` and `next_move.py`, the rung, the pending span and the unit due
 
+*Superseded by Phase 2L unit 14 (the one loop); the rung, `pending_spans` and the reread flag go in the same commit.*
+
 Purpose. The controller sees the ladder and the confirmations. Confirmation is part of `read` (S8): no new move.
 
 Files. `uroboros/state.py`, `uroboros/next_move.py`, `uroboros/codes.py` (no row: the codes are unit 3's, 5a's, 15's, 16's and 18's),
@@ -3151,6 +3155,8 @@ Built: `uroboros/state.py`, `uroboros/next_move.py`, `tests/test_state.py`, `tes
 - `run.assemble` passes `confirmations=()` in this commit (unit 21's file; one line) so that State still builds.
 
 #### 2C unit 21: `run.py` and `cli.py`, the ladder, the confirmation and the statuses
+
+*Superseded by Phase 2L unit 14 (the one loop of closure); the ladder and the confirmer's promotion go in the same commit.*
 
 Purpose. `run` walks a span down the ladder, confirms the units that are due, and gives the statuses of Status.
 
@@ -4241,7 +4247,7 @@ Needed to make a unit buildable; none is a ruling and none is in the lead's brie
 
 #### Codes Phase 2M adds
 
-Built: the four rows below are in The code table and in `codes.py` (units 6 and 11; the count is 133), the Frame default rows after the Partition rows and the Example check's after `not_decidable`. Phase 2K's counts are rebased on 133 (K5 makes it 138, K6 139). They are kept here as the design wrote them; The code table is the one the tests read.
+Built: the four rows below are in The code table and in `codes.py` (units 6 and 11; the count is 133), the Frame default rows after the Partition rows and the Example check's after `not_decidable`. Phase 2K's counts are rebased on 133 (K5 makes it 138, K6 139), and by Phase 2L on 137 (142, 143). They are kept here as the design wrote them; The code table is the one the tests read.
 
 | Source | Code | Remedy | Consumer |
 |---|---|---|---|
@@ -4862,6 +4868,886 @@ Decision of 2026-12-08 (the lead's), from the acceptance: a suspended default le
 9. **Procedure, not a gate (the lead).** (a) The held-out evaluation above. (b) The corpus re-measure above. (c) Determinism of the defaults, the model and the derived tests is a test, not procedure.
 10. **Nothing downstream changes.** `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py` and `tests/test_reader_register_acceptance.py` pass; every function run is byte-for-byte unchanged; the code table's count is 133.
 
+### Phase 2L: reading as closure
+
+Between Phase 2M and Phase 2K (2K builds from whatever premises closure yields). It replaces how a span of the brief becomes obligations: the ladder of three rungs (the deterministic reader, the 4B's clauses, the 4B's formula proposal), each refusing a span whole and each reading made `known` by the unit's confirmer, becomes one closure over a typed neighborhood of candidate readings, in which every source narrows only through its own column and the 4B only proposes. Its units are built on the working core, in the order below, by the rules of the build above. Nothing in it is a recognizer of a problem or of a problem shape (AGENTS.md): the neighborhood is built from the language's own constructors, the lexicon's labels, the declarations and the span's tokens.
+
+Rohan, 2026-12-09, on the lead's account of the issue (reading built as parse-or-refuse, which voids a sentence on one unread word; a 4B confirmer deciding status; examples used only as pass/fail checks) and on the lead's proposal of reading as typed closure over an enumerated neighborhood of candidate readings: "Spec it out fully so a bunch of haiku agents can build it with a workflow, let's see if it recorvers the actual intended build properly". He pointed to the two papers that state the intended design: `STORY_OF_STORIES.md` (§§1 to 3, 5, 6, 7, 11, 12: a text is a countable neighborhood of lawful readings, H(N) = log2 of the survivors, a constraint removes candidates, and a statement is ruled yes, no or not ruled, where "not ruled" contributes nothing and is never counted as a no) and `THE_REGULATORS_MODEL.md` (§3.4 to 3.6, 4.4, 6.1 to 6.4: "only a signal independent of the memory can teach it", provenance decides and never the label; typed closure, "silence never narrows", "Closure intersects domains to a fixed point independently of relation order", "An empty domain is a named conflict with the causes that removed its values; nothing is selected by agreement or vote", "Duplicate representations do not establish independent support"; the four honest endings, a ranked set, the next question, a certified nothing, an abstention). Standing rulings it acts on. 2026-12-05: "anything that the small agent does should be checked. LLMs are agents of hallucination and fluid proposal/generation, not statements of truth. What they propose needs to be checked to ensure it does not violate a requirement that has been established". 2026-12-04: "GSE is the intended *final* reader ... If not, the workarround was for the small model to propose and have that be checked against the spec". 2026-12-08: the frame default, "a proposed, interpolated reading can be allowed to stand so long as it passes the strict compiler style/specification contract". Prompt 284: "ONE loop". AGENTS.md: no recognizers, no source used outside its own column, no score shown to the writer.
+
+Sources read for the design (not ported): TrialLedger's Theory of the Case, Reasoning and epistemic standing, and `TrialLedger/layer2/coherence.py` (`close`, `narrow_by_evidence`, `resolve`: known, interpolated and each proposal on its own; `domain_state`: resolved, conflict, unresolved, unnarrowed); SquishOS `close_nodes` (a premise applies by its own needs against the frozen snapshot of the round and never because of another node's closed state, so every ordering of the premises gives one answer; premises of one node and one identity count once; a node's status is the weakest status of the premises applied; the codes `coh_conflict`, `coh_resolved`, `coh_unnarrowed`, `coh_unresolved`) and its `place` endings (`placed`, `certified_none`, `abstain`); Homeostat's `eliminate_two_sign` (the check for a certified bottom precedes the check for a resolved answer; a plural residue is `ask` if a probe discriminates and `abstain` otherwise). The Regulator's Model records that TrialLedger's own guard, under which a relation applies only while another domain is non-empty, can make removals order-dependent in a conflicting case; this phase takes `close_nodes`' rule and not that guard (L-S6).
+
+#### What the built system does, and what this phase changes
+
+- The deterministic reader (`gse_code*.py`) reads a span whole or refuses it whole: `gse_code_claims` makes one `unread_token` claim over each run of tokens no claim holds, and `emit` returns `refused` if any claim is unresolved. One unread word voids the sentence. A real example: with `Pantry.add(self, name: str, amount: int)` and a class holding `quantities: dict[str, int]`, "add stores the amount under the item name." tokenizes as `add` FUNCTION, `stores` WORD (the lexicon's STORE entry, third register), `the` WORD, `amount` INPUT, `under` WORD, `the` WORD, `item` WORD (no entry), `name` INPUT, and `gse_code.read` refuses it `unparsed`, though only `item` is unread. (Checked 2026-12-09 by running the tokenizer and the reader.)
+- A refused span goes to the 4B's clauses, then to the 4B's formula proposal; the per-span reviewer (a second 4B call) judges the formula proposal and the reader's abstentions; then the unit's confirmer (a third 4B call) makes the unit's proposed readings `known` by confirming a restatement (INTENT_LANGUAGE rule 2; the status table of Phase 2C). So a 4B decides status: the guard "only a signal independent of the memory can teach it" is not kept, and the 4B and the 4B's reviewer are one model family (the spec says so already: "Calls to the same model family can share a misreading").
+- A worked example is a strict check only (`example_check`): it refuses a reading that contradicts it (`contradicts_example`) and sends the span a rung down. It never says what the sentence leaves unsaid.
+
+What this phase does. A span is read as a **closure**: a finite neighborhood of candidate readings per site, narrowed to a fixed point by premises each in its own column, ending in one of four endings (resolved, ask, certified nothing, abstain). The 4B proposes candidates and ranks them and nothing else. Known comes only from sources independent of the 4B. The ladder, the per-span reviewer and the abstention check are retired. The example-conflict, the question and the collision paths of Phases 2S and 2M are reused as they are.
+
+#### The frames of this phase's tables
+
+`Pantry` (the lead's worked example): `class Pantry` with the declared abstract value `quantities`, a map from `str` to `int` (a class-header annotation `quantities: dict[str, int]`, so `brief.declared_abstract` reads it, known, the person's declaration); `def __init__(self) -> None`; `def add(self, name: str, amount: int) -> None`; `def count(self, name: str) -> int`. `Ledger` (two str parameters): `class Ledger` with `entries: dict[str, int]`; `def __init__(self) -> None`; `def add(self, name: str, label: str, amount: int) -> None`; `def count(self, name: str) -> int`. `clamp`: `def clamp(value: int, low: int, high: int) -> int`. `before.r` is `AtEvent("r", "before")`, `after.r` is `AtEvent("r", "after")`, and a term is written as in Phase 2C's tables; the state terms are Phase 2M's: the Pantry's reading is `eq(after.quantities, put(before.quantities, name, amount))`, written `after.quantities == put(before.quantities, name, amount)` (the lead's draft wrote `before.quantities | {name: amount}`; `|` is not in `terms.OPS` and is not added: `put` is the term).
+
+Sentences of the tables, tokenized with the real tokenizer (2026-12-09): **P1** "add stores the amount under the item name." (`item` unread; `name` is an INPUT token); **P2** "add stores the amount under the item key." (`item` and `key` unread; no INPUT token names the key); **L1** the same words as P2, read in `Ledger` (`name` and `label` are parameters, neither named: the key is unruled by any token); **L2** "add stores the amount under the item label." read in `Ledger` (`label` is an INPUT token there); **C1** "count returns the amount stored under the name." (read whole by the built third register: `result == getitem(before.entries, name)`); **S1** "Ledger starts empty." (read whole: `after.entries == {}` on the constructor). A note for the lead, which is a finding and not a decision: in the lead's draft "item name" was unread so the key was unruled; with the real tokenizer `name` is an INPUT token, so in P1 the key is also ruled by the mention of `name` (L-S9, coordinate `mentions`), not only by its sort. P2 and L1 are the sentences in which the key is unruled by any token; P2 is resolved by sort alone and L1 asks.
+
+#### The design of Phase 2L
+
+Everything in this list is the lead's decision from Rohan's words and the papers above, unless it is marked "the spec's" (collected below, The spec's decisions, for the lead to confirm). Each can be overruled by a ruling.
+
+1. **A span is a set of sites, each decided by closure, never refused whole.** A **site** is one thing a span states: one outcome the span's tokens anchor (a store, a return, a raise ...), or the whole sentence when it anchors none. A **candidate** is one reading of a site: one obligation, or the distinguished reading `NONE`, "this statement states no requirement on the code". The **neighborhood** of a site is its finite set of candidates, bounded by the machine's ceiling with a named `bounded`. Nothing is voided by an unread word: an unread token rules nothing (STORY_OF_STORIES §3, Figure 2: "A story that says nothing there contributes nothing, and is not counted as a no"; TrialLedger: "silence never narrows").
+2. **The coordinates of a reading** (the dimensions a candidate is ruled on): eleven, each a function of an obligation to a finite set of atoms (unit 1). A source may rule one coordinate yes (the candidate has the atoms), in (it has one of them) or no (it has none of them), or leave it unruled; this is the ternary of the Story of Stories, per coordinate.
+3. **The neighborhood is generated wide, deterministically, from the span, the declarations and the language, and never from a list of problems** (unit 7): the span's recognised tokens anchor outcome shapes (the lexicon's labels); an outcome or a condition clause that the first and second registers' parsers read is ruled by that reading and is the one seed, and one they do not read is seeded wide (comparisons of each role with each other role and literal, membership over the state roles, connectives only as the span's tokens say); each shape's open slots are filled with every role of the frame, every state role at `before` or `after` as its shape says, and every literal of the span, regardless of sort (so that the declarations remove what they remove, with a cause); the operator registry's rivals of a seed (the families named in `RING_FAMILIES`) join, as a generator of rivals around any candidate; `NONE` is always in; the 4B's proposals join (item 7). Where the reader reads a sentence whole, its reading is a seed too and a premise (item 4).
+4. **Every source is a typed premise in its own column** (the source table below). The deterministic reader's rulings: its complete reading, and the partial rulings of the tokens it recognises. Sorts and declarations. The brief's examples. The person's answers. Each premise has a **relation kind**, `strict`, `default` or `proposal` (TrialLedger), and a premise removes a candidate only through its own test, with a recorded cause.
+5. **Closure** (unit 3). Candidates are removed by premises to a fixed point, independent of order. Every removal is recorded with its premise and cause. Premises of one source and one identity count once. A candidate's status is `known`, `interpolated` or `proposed`, the weakest of its supports (L-S7). At the known level only strict premises remove; at the interpolated level defaults too; a proposal premise is applied on its own and shown apart, never built on.
+6. **Four endings per span site** (unit 4): `resolved` (one survivor, status its weakest support), `ask` (several survivors that a probe separates: the existing separator and question machinery, ordered by κ, the survivors shown as peers), `certified_none` (no survivor: a named conflict with the causes, handed to Phase 2S's collision repair where it can be), `abstain` (several survivors nothing separates, or nothing read, or a lone proposal of the 4B: a named residual). The check for `certified_none` comes first, as in Homeostat.
+7. **The 4B proposes and ranks; it never narrows, never confirms** (Law 4 of DETERMINISTIC_SICP: statistical components rank, never fence, never emit content; the guard). The 4B's clauses (each read by the deterministic reader) and its formula proposal (checked by the checker) add candidates to a site's neighborhood if absent, with `origins` naming the proposing source, and the rank of a candidate is the number of distinct proposal sources that proposed it (a source never counts twice). A 4B candidate stands or falls on the strict premises like every other, and what it alone supports is `proposed`, never a premise. Rulings read out of the 4B's text are proposal kind and are never strict: provenance decides the kind and never the label (Regulator's Model §4.4), so the deterministic reader's reading of the 4B's clauses yields candidates, never rulings.
+8. **The confirmer's role changes** (unit 13). It no longer makes anything known: known comes only from sources independent of the 4B (declarations, deterministic rulings, examples, the person's answers). The confirmer stays as an independent second reader of each decided unit (one call per unit, as built). Its `confirmed` is recorded and changes no status. Its dissent is a **doubt**: it withdraws the standing of the deterministic reader's complete reading at the sites it names and widens their rings; it never removes a candidate and never confirms one. So it can cost the person a question; it can never decide a thing true or false.
+9. **The examples tell, and are hypotheses where they only tell** (unit 10; STORY_OF_STORIES §3). As strict premises (unit 8) an example eliminates any candidate that cannot give its stated outcome, per point or per history (the built `example_check`). Across a unit's several point examples, the ternary (agreement, joint absence, contradiction, interactions by the most parsimonious rule) yields **hypotheses**: `proposal`-kind premises, never `known`, applied on their own and used only to order what the strict premises leave. Whether a hypothesis may ever be `interpolated` is a ruling of Rohan's (open question Q2); this phase does not build it.
+10. **One loop** (units 14 and 15). The `read` move closes the sites of the spans that need it. The ladder, the per-span reviewer, the abstention check and the reviewer's use of GSE are retired (GSE proper stays, as a proposal source: Q5); the 4B rungs are proposal sources called only where closure without them ends in `silent`, `abstain` or `certified_none`, or where a doubt names the site. The controller's moves, the move table and the episode are unchanged.
+
+**Coverage and what is not in this phase.** The seeds cover eight outcome labels (RETURN, RAISE, STORE, REMOVE, ADJOIN, INCREMENT, START, KEEP) and a condition clause of single comparisons, membership, and pairs joined by the AND or OR the span holds; a BETWEEN or OTHERWISE clause, a complement, a conditional raise whose class is unnamed, and arithmetic of more than one operation are read by the parser or fall to NONE and the 4B (`silent`). The held-out procedure measures it. No new move. No change to the intent language's terms (the state terms of Phase 2M are what the Pantry's reading is made of). No new operator: the neighborhood's ring is the registry's. No fixed grading set: the held-out procedure below is a report, never a target (Rohan: "It's not an engineering "build target", it's a sanity check"). No score shown to the writer.
+
+#### The sources of Phase 2L, each in its own column
+
+| Source | Kind | Can remove (with its recorded cause) | Cannot |
+|---|---|---|---|
+| Deterministic reader: its complete reading of a site (`ReadRuling`) | strict | every candidate whose coordinates differ from the reading's | anything where the reader read nothing whole; anything once a doubt names the site |
+| Deterministic reader: the rulings of the span's recognised tokens (`TokenRuling`) | strict | candidates that lack what a recognised token states | anything for a token it does not recognise: an unread token rules nothing |
+| Sorts and declarations (`SortPremise`) | strict | a candidate that is ill-sorted against the declared roles, element sorts, abstract values or callables | which of the well-sorted candidates is meant |
+| Examples (`ExamplePremise`, by `example_check`) | strict | a candidate that cannot give an example's stated outcome at its input, or over its calls | what an example does not state; a candidate through a frame default alone (`defeats_default` removes nothing) |
+| The person's answers (`AnswerPremise`) | strict | every candidate but the one chosen, with the answer's authority | none |
+| The telling hypotheses over a unit's examples (`Hypothesis`) | proposal | nothing: shown on their own, used to order | anything |
+| The 4B's clauses and formula proposal | proposal | nothing: they add candidates and rank | anything |
+| The confirmer's doubt | proposal | nothing: it withdraws a `ReadRuling`'s standing and widens the ring at the sites it names | confirm; remove |
+| The separator planner (`equivalent`) | strict | a survivor that agrees with another on every probe of the declared domain | which survivor is intended |
+| The frame default of Phase 2M | default | it is not a closure premise: it is an obligation over the abstract value, as built | it is never promoted |
+
+The relation kinds and what they support: `strict` supports `known`, `default` supports `interpolated`, and `proposal` supports `proposed`. No source of this phase emits a `default` premise (INTENT_LANGUAGE rule 2: "The system never creates one, with one exception: the frame default"); the kind is built and tested on synthetic premises so that a ruling of Rohan's about the example hypotheses (Q2) adds a producer and changes nothing else.
+
+#### The spec's decisions, for the lead to confirm
+
+Needed to make a unit buildable; none is a ruling and none is in the lead's brief. Each can be overruled.
+
+- **L-S1. A site, and its id.** A site is found per span by `reading_neighborhood.sites`: the span is cut into sentences as `gse_code._sentences` cuts it (a span is normally one sentence). If the deterministic reading of the span (the `Reading` the instrument gave, for the callable `gse_code.chosen_callable` names) is `read`, each of its obligations is a site whose candidates include that obligation (`origins` holds `read`). If it is `refused` or `non_bearing`, each *outcome anchor* of the span (a token whose lexicon entry has a label in OUTCOME_LABELS, START and KEEP among them, which are per state role) is a site; a span with no outcome anchor is one site of the whole span. A site's id is `<span id>.k<n>`, n from 1 in text order of its anchor; a candidate's id is `<site id>.c<j>`, j from 1 in ascending order of the candidate's key (L-S2), and `NONE` is `<site id>.c0`. A resolved site's obligations are numbered `<span id>.<n>`, n counting the span's resolved obligations in site order from `number_from`, as the reader numbers them today.
+- **L-S2. A candidate's key, and parsimony.** The key is the string `"<sign>|<render_term(applicability)>|<render_term(body)>"` (`proposal_expr.render_term`); `NONE`'s key is the empty string. The **size** of a candidate is the count of nodes of its body plus its applicability (every `Lit`, `Role`, `Var`, `AtEvent` and `Op` is 1 and its children are counted; a `Quant` or `Comp` is 1 plus its parts; `Lit(True)` is 0); `NONE`'s size is 0. Parsimony orders by (size ascending, key ascending). It is a fixed count, MDL as the Story of Stories names it (§3), and it orders; it never narrows.
+- **L-S3. The 11 coordinates** are named in unit 1; their atoms are text; `features_of` is pure.
+- **L-S4. NONE is bearing-exempt.** `NONE` has no atoms on any coordinate. It is removed only by a premise that says so, and the premises that do are exactly these: a ruling of unit 5 whose coordinate is in `BEARING = ("channel", "effect", "raises")` and whose polarity is `has` or `in`; a `read_ruling` (NONE differs from every reading); an `answer_premise` for another candidate. No other premise removes it (the sorts, the examples, the other rulings and the hypotheses keep it), so a mention (`mentions`) or an operator ruling never makes a sentence bearing. A lone survivor `NONE` ends `resolved` only if a premise **affirms** it (the reader's `non_bearing` claim: a heading, a type restatement, a declared holding sentence); otherwise it is `silent` (nothing was read and nothing was ruled out: the closed-world move that silence is a no is not made).
+- **L-S5. The ring.** `RING_FAMILIES = ("Binding and reference",)`: the registry's `swap_operands` and `substitute_role` (and `rebind_event` for histories) around each seed. A rival of the ring that equals its seed on all eleven coordinates is not a reading-level variant and is dropped (recorded as `not_a_reading`); the families that vary what a sentence's tokens do not name (computation, selection, identity, effects, composition, domain, outcome) stay at the rival layer after the site is resolved, as built. Widening the ring is the doubt's act (unit 13) and the lead's question Q4. The registry's `rivals.generate` skips `proposed` obligations: the ring is asked for each seed taken `known` (as `example_check._as_known` does), and a ring rival is a candidate in its own right with its own status (the premises decide it).
+- **L-S6. Order independence is `close_nodes`' rule, and the examples read only the original knowns (approved by Rohan, 2026-12-09, "Approved").** A premise's test reads the candidate and a frozen `Snapshot` and never another candidate's removal. `Snapshot.known` is the **base**: the obligations that the declarations, the deterministic rulings and the person's answers alone decide (every site closed with no premise of source `example` and no hypothesis; the declared abstract values). The example premises read the base and never the knowns that the examples themselves, or a later round, derived, so a removal by an example never depends on another site's result after it and the removals are monotone across rounds. The run closes the sites twice (first without the examples, giving the base; then with them) and repeats the second closure only where an answer arrived; the bound is `1 + total candidates` closures per answer; a site still changing at the bound is `bounded` (never resolved on the last pass).
+- **L-S7. Status, exactly.** For a survivor `s` of a closed site: `origin_status(s)` is `known` if `s.origins` holds `read`, `generated` or `ring`, else `proposed` (a candidate only the 4B proposed). `best_removal_status(r)` for a removed candidate `r` is the strongest status among the premises that removed it (`strict` is `known`, `default` is `interpolated`; a `proposal` premise never removes). `status(s)` is `weakest(origin_status(s), every best_removal_status(r) for the removed candidates r)`; a site with one candidate has `origin_status` alone. (This is `close_nodes`' "the weakest status of the premises applied", with the removal each rival needed at its strongest, and the origin cap so that a 4B candidate that no strict premise rules or removes stays `proposed`.)
+- **L-S8. A lone proposal is asked, never resolved (approved by Rohan, 2026-12-09, "Approved").** A lone survivor whose origins are all in `("clauses", "formula", "gse", "doubt")` ends `ask` with the code `proposed_only`: "stated by the 4B only". Its obligation is carried `proposed` (never a premise) and the person is asked one yes-or-no question (unit 11, `confirm_question`). A yes enters as `answer_premise(site, n, <that candidate's id>, authority)`, which removes every other candidate and **affirms** the chosen one: an answer-affirmed candidate has `origin_status` `known` (the person's answer is independent of the 4B). A no enters as `answer_premise(..., yes=False)`, which removes only that candidate. Two or more survivors of which any is proposal-only go to `ask` like any plural set. One rule everywhere: the code table, unit 4 and unit 14 say the same.
+- **L-S9. Token rulings are exactly the table of unit 5.** An INPUT token rules `mentions` yes for that role (a sentence that names an input requires the reading to use it): a strict ruling of the deterministic reader, flagged in Q1 because it is stronger than the lead's draft assumed.
+- **L-S10. The sign is ruled only by a read word (approved by Rohan, 2026-12-09, "Approved").** An unread token rules nothing, so there is no list of sign words and no unread-word exception. The `sign` coordinate is ruled by: a negation entry (role `negation` or `outcome_negation`) outside a condition clause, `forbidden`; a modal entry (role `modal`: must, should, shall, will, always), `required`; the outcome verb's own read entry (RETURN, RAISE, STORE, REMOVE, ADJOIN, INCREMENT, START, KEEP) with neither, `required`, as the reader commits an indicative statement. With none of these the sign is unruled and every sign stays a candidate. The cost, said plainly: an unread "may" beside a read outcome verb does not change the ruling (it is unread), so the held-out category (g) measures it.
+- **L-S15. An unread modifier inside a ruled clause makes its rulings defaults (approved by Rohan, 2026-12-09, "Approved").** When the `condition` clause of a site holds a WORD token with no lexicon entry beside a COMPARE, SIGN, MEMBER or ABSENT entry that rules the clause, the clause's `operator` and `binding` rulings (unit 5) are premises of kind `default` and not `strict`: the words as read say one thing, and the unread word might change it ("nearly at least"). Closure then gives the clause as read as the lone survivor of the default level with status `interpolated`, and unit 4 makes that ending `ask`: its peers are the strict-level survivors (the clause as read and its neighbors over the same operands and the other comparators), so the unread word costs a question and is never assumed away. The `mentions` rulings of the clause stay strict. A clause the condition parser reads whole, and an unread word outside both the condition and the outcome clause, make no default.
+- **L-S11. The equivalence collapse keeps the strongest origin (approved by Rohan, 2026-12-09, "Approved").** Survivors that the separator planner finds `agreeing` with the first survivor (the lowest key) are removed with the cause `equivalent` (source `separator`, kind strict) and the class they and the first form is **represented** by its member of the strongest origin: a candidate whose origins hold a deterministic origin (`read`, `generated`, `ring`) over one the 4B only proposed; ties by key; the representative takes the union of the class's origins. A 4B candidate therefore never removes a known one. The representative and the remaining survivors are the peers of `ask`.
+- **L-S12. Proposal rung economy.** The 4B's clauses are asked for a site only when its closure without the 4B ends `silent`, `abstain` or `certified_none`, or when a doubt names it; its formula proposal, and with it the GSE subprocess, only when the clauses added no candidate that survived. A site that ends `resolved` or `ask` asks the 4B nothing (a proposal cannot narrow, and an `ask` is the person's).
+- **L-S13. The unit's confirmer is called once per decided unit at the digest of its restatement**, as `state.units_due` decides today, with the unit's resolved and proposed obligations; its `confirmed` and `abstained` are recorded (`Confirmation`) and change nothing else.
+- **L-S14. Codes.** Seven rows of a source `closure` (below); three rows retired (the Independent reviewer's); the count is 137 (133 + 7 - 3): only the Independent reviewer's three rows are retired, because GSE stays as a proposal source (Q5, decided). Phase 2K's counts are rebased by four (K5 makes it 142, K6 143).
+
+#### Open questions, for Rohan
+
+None is open. Q1 to Q7 were put by the spec and decided by the lead on 2026-12-09, each with its source; they stay numbered because the units cite them. Each can be overruled by a ruling.
+
+- **Q1 (decided). A deterministic complete reading and its token rulings are `known`,** with no confirmer: the reader is an independent, rule-derived source, a deterministic function of the brief's words and not a 4B (TrialLedger: "Known is a source fact or a strict conclusion from known premises"). A named input as a strict ruling (L-S9) is part of this decision.
+- **Q2 (decided). The example hypotheses stay `proposal` kind, ordering only** (STORY_OF_STORIES §3: the common elements are "a prior and not a conclusion"). No `interpolated` is made (INTENT_LANGUAGE rule 2).
+- **Q3 and Q7 (decided). The confirmer is kept as an audit; its dissent can only add a doubt,** which costs a question and never removes or confirms (the guard, THE_REGULATORS_MODEL §4.4). Phase 2C's acceptance check 4 is restated: "a planted addition **from the 4B** is `proposed` and never known" (a candidate only the 4B proposed stays `proposed`, whatever the confirmer says); a dissent from a reading the deterministic reader read whole records a doubt, the status stays, and on a sentence whose own tokens determine the reading it changes nothing.
+- **Q4 (decided). The ring is binding-only (L-S5),** widened by a doubt (unit 13).
+- **Q5 (decided). GSE stays, as a proposal source** (Rohan: "GSE is the intended *final* reader"): `gse_reader.py` and its three rows stay; a signed obligation it produces is a candidate with origin `gse` (unit 9), proposal kind; its role as the per-span reviewer's cross-check is retired with the reviewer. The count is 137.
+- **Q6 (decided). Every history example is lifted** (unit 12): where the floor model does not determine a step's before-state, the step is lifted by replaying the example's own earlier calls under the admitted reading, so that a `certified_none` caused by a history example reaches the collision repair; this extends Phase 2M's M-S10, which lifted only the steps the floor determined, and a step lifted through a frame default rests on it (`rests_on`).
+
+#### Codes Phase 2L adds
+
+Not yet in The code table. The first unit to need the source adds its rows (unit 2), by the practice of 2C and 2M: after the Frame default rows (which follow Partition), the source name in `codes.SOURCES` and `codes.TABLE`, `SOURCE_NAMES["Closure"] = "closure"` in `tests/test_codes.py`, and the count moved in the same commit. The count is 133 now; unit 2 makes it 140, and unit 15 (which retires the Independent reviewer's three rows) makes it 137. The key is the pair (source, code).
+
+| Source | Code | Remedy | Consumer |
+|---|---|---|---|
+| Closure | resolved | one survivor: the site is decided; its status is its weakest support, and a `known` or `interpolated` one is a premise | `state.py`, the solver |
+| Closure | ask | several survivors that a probe separates: put the highest-κ question to the person, the survivors as peers; the answer is a strict premise | `questions.py`, `ask` |
+| Closure | certified_none | no survivor: a named conflict with the causes that removed each candidate; where its causes are a reading and an example, the reading is admitted and Phase 2S's collision repair asks; else hand back naming it | `reading_conflict.py`, `ask`, `hand_back` |
+| Closure | abstain | several survivors no probe separates (`no_separator`): the survivors are a named residual; the writer's DOF⁰ where every survivor agrees | `report.py`, `deliver`, `hand_back` |
+| Closure | silent | nothing was read and nothing was ruled out: the 4B's clauses and formula proposal are asked for candidates; if none survives, the person is asked to restate | `reading_proposals.py`, `ask` |
+| Closure | proposed_only | a lone survivor that only the 4B proposed ("stated by the 4B only"): it stays `proposed`, never a premise; the person is asked one yes-or-no question, and a yes is an answer premise that makes it known | `questions.py`, `ask` |
+| Closure | bounded | the neighborhood was cut by the ceiling: not settled, never treated as resolved; carried as a named residual | `report.py`, `deliver`, `hand_back` |
+
+The remedies and consumers of these existing rows change in their text (their keys do not): Deterministic reader `read` ("the obligations are the site's complete reading, a strict premise; the unit's confirmer is a second reader and promotes nothing"), `non_bearing` ("the reader's affirmation that the span states nothing: a premise that affirms NONE"), `refused` ("the span is not refused: its recognised tokens rule, its seeds are generated, and closure decides"); Clauses `proposed` ("each clause goes through the deterministic reader and its obligations join the neighborhood as candidates, proposal kind"), `abstained` ("no candidate is added"), `unattested` ("no candidate is added from this reply; ask again within the reading budget"), `skipped`; Reader `proposed` ("the entry, checked, joins the neighborhood as a candidate, proposal kind"), `abstained` ("no candidate is added"); Proposal checker `admitted` ("the proposal joins the neighborhood as a candidate"), `syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch` ("no candidate is added from this entry"; the consumer is `reading_proposals.py`); Example check `consistent` ("the candidate stands"), `contradicts_example` ("the candidate is removed, cause: the example's lines"), `bounded` ("the candidate is not removed and the site is `bounded`"), `unsupported_query` (same), `not_decidable` ("the candidate stands; a named residual"), `defeats_default` ("the candidate stands; the default is suspended and reported"); Confirmer `confirmed` ("recorded; changes no status"), `abstained` ("recorded"), `unattested` ("not acted on"), `addition`, `omission`, `contradiction`, `decided_but_open`, `open_but_decided` ("a doubt at the spans the dissent names: the site's complete reading loses its standing and its ring is widened"); Controller `read` ("the sites of the spans that need it are closed; the 4B's clauses and formula proposal are asked only where L-S12 says; the units that are due are audited by the confirmer"); Admission, Solver and the rest unchanged.
+
+#### Held-out evaluation, a procedure of the phase
+
+Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ran theirs ("a sanity check"). A report, never a target; a number is never shown to the writer.
+
+1. **The categories** (names only; the worker sees no entry of the lexicon, no sentence of the corpus, no row of this section): (a) class sentences with a mutator whose noun phrase contains a word the lexicon lacks; (b) the same with two parameters of the key's sort; (c) function sentences with a comparator word the lexicon lacks; (d) sentences stating one thing the lexicon reads and one it does not; (e) controls: sentences that state no requirement (headings, definitions, rationale), written to be read as `NONE`; (f) controls: sentences stating two incompatible things; (g) sentences whose only unread word changes the sign ("never", "may"); (h) conditional sentences with one unread word in the condition clause and the outcome read; (i) conditional sentences with the condition read and one unread word in the outcome; (j) START and KEEP sentences with one unread word; (k) conditional sentences with a connective, with BETWEEN, and with OTHERWISE (outside the seeds: expected to fall to NONE and the 4B).
+2. **The set.** A separate worker, which has not read the reader, the lexicon, the corpus or this section, writes N function briefs and N class briefs blind (N fixed by the lead), with for every sentence the obligations it intends, in the canonical notation the lead gives it. The lead reads every pair and strikes one whose intended obligations do not say what it says.
+3. **Measures**, per category: (i) the fraction of sites `resolved`; (ii) of those, the fraction whose obligation equals the intended one exactly; (iii) the number of controls read as an obligation (it should be 0); (iv) questions asked per sentence and the fraction of those that the intended reading was among; (v) the fraction of `certified_none`, `abstain`, `silent` and `proposed_only`; (vi) for every resolved site resting on a token ruling of INPUT mention (L-S9), whether the reading is the intended one; (vii) how many sentences the old ladder read that the closure does not resolve, and the reverse.
+4. **Keeping.** A coordinate ruling or a shape of unit 7 is kept only if (i) rises and neither (ii) nor (iii) is worse, per entry against the build without it. L-S9 and the ring are kept while (ii) and (iii) hold; a fall is reported to the lead and Rohan, who decide (Q1, Q4). One set serves one decision round; the set is never committed.
+5. **The corpus** (`experiments/stress-20261205/MANIFEST.json`) is re-run as a report: the sites by ending, the questions per brief, the spans the old ladder read and the closure reads, before and after. Never a target.
+6. The results are recorded in this section, counts and decisions, never the sentences.
+
+#### Modules of Phase 2L
+
+| Module | Concern | Tier | Built |
+|---|---|---|---|
+| `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md`, `BUILD_SPEC.md` | 0: the documents | Haiku | not built |
+| `reading_coordinates.py` | 1: the eleven coordinates and `features_of` | Haiku | not built |
+| `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | not built |
+| `reading_types.py`, `reading_closure.py` | 3: candidate, premise, removal, closed site; the closure, its causes, its statuses, its order independence | Haiku | not built |
+| `reading_endings.py` | 4: the four endings and their codes | Haiku | not built |
+| `reading_rulings.py` | 5: tokens to rulings; a complete reading to a ruling | Haiku | not built |
+| `gse_code_state.py`, `gse_code_operators.py` | 6: the builders by slots, behaviour unchanged | Sonnet | not built |
+| `reading_neighborhood.py` | 7: sites, anchors, shapes, seeds, the ring, `NONE`, the ceiling | Sonnet | not built |
+| `reading_premises.py` | 8: sorts, the examples, the answers, the affirmations | Haiku | not built |
+| `reading_proposals.py` | 9: the 4B's clauses and formula proposal as candidates and rank | Haiku | not built |
+| `reading_tellings.py` | 10: the ternary hypotheses over a unit's examples | Haiku | not built |
+| `reading_ask.py`, `questions.py` | 11: survivors as peers, the separation, the question, the answer | Sonnet | not built |
+| `reading_conflict.py` | 12: a certified nothing handed to the collision repair | Sonnet | not built |
+| `reading_doubts.py`, `confirm_acts.py` | 13: the confirmer's dissent as a doubt | Haiku | not built |
+| `state.py`, `next_move.py`, `run.py`, `cli.py`, `record.py`, `episode.py`, `report.py`, `budget.py`, `confirm_acts.py`, the tests and fixtures that build a `State` or `Instruments` | 14: the one loop: closed sites in the state, the rounds, the 4B's proposals, the audit, the answers (one commit, the gate green) | Sonnet | not built |
+| `review.py`, `budget.py`, `codes.py`, what `grep` finds uncalled, their tests | 15: what is retired | Sonnet | not built |
+| the documents | 16: these rows and the rules that changed | Haiku | not built |
+| `tests/test_closure_acceptance.py` | 17: the acceptance of the phase | Sonnet | not built |
+
+#### Order of Phase 2L
+
+Unit 0 is written with this section. Units 1, 2 and 6 have no dependency (6 changes no behaviour). Unit 3 needs 1 and 2. Unit 4 needs 3. Unit 5 needs 1 and 3 and the built lexicon. Unit 7 needs 1, 3, 5 and 6. Unit 8 needs 1 and 3 and the built `example_check`. Unit 9 needs 3, 4 and 7. Unit 10 needs 1 and 3. Unit 11 needs 3, 4 and 7 and the built separators, resolvers and questions. Unit 12 needs 3, 4 and 8. Unit 13 needs 3, 4 and 7. Unit 14 needs 4, 7, 8, 9, 11, 12 and 13. Unit 15 needs 14. Unit 16 needs 15. Unit 17 needs 16. They are built one at a time, in the order 1 to 17, which respects every dependency. Phase 2K builds after this phase: it reads known obligations and the partition, which a closure's `resolved` sites give as before.
+
+**Parallelism, for a workflow.** The rounds say what depends on what; one writer at a time on `main` still holds. Round A: 1, 2, 6. Round B: 3. Round C: 4, 5, 8, 10. Round D: 7. Round E: 9, 11, 12, 13. Round F: 14. Round G: 15. Round H: 16. Round I: 17. Within a round the units share no file (checked against the Files lines of the units).
+
+The tests in every unit are written first and run failing. Every table below uses the frames above.
+
+#### 2L unit 0: the documents (written with this section)
+
+Purpose. The language's account of reading as closure, where the language is stated.
+
+Files. `docs/SEMANTIC_COMPUTER.md` (Parts, item 2; The contract from the brief: The ladder and Status marked superseded; the source table's rows for Deterministic reader, Clauses, Reader and Confirmer, and a Closure row; a section Reading as closure; the rows of the GSE reader and the Independent reviewer, the moves table's `read` row and Parts item 8 stay as built until unit 16), `docs/INTENT_LANGUAGE.md` (rule 2's sentences about a reading becoming `known` when its unit's confirmation confirms; The reader, with the paragraph on GSE proper kept until Q5 is ruled), `docs/BUILD_SPEC.md` (this section; the Rulings line; Order; Tiers; Phase 2K's text that cites the ladder, the per-span reviewer or a count). `docs/THESIS.md` is not changed. `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched. Depends on. Nothing. Tier Haiku. Marked written, not committed, until the lead has read it.
+
+Tests. None of its own; every test that reads a document (`tests/test_codes.py`, `tests/test_rivals.py`, `tests/test_manifest.py`, the acceptance and reader tests) passes unchanged.
+
+#### 2L unit 1: `reading_coordinates.py`, the coordinates of a reading
+
+Purpose. Design item 2: the dimensions a candidate obligation is ruled on, as eleven pure functions of an obligation, so that a source can rule one coordinate yes, in or no, or leave it unruled. Replaces: nothing.
+
+Files. `uroboros/reading_coordinates.py`, `tests/test_reading_coordinates.py`, the module row. Depends on. Nothing. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+COORDINATES = ("scope", "sign", "channel", "raises", "effect", "state_role", "mentions", "operator", "condition", "literals", "binding")
+BEARING = ("channel", "effect", "raises")          # the coordinates whose has/in rulings remove NONE (L-S4)
+POLARITIES = ("has", "in", "not")
+features_of(candidate_obligation, brief) -> dict[str, frozenset[str]]
+    # candidate_obligation: an Obligation, a HistoryObligation or None (NONE). Every coordinate is a key. None: every coordinate is frozenset().
+holds(polarity, atoms, value) -> bool
+    # has: every atom is matched by a value atom; in: some atom is; not: none is. ValueError for another polarity.
+    # an atom matches a value atom if equal, or if it begins "*:" and its text after "*:" equals the value atom's text after its first two colon-separated fields
+    # (the prefix a or b and the path), so "*:ge/0=role:n" matches "a:root:ge/0=role:n" and "b:1:ge/0=role:n".
+```
+
+Rules for `features_of` of an `Obligation` `ob`, with `body` and `applic` its body and applicability, `callable` the declared callable whose path is `ob.scope.unit.path` (None if none), `inputs` its parameter names (empty if no callable), and `result` the name of the callable's role that is no parameter (`brief.roles_for`; None if none):
+
+1. `scope`: `{".".join(ob.scope.unit.path)}`. `sign`: `{ob.sign}`.
+2. `channel`: `{"raise"}` if `body` has a `Lit` whose value is a `values.Raised` as an argument of an `eq` or `ne`; else `{"state"}` if `terms.at_events(body)` holds a pair whose event is `"after"`; else `{"input"}` if `obligations.is_precondition(ob, inputs)`; else `{"return"}`. A `HistoryObligation` has channel `{"history"}`.
+3. `raises`: `{E}` for each `Raised(E)` literal of `body`.
+4. `effect` (only when channel is `state`; else empty). The conjuncts of `body` (flatten `and`); for each conjunct of the form `eq(AtEvent(r, "after"), T)` (either order): `T` an `Op` named `put` or `append`: `store`; `delete` or `tail`: `remove`; `adjoin`: `adjoin`; `add` whose first argument is `AtEvent(r, "before")`: `increment`; `T == AtEvent(r, "before")`: `keep`; `T` a `Lit`: `start`; any other `T`, and any conjunct that reads `after` in another form: `other`.
+5. `state_role`: `{r}` for each `(r, "after")` of `at_events(body)`.
+6. `mentions`: `{"role:" + n}` for each name `n` of `free_roles(body) | free_roles(applic)` that is not a name of `at_events(body | applic)` and is not `result`.
+7. `operator`: `{"op:" + name}` for every `Op` of `body` and of `applic` at any depth (a `Quant` gives `op:all` or `op:any`, a `Comp` `op:filter` or `op:map`).
+8. `condition`: `{"unconditional"}` if `applic == Lit(True)`; else `{"role:" + n for n in free_roles(applic)} | {"op:" + name for every Op of applic}`.
+9. `literals`: `{"lit:" + repr(v)}` for each `Lit` of `body` and, unless `applic == Lit(True)`, of `applic`; a `Raised(E)` literal is `"lit:raises(E)"`.
+10. `binding`: for each `Op` of `body` (prefix `b`) and of `applic` (prefix `a`) in pre-order, with its path `p` (the child indices, joined by `.`; `root` for the empty path), and for each argument index `i` whose argument is a leaf (`Lit`, `Role`, `Var`, `AtEvent`): the atom `"<prefix>:<p>:<name>/<i>=<leaf>"`, where `<leaf>` is `role:x`, `lit:<repr>`, `var:x` or `at:<r>@<event>`.
+
+Tests that must fail before the unit exists (the Pantry frame; `P` is the reading `eq(after.quantities, put(before.quantities, name, amount))` scoped to `m.Pantry.add`):
+
+| Case | Expected |
+|---|---|
+| `features_of(P)["channel"]`, `["effect"]`, `["state_role"]` | `{"state"}`, `{"store"}`, `{"quantities"}` |
+| `features_of(P)["mentions"]` | `{"role:name", "role:amount"}` |
+| `features_of(P)["operator"]` | `{"op:eq", "op:put"}` |
+| `holds("has", {"*:ge/0=role:n"}, {"a:root:ge/0=role:n"})`; `holds("in", {"*:ge/0=role:n"}, {"b:1:ge/0=role:cap"})` | True; False |
+| `features_of(P)["binding"]` | `{"b:root:eq/0=at:quantities@after", "b:1:put/0=at:quantities@before", "b:1:put/1=role:name", "b:1:put/2=role:amount"}` |
+| `P` with the key and the value swapped | equal in every coordinate but `binding` |
+| `features_of(P)["condition"]`, `["literals"]`, `["raises"]` | `{"unconditional"}`, `frozenset()`, `frozenset()` |
+| C1's reading `eq(result, getitem(before.entries, name))` at `m.Ledger.count` | channel `{"return"}`, effect empty, state_role empty, mentions `{"role:name"}` |
+| `eq(result, raises(ValueError))` under `n < 0` at `m.f` | channel `{"raise"}`, raises `{"ValueError"}`, condition `{"role:n", "op:lt"}`, operator `{"op:eq", "op:lt"}`, literals `{"lit:raises(ValueError)", "lit:0"}` |
+| a precondition `ge(high, low)` of `clamp` | channel `{"input"}` |
+| `features_of(None)` | every coordinate `frozenset()`; the keys are exactly `COORDINATES` |
+| `holds("has", {a, b}, {a})`; `holds("in", {a, b}, {a})`; `holds("not", {a, b}, {c})` | False; True; True |
+| `holds("some", ...)` | ValueError |
+| the same obligation twice | equal results (pure) |
+
+#### 2L unit 2: `codes.py`, the Closure source's rows
+
+Purpose. The codes of the four endings and their kinds, in the one code table, so that every later unit imports them. Replaces: nothing (the retirements are unit 15's).
+
+Files. `uroboros/codes.py` (the `closure` source and its seven rows, after the Frame default rows), `tests/test_codes.py` (`SOURCE_NAMES["Closure"] = "closure"`; the count 133 to 140), `tests/test_reader_register_acceptance.py::test_check_5_the_code_table_count_is_133` and `tests/test_state_acceptance.py::test_10_the_code_table_count_is_133` (each asserts the count: they are 140 from this unit and are named for the count, so the name is changed with the number; `grep -rn "133\|len(codes.TABLE)" tests/` finds them all), the code table of this document gains the seven rows of Codes Phase 2L adds, in that order, after the Frame default rows. Depends on. Nothing. Tier Haiku.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `codes.codes_of("closure")` | `("resolved", "ask", "certified_none", "abstain", "silent", "proposed_only", "bounded")` |
+| `len(codes.TABLE)` | 140 |
+| every existing row | unchanged, in order |
+| the rows of this document's code table and `codes.TABLE` | equal row for row |
+
+#### 2L unit 3: `reading_types.py` and `reading_closure.py`, the closure
+
+Purpose. Design items 4 and 5: a site's candidates narrowed by premises to a fixed point independent of order, every removal recorded with its cause, statuses as the weakest support, duplicates of one source counted once. Replaces: nothing. (`close_nodes`' rule, L-S6.)
+
+Files. `uroboros/reading_types.py`, `uroboros/reading_closure.py`, `tests/test_reading_closure.py`, the module row. Depends on. Units 1 and 2. Tier Haiku.
+
+Frozen interface (pure; standard library and the language's types only).
+
+```
+KINDS = ("strict", "default", "proposal")
+STATUS_OF_KIND = {"strict": "known", "default": "interpolated", "proposal": "proposed"}
+ORIGINS = ("read", "generated", "ring", "clauses", "formula", "gse", "doubt")
+DETERMINISTIC_ORIGINS = ("read", "generated", "ring")
+Candidate(id, obligation, origins, key, size)    # frozen. obligation: Obligation | HistoryObligation | None (None is NONE: key "" and size 0, else ValueError).
+                                                 # origins: a non-empty frozenset within ORIGINS, else ValueError. id: str.
+Snapshot(brief, examples, known, ceiling)        # frozen. examples: the compiled example obligations; known: the base (L-S6): the obligations the declarations, the deterministic rulings and the answers alone decide; never what an example or a later round derived.
+Premise(id, source, kind, identity, test, affirms=())
+    # frozen; test: Callable[[Candidate, Snapshot], str | None] with compare=False and repr hidden: None keeps the candidate, a str removes it and is the cause.
+    # kind in KINDS else ValueError. affirms: candidate ids this premise positively supports (a strict premise that says "this reading, and no other": the reader's non_bearing for NONE).
+Removal(candidate_id, premise_id, source, kind, cause)           # frozen
+Alternative(premise_id, survivors)                               # frozen: a proposal premise applied on its own to the strict and default closure
+Closed(site_id, candidates, premises, removals, survivors, strict_survivors, statuses, alternatives, duplicates, suspended, affirmed)
+    # frozen. candidates in id order; premises: the premises after dedupe, in id order; removals: strict premises first, then default, each in (premise id, candidate id) order;
+    # survivors: ids in candidate-id order; statuses: ((id, status), ...) for the survivors; alternatives: one per proposal premise in id order;
+    # duplicates: ids of premises dropped for repeating a (source, identity) already held; suspended: ids of default premises set aside; affirmed: ids a held premise affirms.
+close(site_id, candidates, premises, snapshot) -> Closed
+origin_status(candidate, affirmed_by_answer=False) -> str   # "known" if candidate.origins holds a DETERMINISTIC_ORIGINS member or an answer premise affirms it, else "proposed"
+status_of(survivor_id, closed) -> str            # L-S7
+candidate_key(obligation) -> str; candidate_size(obligation) -> int       # L-S2 (the key and the size)
+```
+
+Rules for `close`.
+
+1. Candidate ids must be distinct (ValueError otherwise). Candidates and premises are processed in id order, whatever order they are given in.
+2. **Duplicates.** Premises with the same `(source, identity)` count once: the lowest id stays, the others' ids go to `duplicates`, and they remove nothing and affirm nothing. ("Duplicate representations do not establish independent support.")
+3. **The strict level.** For each strict premise, each candidate: a str from `test` is a `Removal` and the candidate is out. A candidate already out is still tested (every premise's removal of it is recorded; the cause set of a conflict is complete). `test` is called with a candidate and the one `Snapshot` and nothing else: a premise never reads another candidate's state (L-S6).
+4. **The default level.** The strict survivors are tested by each default premise in the same way; a default premise's removals are recorded with kind `default`. If the strict level leaves none, the default level is not applied. If the default level would leave none (and the strict level some), the defaults are **suspended together**: every default premise that removed something goes to `suspended`, none chosen by order, their removals are not in `removals`, and the survivors are the strict ones (TrialLedger: "conflicting defaults are suspended and reported, not selected by order").
+5. **Survivors.** `strict_survivors` are the candidates the strict level leaves. If the default level leaves exactly one candidate, it is the survivor. Otherwise the survivors are the strict level's: a default narrows only to a single survivor, and never narrows an `ask` (L-S7 note).
+6. **Proposal premises** never remove: each is applied alone to the survivors and gives an `Alternative(premise id, ids it keeps)`; the survivors are not changed.
+7. `statuses` are `status_of` of each survivor: `weakest(origin_status(s, affirmed by a premise of source answer), best_removal_status(r) for every removed candidate r)` where `best_removal_status(r)` is the strongest `STATUS_OF_KIND` among the removals of `r` that are in `removals`; a closed site with one candidate has `origin_status` alone (`obligations.weakest`).
+8. `affirmed` is the union of `affirms` of the premises held (after dedupe).
+9. The result is a pure function of the **set** of candidates and the **set** of premises and the snapshot: every ordering of the inputs gives an equal `Closed`.
+
+Tests that must fail before the unit exists (candidates `a`, `b`, `c` with origins `{"generated"}` unless stated; a premise is written `S(kills)` strict removing the named candidates):
+
+| Case | Expected |
+|---|---|
+| `S(b)` and `S(c)` | survivors `(a,)`, status `known`; removals: b by the first, c by the second, each with its cause |
+| `S(b)` and a default premise removing `c` | survivors `(a,)`, status `interpolated`; the default's removal is recorded with kind `default` |
+| `S(a, b, c)` | survivors `()`; every removal recorded: the cause set is complete |
+| a default premise removing `a`, `b`, `c`, with `S(c)` | survivors `(a, b)`; `suspended` names the default; its removals are not in `removals` |
+| `S(c)`, and two default premises, one removing `a` and one removing `b` | the strict survivors are `(a, b)`; the defaults together would leave none, so both are in `suspended`, none chosen by order, and the survivors are `(a, b)` |
+| a default removing `b`, `S(c)` | survivors `(a,)` (a default decides a lone survivor); and with no `S(c)` and a default removing `b` the survivors are `(a, c)` still (a default never narrows two) |
+| two premises of one source and one identity, both removing `b` | one removal; the higher id in `duplicates` |
+| the same two with different identities | two removals |
+| a proposal premise whose test removes `b` | survivors unchanged; one `Alternative` listing the survivors without `b` |
+| a candidate with origins `{"clauses"}` alone, no premise | survivors `(it,)`, status `proposed` (never `known`) |
+| a candidate with origins `{"clauses"}` and `S(a)` removing the only other (generated) candidate | survivors `(it,)`, status `proposed` (the origin caps it) |
+| a candidate with origins `{"clauses", "generated"}` alone | status `known` |
+| six premises (strict and default) over four candidates, all 720 orderings | one equal `Closed` |
+| the candidates shuffled | one equal `Closed` |
+| two candidates with one id | ValueError |
+| `Premise` of kind `"sure"`; `Candidate` with no origin; `Candidate(None, ...)` with a non-empty key | ValueError |
+| a premise whose test raises ValueError | the ValueError propagates (nothing is swallowed) |
+| `candidate_size` of the body `eq(after.q, put(before.q, name, amount))` with applicability `Lit(True)` | 6 (eq, after.q, put, before.q, name, amount; the true applicability is 0) |
+| `candidate_key` of the same, sign required | `required\|True\|eq(after.q, put(before.q, name, amount))` (the text `render_term` gives; `Lit(True)` renders as `True`) |
+
+#### 2L unit 4: `reading_endings.py`, the four endings
+
+Purpose. Design item 6: a closed site ends `resolved`, `ask`, `certified_none` or `abstain`, with a code for each of the three kinds of abstention and for the bound, the check for a certified nothing coming first. Replaces: nothing.
+
+Files. `uroboros/reading_endings.py`, `tests/test_reading_endings.py`, the module row. Depends on. Unit 3. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+ENDINGS = ("resolved", "ask", "certified_none", "abstain")
+Ending(code, survivors, status, detail)       # frozen. code in codes.codes_of("closure"); survivors: ids; status: str | None; detail: text
+ending_of(closed, verdicts, bounded) -> Ending
+    # verdicts: a mapping from each survivor id but the first (in key order, L-S11: the lowest key; it carries no preference) to its separation code against the first:
+    # "separating", "agreeing", "no_probe" or "bounded" (reading_ask computes them; {} when there are fewer than two survivors).
+    # bounded: the neighborhood was cut by the ceiling (reading_neighborhood).
+ending_name(code) -> str                      # the ending a code belongs to: resolved; ask for ask and proposed_only; certified_none; abstain for abstain, silent, bounded
+```
+
+Rules, in this order (Homeostat's: the check for a certified nothing precedes the check for a resolved answer).
+
+1. No survivor: `certified_none`, survivors `()`, status None, detail `"removed: "` followed by each removal's `"<candidate id> by <premise id>: <cause>"`, joined by `"; "`, in `removals` order.
+2. `bounded` is true: `bounded`, the survivors kept, status None, detail the neighborhood's.
+3. Let the **collapsed** survivors be the survivors minus those whose verdict is `agreeing` (each is recorded in the detail as `"<id> equivalent to <first id>"`; L-S11).
+4. One collapsed survivor `s`: if `s` is NONE (its candidate has no obligation): `resolved` if `s` is in `closed.affirmed`, status `known`; else `silent`, status None. If `s`'s origins are all in `("clauses", "formula", "gse", "doubt")`: unless `s` is in `closed.affirmed` by an `answer` premise: `proposed_only` (an `ask`, L-S8), status None, its detail "stated by the 4B only" and the origins. Otherwise, if `closed.statuses[s]` is `interpolated` (it rests on a `default` premise: the unread modifier of unit 5): `ask` with the survivors `closed.strict_survivors`, status None, its detail naming the default premise (L-S15). Otherwise `resolved`, status `closed.statuses[s]`.
+5. Two or more collapsed survivors: if any verdict among them is `bounded`: `bounded`. Else if any is `separating`: `ask` with the collapsed survivors, status None. Else `abstain`, detail `"no_separator"`, the survivors listed.
+
+Tests that must fail before the unit exists (closed sites built with `reading_closure.close` over synthetic candidates):
+
+| Case | Expected |
+|---|---|
+| no survivor, two removals | `certified_none`; the detail names both candidate ids and both premise ids and causes |
+| no survivor and `bounded=True` | `certified_none` (the check for a certified nothing is first) |
+| one generated survivor removed rivals by strict premises | `resolved`, status `known` |
+| the same with a default premise doing the removing | `resolved`, status `interpolated` |
+| one survivor only the 4B proposed, rivals struck by strict premises | `proposed_only` (an `ask`), status None |
+| the same, a premise of source `answer` affirms it | `resolved`, status `known` |
+| one survivor resting on a default premise, the strict level leaving four | `ask` with the four strict survivors, the detail names the default |
+| one survivor with origins `{"clauses", "generated"}` | `resolved` |
+| the lone survivor is NONE and nothing affirms it | `silent` |
+| the lone survivor is NONE and a premise affirms it | `resolved`, status `known` |
+| two survivors, verdict `separating` | `ask` |
+| two survivors, verdict `agreeing` | `resolved` on the first; the detail names the equivalent one |
+| two survivors, verdict `no_probe` | `abstain`, detail `no_separator` |
+| two survivors, verdict `bounded` | `bounded` |
+| three survivors, verdicts `agreeing` and `separating` | `ask` with two survivors (the agreeing one collapsed) |
+| `bounded=True` with two survivors | `bounded` |
+| `ending_name("silent")`, `("proposed_only")`, `("resolved")` | `abstain`, `ask`, `resolved` |
+| a verdict mapping that names an id that is not a survivor | ValueError |
+
+#### 2L unit 5: `reading_rulings.py`, tokens and complete readings as premises
+
+Purpose. Design item 4, the deterministic reader's column: the complete reading of a site, and the partial rulings of the tokens it recognises, each a strict premise with a cause; an unread token rules nothing. Replaces: the coverage gate's refusal of a span for an unread token (the reader's own refusal stays as built: it is what `read` calls an incomplete reading).
+
+Files. `uroboros/reading_rulings.py`, `tests/test_reading_rulings.py`, the module row. Depends on. Units 1 and 3 and the built lexicon and tokens. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+SOURCE = "reader"
+window_of(tokens, anchor_index, lexicon, registers) -> tuple[int, int]
+    # the half-open range of token indexes of the clause around the anchor: the maximal run containing it with no PUNCT token whose text is in gse_code_parse.STOPS and no token whose lexicon entry has the label AND, OR or OTHERWISE
+condition_clause(tokens, window, lexicon, registers) -> tuple[int, int] | None
+    # the half-open token range of the clause that states when the outcome applies: after an IMPLIES token inside the window ("returns 0 when n is at least cap"), to the first STOP token, OUTCOME-label token or the window's end;
+    # or, when the window begins after a STOP and the clause before it begins with an IMPLIES token ("when n is at least cap, return 0"), that clause after the IMPLIES; else None
+rulings_of_tokens(tokens, window, lexicon, frame, site_id, condition=None) -> tuple[Premise, ...]
+condition_ruling(term, site_id) -> Premise     # strict, source reader, id <site>.cond, identity "condition:" + render_term(term): removes every candidate with an obligation whose applicability is not term; keeps NONE
+read_ruling(obligation, site_id, brief) -> Premise
+affirm_none(site_id, why) -> Premise
+```
+
+Rules for `rulings_of_tokens`. The words of the window are formed as `gse_code_parse.Reader` forms them (`str(t.value)` for a WORD token, `"<KIND>"` otherwise); at each index the longest lexicon entry within `frame.registers` is looked up (`Lexicon.lookup`), and the window advances past its length (one token if none). Each premise is strict, source `reader`, id `<site_id>.r<n>` (n from 1 in window order), identity `"<coordinate>:<polarity>:<sorted atoms joined by ,>"`, test `holds(polarity, atoms, features_of(candidate.obligation, brief)[coordinate])` negated: the cause is `"<coordinate> <polarity> <atoms>: the word <text!r> states it"`. A premise on a coordinate in `BEARING` with polarity `has` or `in` removes `NONE` (empty features); on any other coordinate it never removes `NONE` (L-S4). The table:
+
+| Token or entry | Rulings |
+|---|---|
+| entry label STORE, REMOVE, ADJOIN, INCREMENT | `channel in {state}`; `effect in {store}`, `{remove}`, `{adjoin}`, `{increment}` |
+| entry label START, KEEP | `channel in {state}`; `effect in {start}`, `{keep}` |
+| entry label RETURN | `channel in {return}` |
+| entry label RAISE | `channel in {raise}` |
+| entry label COMPARE or SIGN with `signs` S, one of the six named sets | `operator in {op:N}`, N being `COMPARISON_OF_SET[S]` of `gse_code_operators`, when no negation entry lies in the comparison's clause (the `condition` range if the entry is inside it, else the window); `{op:N'}`, N' that of the complement set (`ALL_SIGNS - S`), when a negation entry does. Call this the **allowed set** (one operator name). And `binding in {"*:M/0=<subject leaf>" for M in the allowed set}` where the subject is the nearest INPUT token before the entry in its clause, and `binding in {"*:M/1=<object leaf>" ...}` where the object is the nearest INPUT, NUMBER or STRING token after it (SIGN has the subject only); a leaf is `role:x` or `lit:<repr>`. |
+| entry label ADD, SUB, MUL, DIV | `operator has {op:add}`, `{op:sub}`, `{op:mul}`, `{op:truediv}` |
+| entry label ROUND_DOWN, INT_PART | `operator has {op:floordiv}`, `{op:trunc}` |
+| entry label IMPLIES | `condition not {unconditional}` |
+| entry label MEMBER, ABSENT | `operator has {op:in}`, `{op:not_in}` |
+| EXCEPTION token E | `raises has {E}` |
+| INPUT token x | `mentions has {role:x}` |
+| a modal entry (role `modal`) in the window | `sign in {required}` |
+| a bearing entry (STORE, REMOVE, ADJOIN, INCREMENT, START, KEEP, RETURN, RAISE) with no negation entry in the window outside the `condition` range and no modal entry | `sign in {required}` (the read verb's own ruling) |
+| a negation entry (role `negation` or `outcome_negation`) in the window and outside the `condition` range, with a bearing entry | `sign in {forbidden}` |
+| every other token (an unread word, a NUMBER, a STRING, a stop) | nothing: silence never narrows |
+
+`read_ruling(ob, site_id, brief)`: strict, source `reader`, id `<site_id>.read`, identity `"read:" + candidate_key(ob)`; its test removes a candidate whose `features_of` differs from `features_of(ob, brief)` in any coordinate (NONE differs), the cause `"the deterministic reader read this sentence as <render_term of the body>"`. `affirm_none(site_id, why)`: strict, id `<site_id>.none`, identity `"non_bearing:" + why`; its test removes every candidate that has an obligation; `affirms` is `(<site_id>.c0,)`; the cause `"the reader found no requirement: <why>"`.
+
+Tests that must fail before the unit exists (the `Pantry` frame with the third register and the seed lexicon; P1, P2 are the sentences above; windows over the whole sentence):
+
+| Case | Expected |
+|---|---|
+| `rulings_of_tokens` over P1 | `channel in {state}`, `effect in {store}`, `mentions has {role:amount}`, `mentions has {role:name}`, `sign in {required}`; nothing for `the`, `under`, `item` |
+| the same over P2 | the same but no ruling for `name` (the key is not named): four premises |
+| `item` is unread | no premise cites `item` |
+| the INPUT token `amount` twice in a window | two premises of one identity (`close` counts them once) |
+| a sentence with the unread word `may` and a RETURN entry | `sign in {required}` from the read verb; `may` rules nothing |
+| a window with no bearing entry and no modal or negation | no `sign` ruling (all signs stay candidates) |
+| a sentence with `must not` (a negation entry) and RAISE | `channel in {raise}` and `sign in {forbidden}` |
+| `n is nearly at least cap` (COMPARE `at least`, signs {0, 1}, unread `nearly`), inside the condition clause | `operator in {op:ge}`, `binding in {*:ge/0=role:n}`, `binding in {*:ge/1=role:cap}`, `mentions has {role:n}`, `mentions has {role:cap}`; nothing for `nearly`; the `operator` and `binding` rulings are of kind **default** (L-S15), the `mentions` rulings strict |
+| the same with a negation entry inside the clause | `operator in {op:lt}`, the bindings with `lt` |
+| the same with an unread `may` in the window | `operator in {op:ge}` (the unread word rules nothing) |
+| `condition_clause` of "band returns 0 when n is nearly at least cap."; of "when n is at least cap, band returns 0."; of "band returns 0." | tokens 4 to 10; the clause after `when`; None |
+| `condition_ruling(ge(n, cap))` against a candidate with that applicability; with another; against NONE | kept; removed; kept |
+| an empty lexicon | only the `mentions` and `raises` rulings (EXCEPTION and INPUT tokens need no entry) |
+| the NONE candidate against `mentions has {role:name}` | kept (a mention never removes NONE) |
+| the NONE candidate against `channel in {state}` | removed |
+| `read_ruling(P, ...)` against `P`'s own candidate; against the swapped key and value; against NONE | kept; removed (binding differs); removed |
+| `affirm_none(site, "heading")` against NONE; against `P` | kept, and `affirms == (site.c0,)`; removed |
+| `window_of` over "add stores the amount, and remove deletes the key." at `stores` | the tokens up to the comma only |
+
+#### 2L unit 6: the builders by slots, and the analysis of a text (no behaviour change)
+
+Purpose. The neighborhood fills an outcome's slots with every role; the existing reader finds its operands by the position of tokens. So the pure part of each outcome, the term it builds from its operands, is separated from the token reading, with no behaviour change: one construction, not two (AGENTS.md: no parallel structure beside the real one). Replaces: nothing.
+
+Files. `uroboros/gse_code_state.py` (new public pure builders; `_store`, `_remove`, `_adds`, `_start`, `_keep` call them), `uroboros/gse_code_operators.py` (`build_return`, `build_raise`, `build_compare`), `uroboros/gse_code.py` (`analyse`), `tests/test_gse_code_builders.py`; every existing test passes unchanged. Depends on. Nothing. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+# gse_code_state.py
+build_store_map(role, key, value) -> Term         # eq(AtEvent(role.name, "after"), put(AtEvent(role.name, "before"), key, value))
+build_store_sequence(role, item) -> Term          # eq(after, append(before, item))
+build_remove_map_set(role, x) -> Term             # eq(after, delete(before, x))
+build_remove_sequence(role) -> Term               # eq(after, tail(before))
+build_adjoin(role, x) -> Term                     # eq(after, adjoin(before, x))
+build_increment(role, n) -> Term                  # eq(after, add(before, n))
+build_start(role) -> Term                         # eq(after, Lit(empty value of the role's abstract sort))
+build_keep(role) -> Term                          # eq(after, before)
+# gse_code_operators.py
+build_return(result, value) -> Term               # Op("eq", (result, value))
+build_raise(result, exception) -> Term            # Op("eq", (result, Lit(values.Raised(exception))))
+build_compare(subject, bound, name) -> Term       # Op(name, (subject, bound)), name one of COMPARISONS
+# gse_code.py
+Analysis(tokens, sentences, trees, claims)        # frozen: the tokens; the sentences as gse_code._sentences cuts them; the parse trees; the claims after the complement is resolved
+analyse(text, frame, lexicon=None) -> Analysis    # exactly the first five lines of _read_once, as a function; _read_once calls it
+```
+
+Rules. No existing function changes its result. `_read_once` is `analyse` followed by `emit`. A builder is the term the existing code built at that line, with the role's name; `build_store_map` is called by `_store` with the key and value `_parameter` gives it.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `build_store_map(StateRole("quantities", "map", ("str","int")), Role("name","str"), Role("amount","int"))` | `eq(after.quantities, put(before.quantities, name, amount))` |
+| `build_store_sequence`, `build_remove_map_set`, `build_remove_sequence`, `build_adjoin`, `build_increment`, `build_start` of a map, a set, a sequence and a counter, `build_keep` | the terms in the interface |
+| `build_return(Role("result","int"), Lit(1))`, `build_raise(Role("result","int"), "ValueError")`, `build_compare(Role("n","int"), Lit(0), "ge")` | `eq(result, 1)`, `eq(result, raises(ValueError))`, `ge(n, 0)` |
+| `build_compare(..., "zz")` | ValueError |
+| `analyse(P1 text, frame).claims` | the same claims `claims(...)` gives for it today (an `unresolved` one over the sentence) |
+| `gse_code.read` of P1 and of "add stores the amount under the name." | `refused` and `read`, as before; the term of the second equals `build_store_map(...)` |
+| the whole existing suite | passes unchanged |
+
+#### 2L unit 7: `reading_neighborhood.py`, the sites and the neighborhood
+
+Purpose. Design items 1 and 3: a span is cut into sites; each site gets a finite, typed, deterministic neighborhood of candidate readings, generated wide from the span's recognised tokens, the declarations and the language's own constructors, bounded by the ceiling. The applicability and the outcome of a candidate are generated apart: where the first and second registers' condition parser (or outcome parser) reads its clause, that reading rules it and is the one seed; where it does not, the clause is unruled and its candidates are generated wide and finite. Replaces: the whole-span refusal of `gse_code.emit` as the only thing a refused span leaves (the reader itself is unchanged).
+
+Files. `uroboros/reading_neighborhood.py`, `tests/test_reading_neighborhood.py`, the module row. Depends on. Units 1, 3, 5 and 6. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+OUTCOME_LABELS = ("RETURN", "RAISE", "STORE", "REMOVE", "ADJOIN", "INCREMENT", "START", "KEEP")
+RING_FAMILIES = ("Binding and reference",)                                          # L-S5
+SIGNS_GENERATED = ("required", "forbidden", "permitted")
+CONNECTIVE_LABELS = ("AND", "OR")
+Site(id, span_id, scope, window, tokens, frame, label, reading, detail, condition, role)
+    # frozen. scope: scope.Scope of the site's candidates (None when no callable can be chosen); window: (i, j), half-open indexes into tokens; tokens: the span's tokens;
+    # frame: gse_code_tokens.Frame (None when no callable); label: the anchor's lexicon label, or None; reading: the reader's complete Obligation for the site, or None;
+    # condition: the half-open token range of the condition clause (reading_rulings.condition_clause) or None; role: the state role a START or KEEP site is about, else None;
+    # detail: "", "non_bearing: <why>", "no_anchor", "no_callable", "no_outcome" or "no_exception"
+Neighborhood(site, candidates, bounded, detail)      # frozen; candidates: reading_types.Candidate in id order
+sites(brief, span, reading, lexicon, registers) -> tuple[Site, ...]
+neighborhood(site, brief, lexicon, ceiling, ring_families=RING_FAMILIES) -> Neighborhood
+resolve_obligation(candidate, status, final_id, span) -> Obligation
+```
+
+Rules for `sites`. `reading` is the `gse_code.Reading` of the span as the instrument gave it; `lexicon` and `registers` are the run's.
+
+1. `gse_code.chosen_callable(brief, span, lexicon, registers)` is the site's callable. None (none declared, or two read the span): one site over the whole span, `scope` None, `detail` `no_callable`.
+2. `reading.code == "read"`: one site per obligation of the reading, `reading` that obligation, `window` the token range inside its `Origin`; `scope` the obligation's. `reading.code == "non_bearing"`: one site per `non_bearing` entry, `detail` `non_bearing: <why>`. A reading's `values` are not sites (Phase 2M: they are the span's abstract values).
+3. `reading.code == "refused"`: `gse_code.analyse(span.text, frame, lexicon)`. For each sentence: if no claim in it is `unresolved`, its committed claims are emitted (`gse_code_emit.emit`) and are read sites as in rule 2. Otherwise it is an **open sentence**: its **anchors** are the indexes of its tokens whose longest lexicon entry (unit 5's walk) has a label in `OUTCOME_LABELS`. One site per anchor in text order, with `window = reading_rulings.window_of(...)`, `condition = reading_rulings.condition_clause(...)` and `label` the anchor's, except: a START anchor gives one site per state role of the class, and a KEEP anchor gives one site per state role the window names (a WORD token `gse_code_state._names` says names the role) or, if the window holds an `everything` entry, per state role, or, if it names none, one site with `role` None whose candidates are the keep obligation of each state role (the roles are its peers). With no anchor: one site over the sentence, `label` None, `detail` `no_anchor`.
+4. Site ids are `<span id>.k<n>`, n from 1 over all the span's sites in text order (L-S1).
+
+Rules for `neighborhood`. All candidates are `proposed` obligations with provenance `Provenance("brief", (span.start, span.end))` until resolved (`resolve_obligation`); a candidate's id is `<site id>.c<j>`, j from 1 in ascending key order, and `NONE` is `.c0` (L-S1, L-S2). An obligation is a pair of an **applicability** and an **outcome** body; the seeds are the product of the outcome seeds, the applicability seeds and the signs of `SIGNS_GENERATED`.
+
+1. **NONE** is always a candidate (origins `{"generated"}`).
+2. A site with `reading`: the reading is a candidate (origins `{"read"}`). A site with detail `non_bearing`, `no_anchor` or `no_callable`: no seed (the candidates are NONE and what the 4B adds).
+3. **Outcome seeds** for an anchored open site. Let `leaves` be the frame's input roles `Role(name, sort)` in declaration order, then the window's literal tokens (NUMBER, STRING, BOOL, NONE) as `Lit`, in text order, each once; `states` the frame's `StateRole`s; `result` the frame's result role or None.
+   (d) **Read first.** For a RETURN or RAISE anchor the outcome parser is tried at the anchor: `gse_code_parse.parse_outcome(tokens, anchor_index, lexicon, frame)`; if it gives an `Op` that ends no later than the condition clause begins (or the window's end) and `gse_code_operators.evaluate` gives a term, that term is the one outcome seed (the sentence's own words read the outcome). Probed 2026-12-09: "band returns 0 when n is nearly at least cap." gives `result == 0` at the anchor. Otherwise the outcome is unread and is seeded from the label:
+
+| Label | Outcome seeds (the body) | No seed, with the detail |
+|---|---|---|
+| RETURN | `build_return(result, V)`, V over `leaves`, and, for each arithmetic label in the window (ADD, SUB, MUL, DIV), `Op(add, sub, mul, truediv)(L, R)` over every ordered pair of distinct `leaves` | `no_outcome` when `result` is None |
+| RAISE | `build_raise(result, E)` for each EXCEPTION token E of the window | `no_outcome` (no result) or `no_exception` |
+| STORE | for each state role: a map, `build_store_map(role, K, V)` over every ordered pair of `leaves`; a sequence, `build_store_sequence(role, X)` over `leaves` | `no_outcome` (no method frame, or no role takes it) |
+| REMOVE | a map or set, `build_remove_map_set(role, X)` over `leaves`; a sequence, `build_remove_sequence(role)` | as STORE |
+| ADJOIN | a set, `build_adjoin(role, X)` over `leaves` | as STORE |
+| INCREMENT | a counter, `build_increment(role, N)`; a set, `build_adjoin(role, X)`, over `leaves` | as STORE |
+| START | `build_start(role)` for the site's `role`; the scope is the class's constructor | `no_outcome` (the frame is not a class, or the role has no empty value) |
+| KEEP | `build_keep(role)` for the site's `role`, or for each state role when `role` is None; the scope is the method | `no_outcome` (the frame is not a method) |
+
+   The fills are sort-blind: the declarations remove the ill-sorted ones with a recorded cause (unit 8), so that no fill is chosen by the generator.
+4. **Applicability seeds.** Only for RETURN, RAISE, STORE, REMOVE, ADJOIN and INCREMENT sites (START and KEEP states are unconditional). Let `clause` be `site.condition`.
+   (a) **The condition clause is read.** If `clause` is not None and `gse_code_parse.parse_condition(tokens, clause start, lexicon, frame)` gives an `Op` ending at the clause's end and `gse_code_operators.evaluate` a term `C`, then `C` is the one applicability seed, and `reading_rulings.condition_ruling(C, site id)` is a premise of the site (the applicability is ruled by it, whatever the outcome part gave).
+   (b) **The condition clause is unread, or there is none to read.** The applicability is unruled and the seeds are, finite and wide: `Lit(True)` (the sentence's condition may be absent; if a `when`, `if` or the like (IMPLIES) is in the window, the ruling `condition not {unconditional}` removes it, with its cause); each comparison `Op(name, (A, B))` for `name` in `lt, le, gt, ge, eq, ne` with `A` an input role of an ordered sort (`values.has_property(sort, "ordered")`, any sort for `eq` and `ne`) and `B` another input role of the same sort or a literal of the window (ordered pairs); for each map or set state role `r` of a method frame, `Op(in, (K, before.r))` and `Op(not_in, (K, before.r))` for each input role `K` (sort-blind); and, only if the clause (or, with no clause, the window) holds an AND or OR token, `Op(and, (c1, c2))` or `Op(or, (c1, c2))` over every ordered pair of distinct single comparisons above, as the recognised connective says and no other. A window with no condition-bearing token (no IMPLIES, COMPARE, SIGN, BETWEEN, MEMBER, ABSENT) has only `Lit(True)`. A BETWEEN or OTHERWISE token adds no seed of its own (no ruling and no seed: such a clause is read by the parser or falls to the 4B).
+5. **The ring.** For each seed and for the site's `reading`: `rivals.generate((seed taken known,), brief)` (the registry skips `proposed` obligations: the seed is passed as a copy with status `known`, as `example_check._as_known` does); the `generated` entries whose operator's family is in `ring_families` give candidates (origins `{"ring"}`); a ring rival whose `features_of` equal its seed's in every coordinate is not a reading-level variant and is dropped, counted in the detail as `not_a_reading`. A rival is a candidate in its own right, its status decided by the premises (L-S5).
+6. **Merging.** Candidates with one key are one, with the union of their origins.
+7. **The ceiling.** If seeds, ring and NONE are more than `ceiling`, the candidates are NONE and the first `ceiling - 1` others in key order, `bounded` is true and the detail `cut at <ceiling>`; the cut is never silent and a bounded site never ends `resolved` (unit 4). A conditional site's product is large (B1 below has 76); the ceiling is the machine's, and a cut is `bounded`, never a guess.
+8. `neighborhood` is deterministic: the same arguments give equal results, ids included.
+
+`resolve_obligation(candidate, status, final_id, span)`: the candidate's obligation with `id=final_id`, `status`, and the provenance `("brief", (span.start, span.end))` for `known` and `proposed`; `interpolated` is a ValueError (no source of this phase makes an interpolated reading, Q2); a NONE candidate is a ValueError.
+
+Frames added for these rows: `def band(n: int, cap: int) -> int` (checked 2026-12-09). **B1** "band returns 0 when n is nearly at least cap." (the outcome is read: `result == 0`; the condition clause is unread: `nearly`); **B2** "band returns 0 when n is nearly large." (the condition clause unread, no comparator word, no second parameter named); **B4** "band quietly returns 0 when n is at least cap." (both clauses read; `quietly` in neither); **B3** "band returns the mystery when n is at least cap." (the condition clause is read: `ge(n, cap)`; the outcome is unread: `the mystery`); **T1** "Pantry starts totally empty." (`totally` unread; refused by the reader as `unparsed`, checked).
+
+Tests that must fail before the unit exists (P1, P2, L1, C1, S1 as in the frames; the third register; `lexicon` the seed):
+
+| Case | Expected |
+|---|---|
+| `sites` of P1 (reading `refused`) | one site, label `STORE`, `reading` None, detail ``, condition None, scope `m.Pantry.add`, id `s1.k1` |
+| `sites` of C1 in `Ledger` (reading `read`) | one site with `reading` the obligation `result == getitem(before.entries, name)`, id `s1.k1` |
+| `sites` of S1 | one site, `reading` the constructor obligation |
+| `sites` of "Overview of the pantry." | one site over the sentence, label None, detail `no_anchor` |
+| `sites` of B1 | one site, label RETURN, `condition` the tokens after `when` |
+| `sites` of "add stores X and remove deletes Y." with both anchors, refused | two sites, k1 and k2, windows that do not overlap |
+| `sites` of T1 | one site per state role (`quantities`): `label` START, `role` `quantities`, scope the constructor |
+| a KEEP sentence with the lexicon's KEEP entry and one unread word added to "count does not change anything." (the test finds the anchor and asserts it) | one site per named role, or per role for `everything`; an unread noun: one site with `role` None |
+| `neighborhood` of P1 | 13 candidates: NONE and the four fills of the key and value over `name` and `amount` in each of the three signs; the key `required\|True\|eq(after.quantities, put(before.quantities, name, amount))` has origins `{"generated"}`; ids by key order; `bounded` False |
+| `neighborhood` of P1 | the candidate `.c0` has no obligation; every other is a `proposed` obligation with provenance `("brief", (0, len))` |
+| `neighborhood` of L1 (`Ledger`: `name`, `label`, `amount`) | 28 candidates (9 fills in 3 signs, and NONE); the ring adds none (every rebinding it makes is a fill already there), the fills of the key over `name` and `label` with the value `amount` have origins `{"generated", "ring"}` |
+| `neighborhood` of P1 with the ceiling 5 | NONE and 4 candidates in key order, `bounded` True, detail `cut at 5` |
+| `neighborhood` of B1 | the outcome seed is `result == 0` (parser); 25 applicabilities (`Lit(True)` and the four role-pairs and role-literal pairs `(n, cap)`, `(cap, n)`, `(n, 0)`, `(cap, 0)` under each of the six comparisons) in each of three signs, and NONE: 76 candidates |
+| `neighborhood` of B4 | the outcome `result == 0` and the one applicability `ge(n, cap)` (the parser reads both), three signs, and NONE: 4 candidates |
+| `neighborhood` of B2 | the outcome `result == 0` (parser) and the same 25 applicabilities as B1 (the window holds the literal `0`): 76 candidates |
+| `neighborhood` of B3 | the one applicability `ge(n, cap)`; the outcome seeds `result == n` and `result == cap` (`leaves` has no literal), each in three signs, and NONE: 7 candidates |
+| `neighborhood` of a Pantry-like method with a map role `r` and an unread condition | the applicabilities include `in(K, before.r)` and `not_in(K, before.r)` for each input role K; with an AND token in the clause, `and` over ordered pairs of distinct single comparisons; with none, no connective |
+| `neighborhood` of T1 | NONE and `after.quantities == {}` in three signs |
+| `neighborhood` of a RETURN site with an ADD in the window over `x: int`, `y: int` and the result `int`, outcome unread | the seeds include `result == add(x, y)` and `result == add(y, x)` and `result == x`; none for `sub` |
+| `neighborhood` of the `no_anchor` site | NONE alone |
+| `neighborhood` of the RAISE site with no EXCEPTION token | NONE alone, detail `no_exception` |
+| `neighborhood` of a site with `reading` | the reading, its ring rivals not equal to it in a coordinate, and NONE |
+| `neighborhood` run twice | equal |
+| `resolve_obligation(c, "known", "s1.1", span)` | the obligation with id `s1.1`, status `known`, provenance `("brief", span)` |
+| `resolve_obligation(c, "interpolated", ...)`; of NONE | ValueError; ValueError |
+
+#### 2L unit 8: `reading_premises.py`, sorts, examples and answers
+
+Purpose. Design item 4: the strict sources that are not the reader: the declarations, the brief's examples (per point or per history), and the person's answers, each a premise with a recorded cause. Replaces: `example_check`'s role as a gate that sends a span down a rung (the module stays, as the test a premise calls).
+
+Files. `uroboros/reading_premises.py`, `tests/test_reading_premises.py`, the module row. Depends on. Units 1 and 3 and the built `example_check`, `effect_roles`, `operators`. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+SOURCES = ("sorts", "example", "answer")
+sort_cause(obligation, brief) -> str | None
+sort_premise(site_id) -> Premise                 # id "<site>.sorts", source "sorts", strict, identity "declarations"
+example_premise(example, site_id) -> Premise     # id "<site>.<example id>" (the example ids are x1, x2, ...), source "example", strict, identity "example:<id>"
+undecided_examples(candidates, examples, snapshot) -> tuple[str, ...]    # the ids of examples whose check of a candidate was bounded or unsupported_query
+answer_premise(site_id, number, chosen, authority, yes=True) -> Premise   # id "<site>.a<number>", source "answer", strict, identity "answer:<chosen>:<yes>"; yes: affirms=(chosen,); not yes: removes chosen only
+```
+
+Rules.
+
+1. **`sort_cause`** is None for NONE and otherwise a text for the first of these that applies, in order. (a) `effect_roles.check(ob, brief)` is not `admitted`: `"<code>: <detail>"`. (b) a `Role` of the body or the applicability that is not in `effect_roles.roles_with_state(brief, path)`, or is there with another sort: `"role <name> is not declared at <path>"` or `"role <name> is declared <sort> and used as <other>"`. (c) the operand sorts of the state terms, with `E` and `K`/`V` the element sorts of the abstract value's role (`StateRole.element_sorts`) when the container argument is an `AtEvent` of a state role: `put(M, k, v)` needs `sort_of(k) in (None, K)` and `sort_of(v) in (None, V)`; `delete(M, x)` and `adjoin(S, x)` and `append(Q, x)` need `sort_of(x) in (None, E)`; `getitem(M, k)` over a map needs `sort_of(k) in (None, K)`; `add(before.c, n)` over a counter needs `n` `int`; where `sort_of` is `operators.static_sort` with the role table, and None (unsettled) is never a violation. The cause names the term, the operand and the two sorts: `"put value: expects int, found str"`. (d) an `eq` or `ne` whose two sides' sorts are both settled and differ; an ordering comparison whose sorts are settled and differ or are not ordered (`values.has_property(sort, "ordered")`).
+2. **`example_premise`**: for a candidate with an obligation, `example_check.check((candidate taken known,) + the unit's known obligations of the snapshot, (example,), brief, ceiling)`; a finding `contradicts_example` removes the candidate, the cause being its detail (which names the example's lines); `consistent`, `defeats_default`, `not_decidable`, `bounded` and `unsupported_query` keep it. NONE is kept: an example does not make a sentence bearing. `undecided_examples` lists the examples with a `bounded` or `unsupported_query` finding for any candidate; the closure of a site with any such example is `bounded` (unit 14 passes it to `ending_of`).
+3. **`answer_premise`**: with `yes` (the default) it removes every candidate whose id is not `chosen`, the cause `"the <authority> answered <chosen>"`, and affirms `chosen` (so that an answered 4B-only candidate is `known`: unit 3's `origin_status`); with `yes=False` it removes `chosen` alone, the cause `"the <authority> rejected <chosen>"`, and affirms nothing; authority `person` or `operator`, else ValueError; `chosen` is a candidate id.
+4. A premise's test is pure in the candidate and the snapshot; `sort_premise` and `example_premise` read `snapshot.brief`, `snapshot.known` and `snapshot.ceiling` and nothing else.
+
+Tests that must fail before the unit exists (the `Ledger` frame with `S1` and `C1` known in the snapshot, `known = (S1's obligation, C1's obligation)`; candidates `K(name)` and `K(label)` the readings `eq(after.entries, put(before.entries, name|label, amount))` of `add`):
+
+| Case | Expected |
+|---|---|
+| `sort_cause` of `put(before.quantities, name, name)` in `Pantry` | `put value: expects int, found str` |
+| of `put(before.quantities, amount, amount)`; of `put(before.quantities, amount, name)` | `put key: expects str, found int` (and the value) |
+| of `put(before.quantities, name, amount)` | None |
+| of an obligation that reads `before.nope` | the cause names `unsupported_form` |
+| `sort_cause(None)` | None |
+| the example "add("a", "b", 3); add("b", "a", 1); count("a") returns 3" (crossing) | `example_premise` removes `K(label)` with a cause naming the example's lines; keeps `K(name)` and NONE |
+| the example "add("a", "b", 3); count("a") returns 3" | keeps both (the absent key is open: Undefined is not false) |
+| an example whose check is `bounded` for a candidate | the candidate is kept and `undecided_examples` names the example |
+| `answer_premise(site, 1, "s1.k1.c3", "person")` | removes every candidate but `.c3`; the cause `the person answered s1.k1.c3`; `affirms == ("s1.k1.c3",)` |
+| `answer_premise(site, 1, "s1.k1.c3", "person", yes=False)` | removes `.c3` only; affirms nothing |
+| `answer_premise(..., "teacher")` | ValueError |
+
+#### 2L unit 9: `reading_proposals.py`, the 4B's proposals
+
+Purpose. Design item 7: the 4B's clauses and formula proposal add candidates and a rank, never a ruling and never a status. Replaces: `run._rung_clauses` and `run._rung_formula` as rungs of a ladder (the instruments they call stay).
+
+Files. `uroboros/reading_proposals.py`, `tests/test_reading_proposals.py`, the module row. Depends on. Units 3, 4 and 7 and the built `clauses`, `checker`. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+SOURCES = ("clauses", "formula", "gse")
+from_gse(result, site, brief) -> tuple[Candidate, ...]            # result: a gse_reader.GseResult; the obligations of a signed result, origins {"gse"}; () for structured-only, unread or partial
+from_clauses(reading, site, brief) -> tuple[Candidate, ...]      # reading: the gse_code.Reading of read_clauses; its obligations, origins {"clauses"}
+from_formula(checked, site, brief) -> tuple[Candidate, ...]      # checked: the checker.Checked entries; only code "admitted"; origins {"formula"}
+with_proposals(neighborhood, proposals) -> Neighborhood           # a candidate whose key is present gains the origin; an absent one is added; ids re-assigned by key order
+rank_of(candidate) -> int                                         # the number of distinct proposal sources among its origins
+```
+
+Rules. `from_gse` reads a `gse_reader.GseResult`: a result that carries signed obligations gives their candidates (origins `{"gse"}`, proposal kind); `structured` without sign, `unread` and `partial` give none (the informational zero). GSE is one proposal source, and it counts once in the rank. A proposal is a candidate with an obligation. It is never a premise and carries no ruling: this module does not import `reading_rulings`, so the deterministic reader's reading of the 4B's clause yields candidates and no rulings (provenance decides the kind and never the label; test by import scan). An entry whose code is not `admitted` (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`) adds nothing. A proposal whose scope differs from the site's scope is added to the site all the same: the strict premises decide it there. Two proposals of one source count once in the rank. A candidate's status follows unit 3: one that only the 4B proposed is `proposed`.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| a clause restating P1 as "the amount is stored under the name", read by the reader | one candidate with the key of the P1 reading, origins `{"clauses"}`; `with_proposals` merges it into P1's neighborhood: origins `{"generated", "clauses"}`, rank 1 |
+| the same candidate from `from_formula` too | origins `{"generated", "clauses", "formula"}`, rank 2 |
+| two clause readings of the same key | rank 1 |
+| a formula entry whose code is `unlifted` | no candidate |
+| a clause candidate absent from the neighborhood | added, origins `{"clauses"}`; its `status_of` in a closed site where no strict premise ruled or removed it is `proposed` |
+| fixture of the guard: a site with the generated candidate `g` and a formula candidate `f`, no premise removing either | survivors `(f, g)`: `ending_of` is `ask`, never `resolved` |
+| the same where strict premises remove `g` only | `ending_of` is `proposed_only`, an `ask` (the 4B's candidate is never known by itself); with the person's yes as an `answer_premise` on it, `resolved`, `known` |
+| a scan of the module's imports | no `reading_rulings` |
+| `from_gse` of a structured result with no sign; of `unread`; of a result with a signed obligation | `()`; `()`; one candidate, origins `{"gse"}`, rank 1 |
+
+#### 2L unit 10: `reading_tellings.py`, what the examples tell
+
+Purpose. Design item 9, STORY_OF_STORIES §3: across a unit's examples, agreement, joint absence and contradiction on a coordinate are hypotheses, ordered by the most parsimonious rule. They are `proposal`-kind premises: never `known`, never `interpolated` (Q2), applied on their own and shown apart. Replaces: nothing.
+
+Files. `uroboros/reading_tellings.py`, `tests/test_reading_tellings.py`, the module row. Depends on. Units 1 and 3. Tier Haiku.
+
+Frozen interface (pure).
+
+```
+KINDS = ("rule", "negative", "irrelevant")
+Telling(kind, coordinate, atoms, examples)         # frozen; examples: the ids of the point examples that tell it
+tellings(examples, brief, unit_path) -> tuple[Telling, ...]
+hypothesis_premises(tellings, site_id) -> tuple[Premise, ...]      # kind proposal, source "hypothesis", id "<site>.h<n>", identity "<kind>:<coordinate>:<sorted atoms>"
+hypothesis_rank(candidate_id, closed) -> int                       # how many of closed.alternatives keep the candidate
+```
+
+Rules. The examples considered are the compiled **point** obligations whose scope path is `unit_path` (a single call with a stated outcome, a raise included); history examples tell nothing here. An example's channel atom is `raise` if its body has a `Raised` literal, else `return`; its raises atom is that class. With fewer than two such examples there are no tellings ("A story must be ruled on the dimension ... A story that says nothing there contributes nothing").
+
+1. **rule** (agreement): all share one channel atom `c`: `Telling("rule", "channel", {c})`; all raise one class `E`: also `Telling("rule", "raises", {E})`.
+2. **negative** (joint absence): for each exception class `E` named by an EXCEPTION token of the brief's text that no example raises: `Telling("negative", "raises", {E})`.
+3. **irrelevant** (contradiction): at least one example returns and at least one raises: `Telling("irrelevant", "condition", {"unconditional"})`: the outcome depends on the input, so an unconditional reading of either channel is not the rule.
+4. **interactions** are not a premise: the most parsimonious reading (L-S2) is the ordering the survivors are shown in.
+
+A hypothesis premise's test: `rule` keeps a candidate that `has` the atoms on the coordinate and removes the others that have an obligation scoped to `unit_path` (others are kept); `negative` removes a candidate that has the atom; `irrelevant` removes a candidate scoped to `unit_path` whose `condition` is `{"unconditional"}` and whose `channel` is not empty. A premise of this unit is kind `proposal`, so `close` applies it alone (an `Alternative`) and the survivors never change.
+
+Tests that must fail before the unit exists (`f(n: int) -> int`; examples are point obligations):
+
+| Case | Expected |
+|---|---|
+| `f(2) == 4`, `f(3) == 9` | `rule channel {return}` |
+| the same plus `f(-1)` raises ValueError, and the brief names ValueError | `irrelevant condition {unconditional}` only (the agreement fails; ValueError is raised, so no `negative`) |
+| `f(2) == 4`, `f(3) == 9`, the brief names ValueError | `rule channel {return}` and `negative raises {ValueError}` |
+| one example only | `()` |
+| a history example only | `()` |
+| `close` with the `irrelevant` premise over an unconditional candidate and a conditional one | survivors unchanged; one alternative keeping the conditional one; `hypothesis_rank` 1 for it, 0 for the other |
+| every premise made | kind `proposal` |
+
+#### 2L unit 11: `reading_ask.py` and `questions.py`, survivors as peers
+
+Purpose. Design item 6, `ask`: several survivors that a probe separates are put to the person by the existing separator and question machinery, ordered by κ, **as peers**: no survivor is "the brief's reading" (selection by order is what TrialLedger forbids). The answer is a strict premise. Replaces: nothing; `questions.answers_for` stays for the rival questions.
+
+Files. `uroboros/reading_ask.py`, `uroboros/questions.py` (`Question.peers: bool = False` and `Question.sentence: str = ""`; `render` prints a first line for a peer question; `answers_for` is a ValueError for one), `tests/test_reading_ask.py`, `tests/test_questions.py`, and any test that pins a question's JSON or fields (`grep -ln "letters\|rival_ids" tests/`: `tests/test_record.py` and `tests/test_cli.py` among them; the two new fields have defaults and are appended, so a positional construction is unchanged), the module row. Depends on. Units 3, 4 and 7 and the built `separators`, `resolvers`, `questions`. Tier Sonnet.
+
+Frozen interface.
+
+```
+first_of(survivors) -> Candidate                  # the lowest key (L-S11): "first" everywhere; it carries no preference
+peer_obligation(candidate, first) -> Obligation   # the candidate's obligation; for NONE, first's obligation with sign "open" (it constrains nothing)
+verdicts(survivors, snapshot, scope_known) -> tuple[dict[str, str], bool]
+    # (separation code of each survivor but the first against the first: "separating", "agreeing", "no_probe", "bounded"; True if any is bounded)
+    # one separators.plan((first taken known,) + scope_known, generated, brief, ceiling) where each other survivor is a Generated of operator "reading", family "Reading", footprint (channels it can move), rival the peer obligation
+site_questions(closed, ending, snapshot, scope_known, span_text) -> tuple[Question, ...]
+    # rival states: separating is open_question (the site is open by construction: the survivors are what the sentence leaves undecided); agreeing equivalent; no_probe no_separator; bounded bounded;
+    # resolvers.resolve without answers (every open_question is pending_teacher), resolvers.kappa, questions.questions; the questions have peers True and sentence span_text
+confirm_question(candidate, span_text, snapshot, scope_known) -> Question   # a lone proposal-only survivor (L-S8): peers True, first line `The sentence "<sentence>" was read by the 4B only, as:`, then the candidate's restatement (`restatement.words` of its obligation) and "A: yes, this is what it means" / "B: no"; a yes is `answer_premise(site, n, candidate.id, authority)`, a no `answer_premise(..., yes=False)`
+choice_of(question, letter, closed) -> str       # the candidate id the letter names: "A" is first_of(survivors); another letter, the first candidate id of that letter's rival ids
+```
+
+Rules. (1) The letters are assigned in the order `questions.questions` assigns them (A the first survivor, then one letter per distinct prediction), and the text of a peer question's first line is `The sentence "<sentence>" can mean:`; no line of it says which reading is the brief's. (2) `answers_for(question, letter, authority)` of a peer question is a ValueError: the caller uses `choice_of` and `reading_premises.answer_premise`. (3) The questions of a site are in κ order (descending), ties broken by `hypothesis_rank` (higher first), then by the site id. (4) A survivor set whose separation is `no_probe` for every other survivor is not asked: `ending_of` gives `abstain` and the report names it (the planner's own `no_separator`). (5) `scope_known` is the known obligations of the snapshot whose scope applies to the site's scope (`scope.applies`), the frozen set of the round.
+
+Tests that must fail before the unit exists (the L1 site, closed over the premises of units 5 and 8 with `S1` and `C1` known):
+
+| Case | Expected |
+|---|---|
+| `verdicts` of survivors `K(label)`, `K(name)` | the first is `K(label)` (its key sorts before `K(name)`'s, `l` before `n`); `K(name)` is `separating`; bounded False |
+| `site_questions` | one question per separating probe (six for L1, each κ 1: `questions.questions` makes one per probe), in plan order; each has `peers` True and two readings A and B; the first line is `The sentence "add stores the amount under the item key." can mean:`; no text says "the brief's"; the first is `obj = Ledger()`, `obj.add('s0', 's1', 0)`, with A "the entries after the call is {'s1': 0}" and B "... {'s0': 0}" (probed 2026-12-09 with a `Generated` of operator `reading`, which the planner accepts although it is not in the registry) |
+| the same with no `count` sentence (no observer reads `entries`) | still `separating` (probed): the planner reads the abstract state after the call, so the question is asked; that no public call observes the effect is Phase 2M's `unobserved` residual, reported as built |
+| `answers_for(that question, "A", "person")` | ValueError |
+| `choice_of(question, "A", closed)`; `choice_of(question, "B", closed)` | the first survivor's id; the other's |
+| survivors `{NONE, X}` | the peer obligation of NONE is X's with sign `open`; the verdict is computed (not an error) |
+| two peer questions of equal κ | ordered by `hypothesis_rank`, then site id |
+| `confirm_question` of a lone formula candidate | a peer question with the two letters; its A is `answer_premise` yes, its B `yes=False`; no text says the brief's |
+| `render` of a non-peer question | unchanged from before |
+
+#### 2L unit 12: `reading_conflict.py`, a certified nothing and the collision repair
+
+Purpose. Design item 6, `certified_none`: no survivor is a named conflict with the causes that removed every candidate. Where the cause is an example against a reading, the conflict is Phase 2S's collision: the reading is admitted and the existing repair question asks which yields. Replaces: nothing (`contradicts_example` no longer sends a span down a rung).
+
+Files. `uroboros/reading_conflict.py`, `uroboros/example_check.py` (`lift` gains the replay of the example's earlier calls for a step the floor does not determine: M-S10 of Phase 2M, changed by the lead's Q6), `tests/test_reading_conflict.py`, `tests/test_example_check_state.py`, the module row. Depends on. Units 3, 4 and 8. Tier Sonnet.
+
+Frozen interface (pure).
+
+```
+Conflict(site_id, route, causes, admitted, detail)       # frozen. route in ("collision", "ask", "hand_back"); causes: the Removals; admitted: candidate ids; detail: text
+conflict_of(closed, without_examples, lifted) -> Conflict
+    # closed: the site's Closed (no survivor); without_examples: the same site closed with no premise of source "example"; lifted: ids of the examples example_check.lift made known obligations (point premises)
+```
+
+Rules, in order. (1) `without_examples` has exactly one survivor `s`, and every removal of a candidate by an example premise is of an example in `lifted` (or is a point example, a premise already): route `collision`, `admitted` `(s,)`: the run admits `s`'s obligation with its status, beside the example's premise, and Phase 2S's partition finds the collision and `op_repair` asks the repair question; the example is never silently preferred. (2) `without_examples` has two or more survivors: route `ask`: the site is asked among them (unit 11) and closed again with the answer and the examples. (3) `without_examples` has none (the sorts, the rulings and the answers conflict among themselves): route `hand_back`, the detail names every removal's cause. (4) Every history example is lifted (Q6, decided): `lifted` is computed by `example_check.lift` and, for a step whose before-state the floor model does not determine, by replaying the example's own earlier calls under the admitted reading (readings taken known, frame defaults included, a step that rests on a default marked `rests_on`); a step still not lifted (its earlier calls are not pinned by any premise) leaves the example a test, and a conflict only that example causes is route `hand_back` with the named conflict. In every route the `causes` hold every removal of every candidate, so that the person's reason is complete.
+
+Tests that must fail before the unit exists (`Ledger` with S1, C1 and the sentence L2 "add stores the amount under the item label." (`label` is an INPUT token: the mention ruling leaves only the `label` key) and the crossing example, which a reader of the brief would take as keyed by `name`):
+
+| Case | Expected |
+|---|---|
+| L2 with the crossing example | the site is `certified_none` (the example removes the only survivor of the rulings); `conflict_of(...)` route `collision`, `admitted` the `label` candidate, `causes` holding the example's removal |
+| the run's partition over that admitted reading and the lifted example | a collision region; `op_repair` gives a repair question whose rivals include "the example yields" (`tests/test_contract_acceptance.py` check 3b is the same shape) |
+| L1 with the crossing example | not a conflict: the example removes `K(label)` and the site is `resolved` on `K(name)`, known |
+| a synthetic site: strict premises remove `a` and `b`, another removes `c`, no example premise | route `hand_back`; the detail names the three removals' premises and causes |
+| a history example whose step's before-state the floor does not determine but whose earlier calls are pinned | lifted by replay: route `collision`, the lifted obligation marked `rests_on` the default |
+| a history example whose earlier calls no premise pins | route `hand_back`, the detail says which call was not pinned |
+| the reading-only closure plural | route `ask` |
+
+#### 2L unit 13: `reading_doubts.py`, the confirmer's dissent as a doubt
+
+Purpose. Design item 8: the confirmer can no longer make anything known; its dissent is a doubt that can cost the person a question and can never decide a thing true or false. Replaces: `confirm_acts`' sending of spans one rung down (there is no rung), and its `FACT` shown to a reader.
+
+Files. `uroboros/reading_doubts.py`, `tests/test_reading_doubts.py`, the module row; `confirm_acts.py` is not changed here (it still serves the loop until unit 14 replaces it, so that this unit adds and removes nothing and the gate stays green). Depends on. Units 3, 4 and 7 (the tests close sites and call `ending_of`). Tier Haiku.
+
+Frozen interface (pure).
+
+```
+Doubt(site_id, kind, quote)                         # frozen; kind: a confirm.CLASSES member; quote: the dissent's brief quote or restatement quote
+doubts_of(result, brief, unit_obligations, sites) -> tuple[Doubt, ...]
+    # result a confirm.ConfirmResult; sites: the unit's reading_neighborhood.Site tuple. () for a result whose code is not in confirm.CLASSES.
+    # the doubted sites are every site of every span that confirm_acts.acts(result, brief, unit_obligations).spans names (a quote only in an example names every span of the unit, as acts decides)
+withdrawn(doubts, site_id) -> bool                  # the site's complete reading has lost its standing
+ring_for(doubts, site_id) -> tuple[str, ...]        # RING_FAMILIES, or every family of the registry (rivals.registry()) but "repair" and "backstop" when the site is doubted
+```
+
+Rules. A doubt **removes no candidate and confirms none**. Its three effects, applied by the loop (unit 14) when it closes the site again: the site's `read_ruling` premise is not held (the complete reading no longer removes what differs from it; the site's own window's token rulings are held instead, so that what the sentence's words state still narrows); the neighborhood is made with `ring_for` (the wide ring); the 4B's clauses and formula proposal are asked for the site (L-S12). A site that the remaining strict premises still leave with one survivor stays `resolved` and the doubt is only recorded. `confirmed`, `abstained`, `unattested` and a writer fault give no doubt.
+
+Tests that must fail before the unit exists (the Pantry brief P1 with C1-like sentences; a scripted `ConfirmResult`):
+
+| Case | Expected |
+|---|---|
+| an `addition` dissent whose attested lines hold the obligation of span `s1` | one `Doubt` per site of `s1` |
+| an `omission` whose brief quote lies in span `s2` | doubts at the sites of `s2` only |
+| a `contradiction` | doubts at the sites of both sets of spans |
+| `open_but_decided` and `decided_but_open` | as `omission` and `addition` |
+| a brief quote only in an example block | doubts at every site of the unit |
+| `confirmed`, `abstained`, `unattested`, a writer fault | `()` |
+| `withdrawn(doubts, site)` for a doubted site; for another | True; False |
+| `ring_for` of a doubted site | every family of `rivals.registry()` but `repair` and `backstop`; for another, `RING_FAMILIES` |
+| a doubt on P1's site, the site closed again with no `read_ruling` and the window's token rulings | still one survivor (`resolved`, `known`); the doubt is in the record and removed nothing |
+| a doubt on a site whose token rulings leave several survivors | `ask`: the person is asked; nothing was removed by the doubt |
+| `confirm_acts.acts` | unchanged by this unit (the spans and obligation ids it gives are what `doubts_of` reads) |
+
+#### 2L unit 14: the one loop (`state.py`, `next_move.py`, `run.py`, `cli.py`, `record.py`, `episode.py`, `report.py`, `budget.py`, `confirm_acts.py`, and the tests that build a `State` or `Instruments`)
+
+Purpose. Design items 8 and 10: the state holds each site's closure and ending in place of each span's ladder; the `read` move closes the sites; the 4B's clauses and formula proposal are asked only where L-S12 says; the confirmer audits each decided unit and its dissent is a doubt; the person's answer to a closure question is a premise; closure is re-run in rounds to a fixed point. It is one commit, because the state, the controller, the loop, the instruments and the tests that build them change together and the gate (`scripts/ci_local.sh`) must pass on the exact tree: a state with no ladder and a loop that still builds one cannot both be committed. Replaces: `SpanReading`, `RUNGS`, `next_rung`, `abstained`, `abstention_settled`, `pending_spans`, the reread flag, `next_move._reading_need`, `_formula_need`, `_reread_pairs`, `_abstention_need`, `_abstention_pair`, `_ask_abstained`, `run._read_span`, `_rung_reader`, `_rung_clauses`, `_rung_formula`, `_judge_abstention`, `_review_abstention`, `_review_one`, `_mark_reread`, `_promote`, the confirmer's promotion of a unit's readings to `known`, `confirm_acts.FACT` and `Acts.text`, and the `review` and `review_abstention` fields of `run.Instruments`.
+
+Files. `uroboros/state.py`, `uroboros/next_move.py`, `uroboros/run.py` (`Instruments` loses `review` and `review_abstention`; `read_code`, `read_gse`, `clauses`, `propose`, `confirm`, `lexicon` and `registers` stay), `uroboros/cli.py` (`real_instruments`), `uroboros/record.py`, `uroboros/episode.py`, `uroboros/report.py`, `uroboros/budget.py` (`after_reading` and `reading_exhausted` are not called; they are deleted in unit 15), `uroboros/confirm_acts.py` (the docstring says the acts are the spans a dissent names; `FACT` and `Acts.text` are removed), and in the same commit every test and fixture that builds a `State` or an `Instruments`: `tests/ladder_fakes.py`, `tests/state_fixtures.py`, `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py`, `tests/test_reader_register_acceptance.py`, `tests/test_state_acceptance.py` and the unit tests of `state`, `next_move` and `run`, changed as the table under Acceptance of Phase 2L says. Depends on. Units 4, 7, 8, 9, 11, 12 and 13. Tier Sonnet.
+
+Frozen interface.
+
+```
+SiteReading(site, neighborhood, closed, ending, proposals, doubts, conflict)
+    # frozen. site: reading_neighborhood.Site; neighborhood: Neighborhood; closed: reading_closure.Closed; ending: reading_endings.Ending;
+    # proposals: ("clauses", "formula") asked so far for this site, in order; doubts: the Doubts naming it; conflict: reading_conflict.Conflict | None (only for certified_none)
+State.sites: tuple[SiteReading, ...]        # replaces State.readings
+State.facts_digest: str                     # the digest of the premises and candidates the sites were closed on, so that a changed premise is a new reading
+site_obligations(state) -> tuple            # the resolved obligations in site order, numbered <span id>.<n> (L-S1), each reading_neighborhood.resolve_obligation of the survivor at its status
+decided(state, span_id) -> bool             # every site of the span has the ending resolved (a resolved NONE counts), or certified_none routed to collision or ask
+undecided_spans(state) -> tuple[str, ...]   # the spans that are not decided, in brief order (replaces unconfirmed_spans)
+units_due(state) -> tuple[str, ...]         # a unit is due when its spans are decided and no Confirmation at the digest of its restatement holds: the audit of L-S13
+confirmed(state) -> tuple                   # unchanged: the obligations with status known or interpolated
+```
+
+Rules for the loop (`run.py`).
+
+1. **The deterministic step.** For each span with no site facts: `instruments.read_code(brief, span, number_from=1)` gives its `Reading`; `reading_neighborhood.sites(...)` and `neighborhood(...)` give its sites; they are facts of the run (`Run.sites`). A `Reading.values` (abstract values) is `known` when every site of its span is `resolved` known (the reader read the holding sentence whole, a strict source; the confirmer no longer promotes them), `proposed` before.
+2. **The premises of a site**, built in `assemble` (a pure function of the facts): `reading_rulings.read_ruling` for a site with `reading` that no doubt has withdrawn; `reading_rulings.rulings_of_tokens` over the site's window for an open site and for a withdrawn read site; `affirm_none` for a `non_bearing` site; `reading_premises.sort_premise`; one `example_premise` per compiled example of the brief; `answer_premise` for each answer given to the site; the hypotheses of `reading_tellings` for the site's unit. `Snapshot(brief, examples, known, ceiling)` with `known` the base (L-S6): the resolved obligations of the closure of every site with no example premise, and the brief's declared abstract values.
+3. **Rounds** (L-S6). First every site is closed with no premise of source `example`: the resolved ones are the base. Then every site is closed with all its premises, the examples reading the base; `ending_of` with `reading_ask.verdicts` for the sites with two or more survivors and `bounded` the neighborhood's, or true when `undecided_examples` is non-empty or the bound `1 + (the total number of candidates)` was reached with a site still changing. A new answer repeats the second closure. Memoized on the digest of its inputs, as `_rivals_and_plan` is.
+4. **The 4B's proposals** (L-S12). The `read` move, for a site with a warrant, calls `instruments.clauses` (then `read_clauses`, then `reading_proposals.from_clauses`), and only if the site still ends `silent`, `abstain` or `certified_none` or is doubted, `instruments.propose` (then `checker.check`, then `from_formula`); each reply and its candidates are facts; the site's neighborhood is `with_proposals`. A writer fault of either (the model client's `reply_incomplete`, `unavailable`) stands as it did: the instrument's `remeasure`.
+5. **The audit.** `_confirm_due` is called as before for each unit due; the result is a `Confirmation`; `doubts_of` gives the `Doubt`s, kept in `Run.doubts`. `confirmed` and `abstained` are recorded and promote nothing. The example check is no longer called before the confirmer: examples are premises.
+6. **Answers.** A closure question's answer is `reading_ask.choice_of` and `reading_premises.answer_premise` (authority the run's); the run logs it as an `answer` entry with the question's text, the site and the candidate. A rival question's answer goes as built.
+7. **Certified nothing.** A `certified_none` site's `conflict_of` is computed with `without_examples` (the site closed again with no premise of source `example`) and `lifted` (`example_check.lift` over the examples). Route `collision`: the admitted candidate's obligation is added to the run's obligations beside the lifted examples. Route `ask`: the site is asked among the `without_examples` survivors. Route `hand_back`: the run hands back with the conflict's text.
+8. **The record and the episode.** Each site's closure is an entry: `closure` with the site id, the candidate count and `bounded`, each removal as (premise id, candidate id, source, kind, cause), the survivors, the statuses, the ending and its detail, the alternatives; the `Doubt`s and the proposals asked are entries too. The episode validates as before: the state delta of a step names the sites whose ending changed. `report.py` lists, per span, the sites with their endings, the removals that decided each (the causes), what rests on a proposal (nothing is known by it), the doubts, and `abstain`, `silent`, `proposed_only` and `bounded` sites as named residuals; it never shows a score to the writer.
+9. **`cli.real_instruments()`** no longer builds a reviewer; the GSE subprocess stays (`read_gse`), called with the formula proposal (L-S12), and its signed obligations, if it gives any, are candidates with origin `gse` (unit 9); `unread` and `partial` add nothing.
+
+Rules for `next_move`.
+
+1. `read` is eligible when a span has no SiteReading yet (the deterministic reading is not yet taken), or a site's ending is `silent`, `abstain`, `certified_none` (route not `collision`) or has a doubt, and the 4B source named in L-S12 has not been asked for it at this `facts_digest`, or a unit is due for its audit. The warrant pairs are `("closure", <ending code>)`, `("confirmer", <class>)`, and as before `("solver", "unsupported_query")`. A span all of whose sites are `resolved` is read no more.
+2. `ask` keeps its order: `_ask_repair`, `_ask_conflict`, `_ask_ruled_out`, `_ask_residual`; then `_ask_closure_conflict` (a `certified_none` routed `hand_back`: the text of the conflict, handed back), `_ask_silent` (a site `silent` after the 4B was asked: the sentence is handed back to be restated, naming it), `_ask_proposed` (a `proposed_only` site: the one yes-or-no question of unit 11, "stated by the 4B only"), `_ask_question` (the closure questions of the `ask` sites, among the rival questions: one per separating probe, in κ order, ties by `hypothesis_rank`; the move puts the first, and the answer closes its site).
+3. `abstain` and `bounded` endings are named residuals the report and `deliver` carry; they do not block a delivery that does not rest on them, and a delivery that would is a `hand_back` naming them.
+4. The reading budget has no counter: the 4B is asked at most once per site per source and at most once more per doubt (L-S12), so the reading is bounded by the sites.
+
+Tests that must fail before the unit exists (through the real loop, the instruments scripted, each scripted instrument failing the test if called where it should not be; P1, L1, L2, C1, S1):
+
+| Case | Expected |
+|---|---|
+| P1 through `run.drive` | the sites close in the first round, `resolved` known; `clauses` and `propose` called 0 times; the audit calls `confirm` once per unit; the obligation is known before the audit returns |
+| the same with `confirm` scripted `confirmed`, and again scripted `abstained` | the same obligations, the same statuses |
+| the same with `confirm` scripted to dissent (`addition`) | the obligation stays known; a `Doubt` is recorded; the site is closed again with the wide ring and the window's token rulings; it stays `resolved` (the tokens decide) |
+| L1 | the site ends `ask`; the questions are one per separating probe, the first put with κ 1; no `clauses` call; with the answer scripted `A` the site closes `resolved` on `first_of(survivors)`, authority recorded |
+| a site that ends `silent` | `clauses` is called once, then `propose` once; if neither adds a candidate: handed back naming the sentence |
+| a formula candidate that no strict premise rules or removes, beside a generated one | the site ends `ask`; nothing the 4B proposed is `known` |
+| L2 with the crossing example | the site is `certified_none`, route `collision` (the example lifts to a known point obligation, `x1.e4`); the collision is the partition's and the repair question is asked |
+| the state of P1 closed | `State.sites` one `SiteReading`, ending `resolved`, `known`; `site_obligations` the obligation `s1.1`, `eq(after.quantities, put(before.quantities, name, amount))`, known, provenance the brief span |
+| a state with one site `silent` and no proposals asked | `next_move` is `read` with the warrant `("closure", "silent")` |
+| the same after the clauses and the formula were asked and still `silent` | no `read`; `ask` hands back naming the sentence |
+| a site `proposed_only` | `ask` puts the yes-or-no question with the words "stated by the 4B only"; the answer yes closes the site `resolved`, `known`, authority the run's; no is a removal of that candidate |
+| a site `abstain` | named as a residual; no question |
+| `decided`, `undecided_spans` of a brief with one ask site | the span is undecided |
+| `units_due` with a decided unit and no confirmation; with one at the digest | the unit; none |
+| `Instruments` | has no `review` or `review_abstention` field and keeps `read_gse`; `State` has no field `readings`; `state` has no `RUNGS` |
+| the record of a run | holds a `closure` entry per site with every removal's cause; `jsonable` round-trips it |
+| the episode of P1 | validates; no step names a rung |
+| `confirm_acts.acts` | the same spans and obligation ids as before; no `FACT` |
+| the whole suite | passes, with the five acceptance files changed as the table under Acceptance of Phase 2L says |
+
+#### 2L unit 15: what is retired
+
+Purpose. Design item 10 and the lead's "no parallel path": after this unit no ladder, no per-span reviewer, no abstention check, no use of GSE as the reviewer's cross-check and no confirmer promotion remains. Replaces: the listed items and every test of them. A function with no caller after unit 14 and no test but its own is deleted; the unit lists what it deleted, by `grep`, in its commit message.
+
+Files. `uroboros/review.py` (the call path no longer called after unit 14: `review`, `review_abstention`, `review_messages`, `abstention_messages`, `review_schema`, `example_turns` and their prompt text; `render_proposal`, `input_names` and `ReviewResult` stay while anything imports them, which `grep` decides, and the module keeps only those), `uroboros/budget.py` (`after_reading`, `reading_exhausted`, the `reading` counter's use), whatever `grep` finds in `state.py`, `next_move.py`, `run.py` and `confirm.py` that no code calls after unit 14, `uroboros/codes.py` and every test that asserts the count (`tests/test_codes.py`, `tests/test_reader_register_acceptance.py`, `tests/test_state_acceptance.py`; found by `grep -rn "140\|len(codes.TABLE)" tests/`): the Independent reviewer's three rows go and the count is 140 to 137, the code table of this document, `docs/SEMANTIC_COMPUTER.md`'s rows for them, the tests of every deleted function. Depends on. Unit 14. Tier Sonnet.
+
+Rules. `scripts/ci_local.sh` passes on the exact tree. The Sign, Partition, Frame default, Closure and all other rows are unchanged. The remedies and consumers of the rows listed under Codes Phase 2L adds are rewritten in the table and in `codes.py`. No test of a retained module is deleted; a test of a retired behaviour is deleted with it and the commit says which.
+
+Tests that must fail before the unit exists:
+
+| Case | Expected |
+|---|---|
+| `review.review`, `review.review_abstention`, `budget.after_reading`, `budget.reading_exhausted` | absent |
+| `len(codes.TABLE)`; `codes.codes_of("independent_reviewer")` | 137; the source is absent (the GSE source stays) |
+| a scan of the package for `"Functions to write:"`-style leftovers is 2K's; here a scan for the identifiers above | none |
+| the suite | passes; the deleted modules' tests are gone |
+
+#### 2L unit 16: the documents
+
+Purpose. The rows of this phase and the rules that changed, in the documents that state them.
+
+Files. `docs/BUILD_SPEC.md` (the module rows of Phase 2L marked `built`; the code table's rows (units 2 and 15); the Order and Tiers lines; the Budgets bullet "Reading"; Phase 2K's text as in this section; the Phase 2C status table, ladder and unit 20 and 21 text marked superseded by this phase), `docs/SEMANTIC_COMPUTER.md` (the Independent reviewer's rows removed with their codes, the GSE reader's `structured` remedy rewritten as a candidate of origin `gse`, the Controller's moves table `read` row and Parts item 8 rewritten to the loop of unit 14, the Closure row kept), `docs/INTENT_LANGUAGE.md` (the Reader section's paragraph on GSE proper rewritten: a proposal source, Q5). `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched by a worker. Depends on. Unit 15. Tier Haiku.
+
+Tests. None of its own; `tests/test_codes.py` and the documents' consistency checks pass unchanged.
+
+#### 2L unit 17: the acceptance of the phase
+
+Purpose. Show, deterministically and through `cli.main` as `tests/test_contract_acceptance.py` does, that a sentence with an unread word still narrows, that the Pantry resolves with no 4B and no new lexicon entry, that the two-str-parameter variant asks one question, that an example removes candidates with a recorded cause, that the 4B never makes anything known, and that closure is independent of order. Prompt 246: "Show that changing the contract changes what it derives, tests, and repairs on an unseen variation."
+
+Files. `tests/test_closure_acceptance.py` (the five acceptance files were changed in unit 14, as listed under Acceptance). Depends on. Unit 16. Tier Sonnet. The instruments are scripted as the earlier acceptance tests script them; the 4B's clauses, formula proposal and confirmer fail the test if called where they should not be; everything else is real.
+
+See Acceptance of Phase 2L.
+
+#### Acceptance of Phase 2L
+
+All through `cli.main` with the real planner, solver, closure, operators, separators, partition, observer, compiler, admission and record; the scripted instruments are the confirmer (as stated per check), the writer (a scripted sequence), `clauses` and `propose` (failing the test if called), and the real `read_code` with the shipped seed lexicon.
+
+1. **The Pantry resolves with no 4B and no new lexicon entry.** Brief: the `Pantry` frame, S1-like "Pantry starts empty.", P1, and C1 as "count returns the amount stored under the name.". The lexicon is the shipped seed, unchanged (its Merkle root is asserted). `clauses` and `propose` are called 0 times. The site of P1 is `resolved`, status `known`; its obligation is `eq(after.quantities, put(before.quantities, name, amount))`; the record's closure entry for it holds the removals of the ill-sorted fills with causes that name the declared sorts, and the removal of `NONE` by `channel in {state}`; the other sites are as the reader reads them. The run's delivery is as for any known contract.
+2. **A sentence with an unread word still narrows.** P2 ("item key": `item` and `key` unread, the key named by no token) in `Pantry`: `resolved` on the same obligation, known, resting on the declarations alone (the removals of its rivals are by `sorts` and by the token rulings, none by a 4B); the report names the unread words as ruling nothing.
+2b. **A conditional sentence with an unread word in a clause that is not the condition resolves by closure; one inside the condition asks.** B4 in `band` ("band quietly returns 0 when n is at least cap.", checked 2026-12-09: the outcome parser reads `result == 0` at `returns`, the condition parser reads `ge(n, cap)`, `quietly` lies in neither): `clauses` and `propose` called 0 times; the site is `resolved`, `known`, `result == 0` under `ge(n, cap)`; the removals are recorded with causes (`condition_ruling`, `sign in {required}`, NONE by `channel in {return}`); `quietly` rules nothing; the lexicon's Merkle root is unchanged. B1 ("band returns 0 when n is nearly at least cap."): the clause's `operator` and `binding` rulings are defaults (L-S15); the strict level leaves the 12 comparisons that name `n` and `cap` (six comparators in two operand orders); the default level leaves `ge(n, cap)` alone, status `interpolated`; the ending is `ask` with the 12 strict survivors, the detail naming the default; no `clauses` call; the questions are one per separating probe, the first is put; with an answer scripted the site closes `resolved` on the chosen applicability, `known`, authority the run's.
+2c. **A conditional sentence that cannot be resolved asks.** B2 ("band returns 0 when n is nearly large."): the site ends `ask` with 18 survivors (every comparison that names `n`: no token says which); the questions are one per separating probe in κ order, the first is put; no `clauses` call; with an answer scripted the site closes `resolved` on the chosen applicability. B3 ("band returns the mystery when n is at least cap.", the condition read, the outcome unread): the applicability is ruled by `condition_ruling` and the site ends `ask` between `result == n` and `result == cap`.
+2d. **START and KEEP seeds.** T1 ("Pantry starts totally empty.") in `Pantry`: one site, `resolved` known on `after.quantities == {}` at the constructor, the removals recorded (NONE by `channel in {state}`, the other signs by `sign in {required}`).
+3. **The two-str-parameter variant asks one question.** L1 in `Ledger` with S1 and C1: the site ends `ask` with two survivors `K(name)` and `K(label)`; the move is `ask`; the questions are one per separating probe (six, each κ 1), the first is put, its first line `The sentence "add stores the amount under the item key." can mean:`, no text says "the brief's"; no `clauses` call. Scripted answer `B`: the site closes `resolved` on the chosen candidate, status `known`, authority the run's, and the answer is in the record with the question's text; no second question is put. Without the C1 sentence the site still ends `ask` (the planner reads the abstract state after the call) and the effect is named `unobserved` as Phase 2M names it.
+4. **An example resolves it instead.** L1 with the crossing example (add("a","b",3); add("b","a",1); count("a") returns 3): the example removes `K(label)`, the cause names the example's lines; the site is `resolved` on `K(name)`, known; no question is put.
+5. **A contradicting example removes candidates with a recorded cause, and a conflict is a collision.** L2 ("item label") in `Ledger` with the crossing example: the rulings leave only `K(label)`, the example removes it, the site is `certified_none` with the causes of the rulings and of the example; the route is `collision`; the repair question is asked (the example yields, the sentence yields); the answer is a known obligation with its authority.
+6. **A 4B proposal never becomes known by itself.** `propose` scripted to give an admitted entry whose obligation is in no neighborhood and which no strict premise removes, beside a generated candidate: the site ends `ask` (or, when strict premises remove the generated one, `ask` with the code `proposed_only`), never `resolved` on the 4B's until the person answers yes; the entry's obligation is never a premise (`state.confirmed` does not hold it); with the confirmer scripted `confirmed` the same. A proposal that the sentence's tokens contradict (a candidate with `effect` remove for a STORE sentence) is removed with the cause of the ruling.
+7. **The confirmer no longer decides status.** Pantry as in 1 with the confirmer scripted `confirmed`, then `abstained`, then an attested `addition`: the obligations and statuses are the same in the three runs; in the third a `Doubt` is recorded and the site stays `resolved` (the tokens decide); the confirmer's call count is one per unit.
+8. **Closure is independent of order.** A test over every ordering of six premises of one site (two sorts-type, two token rulings, an example, an answer), and of the candidates, gives one `Closed` (unit 3's test, here through the run's own premise builder); two runs of the same brief give a byte-identical record of the closures.
+9. **The earlier phases' acceptance still passes, or each change is listed.** The five acceptance files pass with the changes listed below. `tests/test_codes.py` counts 137 (140 between units 2 and 15).
+10. **Procedure, not a gate (the lead).** The held-out evaluation of this phase (Held-out evaluation, above), and the corpus re-run: a report of the sites by ending, the questions per brief, and the spans the old ladder read that the closure does not resolve, and the reverse. Never a target ("It's not an engineering "build target", it's a sanity check").
+
+**The tests of the five acceptance files that change, and why.** Every builder of `run.Instruments` in them stops giving `review` and `review_abstention` (the fields are gone; `read_gse` stays, scripted unread as before) and gives readings through a scripted `read_code` where it gave them through a scripted `propose` that the scripted reviewer confirmed (a 4B reading is no longer known), which is a change of the helper (`ladder_fakes`, `build`, `confirming_review`, `dissenting`, `abstentions`), not of each claim.
+
+| File | Tests | Change and why |
+|---|---|---|
+| `tests/test_acceptance.py` | all 16 | The readings the tests supply move from `propose` plus the confirming reviewer to a scripted `read_code` (a reading the deterministic reader read whole is a strict premise: known at closure). Assertions on `review` and `review_abstention` calls are removed. `test_an_unlifted_history_is_refused_by_name_read_again_and_never_reaches_the_writer` is rewritten: an unlifted history proposed by the 4B is a candidate no strict premise removes and the site is `proposed_only`, handed back; the sentence of its claim ("never reaches the writer") holds. `test_a_worked_example_settles_only_its_own_history` and the derivation pairs keep their claims. |
+| `tests/test_contract_acceptance.py` | `test_check_1_*` (5) | Unchanged in claim. |
+| | `test_check_2_*` (6) | The first two rungs are no longer a ladder: "no span is read by the first two rungs so the formula rung reads them all" becomes "the closure reads them with no 4B call where it can, and the formula proposal only where the site ends `silent`"; "the confirmer removes sentence 1 with an attested quote and the run asks the collision question" becomes "a dissent is a doubt; the collision question comes from the example and the reading, as before"; "with the confirmer confirming at once the obligation is known" becomes "known at closure, the confirmer changes nothing". |
+| | `test_check_3_*` (3) | Unchanged in claim (the restatements, obligations, tests and requests differ in the changed clause only). |
+| | `test_check_3b_*` (5) | "a reading that contradicts an example is refused ... the confirmer is not called" becomes "the example removes the candidate with its lines as the cause"; "the span moves to the clauses rung which is shown the refusal in full" is deleted (no rung); the point example, the consistent readings and the collision with a repair question keep their claims. |
+| | `test_check_3c_*` (8) | Unchanged in claim; `test_check_3c_iii_a_reading_that_returns_0_for_a_negative_n_contradicts_the_raising_example` reads "removes the candidate". |
+| | `test_check_4_*` (4) | "a planted addition is dissented with an attested quote, the span is read again and the obligation is not known" becomes (the lead's restatement, Q3) "a planted addition **from the 4B** (a candidate only the 4B proposed) is `proposed` and never known, whatever the confirmer says; a dissent from a reading the reader read whole records a doubt, the status is unchanged and the site is closed again with the wide ring"; the unattested quote and the omission-in-an-example claims keep their meaning (no doubt; every span of the unit is doubted, the example untouched). |
+| `tests/test_two_sign_acceptance.py` | all 7 | The readings and the abstentions are supplied through `read_code` (a `non_bearing` reading affirms NONE); the abstention check's scripted verdicts are removed; "a unit is due only when each span attributed to it is read or its abstention confirmed" becomes "when each of its spans is decided". Claims unchanged. |
+| `tests/test_reader_register_acceptance.py` | `test_check_1_*` | "each span is read by the first rung and no other rung is asked" keeps its claim (no `clauses`, `propose`, `review` call); "the unit is confirmed once on the restatement" becomes "audited once". |
+| | `test_check_2_*` | "rung 1 refuses each over the first word the lexicon does not hold" becomes "the reader refuses each whole and the closure reads what its tokens state"; "the clauses rung is asked for each and then the ladder goes on as before" becomes "the clauses are asked for the sites that end `silent`, once, then the formula proposal once". |
+| | `test_check_3_*`, `test_check_4_*` | Unchanged in claim. |
+| | `test_check_5_the_code_table_count_is_133` | the count is 140 from unit 2 and 137 from unit 15; unit 14 changes neither the assertion nor its number. |
+| `tests/test_state_acceptance.py` | `test_1_*` ... `test_9c_*` | Unchanged in claim; the `never("review")` and `never("review_abstention")` guards are removed with the instruments; `test_3_an_example_that_contradicts_a_default_defeats_it_and_the_unit_is_confirmed` reads "...and the unit is audited"; `test_10_the_code_table_count_is_133` is 140 from unit 2 and 137 from unit 15 (unit 14 leaves the number as it is). |
+
+Not shown here and left to the held-out procedure: that the seeds cover the sentences of the corpus (eight outcome labels and single-clause conditions: unit 7; BETWEEN, OTHERWISE and multi-operation arithmetic are outside them), and that the ring and the mention rulings (L-S5, L-S9) ask no more questions than the old ladder let pass.
+
 ### Phase 2K: the realization scaffold
 
 Between Phase 2M and L8. It gives the writer's side of the one loop its structure back: the body of each function is built from the confirmed premises by fixed rules, with no model, and the 4B is asked only for the holes the premises warrant and for finite choices. Its units are built on the working core, in the order below, by the rules of the build above. It changes what `construct`, `reconstruct` and `repair` ask of the writer; it adds no move and changes no other source ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The realization scaffold, is the design; [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md), What an operator is, is the reading of the operators it rests on).
@@ -4968,7 +5854,7 @@ Needed to make a unit buildable; none is a ruling and none is in the lead's brie
 
 #### Codes Phase 2K adds
 
-Not yet in The code table. A unit that first needs a source adds its rows to The code table, its source to `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit. The count is 133 after Phase 2M (129 now, Phase 2M's units 6 and 11 add four); K5 makes it 138 and K6 makes it 139. The Compiler's new row goes straight after its `excluded_realization` row, both in the table and in `codes.py`, so that the table and `codes.py` stay equal row for row. The consumer of every row exists in this phase.
+Not yet in The code table. A unit that first needs a source adds its rows to The code table, its source to `codes.SOURCES` and `codes.TABLE`, its name to `SOURCE_NAMES` in `tests/test_codes.py`, and moves the row count there, in the same commit. The count is 133 after Phase 2M (129 now, Phase 2M's units 6 and 11 add four) and 137 after Phase 2L (its unit 2 adds seven, its unit 15 retires three); K5 makes it 142 and K6 makes it 143. The Compiler's new row goes straight after its `excluded_realization` row, both in the table and in `codes.py`, so that the table and `codes.py` stay equal row for row. The consumer of every row exists in this phase.
 
 | Source | Code | Remedy | Consumer |
 |---|---|---|---|
@@ -5218,7 +6104,7 @@ Tests that must fail before the unit exists (frame `band`; regions built by hand
 
 Purpose. Compose K2 to K4 into the scaffold of a slot, or the reason it has none: design items 2, 4, 8 and 9. Replaces: the bare-header slot of `form_plan` as what the first writer request opens (the slot stays the key).
 
-Files. `uroboros/scaffold.py`, `uroboros/codes.py` (the `scaffold` source and its five rows), `tests/test_scaffold.py`, `tests/test_codes.py` (`SOURCE_NAMES["Scaffold"] = "scaffold"`; the count 133 to 138), the module rows of this document. Depends on. K2, K3, K4. Tier Sonnet.
+Files. `uroboros/scaffold.py`, `uroboros/codes.py` (the `scaffold` source and its five rows), `tests/test_scaffold.py`, `tests/test_codes.py` (`SOURCE_NAMES["Scaffold"] = "scaffold"`; the count 137 to 142), the module rows of this document. Depends on. K2, K3, K4. Tier Sonnet.
 
 Frozen interface.
 
@@ -5264,13 +6150,13 @@ Tests that must fail before the unit exists (the obligations are rows of K2's ta
 | the same arguments twice | equal `Scaffold`s |
 | `band` with the literal 10 changed to 11 in the case rule | the source differs in that line only; nothing else about the scaffold differs (the acceptance of prompt 246, at this layer) |
 | `band` with every obligation `proposed`, every probe `dof_zero` | `holed`, the fall-through hole only: a proposed obligation is never a row |
-| `tests/test_codes.py` | 138 rows; the sources in order |
+| `tests/test_codes.py` | 142 rows; the sources in order |
 
 #### 2K unit K6: `scaffold_fill.py`, a fill checked before anything runs
 
 Purpose. Design item 7: the deterministic check of one fill against its hole, the answer to "a name outside the hole's scope is `bad_reply:scope:<name>`" of the earlier system, rebuilt over `ast`. Replaces: the part of `python_compiler.compile_reply` that judged a whole def's names after the fact, for fills.
 
-Files. `uroboros/scaffold_fill.py`, `uroboros/codes.py` (the Compiler's `result_kind`), `tests/test_scaffold_fill.py`, `tests/test_codes.py` (the count 138 to 139), the module rows of this document. Depends on. K1. Tier Haiku.
+Files. `uroboros/scaffold_fill.py`, `uroboros/codes.py` (the Compiler's `result_kind`), `tests/test_scaffold_fill.py`, `tests/test_codes.py` (the count 142 to 143), the module rows of this document. Depends on. K1. Tier Haiku.
 
 Frozen interface (pure).
 
@@ -5308,7 +6194,7 @@ Tests that must fail before the unit exists (hole `h1`, kind `int`, whitelist `v
 | the same hole: `total + parts` | `result_kind` |
 | the same hole: `all(t > 0 for t in xs)` with `xs` in scope | admitted; with `t` also read outside the generator: `scope` |
 | the same hole: `total > parts if parts else False` | `scope` |
-| `tests/test_codes.py` | 139 rows; the Compiler's `result_kind` row follows `excluded_realization` |
+| `tests/test_codes.py` | 143 rows; the Compiler's `result_kind` row follows `excluded_realization` |
 
 #### 2K unit K7: `scaffold_assemble.py`, fills in, fills back out
 
@@ -5641,7 +6527,7 @@ Tests. None of its own; `tests/test_codes.py` and the documents' consistency che
 
 Purpose. Show, deterministically and through `cli.main` as `tests/test_contract_acceptance.py` does, that the scaffold derives, writes only holes, refuses before running, and asks where the contract is open. Prompt 246: "Show that changing the contract changes what it derives, tests, and repairs on an unseen variation."
 
-Files. `tests/test_scaffold_acceptance.py`. Depends on. K11, K14, K16. Tier Sonnet. The readings are supplied as the earlier acceptance tests supply them; the 4B's clauses, the per-span reviewer, the confirmer and the writer are scripted and fail the test if called when they should not be; everything else is real.
+Files. `tests/test_scaffold_acceptance.py`. Depends on. K11, K14, K16. Tier Sonnet. The readings are supplied as the earlier acceptance tests supply them (after Phase 2L: through a scripted `read_code`); the 4B's clauses and formula proposal, the confirmer and the writer are scripted and fail the test if called when they should not be; everything else is real.
 
 See Acceptance of Phase 2K.
 
@@ -5656,7 +6542,7 @@ See Acceptance of Phase 2K.
 7. **Changing the contract changes what is derived, tested and repaired.** Two briefs differing in one comparator or one literal: the derived text, the planned tests and the restatement differ in that clause only; a contradicted fill is repaired through the one hole that holds its probe, and the repair request differs between the two.
 8. **A derived row contradicted by the observer hands back.** A scripted observation that contradicts derived text ends in `hand_back` with the residual of K9, and no request.
 9. **Procedure, not a gate (the lead).** (a) The held-out evaluation of the prompt text (Prompt text). (b) The corpus re-run: the briefs of `experiments/stress-20261205/MANIFEST.json` run as a report: the units derived, holed, `open_outcome`, `uncovered` and `no_shape`, by count, and the number delivered; never a target ("It's not an engineering "build target", it's a sanity check"), and expected, by design item 13, to fall for classes the third register does not read. (c) The shape disjointness and the derivation's determinism are tests, not procedure.
-10. **Nothing downstream changes.** `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py` and `tests/test_reader_register_acceptance.py` pass; the tests K11 rewrote are listed in its commit and decided by the lead, and their claims are kept where they still hold, in particular the derivation pairs of Acceptance (2026-12-05) whose "the writer request changed with the clause" now reads "the derived text changed with the clause" (prompt 246, at this layer); the code table's count is 139.
+10. **Nothing downstream changes.** `tests/test_acceptance.py`, `tests/test_contract_acceptance.py`, `tests/test_two_sign_acceptance.py` and `tests/test_reader_register_acceptance.py` pass; the tests K11 rewrote are listed in its commit and decided by the lead, and their claims are kept where they still hold, in particular the derivation pairs of Acceptance (2026-12-05) whose "the writer request changed with the clause" now reads "the derived text changed with the clause" (prompt 246, at this layer); the code table's count is 143.
 
 ### L8 composition
 
@@ -5672,7 +6558,7 @@ After the single-module core works. The same obligations, scoped to the export a
 
 ## Order
 
-L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → Phase 2R → Phase 2M → Phase 2K → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
+L0 → L1 → L2 and L3 → L4 → L5 → L6 → L7 → Phase 2S → Phase 2C → Phase 2R → Phase 2M → Phase 2L → Phase 2K → L8. L5 is construction and observation. L6 is form, after behaviour, and `bank_budget.py` needs the observer. L2 and L3 do not depend on each other. `op_point.py` is in L4 because it needs the planner's grounded histories; the rest of L3 does not.
 
 Scope of the first build: functions, modules, and supplied classes (behaviour across calls). Multi-module work is
 specified here and built after, as the composition family on the working core (rulings, scope of the first
@@ -5689,7 +6575,7 @@ The haiku workflow (rulings, 2026-12-04).
   `gse_code_complement.py` (units 9, 10, 12 and 13), the conditional raise's solver and partition (units 0b and 0c), the wiring of
   `state.py`, `next_move.py`, `run.py` and `cli.py` (units 20 and 21) and the acceptance (unit 25). The other Phase 2C units are Haiku's. In Phase 2R: the sentence and
   claims change that commits an unconditional outcome (unit 1), `gse_code_refer.py` (unit 4), `gse_code_outcome.py` (unit 5), the precondition (unit 5a), `gse_code_arith.py` (unit 6) and the acceptance (unit 11) are Sonnet's; the lexicon format, the number words, the operations
-  of the new labels and `trunc`'s rendering (units 7 and 7a), the pinned conjunction rows, the second register's entries and the documents (units 2, 3, 7, 7a, 8, 9 and 10) are Haiku's, and the lead reads the entries (unit 9). The held-out evaluation is the lead's. In Phase 2M: the documents (unit 0), the frame default (6), the state outcome, the model and the state unit (7 to 9), the example check over the model (11), the derived tests and questions (12), the effects family over effect obligations (13), the third register's mechanism (14), the run's wiring (16) and the acceptance (18) are Sonnet's; the abstract value, the state operators, selection and mapping terms, the authority, the effect roles, the region fields, the third register's entries and the documents' rows (1 to 5, 10, 15, 17) are Haiku's, and the lead reads the entries (15). The held-out evaluation is the lead's. In Phase 2K: the documents (K0), the warrant, `scaffold.py`, the move's carrying of scaffolds, the two renderings, the run loop's wiring, the form moves over holes, the class scaffold, the retirement of the whole-definition path and the acceptance (K4, K5, K9 to K12, K14, K15, K17) are Sonnet's; the dictionary, the rows, the stages, the fill check, the assembly, the schema and the one call, the family of data abstractions and the documents' rows (K1 to K3, K6 to K8, K13, K16) are Haiku's, and the lead reads each dictionary entry, whitelist and representation (K1, K13). The held-out evaluation of the prompt text is the lead's.
+  of the new labels and `trunc`'s rendering (units 7 and 7a), the pinned conjunction rows, the second register's entries and the documents (units 2, 3, 7, 7a, 8, 9 and 10) are Haiku's, and the lead reads the entries (unit 9). The held-out evaluation is the lead's. In Phase 2M: the documents (unit 0), the frame default (6), the state outcome, the model and the state unit (7 to 9), the example check over the model (11), the derived tests and questions (12), the effects family over effect obligations (13), the third register's mechanism (14), the run's wiring (16) and the acceptance (18) are Sonnet's; the abstract value, the state operators, selection and mapping terms, the authority, the effect roles, the region fields, the third register's entries and the documents' rows (1 to 5, 10, 15, 17) are Haiku's, and the lead reads the entries (15). The held-out evaluation is the lead's. In Phase 2K: the documents (K0), the warrant, `scaffold.py`, the move's carrying of scaffolds, the two renderings, the run loop's wiring, the form moves over holes, the class scaffold, the retirement of the whole-definition path and the acceptance (K4, K5, K9 to K12, K14, K15, K17) are Sonnet's; the dictionary, the rows, the stages, the fill check, the assembly, the schema and the one call, the family of data abstractions and the documents' rows (K1 to K3, K6 to K8, K13, K16) are Haiku's, and the lead reads each dictionary entry, whitelist and representation (K1, K13). The held-out evaluation of the prompt text is the lead's. In Phase 2L: the builders by slots (unit 6), the neighborhood (7), survivors as peers (11), the certified nothing (12), the one loop (14), what is retired (15) and the acceptance (17) are Sonnet's; the coordinates, the Closure rows, the closure, the endings, the rulings, the premises, the 4B's proposals, the tellings, the doubts and the documents (1 to 5, 8 to 10, 13, 16) are Haiku's, and the lead reads each row of the rulings' table (5), each shape of the seed table (7) and the list of what is retired (15). The held-out evaluation is the lead's.
 - Anything a unit's row does not cover stops and escalates to the lead. That includes a new code, and a source
   claiming something outside its column of the source table. The lead checks it against Rohan's words and
   records a ruling if one is needed.
@@ -5717,9 +6603,7 @@ well-calibrated to complexity".
   consecutive non-progress attempts as σ remaining. σ remaining is the size of the minimum cover of the rivals not
   yet refuted on the incumbent. Settled-site tests that do not yet pass are among them. The definition is the
   lead's. Rohan approved "(σ remaining)" in the lead's message.
-- **Reading:** re-proposals continue while each confirms more spans; the first reading of a span is not counted. After as many consecutive non-progress
-  re-proposals as there are spans still unconfirmed, those spans go to `ask`. This is the lead's, in the same
-  principle.
+- **Reading:** (Phase 2L replaces the earlier rule, "re-proposals continue while each confirms more spans".) Closure is a pure function of the premises and has no budget. The 4B is asked at most once per site per source, and once more per doubt (L-S12), so the reading is bounded by the sites and not by a counter; a read move is progress when a site's survivors fall or a site reaches `resolved` (a report, never a counter). The deterministic reader and the closure cost no model call.
 - **Form moves:** they proceed while each makes progress on the banks (a constructive verdict resolved). They stop
   after as many consecutive non-progress moves as there are constructive regions remaining. This rule is the
   lead's extension of Rohan's ruling.
