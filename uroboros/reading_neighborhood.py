@@ -12,7 +12,7 @@ Frozen interface (pure):
     Neighborhood(site, candidates, bounded, detail): frozen; candidates in id order, NONE (`.c0`) first.
     sites(brief, span, reading, lexicon, registers) -> tuple[Site, ...].
     neighborhood(site, brief, lexicon, ceiling, ring_families=RING_FAMILIES) -> Neighborhood.
-    resolve_obligation(candidate, status, final_id, span) -> Obligation.
+    resolve_obligation(candidate, status, final_id, span) -> Obligation | HistoryObligation.
 """
 
 import dataclasses

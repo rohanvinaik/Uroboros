@@ -5355,7 +5355,7 @@ Site(id, span_id, scope, window, tokens, frame, label, reading, detail, conditio
 Neighborhood(site, candidates, bounded, detail)      # frozen; candidates: reading_types.Candidate in id order
 sites(brief, span, reading, lexicon, registers) -> tuple[Site, ...]
 neighborhood(site, brief, lexicon, ceiling, ring_families=RING_FAMILIES) -> Neighborhood
-resolve_obligation(candidate, status, final_id, span) -> Obligation
+resolve_obligation(candidate, status, final_id, span) -> Obligation | HistoryObligation   # a history candidate resolves to a HistoryObligation
 ```
 
 Rules for `sites`. `reading` is the `gse_code.Reading` of the span as the instrument gave it; `lexicon` and `registers` are the run's.
