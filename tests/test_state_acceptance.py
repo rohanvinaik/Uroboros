@@ -421,5 +421,5 @@ def test_9c_the_defaults_the_model_and_the_derived_tests_are_deterministic():
 
 # 10. Nothing downstream changes.
 
-def test_10_the_code_table_count_is_133():
-    assert len(codes.TABLE) == 133
+def test_10_the_code_table_count_is_140():
+    assert len(codes.TABLE) == 140

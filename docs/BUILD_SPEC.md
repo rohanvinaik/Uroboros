@@ -154,6 +154,13 @@ table and the source table there.
 | Frame default | standing | the default holds for this method and role: it is a premise, interpolated, never known; the report names it with what checked it | `report.py` |
 | Frame default | suspended | a known premise, an answer or an example contradicts it: it is suspended with its defeaters and reported; the roles it covered are open and a question is asked where a rival differs | `ask`, `report.py` |
 | Frame default | delivered_on_defaults | the candidate passed every strict check and rests on the defaults the report names: exit 0, a recorded ending distinct from `delivered`; the report and the episode name each default (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5) | `cli.py`, `report.py`, `episode.py` |
+| Closure | resolved | one survivor: the site is decided; its status is its weakest support, and a `known` or `interpolated` one is a premise | `state.py`, the solver |
+| Closure | ask | several survivors that a probe separates: put the highest-κ question to the person, the survivors as peers; the answer is a strict premise | `questions.py`, `ask` |
+| Closure | certified_none | no survivor: a named conflict with the causes that removed each candidate; where its causes are a reading and an example, the reading is admitted and Phase 2S's collision repair asks; else hand back naming it | `reading_conflict.py`, `ask`, `hand_back` |
+| Closure | abstain | several survivors no probe separates (`no_separator`): the survivors are a named residual; the writer's DOF⁰ where every survivor agrees | `report.py`, `deliver`, `hand_back` |
+| Closure | silent | nothing was read and nothing was ruled out: the 4B's clauses and formula proposal are asked for candidates; if none survives, the person is asked to restate | `reading_proposals.py`, `ask` |
+| Closure | proposed_only | a lone survivor that only the 4B proposed ("stated by the 4B only"): it stays `proposed`, never a premise; the person is asked one yes-or-no question, and a yes is an answer premise that makes it known | `questions.py`, `ask` |
+| Closure | bounded | the neighborhood was cut by the ceiling: not settled, never treated as resolved; carried as a named residual | `report.py`, `deliver`, `hand_back` |
 | Example compiler | compiled | the example is a known obligation (a point obligation or a history); no model call | `state.py` |
 | Example compiler | syntax | refuse to start, naming the line; the person revises the example | `cli.py` |
 | Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
@@ -4988,7 +4995,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 |---|---|---|---|
 | `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md`, `BUILD_SPEC.md` | 0: the documents | Haiku | built |
 | `reading_coordinates.py` | 1: the eleven coordinates and `features_of` | Haiku | built |
-| `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | not built |
+| `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | built |
 | `reading_types.py`, `reading_closure.py` | 3: candidate, premise, removal, closed site; the closure, its causes, its statuses, its order independence | Haiku | not built |
 | `reading_endings.py` | 4: the four endings and their codes | Haiku | not built |
 | `reading_rulings.py` | 5: tokens to rulings; a complete reading to a ruling | Haiku | not built |

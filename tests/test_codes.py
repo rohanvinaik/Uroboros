@@ -33,6 +33,7 @@ SOURCE_NAMES = {
     "Sign": "sign",
     "Partition": "partition",
     "Frame default": "frame_default",
+    "Closure": "closure",
     "Example compiler": "example_compiler",
     "Example check": "example_check",
     "Deterministic reader": "code_reader",
@@ -83,7 +84,7 @@ def test_table_equals_spec_row_for_row():
     expected = _expected()
     actual = [(r.source, r.code, r.remedy, r.consumer) for r in codes.TABLE.values()]
     assert actual == expected
-    assert len(expected) == 133
+    assert len(expected) == 140
 
 
 def test_source_names_cover_spec_sources_in_order():
@@ -134,6 +135,18 @@ def test_codes_of_comparator_in_table_order():
         "rung_up",
         "same_rung",
         "rung_down",
+    )
+
+
+def test_codes_of_closure_in_table_order():
+    assert codes.codes_of("closure") == (
+        "resolved",
+        "ask",
+        "certified_none",
+        "abstain",
+        "silent",
+        "proposed_only",
+        "bounded",
     )
 
 
