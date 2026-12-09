@@ -240,3 +240,12 @@ def test_the_codes_of_the_source_are_in_the_table():
     assert frame_default.SOURCE == "frame_default"
     assert codes.codes_of("frame_default") == ("standing", "suspended", "delivered_on_defaults")
     assert codes.is_code("frame_default", code_of("frame:1", Settled((), ())))
+
+
+def test_a_suspended_default_and_a_rival_made_of_it_leave_the_default_out_of_the_recomputed_ones():
+    brief = _brief(_value(VALUES))
+    suspended = dataclasses.replace(defaults(brief, ())[1], sign="open")  # the default of get
+    assert "frame:m.Store.get:values" not in _ids(defaults(brief, (suspended,)))
+    rival = dataclasses.replace(suspended, id=suspended.id + "~1", sign="required")
+    assert "frame:m.Store.get:values" not in _ids(defaults(brief, (rival,)))
+    assert "frame:m.Store.size:values" in _ids(defaults(brief, (suspended,)))

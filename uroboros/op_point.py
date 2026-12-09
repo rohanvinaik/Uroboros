@@ -28,11 +28,11 @@ Standard library only.
 import dataclasses
 
 from uroboros import histories, operators, review, separators
-from uroboros.obligations import HistoryObligation, Obligation, is_precondition
+from uroboros.obligations import HistoryObligation, Obligation, is_default, is_precondition
 from uroboros.brief import Brief, roles_for
 from uroboros.operators import Generated, Operator
 from uroboros.proposal_expr import render_term
-from uroboros.terms import Lit, Op, Role, Term
+from uroboros.terms import AtEvent, Lit, Op, Role, Term, at_events
 
 NAME = "point_outcome"
 FAMILY = "backstop"
@@ -49,13 +49,16 @@ def _apply_alone(ob, roles: dict[str, str]) -> tuple[Generated, ...]:
 OPERATOR = Operator(NAME, FAMILY, operators.CHANNELS, _apply_alone)
 
 
-def point_rivals(obligations: tuple, probes: tuple[separators.Probe, ...], brief: Brief) -> tuple[Generated, ...]:
+def point_rivals(obligations: tuple, probes: tuple[separators.Probe, ...], brief: Brief,
+                 ceiling: int | None = None) -> tuple[Generated, ...]:
     out: list[Generated] = []
     for ob in obligations:
         if ob.status not in _CONFIRMED:
             continue
         if isinstance(ob, HistoryObligation):
             out.extend(_history_rivals(ob, probes, brief))
+        elif is_default(ob) and ob.sign == "open":
+            out.extend(_suspended_rivals(ob, obligations, probes, brief, ceiling))
         else:
             out.extend(_expression_rivals(ob, probes, brief))
     return tuple(out)
@@ -101,6 +104,44 @@ def _conjunction(tests: list[Op]) -> Term:
     if not tests:
         return Lit(True)
     return tests[0] if len(tests) == 1 else Op("and", tuple(tests))
+
+
+# A suspended default (Phase 2M, unit 16; the lead's decision, 2026-12-08): at each state probe of its method, one rival for each candidate outcome of
+# its role, the role's named values there, the value the default kept excepted. The default is open, so the region is open at the floor, and
+# these rivals are what the separator plans and the question asks.
+
+def _suspended_rivals(ob: Obligation, premises: tuple, probes, brief: Brief, ceiling: int | None) -> tuple[Generated, ...]:
+    from uroboros import state_outcome, state_unit  # here: both import separators, which op_point's callers import first
+    path = tuple(ob.scope.unit.path)
+    roles = sorted(role for role, event in at_events(ob.body) if event == "after")
+    if ceiling is None or not roles:
+        return (Generated("inapplicable", NAME, ob.id, None, _NO_PROBE),)
+    # Every state probe of the method, not the cover's: no rival of the open default separates yet, so the cover holds none of its probes.
+    mine = list(state_unit.StateUnit(brief, path, premises, [], ceiling).probes()[0])
+    if not mine:
+        return (Generated("inapplicable", NAME, ob.id, None, _NO_PROBE),)
+    role = roles[0]
+    variants: list[tuple[str, str, operators.Ob]] = []
+    for probe in mine:
+        _context, domains = state_outcome.domains_at(brief, premises, path, probe.assignment, ceiling)
+        kept = dict(probe.assignment).get(f"{role}@before")
+        tests = _state_tests(probe, roles_for(brief.declarations, path), brief)
+        for value in domains.get(f"{role}@after", state_outcome.Domain(())).values:
+            if value == kept:
+                continue
+            site = "point/" + ",".join(f"{name}={held!r}" for name, held in probe.assignment) + f"/{role}={value!r}"
+            changed = Op("ifelse", (_conjunction(tests), Op("eq", (AtEvent(role, "after"), Lit(value))), ob.body))
+            variants.append((site, f"the {role} after the call is {value!r} at {site}", dataclasses.replace(ob, body=changed)))
+    return operators.results(NAME, FAMILY, operators.CHANNELS, ob, tuple(variants), [])
+
+
+def _state_tests(probe: separators.Probe, roles: dict[str, str], brief: Brief) -> list[Op]:
+    """The probe's assignment as equalities: an argument by its role, the state before the call by its AtEvent."""
+    tests = []
+    for name, value in probe.assignment:
+        term: Term = AtEvent(name.split("@")[0], "before") if name.endswith("@before") else Role(name, _sort(roles, name))
+        tests.append(Op("eq", (term, Lit(value))))
+    return tests
 
 
 # History units: one rival per expectation of the history.

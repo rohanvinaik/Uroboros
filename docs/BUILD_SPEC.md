@@ -4289,7 +4289,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | built |
 | `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | built |
 | the documents | 17: these rows and the rules that changed | Haiku | built |
-| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | built; strict xfail: check 3's question for a suspended role |
+| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | built |
 
 #### Order of Phase 2M
 
@@ -4846,6 +4846,8 @@ Files. `tests/test_state_acceptance.py`. Depends on. Units 13, 15, 16 and 17. Ti
 See Acceptance of Phase 2M.
 
 Decision of 2026-12-08 (the lead's), from the acceptance: at a state probe the state before the call is part of the probe's input, so `op_repair` and `obligations.collision_region` read `before.<role>` as they read an argument, a collision at a lifted step builds its region and its repair rivals, and the repair question over a state probe shows the history derived for it with each reading worded as a state outcome (`questions.repair_question(..., ceiling)`); check 6 passes.
+
+Decision of 2026-12-08 (the lead's), from the acceptance: a suspended default leaves its role open at the floor. The run keeps a defeated default as an obligation with sign `open` (`run._suspended_defaults`), which no premise reads, which `frame_default.defaults` leaves out of the recomputed defaults (as it does a rival made of it), and which the operators and the backstop take as a target: `op_point.point_rivals(..., ceiling)` gives it, at each state probe of its method, one rival for each candidate outcome of its role (the role's named values there, the value the default kept excepted); the separator plans them, the region is open where one differs, and the question is asked with the derived history. No new move. Check 3 passes in both parts.
 
 #### Acceptance of Phase 2M
 

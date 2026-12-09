@@ -372,7 +372,8 @@ def default_obligations(state: State) -> tuple:
     """The frame defaults of the confirmed obligations: a pure function of the known set (frame_default.defaults)."""
     if state.brief is None or not state.brief.abstract:
         return ()
-    known = tuple(ob for ob in confirmed(state) if isinstance(ob, Obligation) and not obligations_module.is_default(ob))
+    known = tuple(ob for ob in confirmed(state) if isinstance(ob, Obligation)
+                  and (not obligations_module.is_default(ob) or ob.sign == "open"))  # a suspended default (open) is left out of the defaults
     return frame_default.defaults(state.brief, known)
 
 

@@ -10,7 +10,8 @@ Frozen interface (Phase 2M, unit 6; pure):
     defaults(brief, known) -> tuple[Obligation, ...]: for each known abstract value, each declared method of its class other than
         __init__ (the declarations' order) and each of its roles (the value's order): a gap default, body after.r == before.r, and
         a pointwise default for each required obligation of the form after.r[k] == v. known: the Obligations whose status is known
-        or interpolated and whose authority is not frame_default; any other is ignored, a proposed abstract value gives none.
+        or interpolated and whose authority is not frame_default; any other is ignored, a proposed abstract value gives none. A default among
+        them is a suspended one (sign open; TrialLedger: conflicting defaults are suspended and reported) or a rival made of one: its id is left out.
     settle(premises, deciding_of, origin) -> Settled: while deciding_of(premises) holds a frame default, every frame default in it
         is suspended together, none chosen by its position, and the premises are decided again without them.
     code_of(default_id, settled) -> "suspended" or "standing".
@@ -57,13 +58,16 @@ class Settled:
 def defaults(brief: Brief, known: tuple[Obligation, ...]) -> tuple[Obligation, ...]:
     """Every default of the known set, in the declarations' order of methods and the abstract value's order of roles."""
     standing = tuple(sorted((ob for ob in known if _counts(ob)), key=lambda ob: ob.id))
+    # A default among the known set is a suspended one (sign open) or a rival made of one (its id carries ~<n>): the default is left out.
+    suspended = {ob.id.split("~")[0] for ob in known if isinstance(ob, Obligation) and obligations.is_default(ob)
+                 and (ob.sign == "open" or "~" in ob.id)}
     found: list[Obligation] = []
     for value in brief.abstract:
         if value.status != "known":
             continue
         for path in _methods(brief, value):
             found.extend(_of_method(value, path, standing))
-    return tuple(found)
+    return tuple(ob for ob in found if ob.id not in suspended)
 
 
 def _counts(ob: object) -> bool:

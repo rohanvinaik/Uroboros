@@ -76,6 +76,7 @@ from dataclasses import dataclass, field
 from typing import Any, TextIO
 
 from uroboros import (
+    frame_default,
     admission,
     clauses as clauses_module,
     codes,
@@ -397,7 +398,24 @@ def _obligations(run: Run) -> tuple:
     settled = tuple(dataclasses.replace(ob, status="known") if passed and ob.status == "proposed" and restatement.unit_key(ob) in confirmed_units
                     else ob for ob, passed in prose)
     examples = tuple(ob for item in run.examples for ob in item.obligations)
-    return settled + examples + tuple(run.added)
+    held = settled + examples + tuple(run.added)
+    return held + _suspended_defaults(run, held, tuple(ob for ob, _passed in prose))
+
+
+def _suspended_defaults(run: Run, held: tuple, prose: tuple) -> tuple:
+    """The frame defaults an example defeated, as obligations with sign open (Phase 2M, unit 16; the lead's decision, 2026-12-08): a suspended
+    default is no premise, so its role is open at the floor; it stays a target, so that rivals are made of it and the question is asked where
+    one differs. The defeats_default findings of a unit at the digest its restatement has now."""
+    if not run.brief.abstract or not run.confirmations:
+        return ()
+    ids: set[str] = set()
+    for unit in dict.fromkeys(c.unit for c in run.confirmations if c.result.code == "defeats_default"):
+        digest = _restate(run, unit, tuple(ob for ob in prose if restatement.unit_key(ob) == unit)).digest
+        for c in run.confirmations:
+            if c.unit == unit and c.digest == digest and c.result.code == "defeats_default" and isinstance(c.result.reply, tuple):
+                ids.update(default_id for finding in c.result.reply for default_id in finding.deciding)
+    known = tuple(ob for ob in held if isinstance(ob, Obligation) and ob.status in ("known", "interpolated"))
+    return tuple(dataclasses.replace(ob, sign="open") for ob in frame_default.defaults(run.brief, known) if ob.id in ids)
 
 
 def _prose(run: Run) -> list[tuple[Any, bool]]:
@@ -452,7 +470,7 @@ def _plan_rivals(run: Run, obligations: tuple, confirmed: tuple):
     structured = rivals.generate(varied, run.brief)
     first = separators.plan(obligations, structured, run.brief, ceiling)
     probes = first.cover + tuple(run.probes)
-    points = tuple(entry for entry in op_point.point_rivals(varied, probes, run.brief) if entry.code == "generated")
+    points = tuple(entry for entry in op_point.point_rivals(varied, probes, run.brief, ceiling) if entry.code == "generated")
     generated = structured + points
     return generated, separators.plan(obligations, generated, run.brief, ceiling)
 

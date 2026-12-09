@@ -219,3 +219,15 @@ def test_the_example_check_reads_a_unit_with_the_values_its_confirmation_confirm
     view = run._as_confirmed(fake, "m.Store")  # type: ignore[arg-type]
     assert [value.status for value in view.abstract] == ["known"] and fake.brief.abstract == ()
     assert run._as_confirmed(fake, "m.Other") is fake.brief  # type: ignore[arg-type]
+
+
+def test_a_suspended_default_gets_a_point_rival_for_each_candidate_outcome_at_each_state_probe_of_its_method():
+    from uroboros import frame_default, op_point
+    brief = _brief()
+    known = (f.C, f.P, f.G, f.D, f.S)
+    suspended = dataclasses.replace(next(ob for ob in frame_default.defaults(brief, known) if ob.id == SIZE_DEFAULT), sign="open")
+    made = op_point.point_rivals(known + (suspended,), (), brief, 200)
+    rivals = [entry for entry in made if entry.obligation_id == SIZE_DEFAULT]
+    assert rivals and all(entry.code == "generated" for entry in rivals)
+    assert all(entry.rival.rival.sign == "open" for entry in rivals if entry.rival is not None)  # type: ignore[union-attr]
+    assert not op_point.point_rivals(known + (suspended,), (), brief)[-1].code == "generated"  # with no ceiling there are no probes to ground them

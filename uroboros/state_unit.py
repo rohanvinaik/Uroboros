@@ -47,14 +47,16 @@ def _value_of(brief: Brief, class_path: tuple[str, ...]):
 
 
 def _known(obs: tuple) -> tuple[Obligation, ...]:
-    """The obligations a reading is made of: known or interpolated, never a frame default (the defaults are recomputed)."""
-    return tuple(ob for ob in obs if isinstance(ob, Obligation) and ob.status in _ADMITTED and not obligations.is_default(ob))
+    """The obligations a reading is made of: known or interpolated. A suspended default (sign open), or a rival made of one, stays: it is a
+    target for rivals, its role is open, and it is left out of the recomputed defaults (frame_default.defaults)."""
+    return tuple(ob for ob in obs if isinstance(ob, Obligation) and ob.status in _ADMITTED)
 
 
 def with_defaults(brief: Brief, path: tuple[str, ...], reading: tuple) -> tuple[Obligation, ...]:
     """The reading and the frame defaults of its method: the premises of the reading at a probe."""
     known = _known(reading)
-    own = tuple(d for d in frame_default.defaults(brief, known) if d.scope.unit.path == path)
+    held = {ob.id for ob in known}
+    own = tuple(d for d in frame_default.defaults(brief, known) if d.scope.unit.path == path and d.id not in held)
     return known + own
 
 

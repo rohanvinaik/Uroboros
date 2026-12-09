@@ -81,7 +81,8 @@ def derive(brief: Brief, premises: tuple, path_of_class: tuple[str, ...], probe:
 
 
 def _known(premises: tuple) -> tuple[Obligation, ...]:
-    return tuple(ob for ob in premises if isinstance(ob, Obligation) and ob.status in _KNOWN and not obligations.is_default(ob))
+    return tuple(ob for ob in premises if isinstance(ob, Obligation) and ob.status in _KNOWN
+                 and (not obligations.is_default(ob) or ob.sign == "open" or "~" in ob.id))  # a suspended default stays, to be left out of the defaults
 
 
 def _declared(plan: _Plan, method: str) -> Callable | None:

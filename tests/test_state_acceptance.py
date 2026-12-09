@@ -213,8 +213,6 @@ def test_3_an_example_that_contradicts_a_default_defeats_it_and_the_unit_is_conf
     assert "brief line" in line
 
 
-@pytest.mark.xfail(strict=True, reason="the rivals the operators generate are of obligations; a suspended default is none, so no rival differs at the "
-                   "suspended role and no question is asked for it (the run delivers on the other defaults)")
 def test_3_the_suspended_role_is_open_and_the_run_asks_the_question_with_the_derived_history(defeated):
     asked = defeated.of("question")
     assert asked and "obj.clear(" in asked[0]["text"]
