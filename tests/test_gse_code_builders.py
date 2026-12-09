@@ -2,10 +2,10 @@
 term, shared by the token reader and the neighborhood; no behaviour change."""
 
 import pytest
-import state_fixtures as f
 from gse_code_fixtures import fixture_lexicon_third
 from uroboros import gse_code, gse_code_state as gs
 from uroboros.abstract_value import StateRole
+from uroboros.brief import read_brief
 from uroboros.gse_code_claims import claims
 from uroboros.gse_code_complement import resolve
 from uroboros.gse_code_operators import build_compare, build_raise, build_return
@@ -64,15 +64,26 @@ def test_build_compare_refuses_a_name_outside_the_comparisons():
         build_compare(Role("n", "int"), Lit(0), "zz")
 
 
-def _frame(path=f.STORE + ("put",)):
-    return frame_for(f.store_brief(), path, THIRD)
+PANTRY = """
+class Pantry:
+    quantities: dict[str, int]
+
+    def __init__(self) -> None: ...
+    def add(self, name: str, amount: int) -> None: ...
+    def count(self, name: str) -> int: ...
+"""
+P1 = "add stores the amount under the item name."
+P1_WITHOUT_ITEM = "add stores the amount under the name."
+
+
+def _frame():
+    return frame_for(read_brief("A pantry.", "m", PANTRY), ("m", "Pantry", "add"), THIRD)
 
 
 def test_analyse_gives_the_claims_of_the_text():
-    text = "put stores the value under the item key."
     frame = _frame()
-    found = gse_code.analyse(text, frame, LEXICON)
-    tokens = tokenize(text, frame)
+    found = gse_code.analyse(P1, frame, LEXICON)
+    tokens = tokenize(P1, frame)
     assert found.tokens == tokens
     assert found.claims == resolve(claims(found.trees, tokens, frame), found.trees, frame)
     assert any(claim.commitment == "unresolved" for claim in found.claims)
@@ -81,9 +92,9 @@ def test_analyse_gives_the_claims_of_the_text():
 
 def test_read_is_as_before_and_builds_through_the_builder():
     frame = _frame()
-    refused = gse_code.read("put stores the value under the item key.", frame, LEXICON, span=(0, 40), id_prefix="s")
+    refused = gse_code.read(P1, frame, LEXICON, span=(0, len(P1)), id_prefix="s")
     assert refused.code == "refused"
-    text = "put stores the value under the key."
-    read = gse_code.read(text, frame, LEXICON, span=(0, len(text)), id_prefix="s")
+    read = gse_code.read(P1_WITHOUT_ITEM, frame, LEXICON, span=(0, len(P1_WITHOUT_ITEM)), id_prefix="s")
     assert read.code == "read"
-    assert read.obligations[0].body == gs.build_store_map(f.store_brief().abstract[0].roles[0], f.KEY, f.VALUE)
+    quantities = StateRole("quantities", "map", ("str", "int"))
+    assert read.obligations[0].body == gs.build_store_map(quantities, NAME, AMOUNT)
