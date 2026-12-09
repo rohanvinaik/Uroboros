@@ -4987,7 +4987,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | Module | Concern | Tier | Built |
 |---|---|---|---|
 | `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md`, `BUILD_SPEC.md` | 0: the documents | Haiku | built |
-| `reading_coordinates.py` | 1: the eleven coordinates and `features_of` | Haiku | not built |
+| `reading_coordinates.py` | 1: the eleven coordinates and `features_of` | Haiku | built |
 | `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | not built |
 | `reading_types.py`, `reading_closure.py` | 3: candidate, premise, removal, closed site; the closure, its causes, its statuses, its order independence | Haiku | not built |
 | `reading_endings.py` | 4: the four endings and their codes | Haiku | not built |
