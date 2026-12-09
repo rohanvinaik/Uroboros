@@ -4998,7 +4998,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | built |
 | `reading_types.py`, `reading_closure.py` | 3: candidate, premise, removal, closed site; the closure, its causes, its statuses, its order independence | Haiku | built |
 | `reading_endings.py` | 4: the four endings and their codes | Haiku | built |
-| `reading_rulings.py` | 5: tokens to rulings; a complete reading to a ruling | Haiku | not built |
+| `reading_rulings.py` | 5: tokens to rulings; a complete reading to a ruling | Haiku | built |
 | `gse_code_state.py`, `gse_code_operators.py` | 6: the builders by slots, behaviour unchanged | Sonnet | built |
 | `reading_neighborhood.py` | 7: sites, anchors, shapes, seeds, the ring, `NONE`, the ceiling | Sonnet | not built |
 | `reading_premises.py` | 8: sorts, the examples, the answers, the affirmations | Haiku | not built |
@@ -5263,7 +5263,7 @@ Rules for `rulings_of_tokens`. The words of the window are formed as `gse_code_p
 | entry label MEMBER, ABSENT | `operator has {op:in}`, `{op:not_in}` |
 | EXCEPTION token E | `raises has {E}` |
 | INPUT token x | `mentions has {role:x}` |
-| a modal entry (role `modal`) in the window | `sign in {required}` |
+| a modal entry (role `modal`) in the window, when no row below gives `forbidden` | `sign in {required}` |
 | a bearing entry (STORE, REMOVE, ADJOIN, INCREMENT, START, KEEP, RETURN, RAISE) with no negation entry in the window outside the `condition` range and no modal entry | `sign in {required}` (the read verb's own ruling) |
 | a negation entry (role `negation` or `outcome_negation`) in the window and outside the `condition` range, with a bearing entry | `sign in {forbidden}` |
 | every other token (an unread word, a NUMBER, a STRING, a stop) | nothing: silence never narrows |
@@ -5274,13 +5274,13 @@ Tests that must fail before the unit exists (the `Pantry` frame with the third r
 
 | Case | Expected |
 |---|---|
-| `rulings_of_tokens` over P1 | `channel in {state}`, `effect in {store}`, `mentions has {role:amount}`, `mentions has {role:name}`, `sign in {required}`; nothing for `the`, `under`, `item` |
-| the same over P2 | the same but no ruling for `name` (the key is not named): four premises |
+| `rulings_of_tokens` over P1 | `channel in {state}`, `effect in {store}`, `mentions has {role:amount}`, `mentions has {role:name}`, `sign in {required}`, `operator in {op:lt}`, `binding in {*:lt/0=role:amount}`, `binding in {*:lt/1=role:name}` (`under` is the first register's COMPARE, lt: built as the rule states, not_as_written); nothing for `the`, `item` |
+| the same over P2 | the same but no mention or binding of `name` (the key is not named): six premises (`channel`, `effect`, `mentions has {role:amount}`, `sign in {required}`, `operator in {op:lt}`, `binding in {*:lt/0=role:amount}`) |
 | `item` is unread | no premise cites `item` |
 | the INPUT token `amount` twice in a window | two premises of one identity (`close` counts them once) |
 | a sentence with the unread word `may` and a RETURN entry | `sign in {required}` from the read verb; `may` rules nothing |
 | a window with no bearing entry and no modal or negation | no `sign` ruling (all signs stay candidates) |
-| a sentence with `must not` (a negation entry) and RAISE | `channel in {raise}` and `sign in {forbidden}` |
+| `band must not ever raise ValueError.` (`must not raise` is one seed entry, so the sentence has `ever` between; a modal and a negation with a RAISE) | `channel in {raise}`, `sign in {forbidden}`, no `sign in {required}` (the negation governs the modal: not_as_written) |
 | `n is nearly at least cap` (COMPARE `at least`, signs {0, 1}, unread `nearly`), inside the condition clause | `operator in {op:ge}`, `binding in {*:ge/0=role:n}`, `binding in {*:ge/1=role:cap}`, `mentions has {role:n}`, `mentions has {role:cap}`; nothing for `nearly`; the `operator` and `binding` rulings are of kind **default** (L-S15), the `mentions` rulings strict |
 | the same with a negation entry inside the clause | `operator in {op:lt}`, the bindings with `lt` |
 | the same with an unread `may` in the window | `operator in {op:ge}` (the unread word rules nothing) |
