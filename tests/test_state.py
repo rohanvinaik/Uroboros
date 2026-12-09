@@ -3,6 +3,9 @@
 import dataclasses
 from typing import Any
 
+import pytest
+
+import state_fixtures as f
 from uroboros import state
 from uroboros.brief import Brief, Declarations, Span
 from uroboros.budget import Ceiling, Counters
@@ -11,11 +14,9 @@ from uroboros.model_client import Reply
 from uroboros.obligations import Obligation, Provenance
 from uroboros.partition import Partition
 from uroboros.questions import Question
-from uroboros.reader import ReaderResult
-from uroboros.review import ReviewResult
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Probe
-from uroboros.state import Candidate, SpanReading, State
+from uroboros.state import Candidate, SiteReading, State
 from uroboros.terms import Lit
 from uroboros.transition import Attempt
 
@@ -27,11 +28,6 @@ def _brief(*spans: Span) -> Brief:
 def _ob(oid: str, status: str, span: tuple[int, int] | None, sign: str = "required") -> Obligation:
     authority = "brief" if status == "known" and span is not None else "person"
     return Obligation(oid, sign, Lit(True), Scope(Unit("function", ("docs", "f"))), status, Provenance(authority, span))
-
-
-def _reader(span_id: str, code: str) -> SpanReading:
-    reply = Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={}, error=None)
-    return SpanReading(span_id, ReaderResult(span_id, code, (), reply), (), (), None)
 
 
 def _question(kappa: int, name: str) -> Question:
@@ -46,7 +42,8 @@ def _candidate(*verdict_codes: str) -> Candidate:
 def _state(**overrides) -> State:
     fields: dict[str, Any] = dict(
         brief=_brief(),
-        readings=(),
+        sites=(),
+        facts_digest="",
         obligations=(),
         generated=(),
         plan=None,
@@ -85,7 +82,7 @@ def _state(**overrides) -> State:
 def test_state_has_no_defaults_so_every_field_is_set_by_the_caller():
     assert all(field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING
                for field in dataclasses.fields(State))
-    assert len(dataclasses.fields(State)) == 32
+    assert len(dataclasses.fields(State)) == 33
     assert dataclasses.fields(State)[-1].name == "attributed"
 
 
@@ -103,52 +100,6 @@ def test_confirmed_keeps_known_and_interpolated_and_drops_proposed():
     interpolated = _ob("b", "interpolated", None)
     proposed = _ob("c", "proposed", (6, 9))
     assert state.confirmed(_state(obligations=(known, interpolated, proposed))) == (known, interpolated)
-
-
-def test_a_span_is_unconfirmed_until_a_confirmed_obligation_has_its_span():
-    brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
-    assert state.unconfirmed_spans(_state(brief=brief)) == ("s1", "s2")
-    confirmed_one = _state(brief=brief, obligations=(_ob("a", "known", (0, 5)),))
-    assert state.unconfirmed_spans(confirmed_one) == ("s2",)
-
-
-def test_a_proposed_obligation_does_not_confirm_its_span():
-    brief = _brief(Span("s1", 0, 5, "one."))
-    assert state.unconfirmed_spans(_state(brief=brief, obligations=(_ob("a", "proposed", (0, 5)),))) == ("s1",)
-
-
-def _abstention(span_id: str, source: str, code: str) -> SpanReading:
-    reading = _reader(span_id, "abstained")
-    assert reading.reader is not None
-    return dataclasses.replace(reading, abstention=ReviewResult(source, code, "why", reading.reader.reply))
-
-
-def test_a_reader_abstention_the_reviewer_confirmed_takes_its_span_out_of_the_unconfirmed():
-    brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
-    confirmed = _state(brief=brief, readings=(_abstention("s1", "reviewer", "confirmed"),))
-    assert state.unconfirmed_spans(confirmed) == ("s2",)
-    assert state.abstention_settled(confirmed.readings[0])
-
-
-def test_a_reader_abstention_is_a_proposal_and_stays_unconfirmed_until_the_reviewer_confirms_it():
-    brief = _brief(Span("s1", 0, 5, "one."), Span("s2", 6, 9, "two."))
-    for reading in (_reader("s1", "abstained"), _abstention("s1", "reviewer", "dissent"),
-                    _abstention("s1", "reviewer", "abstained"), _abstention("s1", "writer", "unavailable")):
-        assert state.unconfirmed_spans(_state(brief=brief, readings=(reading,))) == ("s1", "s2")
-        assert not state.abstention_settled(reading)
-
-
-def test_a_confirmation_of_a_review_of_something_else_does_not_settle_an_abstention_that_was_not_made():
-    brief = _brief(Span("s1", 0, 5, "one."))
-    unread = _reader("s1", "proposed")
-    assert unread.reader is not None
-    proposed = dataclasses.replace(unread, abstention=ReviewResult("reviewer", "confirmed", "", unread.reader.reply))
-    assert state.unconfirmed_spans(_state(brief=brief, readings=(proposed,))) == ("s1",)
-
-
-def test_a_proposed_reading_is_still_unconfirmed():
-    brief = _brief(Span("s1", 0, 5, "one."))
-    assert state.unconfirmed_spans(_state(brief=brief, readings=(_reader("s1", "proposed"),))) == ("s1",)
 
 
 def test_pending_questions_are_those_with_kappa_above_zero_highest_first_and_stable_on_ties():
@@ -229,123 +180,114 @@ def test_questions_with_equal_kappa_follow_the_order_of_kappas():
     assert [q.rival_ids for q in pending] == [("c",), ("a",)]
 
 
-# 2C unit 20: the rung, the pending span and the unit due.
+# Phase 2L, unit 14: the sites, decided, undecided_spans, units_due and site_obligations.
 
-from uroboros import gse_code, restatement  # noqa: E402
+from uroboros import reading_closure, restatement  # noqa: E402
 from uroboros.brief import read_brief  # noqa: E402
-from uroboros.clauses import ClausesResult  # noqa: E402
 from uroboros.confirm import ConfirmResult  # noqa: E402
-from uroboros.state import Confirmation, next_rung, pending_spans, reading_spans, unit_obligations, units_due  # noqa: E402
+from uroboros.reading_conflict import Conflict  # noqa: E402
+from uroboros.reading_endings import Ending  # noqa: E402
+from uroboros.reading_neighborhood import Neighborhood, Site  # noqa: E402
+from uroboros.reading_types import Candidate as ReadingCandidate, Snapshot, candidate_key, candidate_size  # noqa: E402
+from uroboros.state import Confirmation, decided, site_obligations, undecided_spans, units_due, unit_obligations  # noqa: E402
 from uroboros.terms import Op, Role  # noqa: E402
 
 M_BRIEF_TEXT = "f returns n. f never exceeds n."
 M_DECLARATIONS = "def f(n: int) -> int: ...\ndef g(n: int) -> int: ...\n"
-M_REPLY = Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={}, error=None)
 
 
 def _mbrief() -> Brief:
     return read_brief(M_BRIEF_TEXT, "m", M_DECLARATIONS)
 
 
-def _prose(oid: str, span: str, status: str = "proposed", unit: str = "f") -> Obligation:
+def _prose(oid: str, span: str, status: str = "known", unit: str = "f") -> Obligation:
     s = {s.id: s for s in _mbrief().spans}[span]
     body = Op("eq", (Role("result", "int"), Role("n", "int")))
     return Obligation(oid, "required", body, Scope(Unit("function", ("m", unit))), status, Provenance("brief", (s.start, s.end)))
 
 
-def _code_reading(*obligations: Obligation, code: str = "read", rung: str = "reader", reread: bool = False, span: str = "s1") -> SpanReading:
-    found = gse_code.Reading(code, tuple(obligations), (), (), (), {})
-    return SpanReading(span, None, (), (), None, rung=rung, code_reading=found, reread=reread)
+def _site_reading(span_id: str, code: str = "resolved", *, unit: str = "f", route: str | None = None, none: bool = False) -> SiteReading:
+    return f.site_reading(span_id, code, unit=unit, route=route, none=none, module="m")
 
 
 def _confirmation(unit: str, digest: str, code: str, spans: tuple[str, ...] = (), source: str = "confirmer") -> Confirmation:
     return Confirmation(unit, digest, ConfirmResult(source, code, "", None, None, None), spans)
 
 
-def _digest(obligations: tuple, unit: str = "m.f") -> str:
-    return restatement.restate(unit, obligations, _mbrief()).digest
-
-
-def _both_read(**overrides) -> State:
-    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
-    fields: dict[str, Any] = dict(brief=_mbrief(), obligations=(one, two), readings=(_code_reading(one), _code_reading(two, span="s2")))
+def _resolved_state(**overrides) -> State:
+    one, two = _site_reading("s1"), _site_reading("s2")
+    fields: dict[str, Any] = dict(brief=_mbrief(), sites=(one, two), attributed=(("s1", "m.f"), ("s2", "m.f")))
     fields.update(overrides)
-    return _state(**fields)
+    current = _state(**fields)
+    return dataclasses.replace(current, obligations=site_obligations(current)) if "obligations" not in overrides else current
 
 
-def test_the_rungs_are_three_and_next_rung_never_lowers_one():
-    assert state.RUNGS == ("reader", "clauses", "formula")
-    assert [next_rung(rung) for rung in state.RUNGS] == ["clauses", "formula", "formula"]
+def test_the_state_has_sites_and_a_facts_digest_and_no_readings_and_no_rungs():
+    names = [field.name for field in dataclasses.fields(State)]
+    assert names[:3] == ["brief", "sites", "facts_digest"] and "readings" not in names
+    assert not hasattr(state, "RUNGS") and not hasattr(state, "next_rung") and not hasattr(state, "SpanReading")
+    assert not [name for name in ("abstained", "abstention_settled", "pending_spans", "reading_spans", "unconfirmed_spans") if hasattr(state, name)]
 
 
-def test_span_reading_built_as_before_gains_the_defaults():
-    reading = _reader("s1", "proposed")
-    assert (reading.rung, reading.code_reading, reading.clauses, reading.reread) == ("reader", None, None, False)
+def test_a_site_reading_is_a_frozen_value_of_its_seven_fields():
+    names = [field.name for field in dataclasses.fields(SiteReading)]
+    assert names == ["site", "neighborhood", "closed", "ending", "proposals", "doubts", "conflict"]
+    assert SiteReading.__dataclass_params__.frozen  # type: ignore[attr-defined]
 
 
-def test_a_confirmation_is_a_frozen_value_of_unit_digest_result_and_spans():
-    value = _confirmation("m.f", "d", "confirmed", ("s1",))
-    assert (value.unit, value.digest, value.result.code, value.spans) == ("m.f", "d", "confirmed", ("s1",))
-    assert dataclasses.is_dataclass(value) and value.__dataclass_params__.frozen  # type: ignore[attr-defined]
+def test_site_obligations_are_the_resolved_ones_in_site_order_numbered_by_span_at_their_status():
+    current = _resolved_state()
+    found = site_obligations(current)
+    assert [(ob.id, ob.status, ob.provenance.authority) for ob in found] == [("s1.1", "known", "brief"), ("s2.1", "known", "brief")]
+    both = _state(brief=_mbrief(), sites=(_site_reading("s1"), _site_reading("s1"), _site_reading("s2", "ask")))
+    assert [ob.id for ob in site_obligations(both)] == ["s1.1", "s1.2"]
 
 
-def test_two_spans_neither_read_are_both_reading_spans_and_none_is_pending():
-    current = _state(brief=_mbrief())
-    assert reading_spans(current) == ("s1", "s2") and pending_spans(current) == () and units_due(current) == ()
+def test_a_resolved_none_counts_as_decided_and_gives_no_obligation():
+    current = _state(brief=_mbrief(), sites=(_site_reading("s1", none=True), _site_reading("s2")))
+    assert [ob.id for ob in site_obligations(current)] == ["s2.1"] and undecided_spans(current) == ()
 
 
-def test_spans_read_at_rung_reader_with_a_proposed_obligation_are_pending_and_the_unit_is_due():
-    current = _both_read()
-    assert pending_spans(current) == ("s1", "s2") and reading_spans(current) == ()
-    assert units_due(current) == ("m.f",)
-    assert unit_obligations(current, "m.f") == current.obligations
+def test_a_span_with_one_ask_site_is_undecided_and_a_span_never_read_is_undecided():
+    current = _state(brief=_mbrief(), sites=(_site_reading("s1"), _site_reading("s2", "ask")))
+    assert not decided(current, "s2") and decided(current, "s1") and undecided_spans(current) == ("s2",)
+    assert undecided_spans(_state(brief=_mbrief())) == ("s1", "s2")
 
 
-def test_a_unit_whose_confirmation_is_current_and_confirmed_or_abstained_is_not_due():
-    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
-    digest = _digest((one, two))
-    for code in ("confirmed", "abstained"):
-        assert units_due(_both_read(confirmations=(_confirmation("m.f", digest, code),))) == ()
+@pytest.mark.parametrize("code, route, expected", [("certified_none", "collision", True), ("certified_none", "ask", True),
+                                                  ("certified_none", "hand_back", False), ("abstain", None, False), ("silent", None, False),
+                                                  ("proposed_only", None, False), ("bounded", None, False)])
+def test_a_certified_nothing_routed_to_collision_or_ask_is_decided_and_every_other_ending_but_resolved_is_not(code, route, expected):
+    current = _state(brief=_mbrief(), sites=(_site_reading("s1", code, route=route), _site_reading("s2")))
+    assert decided(current, "s1") is expected
 
 
-def test_a_dissent_or_an_unattested_verdict_at_the_current_digest_leaves_the_unit_due():
-    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
-    digest = _digest((one, two))
-    assert units_due(_both_read(confirmations=(_confirmation("m.f", digest, "unattested"),))) == ("m.f",)
-    assert units_due(_both_read(confirmations=(_confirmation("m.f", digest, "bounded", source="example_check"),))) == ("m.f",)
+def test_a_unit_with_decided_spans_and_no_confirmation_is_due_and_one_at_its_digest_is_not():
+    current = _resolved_state()
+    assert units_due(current) == ("m.f",) and unit_obligations(current, "m.f") == current.obligations
+    digest = restatement.restate("m.f", current.obligations, current.brief).digest
+    for code in ("confirmed", "abstained", "addition", "unattested"):  # a Confirmation of any code holds: one call, never a loop
+        assert units_due(dataclasses.replace(current, confirmations=(_confirmation("m.f", digest, code),))) == ()
+    assert units_due(dataclasses.replace(current, confirmations=(_confirmation("m.f", "stale", "confirmed"),))) == ("m.f",)
+    finding = _confirmation("m.f", digest, "not_decidable", source="example_check")
+    assert units_due(dataclasses.replace(current, confirmations=(finding,))) == ("m.f",), "an example check's finding is not the audit"
 
 
-def test_a_dissent_that_marked_a_span_reread_makes_it_a_reading_span_and_no_unit_is_due_while_it_waits():
-    one, two = _prose("s1.1", "s1"), _prose("s2.1", "s2")
-    digest = _digest((one, two))
-    current = _both_read(readings=(_code_reading(one, reread=True, rung="clauses"), _code_reading(two, span="s2")),
-                         confirmations=(_confirmation("m.f", digest, "addition", ("s1",)),))
-    assert reading_spans(current) == ("s1",) and pending_spans(current) == ("s2",)
-    assert units_due(current) == ()
-
-
-def test_a_confirmation_at_a_digest_the_restatement_no_longer_has_leaves_the_unit_due_again():
-    assert units_due(_both_read(confirmations=(_confirmation("m.f", "stale", "confirmed"),))) == ("m.f",)
-
-
-def test_a_unit_whose_obligations_are_known_and_confirmed_is_not_due_and_its_spans_are_not_pending():
-    one, two = _prose("s1.1", "s1", "known"), _prose("s2.1", "s2", "known")
-    current = _both_read(obligations=(one, two), readings=(_code_reading(one), _code_reading(two, span="s2")))
-    assert pending_spans(current) == () and reading_spans(current) == () and units_due(current) == ()
-
-
-def test_a_unit_with_no_prose_obligation_is_not_due_and_its_spans_settled_by_abstention_are_not_reading_spans():
-    settled = [dataclasses.replace(_code_reading(code="non_bearing", span=sid), abstention=ReviewResult("reviewer", "confirmed", "", M_REPLY))
-               for sid in ("s1", "s2")]
-    current = _state(brief=_mbrief(), readings=tuple(settled))
-    assert units_due(current) == () and reading_spans(current) == () and pending_spans(current) == ()
+def test_a_unit_is_not_due_while_a_span_attributed_to_it_is_undecided_or_one_attributed_to_none_is():
+    asking = _resolved_state(sites=(_site_reading("s1"), _site_reading("s2", "ask")))
+    assert units_due(asking) == ()
+    elsewhere = _resolved_state(sites=(_site_reading("s1"), _site_reading("s2", "ask", unit="g")), attributed=(("s1", "m.f"), ("s2", "m.g")))
+    assert units_due(elsewhere) == ("m.f",)
+    nowhere = _resolved_state(sites=(_site_reading("s1"), _site_reading("s2", "ask")), attributed=(("s1", "m.f"), ("s2", None)))
+    assert units_due(nowhere) == ()
 
 
 def test_units_are_in_first_appearance_order_and_a_unit_is_its_own_digest():
-    f1, g1 = _prose("s1.1", "s1"), _prose("s2.1", "s2", unit="g")
-    current = _state(brief=_mbrief(), obligations=(f1, g1), readings=(_code_reading(f1), _code_reading(g1, span="s2")))
+    f1, g1 = _site_reading("s1"), _site_reading("s2", unit="g")
+    current = _state(brief=_mbrief(), sites=(f1, g1), attributed=(("s1", "m.f"), ("s2", "m.g")))
+    current = dataclasses.replace(current, obligations=site_obligations(current))
     assert units_due(current) == ("m.f", "m.g")
-    only = (_confirmation("m.f", _digest((f1,)), "confirmed"),)
+    only = (_confirmation("m.f", restatement.restate("m.f", unit_obligations(current, "m.f"), current.brief).digest, "confirmed"),)
     assert units_due(dataclasses.replace(current, confirmations=only)) == ("m.g",)
 
 
@@ -355,50 +297,21 @@ def test_unit_obligations_are_the_prose_ones_by_their_span_never_an_example_or_a
                          Provenance("brief", (100, 120)))
     answer = Obligation("p1.1", "required", Op("eq", (Role("result", "int"), Lit(2))), Scope(Unit("function", ("m", "f"))), "known",
                         Provenance("person", None))
-    current = _state(brief=_mbrief(), obligations=(one, example, answer), readings=(_code_reading(one),))
+    current = _state(brief=_mbrief(), obligations=(one, example, answer))
     assert unit_obligations(current, "m.f") == (one,)
 
 
-def test_a_formula_span_is_pending_only_when_some_admitted_entry_was_confirmed_by_the_per_span_reviewer():
-    from uroboros.checker import Checked
-
-    one = _prose("s1.1", "s1")
-    admitted = Checked("admitted", one, "")
-    for verdict, pending in (("confirmed", ("s1",)), ("dissent", ()), ("abstained", ())):
-        reading = SpanReading("s1", ReaderResult("reader", "proposed", (), M_REPLY), (admitted,),
-                              (ReviewResult("reviewer", verdict, "", M_REPLY),), None)
-        current = _state(brief=_mbrief(), obligations=(one,), readings=(reading,))
-        assert pending_spans(current) == pending
+def test_a_confirmation_is_a_frozen_value_of_unit_digest_result_and_spans():
+    value = _confirmation("m.f", "d", "confirmed", ("s1",))
+    assert (value.unit, value.digest, value.result.code, value.spans) == ("m.f", "d", "confirmed", ("s1",))
+    assert dataclasses.is_dataclass(value) and value.__dataclass_params__.frozen  # type: ignore[attr-defined]
 
 
-def test_a_unit_is_due_when_its_own_spans_are_settled_whatever_another_unit_s_span_is_doing():
-    g1, f2 = _prose("s2.1", "s2", unit="g"), _prose("s1.1", "s1")
-    waiting = _state(brief=_mbrief(), obligations=(f2, g1), readings=(_code_reading(f2), _code_reading(g1, span="s2", reread=True)))
-    assert reading_spans(waiting) == ("s2",)
-    assert units_due(waiting) == ("m.f",), "m.g's span holds an obligation and waits to be read; m.f's own span does not"
+def test_a_value_the_brief_s_sentence_gave_is_the_reading_of_a_span_with_no_site():
+    from uroboros.abstract_value import AbstractValue, StateRole
 
-
-def test_a_unit_is_not_due_while_a_span_attributed_to_it_is_unread_or_refused_or_its_abstention_unconfirmed():
-    """The lead's decision, 2026-12-06, after the acceptance: a unit is due only when every span attributed to it has a reading or a
-    confirmed abstention; a span with no obligation is attributed to the unit gse_code.chosen_callable picks (State.attributed)."""
-    f1 = _prose("s1.1", "s1")
-    to_f, to_g = (("s1", "m.f"), ("s2", "m.f")), (("s1", "m.f"), ("s2", "m.g"))
-    unread = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),), attributed=to_f)  # s2 is unread
-    assert reading_spans(unread) == ("s2",) and units_due(unread) == ()
-    refused = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1), _code_reading(code="refused", span="s2")), attributed=to_f)
-    assert reading_spans(refused) == ("s2",) and units_due(refused) == ()
-    unjudged = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1), _code_reading(code="non_bearing", span="s2")),
-                      attributed=to_f)
-    assert units_due(unjudged) == ()
-    judged = dataclasses.replace(_code_reading(code="non_bearing", span="s2"), abstention=ReviewResult("reviewer", "confirmed", "", M_REPLY))
-    settled = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1), judged), attributed=to_f)
-    assert reading_spans(settled) == () and units_due(settled) == ("m.f",)
-
-
-def test_an_unread_span_attributed_to_another_unit_does_not_hold_this_one_back_and_one_attributed_to_none_holds_every_unit_back():
-    f1 = _prose("s1.1", "s1")
-    elsewhere = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),), attributed=(("s1", "m.f"), ("s2", "m.g")))
-    assert reading_spans(elsewhere) == ("s2",) and units_due(elsewhere) == ("m.f",)
-    nowhere = _state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),), attributed=(("s1", "m.f"), ("s2", None)))
-    assert units_due(nowhere) == ()
-    assert units_due(_state(brief=_mbrief(), obligations=(f1,), readings=(_code_reading(f1),))) == (), "no attribution: held back"
+    brief = _mbrief()
+    span = brief.spans[0]
+    value = AbstractValue("s1.state", ("m", "f"), (StateRole("items", "set", ("int",)),), "known", Provenance("brief", (span.start, span.end)))
+    current = _state(brief=dataclasses.replace(brief, abstract=(value,)))
+    assert decided(current, "s1") and not decided(current, "s2") and undecided_spans(current) == ("s2",)

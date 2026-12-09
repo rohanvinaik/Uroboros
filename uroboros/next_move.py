@@ -35,28 +35,22 @@ The order of eligibility is the lead's decision (shown to Rohan); the first elig
 Each is one small function returning a Move or None; _ORDER lists them.
 
 Lead's decisions, not Rohan's rulings (each is also named where it acts):
-    - remeasure: any observation unavailable, the writer reply unavailable, or a span's latest reader or reviewer result
-      with source "writer" and code unavailable.
-    - read: a span whose obligation's rivals were void for unsupported_query at every probe (state.unsupported), and, after the
-      reading budget, the named residual "unsupported_query: <obligation id>"; a span not confirmed that has no reader result, whose reader abstained and whose abstention the reviewer did not confirm (a dissent from it is a reviewer dissent; a reviewer that abstained on it goes to ask; a confirmed one settles the span: Rohan, 2026-12-05, "anything that the small agent does should be checked"), whose latest review is dissent, or
-      whose reader result is a writer-source reply_incomplete (lead's
-      decision, 2026-12-05: read again; it counts as a non-progress re-proposal), or whose checked entries include a refusal (syntax, undeclared_call, unsupported_form, unlifted, type_mismatch) -- unless
-      budget.reading_exhausted, when those spans go to ask.
-      2C unit 20 (the ladder): a span a verdict marked reread is read (the rung below; its warrant is the verdict's code: the confirmer's
-      class or the example check's finding); a clauses result that is a writer reply_incomplete is read again (with (code_reader, refused));
-      and the units due (state.units_due: every span read and waiting only for its unit's confirmation) are confirmed by the same
-      move, whose `units` name them (confirmation is part of read: no new move). A clauses result or a confirmer that is the unavailable
-      writer is remeasure. The spans a read move names are those that need reading (the criteria above), then the due units' spans:
-      not every state.reading_spans member, since a span whose reviewer abstained goes to ask, not to read (the lead's decision, 2026-12-06).
+    - remeasure: any observation unavailable, the writer reply unavailable, a 4B source (the clauses or the formula proposal) whose writer
+      faulted for a span's site, or a unit whose confirmer was the unavailable writer.
+    - read (Phase 2L, unit 14): a span with no site facts (the deterministic step is not yet taken); a site whose closure ends silent, abstain
+      or certified_none (not routed to the collision) and whose next 4B source (the clauses, then the formula proposal) has not been asked, at
+      most once per site and once more per doubt (L-S12); and the units due for their audit (state.units_due: every span decided, no Confirmation
+      at the digest of the restatement). The warrant pairs are ("closure", <ending code>), ("confirmer", <class>) and ("solver",
+      "unsupported_query"). A span all of whose sites are resolved is read no more. The reading has no budget: the 4B is asked at most once per
+      site per source, so the reading is bounded by the sites.
     - ask, in this order: plan.empty_target (the solver inconsistent: the brief conflicts at those histories; one line per set of
       obligations that allow no outcome, with one example input and the count of the others);
       plan.ruled_out (an obligation whose applicability only holds where a precondition says the function is never called:
-      the solver inconsistent, handed back with its text); a Detective
-      Residual (open intent at a survivor's input); the spans left after the reading budget; a span whose latest review
-      abstained, or a unit whose confirmer abstained (no question: the run hands back with the reason "the confirmer could not decide
-      whether the reading of <unit> says what the brief says"); after the reading budget a dissent's own text (confirm_acts.acts(...).text),
-      an example check left undecided (its detail), or an unconfirmed unit; else the first of state.pending_questions (the highest kappa). A move built where questions.py builds one
-      carries that Question; the others carry the text in residuals and the span ids in spans.
+      the solver inconsistent, handed back with its text); a Detective Residual (open intent at a survivor's input); a certified nothing
+      routed hand_back (the text of the conflict); a site that ends silent after the 4B was asked (the sentence handed back to be restated,
+      naming it); a site stated by the 4B only (the one yes-or-no question of unit 11); else the first of state.pending_questions (the
+      highest kappa), the closure questions of the ask sites among the rival questions. A move built where questions.py builds one carries that
+      Question; the others carry the text in residuals and the span ids in spans. abstain and bounded sites are named residuals and ask nothing.
     - construct: no incumbent, no candidate, and no writer reply yet (the reply condition is added here, see the report):
       one slot per form-plan procedure, tests = tests_for(state).
     - reconstruct: a Compiled code not admitted on the candidate, or the writer reply is reply_incomplete or replied with
@@ -114,8 +108,8 @@ Standard library, and the package's own types.
 import ast
 from dataclasses import dataclass
 
-from uroboros import (budget, codes, confirm_acts, form_moves, graft, histories, observer, obligations, op_point, python_compiler,
-                      restatement, review, separators, state_tests, values)
+from uroboros import (budget, codes, form_moves, graft, histories, observer, obligations, op_point, python_compiler,
+                      reading_ask, reading_types, restatement, review, separators, state_tests, values)
 from uroboros.bank_budget import AuthoredBound
 from uroboros.detective_adapter import Residual
 from uroboros.evaluate import UNLISTED, Undefined, evaluate
@@ -127,14 +121,14 @@ from uroboros.state import (
     Candidate,
     Confirmation,
     State,
-    abstained,
     confirmation_at,
     confirmed,
     constructive_regions,
+    faulted_sources,
     pending_questions,
-    pending_spans,
+    proposal_due,
     refuted_on_incumbent,
-    unconfirmed_spans,
+    undecided_spans,
     unit_obligations,
     units_due,
     unobserved,
@@ -472,13 +466,8 @@ def _unmeasured_hand_back(unmeasured: tuple[AuthoredBound, ...]) -> Move:
 
 
 def _unavailable_spans(state: State) -> tuple[str, ...]:
-    found = []
-    for reading in state.readings:
-        latest_review = reading.reviews[-1] if reading.reviews else None
-        if (_writer_down(reading.reader) or _writer_down(latest_review) or _writer_down(reading.abstention)
-                or _writer_down(reading.clauses)):
-            found.append(reading.span_id)
-    return tuple(found)
+    """The spans of the sites a 4B source's writer faulted for (the clauses or the formula proposal)."""
+    return tuple(dict.fromkeys(reading.site.span_id for reading in state.sites if faulted_sources(reading)))
 
 
 def _unavailable_units(state: State) -> tuple[str, ...]:
@@ -497,127 +486,59 @@ def _writer_down(result) -> bool:
 
 # 2. read.
 
-_DONE = ("confirmed", "abstained")
 _FINDINGS = ("example_check",)
 
 
+def _was_read(state: State, span) -> bool:
+    """The deterministic step has taken the span: it has a site, or the value it proposed is the brief's."""
+    return any(reading.site.span_id == span.id for reading in state.sites) or any(
+        value.provenance.span == (span.start, span.end) for value in state.brief.abstract)
+
+
 def _spans_needing_reading(state: State) -> dict[str, tuple[Pair, ...]]:
-    settled = {ob.provenance.span for ob in confirmed(state)}
-    readings = {reading.span_id: reading for reading in state.readings}
+    """The spans the deterministic step has not taken (no pairs), and the spans with a site whose closure the 4B is to be asked about
+    (unit 14, rule 1): the pairs are ("closure", <ending code>) and ("confirmer", <class>) for each doubt. A span all of whose sites are
+    resolved is read no more."""
     found: dict[str, tuple[Pair, ...]] = {}
     for span in state.brief.spans:
-        reading = readings.get(span.id)
-        if (span.start, span.end) in settled and not (reading is not None and reading.reread):
-            continue  # a settled span is read again only when a verdict marked it so (a dissent may name a span of a confirmed unit)
-        reasons = _reading_need(reading, state)
-        if reasons is not None:
-            found[span.id] = reasons
+        if not _was_read(state, span):
+            found[span.id] = ()
+            continue
+        pairs: list[Pair] = []
+        for reading in state.sites:
+            if reading.site.span_id == span.id and proposal_due(reading) is not None:
+                pairs.append(("closure", reading.ending.code))
+                pairs.extend(("confirmer", doubt.kind) for doubt in reading.doubts)
+        if pairs:
+            found[span.id] = _distinct(pairs)
     return found
 
 
-def _was_read(reading) -> bool:
-    return reading.reader is not None or reading.code_reading is not None or reading.clauses is not None
-
-
-def _reading_need(reading, state: State) -> tuple[Pair, ...] | None:
-    """None when the span needs no reading; else why (no pairs when nothing has been read yet). A span a verdict marked reread needs
-    reading whatever else it shows (2C unit 20): the rung below is read, and the verdict's own code is in the warrant."""
-    if reading is None or not _was_read(reading):
-        return ()
-    pairs: list[Pair] = []
-    if reading.reread:
-        pairs.extend(_reread_pairs(reading, state))
-    if abstained(reading):
-        pairs.extend(_abstention_need(reading))
-    if reading.reader is not None:
-        pairs.extend(_formula_need(reading))
-    if reading.clauses is not None and reading.clauses.source == "writer" and reading.clauses.code == "reply_incomplete":
-        if reading.code_reading is not None and reading.code_reading.code == "refused":
-            pairs.append(("code_reader", "refused"))
-        pairs.append(("writer", "reply_incomplete"))
-    if pairs or reading.reread:
-        return _distinct(pairs)
-    return None
-
-
-def _formula_need(reading) -> list[Pair]:
-    """The need of a formula-sourced reading, as before the ladder: a dissent, a reply_incomplete, a checker refusal."""
-    pairs: list[Pair] = []
-    if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "dissent":
-        pairs.append(("reviewer", "dissent"))
-    if reading.reader.source == "writer" and reading.reader.code == "reply_incomplete":
-        pairs.append(("writer", "reply_incomplete"))
-    pairs.extend(("checker", checked.code) for checked in reading.checked if checked.code in _REFUSALS)
-    return pairs
-
-
-def _reread_pairs(reading, state: State) -> list[Pair]:
-    """The code of the last verdict that named the span: the confirmer's class, or the example check's finding."""
-    named = [c for c in state.confirmations if reading.span_id in c.spans and c.result.source in ("confirmer", *_FINDINGS)]
-    return [(named[-1].result.source, named[-1].result.code)] if named else []
-
-
-def _abstention_need(reading) -> list[Pair]:
-    """A rung's abstention is a proposal the reviewer checks: confirmed settles the span (no need), a dissent reads it again as a
-    dissent, a reviewer that abstained goes to ask (no need to read), and an abstention not checked (no verdict, or an instrument
-    fault) is an abstained reader as before (at the rungs that read code, the code of that rung)."""
-    verdict = reading.abstention
-    if verdict is None or verdict.source != "reviewer":
-        return [_abstention_pair(reading)]
-    return [("reviewer", "dissent")] if verdict.code == "dissent" else []
-
-
-def _abstention_pair(reading) -> Pair:
-    if reading.reader is not None:
-        return ("reader", "abstained")
-    if reading.clauses is not None and reading.clauses.code == "abstained":
-        return ("clauses", "abstained")
-    return ("code_reader", "non_bearing")
-
-
-def _reading_exhausted(state: State) -> bool:
-    return budget.reading_exhausted(state.counters, len(unconfirmed_spans(state)))
-
-
-def _unsupported_spans(state: State) -> dict[str, tuple[Pair, ...]]:
-    """The spans of the obligations whose rivals were void for unsupported_query at every probe: read again (lead's decision)."""
-    return {span_id: (("solver", "unsupported_query"),) for span_id in _spans_of(state, state.unsupported)}
-
-
 def _due_pairs(state: State, units: tuple[str, ...]) -> list[Pair]:
-    """Why a due unit is confirmed again: the code of its last verdict at the current digest (none: it was never confirmed)."""
+    """Why a due unit is audited again: the code of its last verdict at the current digest (none: it was never audited)."""
     found = [confirmation_at(state, unit) for unit in units]
     return [(c.result.source, c.result.code) for c in found if c is not None]
 
 
-def _unit_spans(state: State, units: tuple[str, ...]) -> tuple[str, ...]:
-    """The pending spans of the units' obligations (the spans waiting for the units' confirmation), in the brief's order."""
-    held = {ob.provenance.span for unit in units for ob in unit_obligations(state, unit)}
-    waiting = set(pending_spans(state))
-    return tuple(span.id for span in state.brief.spans if (span.start, span.end) in held and span.id in waiting)
-
-
 def _read(state: State) -> Verdict:
-    needing = {**_unsupported_spans(state), **_spans_needing_reading(state)}
+    needing = _spans_needing_reading(state)
     due = units_due(state)
     if not needing and not due:
-        settled = len(state.brief.spans) - len(unconfirmed_spans(state))
-        return _no(f"every span is confirmed or needs no reading and no unit is due: {settled} of {len(state.brief.spans)} spans "
-                   f"confirmed, none refused, abstained, dissented or unsupported")
-    if _reading_exhausted(state):
-        return _no(f"the reading budget is exhausted ({state.counters.reading} non-progress re-reads, "
-                   f"{len(unconfirmed_spans(state))} unconfirmed span(s)); {len(needing)} span(s) needing reading and {len(due)} unit(s) "
-                   f"due go to ask")
-    spans = tuple(dict.fromkeys((*needing, *_unit_spans(state, due))))
-    warrant = tuple(pair for pairs in needing.values() for pair in pairs) + tuple(_due_pairs(state, due))
-    return _yes(_move(READ, warrant, spans=spans, units=due))
+        return _no(f"every span has been taken and no site needs the 4B and no unit is due: {len(state.brief.spans) - len(undecided_spans(state))} "
+                   f"of {len(state.brief.spans)} spans decided")
+    unsupported = {span_id for span_id in _spans_of(state, state.unsupported)}
+    pairs = [pair for span_id, found in needing.items() for pair in found]
+    if unsupported & set(needing):
+        pairs.append(("solver", "unsupported_query"))
+    return _yes(_move(READ, tuple(pairs) + tuple(_due_pairs(state, due)), spans=tuple(needing), units=due))
 
 
 # 3. ask.
 
 def _ask(state: State) -> Verdict:
     reasons: list[str] = []
-    for rule in (_ask_repair, _ask_conflict, _ask_ruled_out, _ask_residual, _ask_unread, _ask_abstained, _ask_question):
+    for rule in (_ask_repair, _ask_conflict, _ask_ruled_out, _ask_residual, _ask_closure_conflict, _ask_silent, _ask_proposed,
+                 _ask_question):
         move, reason = rule(state)
         if move is not None:
             return _yes(move)
@@ -705,83 +626,59 @@ def _residual_warrant(state: State, residual: Residual) -> Pair:
     return (codes.DETECTIVE_PASSTHROUGH, meaning)
 
 
-def _ask_unread(state: State) -> Verdict:
-    needing = _spans_needing_reading(state)
-    due = units_due(state)
-    if not needing and not due:
-        return _no("no span is left unconfirmed and no unit is due")
-    if not _reading_exhausted(state):
-        return _no(f"the reading budget is not exhausted ({state.counters.reading} non-progress re-reads)")
-    said = {span_id: text for span_id, text in ((span_id, _verdict_text(state, span_id)) for span_id in needing) if text is not None}
-    texts = tuple(dict.fromkeys(said.get(span_id, f"span {span_id}: not confirmed within the reading budget") for span_id in needing))
-    texts += tuple(_unit_text(state, unit) for unit in due)
-    warrant = tuple(pair for pairs in needing.values() for pair in pairs) + tuple(_due_pairs(state, due))
-    spans = tuple(dict.fromkeys((*needing, *_unit_spans(state, due))))
-    return _yes(_move(ASK, warrant, residuals=texts, spans=spans))
+def _site_sentence(state: State, reading) -> str:
+    span = next(span for span in state.brief.spans if span.id == reading.site.span_id)
+    return f'span {span.id}: "{span.text}"'
 
 
-def _verdict_text(state: State, span_id: str) -> str | None:
-    """What the last verdict at the unit's current digest that sent the span down says (2C unit 20, rule 4): a dissent's own text
-    (confirm_acts), an example check's detail; None when no verdict names it."""
-    named = [c for c in state.confirmations if span_id in c.spans and confirmation_at(state, c.unit) is c]
-    if not named:
-        return None
-    last = named[-1]
-    if last.result.source == "confirmer":
-        return confirm_acts.acts(last.result, state.brief, unit_obligations(state, last.unit)).text
-    return f"unit {last.unit}: {last.result.reason}"
+def _ask_closure_conflict(state: State) -> Verdict:
+    """A certified nothing routed hand_back (the examples and the reading cannot be told apart, or the cause cannot be a question): the text of
+    the conflict, handed back (unit 14, rule 2)."""
+    found = [reading for reading in state.sites if reading.ending.code == "certified_none" and proposal_due(reading) is None
+             and reading.conflict is not None and reading.conflict.route == "hand_back"]
+    if not found:
+        return _no("no site is a certified nothing routed hand_back")
+    texts = tuple(f"{_site_sentence(state, r)} (site {r.site.id}): no reading survives: {r.conflict.detail}" for r in found if r.conflict)
+    return _yes(_move(ASK, (("closure", "certified_none"),), residuals=texts, spans=_distinct(r.site.span_id for r in found)))
 
 
-def _unit_text(state: State, unit: str) -> str:
-    """A unit the reading budget ended on without a confirmation: an example check left undecided names its residual."""
-    last = confirmation_at(state, unit)
-    if last is not None and last.result.source in _FINDINGS:
-        return f"unit {unit}: {last.result.reason}"
-    return f"unit {unit}: not confirmed within the reading budget"
+def _ask_silent(state: State) -> Verdict:
+    """A site that ends silent after the 4B was asked (clauses, then the formula proposal): nothing was read and nothing was ruled out; the
+    sentence is handed back to be restated, naming it (unit 14, rule 2)."""
+    found = [reading for reading in state.sites if reading.ending.code == "silent" and proposal_due(reading) is None]
+    if not found:
+        return _no("no site ends silent with the 4B asked")
+    texts = tuple(f"{_site_sentence(state, r)} (site {r.site.id}): nothing in it was read and nothing ruled out; restate the sentence"
+                  for r in found)
+    return _yes(_move(ASK, (("closure", "silent"),), residuals=texts, spans=_distinct(r.site.span_id for r in found)))
 
 
-def _ask_abstained(state: State) -> Verdict:
-    settled = {ob.provenance.span for ob in confirmed(state)}
-    spans = {span.id: (span.start, span.end) for span in state.brief.spans}
-    found: list[str] = []
-    texts: list[str] = []
-    for reading in state.readings:
-        if spans.get(reading.span_id) in settled:
+def _ask_proposed(state: State) -> Verdict:
+    """A site whose one survivor only the 4B proposed ends proposed_only: the one yes-or-no question of unit 11, "stated by the 4B only"."""
+    for reading in state.sites:
+        if reading.ending.code != "proposed_only":
             continue
-        if reading.reviews and reading.reviews[-1].source == "reviewer" and reading.reviews[-1].code == "abstained":
-            found.append(reading.span_id)
-            texts.append(f"span {reading.span_id}: the reviewer abstained; the proposal stays proposed")
-        elif _abstention_undecided(reading):
-            found.append(reading.span_id)
-            texts.append(f"span {reading.span_id}: the reviewer abstained on the reader's abstention; the span stays unsettled")
-    warrant: list[Pair] = [("reviewer", "abstained")] if found else []
-    units = _abstained_units(state)
-    texts.extend(f"the confirmer could not decide whether the reading of {unit} says what the brief says" for unit in units)
-    found.extend(_unit_spans(state, units))
-    warrant.extend(("confirmer", "abstained") for _ in units)
-    if not texts:
-        return _no("no reviewer abstained on an unconfirmed span and no confirmer abstained on a unit")
-    return _yes(_move(ASK, tuple(warrant), residuals=tuple(texts), spans=tuple(dict.fromkeys(found))))
-
-
-def _abstained_units(state: State) -> tuple[str, ...]:
-    """The units whose last Confirmation at the digest they have now is the confirmer's abstention."""
-    units = dict.fromkeys(c.unit for c in state.confirmations)
-    found = (confirmation_at(state, unit) for unit in units)
-    return tuple(c.unit for c in found if c is not None and (c.result.source, c.result.code) == ("confirmer", "abstained")
-                 and any(ob.status == "proposed" for ob in unit_obligations(state, c.unit)))
-
-
-def _abstention_undecided(reading) -> bool:
-    verdict = reading.abstention
-    return (abstained(reading) and verdict is not None and (verdict.source, verdict.code) == ("reviewer", "abstained"))
+        by_id = {c.id: c for c in reading.closed.candidates}
+        span = next(span for span in state.brief.spans if span.id == reading.site.span_id)
+        snapshot = reading_types.Snapshot(state.brief, (), (), state.ceiling.value)
+        question = reading_ask.confirm_question(by_id[reading.ending.survivors[0]], span.text, snapshot, ())
+        return _yes(_move(ASK, (("closure", "proposed_only"),), question=question, spans=(span.id,)))
+    return _no("no site is stated by the 4B only")
 
 
 def _ask_question(state: State) -> Verdict:
     pending = pending_questions(state)
     if not pending:
         return _no(f"no question has kappa > 0 ({len(state.questions)} question(s) held)")
-    return _yes(_move(ASK, (("resolvers", "pending_teacher"),), question=pending[0]))
+    first = pending[0]
+    warrant = (("closure", "ask"),) if first.peers else (("resolvers", "pending_teacher"),)
+    spans = (next(r.site.span_id for r in state.sites if r.site.id == _site_of(first.rival_ids[0])),) if first.peers else ()
+    return _yes(_move(ASK, warrant, question=first, spans=spans))
+
+
+def _site_of(candidate_id: str) -> str:
+    """The site a candidate id names: <site id>.c<j>."""
+    return candidate_id.rsplit(".c", 1)[0]
 
 
 # Source text of the procedures.

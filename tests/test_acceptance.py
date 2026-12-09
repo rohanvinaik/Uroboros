@@ -27,7 +27,6 @@ import ladder_fakes
 from uroboros import cli, detective_adapter, detective_banks, gse_reader, model_client, run, writer
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
-from uroboros.review import ReviewResult
 
 REPLY = model_client.Reply(code="replied", text="", done_reason="stop", prompt_tokens=None, reply_tokens=None, request={}, error=None)
 
@@ -91,22 +90,16 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, reading
         found = tuple(Entry(span.id, sign, scope, None, form, body, when) for sign, scope, form, body, when in readings.get(span.text, ()))
         return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
 
-    def confirm(brief_, span, obligation, *, num_predict, timeout, gse=None):
-        return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
-
-    def dissent(brief_, span, *, num_predict, timeout):
-        return ReviewResult("reviewer", "dissent", "supplied", REPLY)  # an abstention is not believed, as before it was checked
-
     def write(request, slots, *, num_predict, timeout):
         requests.append(request)
         text = replies.pop(0) if len(replies) > 1 else replies[0]
         return writer._extract(model_client.Reply("replied", f"```python\n{text}```", "stop", None, None, {}, None), slots)
 
     base = cli.real_instruments()
-    tools = run.Instruments(**{**base.__dict__, "propose": propose, "review": confirm, "review_abstention": dissent,
+    tools = run.Instruments(**{**base.__dict__, "read_code": ladder_fakes.read_code_of(readings), "propose": propose,
                                "write": write,
                                "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
-                               **ladder_fakes.defaults(),
+                               **{k: v for k, v in ladder_fakes.defaults().items() if k != "read_code"},
                                **silent_banks(), **instruments})
     argv = ["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module", module,
             "--out", str(out), "--ceiling", "20000", "--authority", authority, "--test-timeout", "5"]
@@ -190,19 +183,20 @@ def test_a_worked_example_settles_only_its_own_history(tmp_path):
 
 UNLIFTED_DECLARATIONS = ("class Tally:\n    def post(self, name, amount: int) -> None: ...\n"
                          "    def balance(self, name) -> int: ...\n")
-UNLIFTED_BRIEF = "After posting 5 to ann on a new Tally, balance of ann returns 5."
+UNLIFTED_BRIEF = "After posting 5 to ann on a new Tally, ann has a balance of 5."
 UNLIFTED_HISTORY = "t = Tally()\nt.post('ann', 5)\nassert t.balance('ann') == 5"
 
 
-def test_an_unlifted_history_is_refused_by_name_read_again_and_never_reaches_the_writer(tmp_path):
+def test_an_unlifted_history_is_refused_by_name_and_the_site_never_reaches_the_writer(tmp_path):
+    """The 4B proposes the history; the checker refuses it by name (unlifted), so it adds no candidate; the site ends silent and the sentence is
+    handed back, the writer never reached (Phase 2L, unit 14: the proposal is asked once and never narrows, never becomes known)."""
     built = build(tmp_path, module="tally", brief=UNLIFTED_BRIEF, declarations=UNLIFTED_DECLARATIONS,
                   readings={UNLIFTED_BRIEF: [reading("required", "tally.Tally", "history", UNLIFTED_HISTORY)]}, writes=["x = 1\n"])
     replies = [p for p in built.of("reply") if p["source"] == "reader"]
-    assert len(replies) == 2 and all(p["checked"][0][0] == "unlifted" for p in replies)
+    assert len(replies) == 1 and replies[0]["checked"][0][0] == "unlifted"
     assert "the parameter is unannotated, so the literal has no declared role" in replies[0]["checked"][0][1]
-    assert [p["warrant"] for p in built.of("move")][1] == [["checker", "unlifted"]]
-    assert built.moves == ["read", "read", "ask"] and built.requests == ()
-    assert built.code == 1 and "not confirmed within the reading budget" in built.report["reason"]
+    assert built.moves == ["read", "ask"] and built.requests == ()
+    assert built.code == 1 and UNLIFTED_BRIEF in built.report["reason"] and "restate" in built.report["reason"]
     assert not any(e["kind"] == "admission" for e in built.entries)
 
 

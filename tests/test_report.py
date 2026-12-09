@@ -9,8 +9,6 @@ import pytest
 
 from uroboros import report
 from uroboros.brief import Brief, Declarations, Span
-from uroboros.reader import ReaderResult
-from uroboros.review import ReviewResult
 from uroboros.bank_budget import AuthoredBound
 from uroboros.budget import Ceiling, Counters
 from uroboros.detective_adapter import Fate, Residual, Standing
@@ -21,13 +19,14 @@ from uroboros.questions import Question, Reading
 from uroboros.resolvers import Answer, Resolution
 from uroboros.rival_state import RivalState
 from uroboros.separators import Probe
-from uroboros.state import Candidate, SpanReading, State
+import state_fixtures as sf
+from uroboros.state import Candidate, State
 from uroboros.transition import Attempt
 
 
 def state(**overrides) -> State:
     fields: dict[str, Any] = dict(
-        brief=None, readings=(SpanReading("s1", None, (), (), None),), obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
+        brief=None, sites=(sf.site_reading("s1"),), facts_digest="", obligations=(), generated=(), plan=None, rival_states=(), resolutions=(),
         kappas=(), questions=(), answers=(), answered=(), answer_log=(), form_plan=None, incumbent=None, candidate=None, writer_reply=None,
         transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
         ceiling=Ceiling(100, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
@@ -204,7 +203,7 @@ def test_an_unfinished_form_move_is_named_on_a_handed_back_report_too():
 
 
 def test_before_any_reading_h0_l_and_h_star_are_not_read_never_zero():
-    got = delivered(readings=())
+    got = delivered(sites=())
     assert (got.h0, got.l, got.h_star) == ("not read", "not read", "not read")
     text = report.render(got)
     assert "H0: not read" in text and "L: not read" in text and "H*: not read" in text
@@ -249,7 +248,7 @@ def fate(category, fate_name, mutant="m1"):
 
 
 def test_regions_are_not_read_before_any_reading():
-    assert delivered(readings=()).regions == "not read"
+    assert delivered(sites=()).regions == "not read"
 
 
 def test_regions_count_each_partition_code_per_unit_and_keep_zero_rows():
@@ -303,24 +302,27 @@ def test_the_render_has_the_two_sign_lines_after_reason_and_the_survivors_by_sig
 
 
 def test_the_render_says_not_read_for_the_two_sign_regions_before_any_reading():
-    lines = report.render(report.report(state(readings=()), report.HANDED_BACK, "stopped")).split("\n")
+    lines = report.render(report.report(state(sites=()), report.HANDED_BACK, "stopped")).split("\n")
     assert lines[lines.index("reason: stopped") + 1] == "two-sign regions: not read"
 
 
-def _abstained_reading(span_id: str, source: str, code: str, reason: str) -> SpanReading:
-    return SpanReading(span_id, ReaderResult("reader", "abstained", (), cast(Any, None)), (), (), None,
-                       ReviewResult(source, code, reason, cast(Any, None)))
-
-
-def test_a_span_whose_abstention_the_reviewer_confirmed_is_reported_settled_with_its_sentence_and_the_verdict_reason():
+def test_a_span_the_reader_found_to_state_no_requirement_is_reported_settled_with_its_sentence_and_the_reason():
     brief = Brief("One. Two.", (Span("s1", 0, 4, "One."), Span("s2", 5, 9, "Two.")), Declarations("m", ()))
-    got = delivered(brief=brief, readings=(_abstained_reading("s1", "reviewer", "confirmed", "It states nothing the code must do."),
-                                           _abstained_reading("s2", "reviewer", "dissent", "It states a requirement.")))
-    assert got.settled_spans == (("s1", "One.", "It states nothing the code must do."),)
+    got = delivered(brief=brief, sites=(sf.site_reading("s1", none=True, detail="non_bearing: It states nothing the code must do."),
+                                        sf.site_reading("s2", "silent")))
+    assert got.settled_spans == (("s1", "One.", "non_bearing: It states nothing the code must do."),)
     lines = report.render(got).split("\n")
     assert "settled: states no requirement:" in lines
-    assert lines[lines.index("settled: states no requirement:") + 1] == (
-        '  s1: "One." | reviewer confirmed: It states nothing the code must do.')
+    assert lines[lines.index("settled: states no requirement:") + 1] == '  s1: "One." | non_bearing: It states nothing the code must do.'
+
+
+def test_the_report_lists_each_site_with_its_ending_and_the_causes_and_names_the_residual_endings():
+    brief = Brief("One. Two.", (Span("s1", 0, 4, "One."), Span("s2", 5, 9, "Two.")), Declarations("m", ()))
+    got = delivered(brief=brief, sites=(sf.site_reading("s1"), sf.site_reading("s2", "abstain"), ))
+    assert [(site, ending) for site, _text, ending, _causes in got.closures] == [("s1.k1", "resolved"), ("s2.k1", "abstain")]
+    assert any(text.startswith("site s2.k1: abstain") for text in got.residuals)
+    text = report.render(got)
+    assert "reading (sites, by span):" in text and 's1.k1: "One.": resolved' in text and "doubts" in text
 
 
 def test_no_settled_span_renders_none():

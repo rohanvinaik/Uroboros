@@ -77,6 +77,6 @@ def test_every_decision_of_a_scripted_discount_price_run_equals_the_fresh_one(tm
     built = acceptance.build(tmp_path, module="discount_price", brief=(task / "brief.txt").read_text(encoding="utf-8"),
                              declarations=(task / "decl.py").read_text(encoding="utf-8"), readings=acceptance.DISCOUNT_READINGS,
                              writes=[acceptance.DISCOUNT_WRITE], stdin="E\n" + "A\n" * 5, ceiling=12,
-                             review_abstention=acceptance.abstentions((acceptance.SPAN_1,), (acceptance.SPAN_4,)))
+                             non_bearing=(acceptance.SPAN_1, acceptance.SPAN_4))
     assert built.code == 0
     assert len(checked) > 1000 and len(solver._MEMO) < len(checked)

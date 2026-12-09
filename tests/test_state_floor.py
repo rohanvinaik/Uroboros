@@ -16,7 +16,7 @@ from uroboros.example_check import Finding
 from uroboros.gse_code_tokens import frame_for
 from uroboros.partition import Partition, Region
 from uroboros.separators import Probe
-from uroboros.state import Confirmation, SpanReading, State
+from uroboros.state import Confirmation, State
 from uroboros.terms import AtEvent, Lit, Op, Role
 
 SIZE_DEFAULT = "frame:m.Store.size:values"
@@ -30,7 +30,7 @@ def _brief(base=None):
 
 def _state(brief=None, known=(f.P, f.G, f.D), **overrides) -> State:
     fields: dict[str, Any] = dict(
-        brief=brief or _brief(), readings=(SpanReading("s1", None, (), (), None),), obligations=tuple(known), generated=(), plan=None,
+        brief=brief or _brief(), sites=(), facts_digest="", obligations=tuple(known), generated=(), plan=None,
         rival_states=(), resolutions=(), kappas=(), questions=(), answers=(), answered=(), answer_log=(), form_plan=None, incumbent=None,
         candidate=None, writer_reply=None, transition=None, excluded=(), residuals=(), unsupported=(), authored=(), measurements=(),
         counters=Counters(), ceiling=Ceiling(200, "flag"), repeated=False, admission=None, last_move=None, survivors=(),
@@ -116,20 +116,34 @@ def test_an_effect_no_observer_method_reads_is_named_and_a_default_covered_role_
     assert "unobserved: add changes log; no observer method reads it" in report.render(report.report(current, report.DELIVERED, ""))
 
 
-def test_a_units_confirmation_promotes_the_abstract_value_its_restatement_held_and_the_digest_stays():
+def _floor_run(text: str, spans: tuple[Span, ...]):
+    """A real Run over a bare Store brief read in the third register with the fixture lexicon: the deterministic step is the one the loop takes."""
+    import io
+
+    from uroboros import budget, record
+
     bare = dataclasses.replace(f.store_brief(), abstract=())
+    brief = dataclasses.replace(bare, text=text, spans=spans)
+    lexicon = fixture_lexicon_third()
+    read_code = lambda b, span, *, number_from: gse_code.read_span(b, span, lexicon, registers=("first", "third"), number_from=number_from)  # noqa: E731
+    base = cli.real_instruments()
+    tools = run.Instruments(**{**base.__dict__, "read_code": read_code, "lexicon": lexicon, "registers": ("first", "third")})
+    options = run.Options("m", "operator", budget.Ceiling(200, "flag"), 5.0, 5.0, 5.0, False)
+    return run.Run(brief, "", options, tools, record.open_record(__import__("pathlib").Path(__import__("tempfile").mkdtemp())), io.StringIO(), io.StringIO())
+
+
+def test_a_holding_sentence_proposes_a_value_that_is_known_when_the_span_is_read_and_the_digest_stays():
     text = "A Store holds values under keys."
-    brief = dataclasses.replace(bare, text=text, spans=(Span("s1", 0, len(text), text),))
-    read = gse_code.read(text, frame_for(brief, f.STORE, ("first", "third")), fixture_lexicon_third(), span=(0, len(text)), id_prefix="s1")
-    (proposed,) = read.values
-    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=read)})
-    before = restatement.restate("m.Store", (), brief, state.values_of_unit(brief, fake.readings.values(), "m.Store"))
-    assert proposed.status == "proposed" and "holds values, a map from str keys to int values" in before.text
-    run._promote(fake, "m.Store")  # type: ignore[arg-type]
-    (known,) = fake.brief.abstract
+    made = _floor_run(text, (Span("s1", 0, len(text), text),))
+    run._take_reading(made, made.brief.spans[0])
+    (proposed,) = made.read_codes["s1"].values
+    assert proposed.status == "proposed" and made.brief.abstract == ()
+    before = restatement.restate("m.Store", (), made.brief, (proposed,))
+    run._settle_values(made)  # every site of the span is resolved (there is none): the reader read the holding sentence whole
+    (known,) = made.brief.abstract
     assert (known.status, known.roles) == ("known", proposed.roles)
-    after = restatement.restate("m.Store", (), fake.brief, state.values_of_unit(fake.brief, fake.readings.values(), "m.Store"))
-    assert after.digest == before.digest
+    after = restatement.restate("m.Store", (), made.brief, state.values_of_unit(made.brief, "m.Store"))
+    assert after.digest == before.digest and "holds values, a map from str keys to int values" in before.text
 
 
 def test_a_span_that_holds_and_starts_reads_the_roles_its_own_holding_sentence_proposes():
@@ -141,7 +155,7 @@ def test_a_span_that_holds_and_starts_reads_the_roles_its_own_holding_sentence_p
 
 
 # A holding sentence and a method sentence in separate spans of one unit (the lead's decision, 2026-12-08: a span's Frame is the known values
-# plus every proposed value of the same unit's spans, which the unit's confirmation confirms together).
+# plus every proposed value of the same unit's spans).
 
 SEPARATE = "A Store holds values under keys. put stores the value under the key."
 HOLD_SPAN, PUT_SPAN = Span("s1", 0, 32, SEPARATE[:32]), Span("s2", 33, len(SEPARATE), SEPARATE[33:])
@@ -158,30 +172,35 @@ def _separate():
 def test_a_method_span_reads_with_the_proposed_values_of_the_other_spans_of_its_unit():
     brief, lexicon, held = _separate()
     assert held.values and gse_code.read_span(brief, PUT_SPAN, lexicon, registers=("first", "third")).code == "refused"
-    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=held)})
+    fake = types.SimpleNamespace(brief=brief, read_codes={"s1": held})
     view = run._with_proposals(fake, PUT_SPAN)  # type: ignore[arg-type]
     read = gse_code.read_span(view, PUT_SPAN, lexicon, registers=("first", "third"))
     assert read.code == "read" and [ob.body for ob in read.obligations] == [f.eq(f.AFTER, Op("put", (f.BEFORE, f.KEY, f.VALUE)))]
     assert fake.brief.abstract == ()  # the brief itself keeps only the known values
 
 
-def test_a_unit_whose_holding_sentence_is_a_span_of_its_own_is_due_for_confirmation():
-    brief, lexicon, held = _separate()
-    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=held)})
-    read = gse_code.read_span(run._with_proposals(fake, PUT_SPAN), PUT_SPAN, lexicon, registers=("first", "third"))  # type: ignore[arg-type]
-    readings = (SpanReading("s1", None, (), (), None, code_reading=held), SpanReading("s2", None, (), (), None, code_reading=read))
-    current = _state(brief=brief, known=read.obligations, readings=readings, attributed=(("s1", "m.Store"), ("s2", "m.Store")))
-    assert "s1" not in state.reading_spans(current) and "s1" in state.pending_spans(current)
+def test_a_unit_whose_holding_sentence_is_a_span_of_its_own_is_due_for_its_audit_once_both_spans_are_decided():
+    made = _floor_run(SEPARATE, (HOLD_SPAN, PUT_SPAN))
+    for span in (HOLD_SPAN, PUT_SPAN):
+        run._take_reading(made, span)
+    run._settle_values(made)
+    current = run.assemble(made)
+    assert [reading.ending.code for reading in current.sites] == ["resolved"] and state.undecided_spans(current) == ()
+    assert state.decided(current, "s1") and state.decided(current, "s2")
     assert state.units_due(current) == ("m.Store",)
+    audited = dataclasses.replace(current, confirmations=(Confirmation("m.Store", state.restated(current, "m.Store").digest,
+                                                                       ConfirmResult("confirmer", "addition", "", None, None, None), ()),))
+    assert state.units_due(audited) == (), "a Confirmation of any code at the digest holds: a dissent is one call and never a loop"
 
 
-def test_a_unit_that_only_holds_is_due_and_its_confirmation_settles_the_span():
-    brief, _lexicon, held = _separate()
-    brief = dataclasses.replace(brief, spans=(HOLD_SPAN,))
-    current = _state(brief=brief, known=(), readings=(SpanReading("s1", None, (), (), None, code_reading=held),), attributed=(("s1", "m.Store"),))
-    assert state.units_due(current) == ("m.Store",)
-    known = dataclasses.replace(current, brief=dataclasses.replace(brief, abstract=tuple(dataclasses.replace(v, status="known") for v in held.values)))
-    assert state.reading_spans(known) == ()
+def test_a_unit_that_only_holds_is_due_once_its_span_is_read():
+    text = "A Store holds values under keys."
+    made = _floor_run(text, (Span("s1", 0, len(text), text),))
+    assert state.undecided_spans(run.assemble(made)) == ("s1",)
+    run._take_reading(made, made.brief.spans[0])
+    run._settle_values(made)
+    current = run.assemble(made)
+    assert state.undecided_spans(current) == () and state.units_due(current) == ("m.Store",)
 
 
 # The proposals of the unit's spans go alongside any known value (the lead's decision, 2026-12-08), and a proposer is read first.
@@ -190,8 +209,8 @@ def test_a_class_with_a_known_value_still_gains_the_role_another_span_proposes()
     declarations = "class Store:\n    values: dict[str, int]\n    def put(self, key: str, value: int) -> None: ...\n    def size(self) -> int: ...\n"
     brief = read_brief("A.", "m", declarations)
     proposed = AbstractValue("s1.state", f.STORE, (StateRole("counts", "map", ("str", "int")),), "proposed", f.SPAN)
-    held = SpanReading("s1", None, (), (), None, code_reading=gse_code.Reading("read", (), (), (), (), {}, (proposed,)))
-    fake = types.SimpleNamespace(brief=brief, readings={"s1": held})
+    held = gse_code.Reading("read", (), (), (), (), {}, (proposed,))
+    fake = types.SimpleNamespace(brief=brief, read_codes={"s1": held})
     view = run._with_proposals(fake, Span("s2", 33, 60, "x"))  # type: ignore[arg-type]
     assert [value.id for value in view.abstract] == ["m.Store.state", "s1.state"]
     frame = frame_for(view, ("m", "Store", "size"), ("first", "third"))
@@ -202,23 +221,22 @@ def test_the_span_that_proposes_a_role_is_read_before_the_spans_that_need_it():
     brief, lexicon, _held = _separate()
     reversed_brief = dataclasses.replace(brief, spans=(PUT_SPAN, HOLD_SPAN))
     fake = types.SimpleNamespace(
-        brief=reversed_brief, readings={}, instruments=types.SimpleNamespace(
+        brief=reversed_brief, read_codes={}, instruments=types.SimpleNamespace(
             registers=("first", "third"), read_code=lambda b, span, **_k: gse_code.read_span(b, span, lexicon, registers=("first", "third"))))
     assert run._proposers_first(fake, ("s2", "s1")) == ["s1", "s2"]  # type: ignore[arg-type]
     assert run._proposers_first(fake, ("s1", "s2")) == ["s1", "s2"]  # type: ignore[arg-type]
 
 
 def test_a_run_with_no_third_register_keeps_the_order_of_its_spans():
-    fake = types.SimpleNamespace(brief=f.store_brief(), readings={}, instruments=types.SimpleNamespace(registers=("first", "second"), read_code=None))
+    fake = types.SimpleNamespace(brief=f.store_brief(), read_codes={}, instruments=types.SimpleNamespace(registers=("first", "second"), read_code=None))
     assert run._proposers_first(fake, ("s2", "s1")) == ["s2", "s1"]  # type: ignore[arg-type]
 
 
-def test_the_example_check_reads_a_unit_with_the_values_its_confirmation_confirms_taken_as_known():
+def test_the_sites_are_closed_in_a_brief_with_the_values_every_reading_gave_taken_as_known():
     brief, _lexicon, held = _separate()
-    fake = types.SimpleNamespace(brief=brief, readings={"s1": SpanReading("s1", None, (), (), None, code_reading=held)})
-    view = run._as_confirmed(fake, "m.Store")  # type: ignore[arg-type]
+    fake = types.SimpleNamespace(brief=brief, read_codes={"s1": held})
+    view = run._closure_brief(fake)  # type: ignore[arg-type]
     assert [value.status for value in view.abstract] == ["known"] and fake.brief.abstract == ()
-    assert run._as_confirmed(fake, "m.Other") is fake.brief  # type: ignore[arg-type]
 
 
 def test_a_suspended_default_gets_a_point_rival_for_each_candidate_outcome_at_each_state_probe_of_its_method():

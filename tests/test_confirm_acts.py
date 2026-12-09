@@ -6,7 +6,8 @@ import pytest
 from uroboros import histories, terms
 from uroboros.brief import Brief, read_brief
 from uroboros.confirm import CLASSES, Attested, ConfirmResult, Dissent
-from uroboros.confirm_acts import FACT, Acts, acts
+from uroboros import confirm_acts
+from uroboros.confirm_acts import Acts, acts
 from uroboros.obligations import Obligation, Provenance
 from uroboros.restatement import Line
 from uroboros.scope import Scope, Unit
@@ -104,30 +105,13 @@ def test_obligations_are_the_ids_of_the_attested_lines_in_order():
     assert acts(result, brief, obligations).obligations == ("s2.1", "s1.1")
 
 
-@pytest.mark.parametrize("code, expected", [
-    ("addition", 'the confirmer found a statement the brief does not make (s1.1): "never negative"'),
-    ("omission", 'the confirmer found something the brief states that the reading lacks: "Price is an integer."'),
-    ("contradiction", 'the confirmer found a statement that contradicts the brief (s1.1): "never negative" against "Price is an integer."'),
-    ("decided_but_open", 'the confirmer found a statement that decides what the brief leaves open (s1.1): "never negative"'),
-    ("open_but_decided", 'the confirmer found that the reading leaves open what the brief decides: "Price is an integer."'),
-])
-def test_each_class_text_holds_its_ids_and_quotes(code, expected):
-    brief, obligation = _s1_obligation_and_brief_in_s3_quote()
-    assert acts(_case_result(code), brief, (obligation,)).text == expected
-
-
-def test_the_fact_is_the_fixed_sentence_and_holds_no_quote():
-    assert FACT == "an independent check of the whole brief found that this reading does not say what the brief says"
-    assert '"' not in FACT
-
-
-def test_the_fact_is_the_only_thing_the_act_names_of_the_dissent_and_no_reason_is_shown():
+def test_the_acts_hold_no_fixed_sentence_and_no_text_the_spans_are_what_a_dissent_names():
+    """Phase 2L, unit 14: FACT and Acts.text are removed; the acts are the spans a dissent names and the obligation ids of its lines."""
     brief = _brief()
     result = _result("omission", spans=("s3",), brief_quote=BRIEF_QUOTE)
     out = acts(result, brief, ())
-    assert out.fact == FACT
-    assert "reason kept" not in out.text
-    assert isinstance(out, Acts)
+    assert isinstance(out, Acts) and out.spans == ("s3",) and out.obligations == ()
+    assert not hasattr(confirm_acts, "FACT") and not hasattr(out, "text") and not hasattr(out, "fact")
 
 
 def test_a_confirmed_result_is_a_value_error():

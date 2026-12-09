@@ -125,7 +125,7 @@ def test_the_validator_rejects_an_entry_that_lacks_a_field_names_an_unknown_one_
     assert check({**call, "extra": 1}, SCHEMA)
     assert check({**call, "kind": "move"}, SCHEMA)
     assert check({**call, "state_after": "not a digest"}, SCHEMA)
-    assert check({**call, "delta": {"readings": {"added": []}}}, SCHEMA)
+    assert check({**call, "delta": {"sites": {"added": []}}}, SCHEMA)
     outcome = copy.deepcopy(entries[-1])
     outcome["outcome"] = "won"
     assert check(outcome, SCHEMA)

@@ -180,9 +180,9 @@ def test_predict_gives_one_prediction_per_premise_set_under_one_domain():
     assert 0 in second.allowed and -5 not in second.allowed
 
 
-def test_the_state_has_thirty_two_fields_with_repairs_after_partition_then_confirmations_and_attributed_last():
+def test_the_state_has_thirty_three_fields_with_repairs_after_partition_then_confirmations_and_attributed_last():
     from uroboros import state
-    assert len(dataclasses.fields(state.State)) == 32
+    assert len(dataclasses.fields(state.State)) == 33
     assert [f.name for f in dataclasses.fields(state.State)][-4:] == ["partition", "repairs", "confirmations", "attributed"]
 
 

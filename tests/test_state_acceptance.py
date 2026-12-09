@@ -3,7 +3,7 @@ through cli.main in the manner of tests/test_contract_acceptance.py. The held-ou
 procedure and are not here.
 
 Scripted: the writer, and the confirmer's chat (so the real confirmer parses its reply and checks its quotes); the 4B's readings, its clauses, the
-per-span reviewer and the abstention check are scripted to fail the test if called where they should not be. Real: the deterministic reader over
+per-span reviewer and the abstention check are retired and the 4B's proposals are scripted to fail the test if called where they should not be. Real: the deterministic reader over
 the seed lexicon with the third register, the example compiler, the example check, the restatement, the solver, the partition, the planner, the
 state model, the observer, the record and the report. --no-detective.
 
@@ -29,7 +29,6 @@ from uroboros import cli, codes, gse_code, gse_code_lexicon, gse_reader, model_c
 from uroboros import example_check, example_compiler, state_model, state_tests, terms
 from uroboros.brief import read_brief
 from uroboros.obligations import HistoryObligation, Obligation, Provenance
-from uroboros.review import ReviewResult
 
 THIRD = ("first", "second", "third")
 SEED = gse_code_lexicon.seed()
@@ -104,17 +103,12 @@ def _walk(tmp_path: Path, *, brief: str, declarations: str, write: str, stdin: s
         requests.append(request)
         return writer._extract(model_client.Reply("replied", f"```python\n{write}```", "stop", None, None, {}, None), slots)
 
-    def dissenting(brief_, span, *, num_predict, timeout):
-        return ReviewResult("reviewer", "dissent", "supplied", REPLY)
-
     def abstaining(brief_, span, *, num_predict, timeout, previous=()):
         from uroboros.reader import ReaderResult
         return ReaderResult("reader", "abstained", (), REPLY)
 
-    given: dict[str, Any] = ({"propose": abstaining, "review": never("review"), "review_abstention": dissenting,
-                              "clauses": ladder_fakes.unattested_clauses, "confirm": Confirmer(confirms)} if models else
-                             {"propose": never("propose"), "review": never("review"), "review_abstention": never("review_abstention"),
-                              "clauses": never("clauses"), "confirm": Confirmer(confirms)})
+    given: dict[str, Any] = ({"propose": abstaining, "clauses": ladder_fakes.unattested_clauses, "confirm": Confirmer(confirms)} if models else
+                             {"propose": never("propose"), "clauses": never("clauses"), "confirm": Confirmer(confirms)})
     wrapped = {name: fn if isinstance(fn, Calls) else Calls(fn) for name, fn in given.items()}
     base = cli.real_instruments()
     tools = run.Instruments(**{**base.__dict__, "write": write_, "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
@@ -147,7 +141,7 @@ def _body(ran: Ran, path: tuple[str, ...]) -> list:
 def test_1_a_fresh_class_brief_is_read_by_the_first_rung_alone_into_an_abstract_value_and_its_effects(main):
     assert main.code == 0
     assert main.sources <= {"code_reader", "writer"}, main.sources  # the confirmer is recorded as a confirmation
-    for name in ("propose", "review", "review_abstention", "clauses"):
+    for name in ("propose", "clauses"):
         assert main.calls[name].calls == []
     (value,) = main.last.brief.abstract
     assert (value.unit, value.status) == (("cab", "Cabinet"), "known")
@@ -203,7 +197,7 @@ def defeated(tmp_path_factory) -> Ran:
     return _walk(tmp_path_factory.mktemp("defeated"), brief=SENTENCES + "\n" + CLEAR_EXAMPLE, declarations=CLEAR_DECLARATIONS, write=CLEAR_WRITE)
 
 
-def test_3_an_example_that_contradicts_a_default_defeats_it_and_the_unit_is_confirmed(defeated):
+def test_3_an_example_that_contradicts_a_default_defeats_it_and_the_unit_is_audited(defeated):
     default = "frame:cab.Cabinet.clear:items"
     finding = [c for c in defeated.last.confirmations if c.result.code == "defeats_default"]
     assert finding and default in [d for c in finding for f_ in c.result.reply for d in f_.deciding]
@@ -231,12 +225,12 @@ def altered(tmp_path_factory) -> Ran:
     return _walk(tmp_path_factory.mktemp("altered"), brief=_example("2"), declarations=DECLARATIONS, write=WRITE, models=True)
 
 
-def test_4_the_example_altered_to_expect_another_result_contradicts_the_readings_and_names_its_lines(altered):
-    held = [c for c in altered.last.confirmations if c.result.code == "contradicts_example"]
-    assert held and held[0].spans
-    detail = held[0].result.reason
-    assert "contradicts the example at brief line" in detail
-    assert any(e["kind"] == "reply" and e["payload"].get("source") in ("clauses", "reader") for e in altered.entries)  # one rung down
+def test_4_the_example_altered_to_expect_another_result_removes_the_readings_it_contradicts_and_names_its_lines(altered):
+    removed = [row for entry in altered.of("closure") for row in entry["removals"] if row[2] == "example"]
+    assert removed and all("contradicts the example at brief line" in row[4] for row in removed)
+    endings = {entry["site"]: entry["ending"] for entry in altered.of("closure")}
+    assert "certified_none" in endings.values()  # a certified nothing: the example and the readings cannot both stand
+    assert not [c for c in altered.last.confirmations if c.result.code == "contradicts_example"]  # no gate before the confirmer: examples are premises
 
 
 # 5. The partition reports per-state regions.
@@ -422,4 +416,4 @@ def test_9c_the_defaults_the_model_and_the_derived_tests_are_deterministic():
 # 10. Nothing downstream changes.
 
 def test_10_the_code_table_count_is_140():
-    assert len(codes.TABLE) == 140
+    assert len(codes.TABLE) == 140  # 140 from unit 2 and 137 from unit 15: unit 14 leaves it

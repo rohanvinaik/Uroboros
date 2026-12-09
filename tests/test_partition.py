@@ -304,11 +304,11 @@ def test_assembling_twice_with_unchanged_inputs_computes_the_outcomes_once(tmp_p
     tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED)
     r = scenario.started(tmp_path, tools)
     run._read(r, run.assemble(r), dataclasses.replace(run.next_move.next_move(run.assemble(r)), spans=("s1", "s2")))
-    calls.clear()
+    assert calls, "the reading computed the outcomes"
+    before = len(calls)
     run.assemble(r)
-    assert len(calls) == 1
     run.assemble(r)
-    assert len(calls) == 1
+    assert len(calls) == before
 
 
 # Follow-ups (the lead's decisions, 2026-12-05): a probe no premise speaks to, and a premise with two outcome roles.

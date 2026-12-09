@@ -19,8 +19,6 @@ from uroboros import budget, checker, codes, cli, detective_adapter, detective_b
 from uroboros.brief import read_brief
 from uroboros.checker import Entry
 from uroboros.reader import ReaderResult
-from uroboros.review import ReviewResult
-from uroboros.state import SpanReading
 
 MODULE = "calc"
 DECLARATIONS = "def double(n: int) -> int: ...\ndef inc(n: int) -> int: ...\n"
@@ -67,23 +65,11 @@ def fake_propose_forms(entries: dict):
     return propose
 
 
-def confirming(brief, span, obligation, *, num_predict, timeout, gse=None):
-    return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
-
-
-def unchecked_abstention(brief, span, *, num_predict, timeout):
-    """A reviewer that dissents from every abstention: a reader that abstains is not believed, as before the abstention was
-    checked (the re-read, then the hand-back, are unchanged for the tests that do not mean to settle a span)."""
-    return ReviewResult("reviewer", "dissent", "it states something", REPLY)
-
-
 def instruments(script: Script, entries: dict, **overrides) -> run.Instruments:
     base: dict[str, Any] = dict(
         propose=fake_propose(entries),
-        review=confirming,
-        review_abstention=unchecked_abstention,
         read_gse=lambda text, *, timeout: gse_reader.GseResult("unread", (), "no GSE here"),
-        **ladder_fakes.defaults(),
+        **{**ladder_fakes.defaults(), "read_code": ladder_fakes.read_code_of(entries)},
         write=functools.partial(writer.write, chat=script.chat),
         observe=observer.observe,
         standing=lambda *args, **kwargs: (),
@@ -460,8 +446,8 @@ def test_a_writer_fault_and_then_an_observer_fault_are_two_instruments_each_reme
     assert named == [["writer"], ["observer"]]
 
 
-def test_a_reader_that_abstains_everywhere_cannot_deliver(tmp_path):
-    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), {}))
+def test_a_reader_that_reads_nothing_anywhere_cannot_deliver(tmp_path):
+    code, out, _ = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), {}), brief="Both are plain functions.")
     assert code == 1
     assert (out / "report.json").exists()
 
@@ -522,23 +508,6 @@ def test_each_detective_survivor_is_logged_with_its_fate_and_listed_in_the_repor
     text = (out / "report.txt").read_text(encoding="utf-8")
     assert "calc.inc m2 (BOUNDARY) at none: no_witness" in text
     assert "calc.inc m3 (BOUNDARY) at arguments (3, 4): witness_inexpressible" in text
-
-
-def test_the_span_s_gse_result_is_passed_to_the_reviewer(tmp_path):
-    seen = []
-
-    def reviewing(brief, span, obligation, *, num_predict, timeout, gse=None):
-        seen.append(gse)
-        return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
-
-    structured = gse_reader.GseResult("structured", ({"kind": "Conditional", "commitment": "committed"},), "1 proposition")
-    tools = instruments(Script(DOUBLE + "\n" + INC), REQUIRED, review=reviewing, read_gse=lambda text, *, timeout: structured)
-    (tmp_path / "brief.txt").write_text(BRIEF, encoding="utf-8")
-    (tmp_path / "decls.py").write_text(DECLARATIONS, encoding="utf-8")
-    cli.main(["build", "--brief", str(tmp_path / "brief.txt"), "--declarations", str(tmp_path / "decls.py"), "--module",
-              MODULE, "--out", str(tmp_path / "out"), "--ceiling", "1000", "--authority", "operator", "--test-timeout", "5"],
-             stdin=io.StringIO(), stdout=io.StringIO(), instruments=tools)
-    assert seen and all(gse is structured for gse in seen)
 
 
 def test_a_bad_bound_comment_refuses_to_start_naming_the_line(tmp_path, capsys):
@@ -1017,59 +986,6 @@ def test_a_record_refuses_nothing_the_loop_writes(tmp_path):
         assert entry["kind"] in record.KINDS
 
 
-REASON = "REVIEWER-REASON-SENTINEL: the body reads the wrong way round"
-
-
-def _reading(brief, entries: tuple[Entry, ...], verdicts: tuple) -> SpanReading:
-    checked = tuple(checker.check(entry, brief, number) for number, entry in enumerate(entries, start=1))
-    reader_result = ReaderResult("reader", "proposed", entries, REPLY)
-    return SpanReading(brief.spans[0].id, reader_result, checked, verdicts, None)
-
-
-def test_a_re_read_is_shown_each_refusal_with_its_detail_and_each_dissent_without_its_reason():
-    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
-    good = Entry(brief.spans[0].id, "required", "calc.double", None, "expr", "result == n * 2", None)
-    bad = Entry(brief.spans[0].id, "required", "calc.double", None, "expr", "result == n +", None)
-    reading = _reading(brief, (good, bad), (ReviewResult("reviewer", "dissent", REASON, REPLY),))
-    lines = run._previous_lines(reading)
-    assert len(lines) == 2
-    refused = checker.check(bad, brief, 2)
-    assert lines[0] == f"result == n + — refused: {refused.code}: {refused.detail}"
-    assert lines[1].startswith("sign: required; scope: calc.double; body:")
-    assert lines[1].endswith("— an independent check found that this does not say what the sentence says")
-    assert REASON not in "\n".join(lines)
-
-
-def test_a_reviewer_who_abstained_or_confirmed_adds_no_line_to_a_re_read():
-    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
-    good = Entry(brief.spans[0].id, "required", "calc.double", None, "expr", "result == n * 2", None)
-    for code in ("confirmed", "abstained"):
-        reading = _reading(brief, (good,), (ReviewResult("reviewer", code, REASON, REPLY),))
-        assert run._previous_lines(reading) == ()
-
-
-def test_a_first_read_passes_no_previous_and_a_second_read_passes_the_refusals(monkeypatch):
-    monkeypatch.setattr(run, "_log", lambda *args, **kwargs: None)
-    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
-    span = brief.spans[0]
-    passed: list[tuple[str, ...]] = []
-
-    def propose(brief, span, *, num_predict, timeout, previous=()):
-        passed.append(previous)
-        entries = (Entry(span.id, "required", "calc.double", None, "expr", "result == n +", None),) if len(passed) == 1 else ()
-        return ReaderResult("reader", "proposed" if entries else "abstained", entries, REPLY)
-
-    tools = instruments(Script(DOUBLE), {}, propose=propose)
-    state = run.Run(brief=brief, declarations_source=DECLARATIONS,
-                    options=run.Options(module=MODULE, authority="operator", ceiling=cast(budget.Ceiling, None), model_timeout=5.0,
-                                        test_timeout=5.0, detective_deadline=5.0, detective=False),
-                    instruments=tools, record=cast(record.Record, None), stdin=io.StringIO(), stdout=io.StringIO())
-    run._read_span(state, span)
-    run._read_span(state, span)
-    assert passed[0] == ()
-    assert len(passed[1]) == 1 and "— refused: syntax:" in passed[1][0]
-
-
 # A class that declares no __init__.
 
 STACK_DECLARATIONS = "class Stack:\n    def push(self, item: int) -> None: ...\n    def pop(self) -> int: ...\n"
@@ -1086,7 +1002,7 @@ STACK = ("class Stack:\n    def __init__(self) -> None:\n        self.items = []
 
 def test_a_class_with_no_init_gets_an_init_slot_when_a_method_is_opened_and_its_writer_def_delivers(tmp_path):
     script = Script(STACK)
-    tools = instruments(script, {}, propose=fake_propose_forms(STACK_ENTRIES))
+    tools = instruments(script, STACK_ENTRIES)
     code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
     assert code == 0
     first = script.requests[0]
@@ -1096,7 +1012,7 @@ def test_a_class_with_no_init_gets_an_init_slot_when_a_method_is_opened_and_its_
 
 def test_a_writer_init_with_no_return_annotation_is_admitted_for_the_synthetic_slot_and_delivers(tmp_path):
     script = Script(STACK.replace("def __init__(self) -> None:", "def __init__(self):"))
-    tools = instruments(script, {}, propose=fake_propose_forms(STACK_ENTRIES))
+    tools = instruments(script, STACK_ENTRIES)
     code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
     assert code == 0 and len(script.requests) == 1
     assert "def __init__(self):" in (out / "calc.py").read_text(encoding="utf-8")
@@ -1105,40 +1021,13 @@ def test_a_writer_init_with_no_return_annotation_is_admitted_for_the_synthetic_s
 def test_a_repair_of_one_method_opens_the_init_of_its_class_too(tmp_path):
     broken = STACK.replace("return self.items.pop()", "return 0")
     script = Script(broken, STACK)
-    tools = instruments(script, {}, propose=fake_propose_forms(STACK_ENTRIES))
+    tools = instruments(script, STACK_ENTRIES)
     code, out, _ = build(tmp_path, tools, brief=STACK_BRIEF, declarations=STACK_DECLARATIONS)
     assert code == 0 and len(script.requests) == 2
     assert "def __init__(self) -> None:" in script.requests[1].split("Checks:")[0]
 
 
 # The reading budget counts re-reads.
-
-def test_a_one_span_brief_whose_first_reading_is_refused_gets_one_re_read_before_the_span_goes_to_ask(tmp_path):
-    first = {"double returns twice n.": [("required", "calc.nowhere", "result == n * 2")]}
-    second = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
-    calls: list[int] = []
-
-    def propose(brief, span, *, num_predict, timeout, previous=()):
-        calls.append(1)
-        return fake_propose(first if len(calls) == 1 else second)(brief, span, num_predict=num_predict, timeout=timeout)
-
-    tools = instruments(Script(DOUBLE + "\n" + INC), {}, propose=propose)
-    code, out, _ = build(tmp_path, tools, brief="double returns twice n.")
-    assert code == 0 and len(calls) == 2
-    assert moves(out) == ["read", "read", "construct", "deliver"]
-
-
-def test_a_span_that_stays_refused_after_its_one_re_read_goes_to_ask(tmp_path):
-    bad = {"double returns twice n.": [("required", "calc.nowhere", "result == n * 2")]}
-    calls: list[int] = []
-
-    def propose(brief, span, *, num_predict, timeout, previous=()):
-        calls.append(1)
-        return fake_propose(bad)(brief, span, num_predict=num_predict, timeout=timeout)
-
-    code, out, _ = build(tmp_path, instruments(Script(DOUBLE), {}, propose=propose), brief="double returns twice n.")
-    assert code == 1 and len(calls) == 2 and moves(out) == ["read", "read", "ask"]
-
 
 # The question reaches the reader of the output before the run waits for the answer.
 
@@ -1264,61 +1153,27 @@ def test_the_header_start_from_is_null_without_from(tmp_path):
     assert not [e for e in entries_of(out) if e["kind"] == "start_from"]
 
 
-# A reader's abstention is a proposal the reviewer checks (the lead's decision; Rohan, 2026-12-05: "anything that the small agent
-# does should be checked").
+# A sentence the reader found to state no requirement is settled with no obligation (a non_bearing reading affirms NONE); a descriptive
+# sentence the reader reads nothing of is silent, and the sentence is handed back after the 4B was asked (Rohan, 2026-12-05: "anything
+# that the small agent does should be checked").
 
 DESCRIPTIVE = BRIEF + " Both are plain functions."
 DESCRIPTIVE_SENTENCE = "Both are plain functions."
-SENTINEL = "ABSTENTION-REASON-SENTINEL: this sentence says the functions must be pure"
-FACT = "an independent check found that this sentence does state a requirement"
 
 
-def test_a_confirmed_abstention_settles_its_span_and_a_descriptive_sentence_does_not_stop_the_build(tmp_path):
-    asked: list[str] = []
-
-    def confirm(brief, span, *, num_predict, timeout):
-        asked.append(span.text)
-        return ReviewResult("reviewer", "confirmed", "It states nothing the code must do.", REPLY)
-
-    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, review_abstention=confirm),
-                              brief=DESCRIPTIVE)
+def test_a_non_bearing_sentence_settles_its_span_and_a_descriptive_sentence_does_not_stop_the_build(tmp_path):
+    reader = ladder_fakes.read_code_of(REQUIRED, non_bearing=(DESCRIPTIVE_SENTENCE,))
+    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED, read_code=reader), brief=DESCRIPTIVE)
     assert code == 0 and "delivered" in stdout
-    assert asked == [DESCRIPTIVE_SENTENCE]
     report = (out / "report.txt").read_text(encoding="utf-8")
-    assert "settled: states no requirement" in report
-    assert DESCRIPTIVE_SENTENCE in report and "It states nothing the code must do." in report
+    assert "settled: states no requirement" in report and DESCRIPTIVE_SENTENCE in report
     saved = json.loads((out / "report.json").read_text(encoding="utf-8"))
-    assert saved["settled_spans"] == [["s3", DESCRIPTIVE_SENTENCE, "It states nothing the code must do."]]
-    reply = next(e for e in entries_of(out) if e["kind"] == "reply" and e["payload"]["span"] == "s3" and e["payload"]["source"] == "reader")
-    assert reply["payload"]["abstention"] == ["reviewer", "confirmed", "It states nothing the code must do."]
+    assert saved["settled_spans"] == [["s3", DESCRIPTIVE_SENTENCE, "non_bearing: supplied"]]
 
 
-def test_a_dissent_from_an_abstention_reads_the_span_again_shown_the_fact_and_never_the_reason(tmp_path):
-    passed: list[tuple[str, ...]] = []
-    verdicts = iter([ReviewResult("reviewer", "dissent", SENTINEL, REPLY), ReviewResult("reviewer", "confirmed", "", REPLY)])
-
-    def propose(brief, span, *, num_predict, timeout, previous=()):
-        if span.text == DESCRIPTIVE_SENTENCE:
-            passed.append(previous)
-        found = tuple(Entry(span.id, sign, scope, None, "expr", body, None) for sign, scope, body in REQUIRED.get(span.text, ()))
-        return ReaderResult("reader", "proposed" if found else "abstained", found, REPLY)
-
-    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), {}, propose=propose,
-                                                    review_abstention=lambda brief, span, *, num_predict, timeout: next(verdicts)),
-                              brief=DESCRIPTIVE)
-    assert code == 0, stdout
-    assert passed == [(), (FACT,)]
-    assert SENTINEL not in "\n".join(line for previous in passed for line in previous)
-
-
-def test_the_re_read_of_a_dissented_abstention_is_shown_the_fact_alone():
-    brief = read_brief(BRIEF, MODULE, DECLARATIONS)
-    abstained = SpanReading(brief.spans[0].id, ReaderResult("reader", "abstained", (), REPLY), (), (), None,
-                            ReviewResult("reviewer", "dissent", SENTINEL, REPLY))
-    assert run._previous_lines(abstained) == (FACT,)
-    for code in ("confirmed", "abstained"):
-        quiet = dataclasses.replace(abstained, abstention=ReviewResult("reviewer", code, SENTINEL, REPLY))
-        assert run._previous_lines(quiet) == ()
+def test_a_descriptive_sentence_the_reader_reads_nothing_of_is_handed_back_to_be_restated(tmp_path):
+    code, out, stdout = build(tmp_path, instruments(Script(DOUBLE + "\n" + INC), REQUIRED), brief=DESCRIPTIVE)
+    assert code == 1 and DESCRIPTIVE_SENTENCE in stdout and "restate" in stdout
 
 
 # The reply outside its slot defs is checked, never dropped silently (the lead's decision; Rohan, 2026-12-05: "anything that the
@@ -1408,8 +1263,7 @@ def test_the_examples_entry_follows_the_ceiling_and_names_each_block_and_its_obl
 
 
 def test_a_brief_of_examples_only_reads_no_span_and_is_built_from_its_examples(tmp_path):
-    tools = instruments(Script(DOUBLE + "\n" + INC), {}, propose=refuse_reading, review=refuse_reading,
-                        review_abstention=refuse_reading, read_gse=refuse_reading)
+    tools = instruments(Script(DOUBLE + "\n" + INC), {}, propose=refuse_reading, read_gse=refuse_reading)
     code, out, _ = build(tmp_path, tools, brief=">>> double(3)\n6\n\n>>> inc(3)\n4\n")
     assert code == 0
     assert [entry["kind"] for entry in entries_of(out)[:2]] == ["ceiling", "examples"]
@@ -1448,7 +1302,7 @@ import functools as _functools  # noqa: E402
 from gse_code_fixtures import fixture_lexicon  # noqa: E402
 from uroboros import clauses as clauses_module  # noqa: E402
 from uroboros import confirm as confirm_module  # noqa: E402
-from uroboros import confirm_acts, example_check, example_compiler, gse_code, state as state_module  # noqa: E402
+from uroboros import confirm_acts, example_check, example_compiler, gse_code, gse_code_emit, state as state_module  # noqa: E402
 from uroboros import next_move as next_move_module  # noqa: E402
 from uroboros.obligations import Obligation, Provenance  # noqa: E402
 from uroboros.scope import Scope, Unit  # noqa: E402
@@ -1536,52 +1390,77 @@ def reading_of(brief, span, *bodies: str, unit: str = "double") -> gse_code.Read
         term = parsed.term
         found.append(Obligation(f"{span.id}.{number}", "required", term, Scope(Unit("function", (MODULE, unit))), "proposed",
                                 Provenance("brief", (span.start, span.end))))
-    return gse_code.Reading("read", tuple(found), (), (), (), {})
+    origins = tuple(gse_code_emit.Origin(ob.id, 0, len(span.text), span.text) for ob in found)
+    return gse_code.Reading("read", tuple(found), origins, (), (), {})
 
 
-def test_a_span_the_lexicon_reads_is_read_once_by_the_code_reader_and_known_after_its_confirmation(tmp_path):
-    read = Calls(_functools.partial(gse_code.read_span, lexicon=fixture_lexicon()))
-    confirming_calls = Calls(ladder_fakes.confirming)
+def lexicon_reader():
+    """The deterministic reader as the real instruments give it, over the fixture lexicon the tests read AGE_SENTENCE with."""
+    return _functools.partial(gse_code.read_span, lexicon=fixture_lexicon())
+
+
+def test_a_span_the_lexicon_reads_is_read_once_known_at_closure_before_the_audit_and_audited_once(tmp_path):
+    read = Calls(lexicon_reader())
+    seen: list[dict] = []
+
+    def confirm(brief, unit, restatement, *, num_predict, timeout):
+        seen.append(statuses(r))  # the audit is called with the obligation already known: the confirmer no longer decides status
+        return ladder_fakes.confirming(brief, unit, restatement, num_predict=num_predict, timeout=timeout)
+
+    confirming_calls = Calls(confirm)
     tools = instruments(Script(AGE_WRITE), {}, read_code=read, confirm=confirming_calls, propose=never("reader.propose"),
-                        clauses=never("clauses"), review=never("review.review"))
+                        clauses=never("clauses"), lexicon=fixture_lexicon())
     r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
     move = read_move(r)
     assert move.spans == ("s1",) and len(read.calls) == 1 and len(confirming_calls.calls) == 1
-    assert statuses(r) == {"s1.1": "known"}
+    assert seen == [{"s1.1": "known"}] and statuses(r) == {"s1.1": "known"}
     assert "confirmation" in kinds_of(r)
     confirmation = next(e.payload for e in r.record.entries if e.kind == "confirmation")
     assert confirmation["unit"] == "calc.age_group" and confirmation["code"] == "confirmed" and confirmation["broad"] == []
     assert confirmation["digest"] == run.assemble(r).confirmations[0].digest
 
 
-def test_a_proposed_reading_stays_proposed_while_its_unit_has_no_confirmation(tmp_path):
-    read = _functools.partial(gse_code.read_span, lexicon=fixture_lexicon())
-    tools = instruments(Script(AGE_WRITE), {}, read_code=read, confirm=lambda *a, **k: verdict("abstained"))
+@pytest.mark.parametrize("code", ["confirmed", "abstained", "unattested"])
+def test_a_known_reading_stays_known_whatever_the_confirmer_says_and_the_confirmer_is_called_once(tmp_path, code):
+    confirms = Calls(lambda *a, **k: verdict(code))
+    tools = instruments(Script(AGE_WRITE), {}, read_code=lexicon_reader(), confirm=confirms, lexicon=fixture_lexicon())
     r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
     read_move(r)
-    assert statuses(r) == {"s1.1": "proposed"}
+    assert statuses(r) == {"s1.1": "known"}
+    move, done = step(r)
+    assert move.kind != "read" and done is None and len(confirms.calls) == 1
 
 
-def test_a_span_the_lexicon_refuses_has_its_clauses_read_and_the_clauses_obligations_known_after_the_confirmation(tmp_path):
+SILENT_SENTENCE = "Both are plain functions."
+ONE = "def double(n: int) -> int: ...\n"
+
+
+def test_a_site_that_ends_silent_is_asked_the_clauses_then_the_formula_proposal_once_each_and_the_sentence_is_handed_back(tmp_path):
+    clause_calls = Calls(ladder_fakes.unattested_clauses)
+    propose_calls = Calls(lambda brief, span, *, num_predict, timeout, previous=(): ReaderResult("reader", "abstained", (), REPLY))
+    gse_calls: list[str] = []
+
+    def gse(text, *, timeout):
+        gse_calls.append(text)
+        return gse_reader.GseResult("unread", (), "no GSE here")
+
+    tools = instruments(Script(DOUBLE), {}, clauses=clause_calls, propose=propose_calls, read_gse=gse)
+    r = started_for(tmp_path, tools, SILENT_SENTENCE, ONE)
+    move = read_move(r)
+    assert move.warrant == ()
+    assert len(clause_calls.calls) == 1 and len(propose_calls.calls) == 1 and gse_calls == [SILENT_SENTENCE]
+    after = run.assemble(r)
+    assert after.sites[0].ending.code == "silent" and after.sites[0].proposals == ("clauses", "formula")
+    move, done = step(r)
+    assert move.kind == "ask" and done is not None and done.outcome == "handed_back" and SILENT_SENTENCE in done.reason
+
+
+def test_the_clauses_of_a_silent_site_are_read_with_the_lexicon_the_instruments_carry_and_nothing_the_4b_gave_is_known(tmp_path):
     def clauses(brief, span, *, num_predict, timeout, previous=()):
-        return clauses_module.ClausesResult(clauses_module.SOURCE, "proposed", (clauses_module.Restated(span.text, AGE_SENTENCE),), REPLY)
+        return clauses_module.ClausesResult(clauses_module.SOURCE, "proposed", (clauses_module.Restated(span.text, "double returns twice n."),),
+                                            REPLY)
 
     asked = Calls(clauses)
-    tools = instruments(Script(AGE_WRITE), {}, clauses=asked, propose=never("reader.propose"), review=never("review.review"))
-    r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
-    read_move(r)
-    assert len(asked.calls) == 1 and statuses(r) == {"s1.1": "known"}
-    reading = run.assemble(r).readings[0]
-    assert reading.rung == "clauses" and reading.clauses is not None and reading.code_reading is not None
-
-
-def test_the_clauses_read_uses_the_lexicon_the_instruments_carry(tmp_path):
-    """The seam of the acceptance (the lead's decision, 2026-12-06): the lexicon is an Instruments field, rung 1's and the clauses
-    rung's alike, so a test hands one lexicon to both and patches nothing."""
-    from unittest import mock
-
-    from uroboros import gse_code_lexicon
-
     seen: list = []
     real = clauses_module.read_clauses
 
@@ -1589,101 +1468,56 @@ def test_the_clauses_read_uses_the_lexicon_the_instruments_carry(tmp_path):
         seen.append(lexicon)
         return real(result, brief, span, lexicon)
 
-    def clauses(brief, span, *, num_predict, timeout, previous=()):
-        return clauses_module.ClausesResult(clauses_module.SOURCE, "proposed", (clauses_module.Restated(span.text, AGE_SENTENCE),), REPLY)
+    from unittest import mock
 
-    carried = gse_code_lexicon.seed()
-    tools = instruments(Script(AGE_WRITE), {}, clauses=Calls(clauses), propose=never("reader.propose"), review=never("review.review"),
-                        lexicon=carried)
-    r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
+    carried = cli.real_instruments().lexicon
+    tools = instruments(Script(DOUBLE), {}, clauses=asked, lexicon=carried)
+    r = started_for(tmp_path, tools, SILENT_SENTENCE, ONE)
     with mock.patch.object(clauses_module, "read_clauses", spy):
         read_move(r)
-    assert seen == [carried] and statuses(r) == {"s1.1": "known"}
-    assert cli.real_instruments().lexicon is not None
+    after = run.assemble(r)
+    assert len(asked.calls) == 1 and seen == [carried]  # the clauses are read with the lexicon the instruments carry
+    assert after.sites[0].proposals == ("clauses", "formula")
+    assert state_module.confirmed(after) == () and statuses(r) == {}
 
 
-def test_a_span_refused_at_both_reaches_the_formula_rung_where_the_gse_and_the_per_span_reviewer_are_called(tmp_path):
-    gse_calls: list[str] = []
-    reviewed: list[str] = []
+def test_a_formula_entry_is_a_candidate_never_known_though_the_confirmer_confirms(tmp_path):
+    entries = {SILENT_SENTENCE: [("required", "calc.double", "result == n * 2")]}
+    tools = instruments(Script(DOUBLE), {}, propose=fake_propose(entries))
+    r = started_for(tmp_path, tools, SILENT_SENTENCE, ONE)
+    read_move(r)
+    after = run.assemble(r)
+    assert after.sites[0].proposals == ("clauses", "formula")
+    proposed = [c for c in after.sites[0].neighborhood.candidates if c.obligation is not None]
+    assert [c.origins for c in proposed] == [frozenset({"formula"})]
+    assert after.sites[0].ending.code != "resolved" and statuses(r) == {} and state_module.confirmed(after) == ()
+
+
+def test_the_gse_result_and_the_formula_proposal_are_asked_together_and_gse_adds_no_candidate(tmp_path):
+    structured = gse_reader.GseResult("structured", ({"kind": "Conditional", "commitment": "committed"},), "1 proposition")
+    gse_seen: list[str] = []
 
     def gse(text, *, timeout):
-        gse_calls.append(text)
-        return gse_reader.GseResult("unread", (), "no GSE here")
+        gse_seen.append(text)
+        return structured
 
-    def review_one(brief, span, obligation, *, num_predict, timeout, gse=None):
-        reviewed.append(obligation.id)
-        return ReviewResult("reviewer", "confirmed", "it says so", REPLY)
-
-    seen: list[str] = []
-
-    def confirm(brief, unit, restatement, *, num_predict, timeout):
-        seen.append(statuses_now())
-        return ladder_fakes.confirming(brief, unit, restatement, num_predict=num_predict, timeout=timeout)
-
-    entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
-    tools = instruments(Script(DOUBLE), entries, read_gse=gse, review=review_one, confirm=confirm)
-    r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
-    statuses_now = lambda: ",".join(f"{k}={v}" for k, v in statuses(r).items())  # noqa: E731
+    tools = instruments(Script(DOUBLE), {}, read_gse=gse)
+    r = started_for(tmp_path, tools, SILENT_SENTENCE, ONE)
     read_move(r)
-    assert gse_calls == ["double returns twice n."] and reviewed == ["s1.1"]
-    assert seen == ["s1.1=proposed"] and statuses(r) == {"s1.1": "known"}
+    assert gse_seen == [SILENT_SENTENCE] and run.assemble(r).sites[0].ending.code == "silent"
 
 
-def test_a_formula_entry_the_per_span_reviewer_dissented_from_is_not_known_though_its_unit_is_confirmed(tmp_path):
-    entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
-    dissent = lambda brief, span, obligation, *, num_predict, timeout, gse=None: ReviewResult("reviewer", "dissent", "no", REPLY)  # noqa: E731
-    tools = instruments(Script(DOUBLE), entries, review=dissent)
-    r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
-    read_move(r)
-    assert statuses(r) == {"s1.1": "proposed"} and run.assemble(r).readings[0].reread
-
-
-def test_a_confirmer_addition_marks_the_span_reread_at_the_next_rung_and_the_next_read_calls_clauses_not_the_reader_or_its_reason(tmp_path):
-    lexicon = _functools.partial(gse_code.read_span, lexicon=fixture_lexicon())
-    read = Calls(lexicon)
-    messages: list[tuple] = []
-
-    def clauses(brief, span, *, num_predict, timeout, previous=()):
-        messages.append(previous)
-        return clauses_module.ClausesResult(clauses_module.SOURCE, "unattested", (), REPLY)
-
-    quote = "must hold that"
-    confirms = Calls(dissenting("addition", restatement_quote=quote))
-    clauses_calls = Calls(clauses)
-    tools = instruments(Script(AGE_WRITE), {}, read_code=read, clauses=clauses_calls, confirm=confirms)
+def test_a_confirmer_addition_is_a_doubt_that_removes_nothing_and_asks_the_4b_nothing(tmp_path):
+    confirms = Calls(dissenting("addition", restatement_quote="must hold that"))
+    tools = instruments(Script(AGE_WRITE), {}, read_code=lexicon_reader(), clauses=never("clauses"), confirm=confirms,
+                        propose=never("reader.propose"), lexicon=fixture_lexicon())
     r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
     read_move(r)
-    reading = run.assemble(r).readings[0]
-    assert reading.reread and reading.rung == "clauses"
-    assert statuses(r) == {"s1.1": "proposed"}
-    reread = read_move(r)
-    assert reread.spans == ("s1",) and reread.warrant == (("confirmer", "addition"),)
-    assert len(read.calls) == 1, "the reader is not called again: the span is read from the rung below"
-    assert messages == [(confirm_acts.FACT,)] and all(REASON_SENTINEL not in line for line in messages[0])
-    assert REASON_SENTINEL not in json.dumps([c[1].get("previous", ()) for c in clauses_calls.calls], default=str)
-
-
-def test_a_dissent_at_the_formula_rung_reproposes_the_span_with_the_fact_line(tmp_path):
-    previous_seen: list[tuple] = []
-    entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
-
-    def propose(brief, span, *, num_predict, timeout, previous=()):
-        previous_seen.append(previous)
-        return fake_propose(entries)(brief, span, num_predict=num_predict, timeout=timeout, previous=previous)
-
-    first = [dissenting("addition", restatement_quote="must hold that")]
-
-    def confirm(brief, unit, restatement, *, num_predict, timeout):
-        fn = first.pop() if first else ladder_fakes.confirming
-        return fn(brief, unit, restatement, num_predict=num_predict, timeout=timeout)
-
-    tools = instruments(Script(DOUBLE), entries, propose=propose, confirm=confirm)
-    r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
-    read_move(r)
-    assert run.assemble(r).readings[0].reread and run.assemble(r).readings[0].rung == "formula"
-    read_move(r)
-    assert previous_seen[0] == () and previous_seen[1] == (confirm_acts.FACT,)
-    assert statuses(r) == {"s1.1": "known"}
+    reading = run.assemble(r).sites[0]
+    assert [d.kind for d in reading.doubts] == ["addition"] and len(confirms.calls) == 1
+    assert reading.ending.code in ("resolved", "ask")
+    move, done = step(r)
+    assert move.kind != "read" and len(confirms.calls) == 1
 
 
 def test_the_record_names_the_confirmation_with_the_quotes_broad_and_the_acts(tmp_path):
@@ -1695,55 +1529,39 @@ def test_the_record_names_the_confirmation_with_the_quotes_broad_and_the_acts(tm
     payload = next(e.payload for e in r.record.entries if e.kind == "confirmation")
     assert payload["code"] == "addition" and payload["restatement_quote"] == "must hold that" and payload["brief_quote"] is None
     assert payload["broad"] == ["L1", "L2"], "a quote that selects every numbered line of a restatement of two or more is named broad"
-    assert payload["acts"]["fact"] == confirm_acts.FACT and payload["acts"]["spans"] == ["s1", "s2"]
+    assert payload["acts"]["spans"] == ["s1", "s2"] and "fact" not in payload["acts"] and "text" not in payload["acts"]
     assert payload["reason"] == REASON_SENTINEL, "the reason is kept in the record"
+    assert [e.payload["site"] for e in r.record.entries if e.kind == "doubt"] == ["s1.k1", "s2.k1"]
 
 
-def test_an_example_check_bounded_or_unsupported_keeps_the_readings_proposed_and_hands_back_naming_the_residual(tmp_path, monkeypatch):
+def test_an_example_check_bounded_or_unsupported_leaves_the_site_bounded_a_named_residual_never_known(tmp_path, monkeypatch):
     detail = "the solver's bounded: the example at brief line 3 is not checked"
     monkeypatch.setattr(run.example_check, "check", lambda *a, **k: (example_check.Finding("x1", "bounded", (), detail),))
     confirms = Calls(ladder_fakes.confirming)
     entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
     tools = instruments(Script(DOUBLE), entries, confirm=confirms)
-    r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
-    done = None
-    for _ in range(12):
-        move, done = step(r)
-        if done is not None:
-            break
-    assert done is not None and done.outcome == "handed_back" and detail in done.reason
-    assert confirms.calls == [] and statuses(r) == {"s1.1": "proposed"}
-    assert r.counters.reading >= 1
-    assert any(e.kind == "reply" and e.payload["source"] == "example_check" for e in r.record.entries)
-    unsupported = example_check.Finding("x1", "unsupported_query", (), "the solver's unsupported_query: not checked")
-    assert next_move_module.READ == "read" and unsupported.code == "unsupported_query"
+    brief = EXAMPLE_BRIEF
+    r = started_for(tmp_path, tools, brief, "def double(n: int) -> int: ...\n",
+                    examples=example_compiler.compile_all(read_brief(brief, MODULE, "def double(n: int) -> int: ...\n")))
+    read_move(r)
+    after = run.assemble(r)
+    assert after.sites[0].ending.code == "bounded" and statuses(r) == {x: s for x, s in statuses(r).items() if x.startswith("x")}
+    assert confirms.calls == []
+    from uroboros import report as report_module
+
+    assert any("site s1.k1: bounded" in text for text in report_module.report(after, "handed_back", "x").residuals)
 
 
-def test_a_confirmer_unattested_marks_no_span_calls_the_confirmer_again_and_hands_back_after_the_budget(tmp_path):
-    confirms = Calls(lambda brief, unit, restatement, *, num_predict, timeout: verdict("unattested"))
-    entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
-    tools = instruments(Script(DOUBLE), entries, confirm=confirms)
-    r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
-    done = None
-    for _ in range(12):
-        move, done = step(r)
-        if done is not None:
-            break
-    assert done is not None and done.outcome == "handed_back" and "not confirmed within the reading budget" in done.reason
-    assert len(confirms.calls) >= 2 and not run.assemble(r).readings[0].reread
-
-
-def test_a_confirmer_that_abstained_is_ask_with_no_question_and_the_hand_back_text(tmp_path):
+def test_a_confirmer_that_abstained_changes_nothing_and_the_run_goes_on(tmp_path):
     entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
     tools = instruments(Script(DOUBLE), entries, confirm=lambda brief, unit, restatement, *, num_predict, timeout: verdict("abstained"))
     r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
     read_move(r)
     move, done = step(r)
-    assert move.kind == "ask" and move.question is None and done is not None and done.outcome == "handed_back"
-    assert done.reason == "the confirmer could not decide whether the reading of calc.double says what the brief says"
+    assert move.kind == "construct" and done is None and statuses(r) == {"s1.1": "known"}
 
 
-def test_a_confirmer_writer_fault_is_remeasure_of_the_confirmer_and_the_unit_is_confirmed_on_the_second_try(tmp_path):
+def test_a_confirmer_writer_fault_is_remeasure_of_the_confirmer_and_the_unit_is_audited_on_the_second_try(tmp_path):
     answers = [verdict("confirmed"), confirm_module.ConfirmResult("writer", "unavailable", "", None, None, REPLY)]
     entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
     tools = instruments(Script(DOUBLE), entries, confirm=lambda *a, **k: answers.pop())
@@ -1752,98 +1570,68 @@ def test_a_confirmer_writer_fault_is_remeasure_of_the_confirmer_and_the_unit_is_
     move, done = step(r)
     assert move.kind == "remeasure" and move.units == ("calc.double",) and done is None
     assert statuses(r) == {"s1.1": "known"}
+    assert run.assemble(r).confirmations[-1].result.code == "confirmed"
 
 
-def test_a_clauses_writer_fault_is_remeasure_and_the_span_is_read_again_at_the_clauses_rung(tmp_path):
-    answers = [clauses_module.ClausesResult(clauses_module.SOURCE, "proposed", (clauses_module.Restated(AGE_SENTENCE, AGE_SENTENCE),), REPLY),
+def test_a_clauses_writer_fault_is_remeasure_and_the_clauses_are_asked_again_once(tmp_path):
+    answers = [clauses_module.ClausesResult(clauses_module.SOURCE, "unattested", (), REPLY),
                clauses_module.ClausesResult("writer", "unavailable", (), REPLY)]
-    tools = instruments(Script(AGE_WRITE), {}, clauses=lambda *a, **k: answers.pop(), propose=never("reader.propose"))
-    r = started_for(tmp_path, tools, AGE_SENTENCE, AGE_DECLARATIONS)
+    asked = Calls(lambda *a, **k: answers.pop())
+    tools = instruments(Script(DOUBLE), {}, clauses=asked)
+    r = started_for(tmp_path, tools, SILENT_SENTENCE, ONE)
     read_move(r)
-    assert run.assemble(r).readings[0].rung == "clauses" and statuses(r) == {}
+    assert run.assemble(r).sites[0].proposals == ("clauses:unavailable",)
     move, done = step(r)
     assert move.kind == "remeasure" and move.spans == ("s1",) and done is None
-    assert statuses(r) == {"s1.1": "proposed"}, "the remeasure reads again; the unit is due and the next read move confirms it"
-    read_move(r)
-    assert statuses(r) == {"s1.1": "known"}
+    assert len(asked.calls) == 2 and "clauses" in run.assemble(r).sites[0].proposals
 
 
-def test_a_non_bearing_reading_is_an_abstention_judged_by_the_abstention_check(tmp_path):
-    judged: list[str] = []
-
-    def abstention(brief, span, *, num_predict, timeout):
-        judged.append(span.id)
-        return ReviewResult("reviewer", "confirmed", "states nothing", REPLY)
-
+def test_a_non_bearing_reading_resolves_its_site_to_none_and_asks_nothing(tmp_path):
     non_bearing = lambda brief, span, *, number_from: gse_code.Reading("non_bearing", (), (), (), ((0, 4, "descriptive"),), {})  # noqa: E731
-    tools = instruments(Script(DOUBLE), {}, read_code=non_bearing, review_abstention=abstention, clauses=never("clauses"),
-                        propose=never("reader.propose"))
-    r = started_for(tmp_path, tools, "Both are plain functions.", DECLARATIONS)
+    tools = instruments(Script(DOUBLE), {}, read_code=non_bearing, clauses=never("clauses"), propose=never("reader.propose"))
+    r = started_for(tmp_path, tools, SILENT_SENTENCE, DECLARATIONS)
     read_move(r)
-    assert judged == ["s1"] and run.assemble(r).readings[0].abstention is not None
-    assert state_module.unconfirmed_spans(run.assemble(r)) == ()
-    assert "confirmation" not in kinds_of(r), "a unit with no prose obligation is not confirmed"
+    after = run.assemble(r)
+    assert after.sites[0].ending.code == "resolved" and state_module.undecided_spans(after) == ()
+    assert "confirmation" not in kinds_of(r), "a unit with no prose obligation is not audited"
 
 
-def test_a_dissent_from_a_code_readers_abstention_marks_the_span_reread_at_the_clauses_rung(tmp_path):
-    non_bearing = lambda brief, span, *, number_from: gse_code.Reading("non_bearing", (), (), (), ((0, 4, "descriptive"),), {})  # noqa: E731
-    dissent = lambda brief, span, *, num_predict, timeout: ReviewResult("reviewer", "dissent", "no", REPLY)  # noqa: E731
-    tools = instruments(Script(DOUBLE), {}, read_code=non_bearing, review_abstention=dissent, clauses=never("clauses"))
-    r = started_for(tmp_path, tools, "Both are plain functions.", DECLARATIONS)
-    read_move(r)
-    reading = run.assemble(r).readings[0]
-    assert reading.reread and reading.rung == "clauses"
-
-
-def test_the_clauses_rung_is_skipped_with_a_named_detail_when_no_callable_reads_the_span(tmp_path, monkeypatch):
+def test_the_clauses_source_is_skipped_with_a_named_detail_when_no_callable_reads_the_span(tmp_path, monkeypatch):
     monkeypatch.setattr(gse_code, "chosen_callable", lambda *a, **k: None)
-    entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
-    tools = instruments(Script(DOUBLE), entries, clauses=never("clauses"))
+    tools = instruments(Script(DOUBLE), {}, clauses=never("clauses"))
     r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
     read_move(r)
     skipped = [e.payload for e in r.record.entries if e.kind == "reply" and e.payload.get("source") == "clauses"]
     assert skipped == [{"source": "clauses", "span": "s1", "code": "skipped", "detail": "no callable to read the clauses for"}]
     assert codes.is_code("clauses", "skipped")
-    assert run.assemble(r).readings[0].rung == "formula" and statuses(r) == {"s1.1": "known"}
 
 
 EXAMPLE_BRIEF = "double returns twice n.\n\n>>> double(3)\n6\n"
 
 
-def test_a_reading_that_contradicts_an_example_is_sent_one_rung_down_with_the_refusal_in_full_and_the_confirmer_is_not_called(tmp_path):
+def test_an_example_removes_a_reading_it_contradicts_with_its_lines_as_the_cause_and_the_conflict_is_a_collision(tmp_path):
     brief = read_brief(EXAMPLE_BRIEF, MODULE, "def double(n: int) -> int: ...\n")
     wrong = lambda brief_, span, *, number_from: reading_of(brief_, span, "result == n + 1")  # noqa: E731
-    previous_seen: list[tuple] = []
-
-    def clauses(brief_, span, *, num_predict, timeout, previous=()):
-        previous_seen.append(previous)
-        return clauses_module.ClausesResult(clauses_module.SOURCE, "unattested", (), REPLY)
-
     confirms = Calls(ladder_fakes.confirming)
-    tools = instruments(Script(DOUBLE), {}, read_code=wrong, clauses=clauses, confirm=confirms)
+    tools = instruments(Script(DOUBLE), {}, read_code=wrong, clauses=never("clauses"), confirm=confirms, propose=never("reader.propose"))
     r = started_for(tmp_path, tools, EXAMPLE_BRIEF, "def double(n: int) -> int: ...\n", examples=example_compiler.compile_all(brief))
     read_move(r)
-    assert confirms.calls == []
-    contradicted = run.assemble(r).confirmations[0]
-    assert (contradicted.result.source, contradicted.result.code, contradicted.spans) == ("example_check", "contradicts_example", ("s1",))
-    assert run.assemble(r).readings[0].reread and run.assemble(r).readings[0].rung == "clauses"
-    assert statuses(r)["s1.1"] == "proposed"
-    read_move(r)
-    assert len(previous_seen) == 1 and len(previous_seen[0]) == 1
-    assert "— refused: contradicts_example: contradicts the example at brief line 3" in previous_seen[0][0]
-    assert ">>> double(3)" in previous_seen[0][0]
+    reading = run.assemble(r).sites[0]
+    assert reading.ending.code == "certified_none" and reading.conflict is not None and reading.conflict.route == "collision"
+    causes = [r_.cause for r_ in reading.closed.removals if r_.source == "example"]
+    assert causes and all("contradicts the example at brief line 3" in cause for cause in causes)
+    assert len(confirms.calls) == 0 or statuses(r)["s1.1"] == "known"
 
 
-def test_a_unit_whose_obligations_changed_after_a_confirmation_is_confirmed_again(tmp_path):
+def test_a_unit_whose_obligations_changed_after_an_audit_is_audited_again(tmp_path):
     confirms = Calls(ladder_fakes.confirming)
     entries = {"double returns twice n.": [("required", "calc.double", "result == n * 2")]}
     tools = instruments(Script(DOUBLE), entries, confirm=confirms)
     r = started_for(tmp_path, tools, "double returns twice n.", "def double(n: int) -> int: ...\n")
     read_move(r)
     assert statuses(r) == {"s1.1": "known"} and len(confirms.calls) == 1
-    again = {"double returns twice n.": [("required", "calc.double", "result >= n")]}
-    r.instruments = dataclasses.replace(tools, propose=fake_propose(again))
-    run._mark_reread(r, "s1")
+    other = reading_of(r.brief, r.brief.spans[0], "result >= n").obligations[0]
+    r.replaced["s1.1"] = dataclasses.replace(other, id="s1.1", status="known")
     read_move(r)
     assert len(confirms.calls) == 2 and statuses(r) == {"s1.1": "known"}
 

@@ -127,10 +127,18 @@ def _encode_other(value: Any) -> Any:
     if isinstance(value, Opaque):
         return _tagged("opaque", **{"class": value.class_name, "repr": value.repr})
     if _importable(kind) and dataclasses.is_dataclass(value):
-        return _tagged(_qualified(kind), fields={f.name: encode(getattr(value, f.name)) for f in dataclasses.fields(value)})
+        return _tagged(_qualified(kind), fields={f.name: _encode_field(f, getattr(value, f.name)) for f in dataclasses.fields(value)})
     if _importable(kind) and isinstance(value, tuple) and hasattr(kind, "_fields"):
         return _tagged(_qualified(kind), fields={name: encode(item) for name, item in zip(kind._fields, value)})
     return _tagged("opaque", **{"class": f"{kind.__module__}.{kind.__qualname__}", "repr": repr(value)})
+
+
+def _encode_field(field_: dataclasses.Field, value: Any) -> Any:
+    """A field's value; a function held in a field that no comparison reads (a Premise's test: reading_types.Premise) is behaviour, not data, and
+    is null here: the premise is kept by its id, source, kind, identity and what it affirms, which is all of it that has a meaning to a reader."""
+    if field_.compare is False and callable(value):
+        return None
+    return encode(value)
 
 
 def _big_int(value: int) -> dict:

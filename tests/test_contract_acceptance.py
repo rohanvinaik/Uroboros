@@ -30,7 +30,6 @@ from uroboros import confirm as confirm_module
 from uroboros.checker import Entry
 from uroboros.obligations import Obligation, Provenance
 from uroboros.reader import ReaderResult
-from uroboros.review import ReviewResult
 from uroboros.scope import Scope, Unit
 
 # The harness.
@@ -57,14 +56,6 @@ class Calls:
     def __call__(self, *args, **kwargs):
         self.calls.append((args, kwargs))
         return self.fn(*args, **kwargs)
-
-
-def confirming_review(brief, span, obligation, *, num_predict, timeout, gse=None):
-    return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
-
-
-def confirming_abstention(brief, span, *, num_predict, timeout):
-    return ReviewResult("reviewer", "confirmed", "supplied", REPLY)
 
 
 def never(name: str):
@@ -155,11 +146,7 @@ def build(tmp_path: Path, *, module: str, brief: str, declarations: str, writes:
         text = replies.pop(0) if len(replies) > 1 else replies[0]
         return writer._extract(model_client.Reply("replied", f"```python\n{text}```", "stop", None, None, {}, None), slots)
 
-    def dissenting(brief_, span, *, num_predict, timeout):
-        return ReviewResult("reviewer", "dissent", "supplied", REPLY)
-
-    given = {"propose": propose, "review": confirming_review, "review_abstention": dissenting, "clauses": ladder_fakes.unattested_clauses,
-             "confirm": Confirmer(confirms), **instruments}
+    given = {"propose": propose, "clauses": ladder_fakes.unattested_clauses, "confirm": Confirmer(confirms), **instruments}
     wrapped = {name: fn if isinstance(fn, Calls) else Calls(fn) for name, fn in given.items()}
     base = cli.real_instruments()
     tools = run.Instruments(**{**base.__dict__, "write": write, "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
@@ -194,16 +181,13 @@ def assert_contract_consistent(ran: Ran, brief: str, calls: dict) -> None:
     entries = ran.entries
     replies = [(i, e["payload"]) for i, e in enumerate(entries) if e["kind"] == "reply"]
     confirmations = [(i, e["payload"]) for i, e in enumerate(entries) if e["kind"] == "confirmation"]
-    # No reader.propose call and no review.review call for a span the first two rungs read (a confirmer's dissent that names the
-    # span sends it down, and then the formula rung reads it).
+    # The 4B is asked for a site only where its closure ends silent, abstain or certified_none (L-S12): a propose call is a formula reply, and
+    # a site the deterministic reader read whole (a reply of source code_reader, code read) is never proposed to.
     formula = [(i, p) for i, p in replies if p.get("source") == "reader"]
-    assert len(calls["propose"].calls) == len(formula), "a propose call with no formula-rung reply, or the reverse"
-    assert len(calls["review"].calls) == sum(len(p.get("reviews") or ()) for _i, p in formula)
-    for i, p in formula:
-        before = [q for j, q in replies if j < i and q.get("span") == p["span"] and q.get("source") in ("code_reader", "clauses")]
-        stood = bool(before) and before[-1]["code"] in ("read", "proposed")
-        sent_down = any(j < i and p["span"] in q["spans"] and q["code"] not in ("confirmed", "carried") for j, q in confirmations)
-        assert not stood or sent_down, f"the formula rung read {p['span']}, which the first two rungs had read"
+    assert len(calls["propose"].calls) == len(formula), "a propose call with no formula reply, or the reverse"
+    for _i, p in formula:
+        read_whole = [q for _j, q in replies if q.get("span") == p["span"] and q.get("source") == "code_reader" and q["code"] == "read"]
+        assert not read_whole, f"the formula was asked for {p['span']}, which the deterministic reader read whole"
     # Every confirmation entry's digest is the digest of the restatement text of its unit at that time.
     asked = [(args[1], args[2]) for args, _kw in calls["confirm"].calls]
     held = [p for _i, p in confirmations if p["source"] == "confirmer"]
@@ -214,7 +198,7 @@ def assert_contract_consistent(ran: Ran, brief: str, calls: dict) -> None:
     for request in ran.requests:
         assert request.split("\n\n", 1)[1].startswith(heading), request[:300]
     # The reason of a dissent is in no message to a model; no Raised object is in a text sent to a model or shown to the person.
-    sent = [json.dumps(calls[name].calls, default=repr) for name in ("propose", "review", "review_abstention", "clauses")]
+    sent = [json.dumps(calls[name].calls, default=repr) for name in ("propose", "clauses")]
     sent += [*ran.requests, *getattr(calls["confirm"], "messages", [])]
     assert not [text for text in sent if REASON in text]
     assert "Raised(" not in "\n".join(sent) and "Raised(" not in ran.stdout
@@ -248,7 +232,7 @@ def question_texts(ran: Ran) -> list[str]:
     return [q["text"] for q in ran.of("question")]
 
 
-NO_MODEL: dict[str, Any] = {name: never(name) for name in ("propose", "review", "review_abstention", "clauses", "confirm")}
+NO_MODEL: dict[str, Any] = {name: never(name) for name in ("propose", "clauses", "confirm")}
 
 # Check 1 (c). Every example in a brief becomes a known obligation with no model call.
 
@@ -275,7 +259,7 @@ def test_check_1_a_brief_of_examples_only_is_known_from_the_first_state_with_no_
     assert ran.of("examples")[0]["blocks"] == [
         {"id": "x1", "line": 1, "code": "compiled", "obligation": "x1"}, {"id": "x2", "line": 4, "code": "compiled", "obligation": "x2"}]
     assert [(ob.id, ob.status) for ob in ran.first.obligations] == [("x1", "known"), ("x2", "known")]
-    assert [ob.id for ob in state.confirmed(ran.first)] == ["x1", "x2"] and ran.first.readings == ()
+    assert [ob.id for ob in state.confirmed(ran.first)] == ["x1", "x2"] and ran.first.sites == ()
     assert not [e for e in ran.entries if e["kind"] in ("confirmation", "question", "answer")]
     assert all(not c.calls for name, c in ran.calls.items()), "no instrument that a model stands behind was called"
 
@@ -363,29 +347,12 @@ def proposing_the_miss_once_for_sentence_1(readings: dict):
     return propose
 
 
-def abstention_check_dissenting_once():
-    """The abstention check: dissent the first time a span's abstention is judged, confirm after."""
-    seen: list[str] = []
-
-    def judge(brief, span, *, num_predict, timeout):
-        first = span.id not in seen
-        seen.append(span.id)
-        return ReviewResult("reviewer", "dissent" if first else "confirmed", "supplied", REPLY)
-
-    return judge
-
-
 def discount_run(tmp_path: Path, decide) -> Ran:
     brief = (CORPUS / "brief.txt").read_text(encoding="utf-8")
     declarations = (CORPUS / "decl.py").read_text(encoding="utf-8")
     return build(tmp_path, module="discount_price", brief=brief, declarations=declarations, writes=[DISCOUNT_WRITE], ceiling=40,
                  clauses=abstaining_clauses_for(S1), propose=proposing_the_miss_once_for_sentence_1(DISCOUNT_READINGS),
-                 review_abstention=abstention_check_dissenting_once(), confirm=Confirmer(decide))
-
-
-@pytest.fixture(scope="module")
-def discount_dissented(tmp_path_factory):
-    return discount_run(tmp_path_factory.mktemp("discount_dissented"), addition_on("[s1."))
+                 confirm=Confirmer(decide))
 
 
 @pytest.fixture(scope="module")
@@ -393,84 +360,33 @@ def discount_confirmed(tmp_path_factory):
     return discount_run(tmp_path_factory.mktemp("discount_confirmed"), confirms)
 
 
-def test_check_2_no_span_of_the_brief_is_read_by_the_first_two_rungs_so_the_formula_rung_reads_them_all(discount_dissented):
-    """The fixture lexicon refuses every one of the five sentences (the code reader, rung 1); the clauses (rung 2) abstain for sentence 1
-    and are unattested for the others; the formula rung (the 4B's proposal, then the checker and the per-span reviewer) reads sentences
-    2, 3 and 5, abstains for 4, and reads sentence 1 as the pilot's miss on its second read."""
-    ran = discount_dissented
+def test_check_2_the_closure_reads_what_it_can_and_the_4b_is_asked_only_where_a_site_ends_silent(discount_confirmed):
+    """The fixture lexicon refuses every one of the five sentences (the deterministic reader's reply); no site is read whole, so the closure
+    has only the words' rulings and the declarations: a site that ends silent is asked the 4B's clauses (abstained for sentence 1, unattested
+    for the others) and then its formula proposal, and a site that does not end silent is not asked (Phase 2L, L-S12)."""
+    ran = discount_confirmed
     spans = ("s1", "s2", "s3", "s4", "s5")
     assert [(p["span"], p["code"]) for p in replies_of(ran, "code_reader")] == [(span, "refused") for span in spans]
-    assert [(p["span"], p["code"]) for p in replies_of(ran, "clauses")] == [("s1", "abstained")] + [(span, "unattested") for span in spans[1:]]
-    assert [(p["span"], p["code"]) for p in replies_of(ran, "reader")] == [
-        ("s2", "proposed"), ("s3", "proposed"), ("s4", "abstained"), ("s5", "proposed"), ("s1", "proposed"), ("s4", "abstained"), ("s1", "abstained")]
-    assert {r.span_id: r.rung for r in ran.last.readings} == {span: "formula" for span in spans}
+    closures = {p["site"]: p["ending"] for p in ran.of("closure")}
+    silent = [span for span in spans if closures[f"{span}.k1"] == "silent"]
+    asked_clauses = {p["span"] for p in replies_of(ran, "clauses")}
+    asked_formula = {p["span"] for p in replies_of(ran, "reader")}
+    assert set(silent) <= asked_clauses and set(silent) <= asked_formula
+    assert len(ran.calls["propose"].calls) == len(replies_of(ran, "reader"))
 
 
-def test_check_2_the_confirmer_removes_sentence_1_with_an_attested_quote_and_the_run_asks_the_collision_question(discount_dissented):
-    ran = discount_dissented
-    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "addition"), ("confirmer", "confirmed")]
-    dissent = confirmations_of(ran)[0]
-    assert dissent["spans"] == ["s1"] and dissent["restatement_quote"].startswith("1. [s1.1] For discount_price.price_after")
-    assert dissent["acts"]["obligations"] == ["s1.1"] and dissent["acts"]["spans"] == ["s1"] and dissent["broad"] == []
-    assert not [i for i in final_obligations(ran) if i.startswith("s1.")], "the run holds no obligation from sentence 1"
-    assert final_obligations(ran) == {**{f"x1.{n}": "known" for n in range(1, 7)}, "s2.1": "known", "s3.1": "known", "s5.1": "known"}
-    first, second = confirmations_of(ran)
-    assert first["digest"] != second["digest"], "the unit is confirmed once more, at the digest it has without sentence 1"
-    assert [c.digest for c in ran.last.confirmations if c.result.code == "confirmed"] == [second["digest"]]
-    assert len(ran.calls["confirm"].calls) == 2
-    assert not ran.of("answer") and ran.of("question"), "no answer, and the run asks"
-    asked = ran.of("question")[0]["text"]
-    assert "allows no outcome for these calls" in asked and "returns 0" in asked
-    assert "Raised(" not in asked
-
-
-def test_check_2_with_the_confirmer_confirming_at_once_the_obligation_from_sentence_1_is_known(discount_confirmed):
-    """The pilot's miss, which the confirmer's dissent removes above, is known when the confirmer confirms: the confirmer is what removes it."""
+def test_check_2_what_only_the_4b_proposed_is_never_known_and_the_confirmer_is_not_asked_of_an_undecided_unit(discount_confirmed):
+    """The pilot's miss, which the 4B proposes for sentence 1, is a candidate: with no strict premise to make it known the site is not
+    resolved, the run holds no obligation from the brief's sentences it could not decide, and the confirmer, which audits a decided unit,
+    is not called (it never made anything known)."""
     ran = discount_confirmed
-    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "confirmed")]
-    obligations = {ob.id: ob for ob in ran.last.obligations}
-    assert obligations["s1.1"].status == "known" and obligations["s1.1"].body == obligations["s3.1"].body
-    assert len(ran.calls["confirm"].calls) == 1, "one call: the unit is not confirmed while sentence 1 is unread"
-
-
-def test_check_2_with_the_confirmer_confirming_at_once_the_first_question_is_at_100_100_100_and_no_reading_of_it_returns_0(discount_confirmed):
-    """The pilot's miss still holds as a third premise, so every rival to the collision still allows no outcome there; with it removed
-    (above) the question has the reading that returns 0, at the probe (0, 0, 100). The probe the first ask is at depends on the path."""
-    asked = discount_confirmed.of("question")[0]["text"]
-    assert asked.startswith("discount_price.price_after(price=100, percent_off=100, coupon=100)\n") and "returns 0" not in asked
-    assert asked.count("allows no outcome for these calls") == 3
-
-
-def prose_and_examples(ran: Ran) -> tuple[tuple, tuple]:
-    return (tuple(ob for ob in ran.last.obligations if not ob.id.startswith("x")), tuple(ob for ob in ran.last.obligations if ob.id.startswith("x")))
-
-
-def test_check_2_the_example_check_passes_the_readings_of_sentences_1_3_and_5_as_consistent(discount_confirmed):
-    from uroboros import example_check
-
-    ran = discount_confirmed
-    prose, examples = prose_and_examples(ran)
-    found = example_check.check(prose, examples, ran.last.brief, 40)
-    assert [(f.example_id, f.code) for f in found] == [(f"x1.{n}", "consistent") for n in range(1, 7)]
-
-
-def test_check_2_the_first_question_has_the_minimal_yield_reading_that_predicts_what_the_examples_state_at_its_witness(discount_dissented):
-    """The witness of the first ask is path-dependent by design (the lead's ruling, 2026-12-06): on this path it is (0, 0, 100), where the
-    sentences allow no outcome. The reading that gives way to the nearest allowed value (yield_nearest, the minimal yield) returns 0, and 0
-    is what the corpus's examples state wherever the stated formula is below zero: the question offers the corpus's intent."""
-    ran = discount_dissented
-    asked = ran.of("question")[0]
-    assert asked["text"].startswith("discount_price.price_after(price=0, percent_off=0, coupon=100)\n")
-    letter = next(letter for letter, ids in asked["letters"] if any(rival.startswith("yield_nearest:") for rival in ids))
-    line = next(line for line in asked["text"].splitlines() if line.startswith(f"{letter}: "))
-    assert line.endswith("returns 0"), line
-    below = []
-    for ob in ran.last.obligations:
-        if ob.id.startswith("x"):
-            args = {role.name: lit.value for role, lit in (term.args for term in (ob.applicability.args if ob.applicability.name == "and" else (ob.applicability,)))}
-            if args["price"] - args["price"] * args["percent_off"] // 100 - args["coupon"] < 0:
-                below.append(ob.body.args[1].value)
-    assert below and set(below) == {0}, "wherever the stated formula is below zero the examples state 0"
+    assert ran.code == 1
+    prose = {i: status for i, status in final_obligations(ran).items() if i.startswith("s")}
+    assert all(status == "known" for status in prose.values())
+    assert "s1.1" not in prose and len(ran.calls["confirm"].calls) == 0
+    assert [site.ending.code for site in ran.last.sites if site.site.span_id == "s1"] != ["resolved"]
+    proposals = [p for p in ran.of("proposal") if p["site"] == "s1.k1"]
+    assert proposals and proposals[0]["candidates"]
 
 
 # Check 3 (b). Changing the contract changes what is derived, tested and repaired, on a variation the system has not seen.
@@ -486,7 +402,7 @@ def band_run(tmp_path: Path, brief: str, *writes: str, **instruments: Any) -> Ra
     return build(tmp_path, module="band", brief=brief, declarations=BAND_DECLARATIONS, writes=list(writes), **{**NO_PROPOSAL, **instruments})
 
 
-NO_PROPOSAL: dict[str, Any] = {name: never(name) for name in ("propose", "review", "review_abstention", "clauses")}
+NO_PROPOSAL: dict[str, Any] = {name: never(name) for name in ("propose", "clauses")}
 
 
 @pytest.fixture(scope="module")
@@ -533,45 +449,40 @@ SENTENCE = "If n is under 12, the result is 5."
 READ_AS_THE_EXAMPLE_ALLOWS = [reading("required", "band.band", "expr", "result == 5", "n < 10"), reading("required", "band.band", "expr", "result == 7", "n >= 10")]
 
 
-def refused_then_read_as_the_example_allows(tmp_path: Path) -> Ran:
-    """The sentence is read by the deterministic reader as n < 12 -> 5, which the example band(11) -> 7 contradicts; the clauses rung is
-    unattested, and the formula rung reads the sentence as n < 10 -> 5 and n >= 10 -> 7, which the example allows."""
-    def propose(brief, span, *, num_predict, timeout, previous=()):
-        found = tuple(Entry(span.id, sign, scope, None, form, body, when) for sign, scope, form, body, when in READ_AS_THE_EXAMPLE_ALLOWS)
-        return ReaderResult("reader", "proposed", found, REPLY)
-
-    return band_run(tmp_path, CONTRADICTED, BAND_WRITE_A, propose=propose, clauses=ladder_fakes.unattested_clauses, review=confirming_review)
+def example_against_the_reading(tmp_path: Path) -> Ran:
+    """The sentence is read by the deterministic reader as n < 12 -> 5, which the example band(11) -> 7 contradicts: the example removes
+    the reading (Phase 2L: the examples are premises), and the conflict is a collision the repair question settles."""
+    return band_run(tmp_path, CONTRADICTED, BAND_WRITE_A)
 
 
 @pytest.fixture(scope="module")
 def contradicted(tmp_path_factory):
-    return refused_then_read_as_the_example_allows(tmp_path_factory.mktemp("contradicted"))
+    return example_against_the_reading(tmp_path_factory.mktemp("contradicted"))
 
 
-def test_check_3b_a_reading_that_contradicts_an_example_is_refused_naming_its_lines_and_the_confirmer_is_not_called_on_that_pass(contradicted):
+def test_check_3b_the_example_removes_the_reading_it_contradicts_with_its_lines_as_the_cause(contradicted):
     ran = contradicted
     assert replies_of(ran, "code_reader")[0]["code"] == "read" and replies_of(ran, "code_reader")[0]["obligations"] == ["s1.1"]
-    refusal = confirmations_of(ran)[0]
-    assert (refusal["source"], refusal["code"], refusal["spans"], refusal["unit"]) == ("example_check", "contradicts_example", ["s1"], "band.band")
-    assert "contradicts the example at brief line 3" in refusal["reason"]
-    assert [p["source"] for p in confirmations_of(ran)] == ["example_check", "confirmer"], "the confirmer is called after the pass, not on it"
-    assert len(ran.calls["confirm"].calls) == 1
-    assert "under 12" not in ran.calls["confirm"].calls[0][0][2].text.split("The brief:")[0]
+    site = next(r for r in ran.last.sites if r.site.id == "s1.k1")
+    assert site.ending.code == "certified_none" and site.conflict is not None and site.conflict.route == "collision"
+    causes = [r.cause for r in site.closed.removals if r.source == "example"]
+    assert causes and all("contradicts the example at brief line 3" in cause for cause in causes)
+    entry = next(p for p in ran.of("closure") if p["site"] == "s1.k1")
+    assert any(row[2] == "example" and "brief line 3" in row[4] for row in entry["removals"]), "every removal's cause is in the record"
+    assert not ran.calls["clauses"].calls and not ran.calls["propose"].calls
 
 
-def test_check_3b_the_span_moves_to_the_clauses_rung_which_is_shown_the_refusal_in_full(contradicted):
+def test_check_3b_the_collision_is_the_partitions_and_the_repair_question_is_asked(contradicted):
     ran = contradicted
-    assert [p["source"] for p in ran.of("reply") if p.get("span") == "s1"][:2] == ["code_reader", "clauses"]
-    previous = ran.calls["clauses"].calls[0][1]["previous"]
-    assert len(previous) == 1 and "refused: contradicts_example: contradicts the example at brief line 3" in previous[0] and ">>> band(11)" in previous[0]
-    assert replies_of(ran, "clauses", "s1")[0]["code"] == "unattested" and ran.last.readings[0].rung == "formula"
+    assert "allows no outcome for these calls" in ran.of("question")[0]["text"], ran.stdout
+    assert [r.code for r in region_at(ran, n=11)] == ["collision"]
 
 
-def test_check_3b_with_the_sentence_read_as_n_under_10_and_n_at_least_10_it_is_consistent_and_goes_on(contradicted):
-    ran = contradicted
-    assert ran.code == 0 and final_obligations(ran) == {"x1": "known", "s1.1": "known", "s1.2": "known"}
+def test_check_3b_with_the_sentence_read_as_n_under_10_and_n_at_least_10_it_is_consistent_and_goes_on(band_a):
+    ran = band_a
+    assert ran.code == 0 and {i: s for i, s in final_obligations(ran).items() if not i.startswith("x")} == {"s1.1": "known", "s1.2": "known"}
     assert [(p["source"], p["code"]) for p in confirmations_of(ran)][-1] == ("confirmer", "confirmed")
-    assert "result == 5" not in ran.delivered("band") and "5 if n < 10 else 7" in ran.delivered("band")
+    assert "5 if n < 10 else 7" in ran.delivered("band")
 
 
 def test_check_3b_a_point_example_pins_its_input_and_its_partition_class_is_dof_plus(band_a):
@@ -613,18 +524,18 @@ def spec_3c(tmp_path_factory):
     return band_run(tmp_path_factory.mktemp("spec_3c"), SPEC_3C, BAND_WRITE_RAISING)
 
 
-def test_check_3c_i_the_example_is_a_known_point_obligation_of_a_raise_and_the_sentence_is_read_by_the_first_rung(spec_3c):
+def test_check_3c_i_the_example_is_a_known_point_obligation_of_a_raise_and_the_sentence_is_read_whole_by_the_reader(spec_3c):
     from uroboros.values import Raised
 
     ran = spec_3c
     x1 = next(ob for ob in ran.first.obligations if ob.id == "x1")
-    assert type(x1) is Obligation and x1.status == "known" and ran.first.readings == ()
+    assert type(x1) is Obligation and x1.status == "known" and ran.first.sites == ()
     assert repr(x1.body) == "Op(name='eq', args=(Role(name='result', sort='int'), Lit(value=Raised(exception='ValueError'))))"
     assert repr(x1.applicability) == "Op(name='eq', args=(Role(name='n', sort='int'), Lit(value=-1)))"
     assert [(p["span"], p["code"]) for p in replies_of(ran, "code_reader")] == [("s1", "read"), ("s2", "read"), ("s3", "read")]
     s1 = next(ob for ob in ran.last.obligations if ob.id == "s1.1")
     assert (s1.sign, s1.body, s1.status) == (x1.sign, x1.body, "known") and "Lit(value=0)" in repr(s1.applicability) and "'lt'" in repr(s1.applicability)
-    assert not ran.calls["propose"].calls and not ran.calls["review"].calls and not ran.calls["clauses"].calls
+    assert not ran.calls["propose"].calls and not ran.calls["clauses"].calls
     assert not any(isinstance(ob.body, Raised) for ob in ran.last.obligations)
 
 
@@ -640,19 +551,17 @@ def test_check_3c_ii_a_probe_with_0_at_most_n_under_10_allows_5_in_the_spec_s_ow
     assert inside and {(r.code, r.allowed) for r in inside} == {("dof_plus", (5,))}
 
 
-def test_check_3c_iii_a_reading_that_returns_0_for_a_negative_n_contradicts_the_raising_example(tmp_path):
-    """The deterministic reader reads the sentence as n < 0 -> 0; the example says band(-1) raises: refused by the solver, with no model,
-    and the span goes down to the clauses rung (unattested), then to the formula rung, which abstains, and the abstention is confirmed."""
-    ran = band_run(tmp_path, RESULT_ZERO + "\n" + TRACEBACK_EXAMPLE, BAND_WRITE_RAISING, clauses=ladder_fakes.unattested_clauses,
-                   review_abstention=confirming_abstention, propose=lambda brief, span, *, num_predict, timeout, previous=():
-                   ReaderResult("reader", "abstained", (), REPLY))
-    refusal = confirmations_of(ran)[0]
-    assert (refusal["source"], refusal["code"], refusal["spans"], refusal["unit"]) == ("example_check", "contradicts_example", ["s1"], "band.band")
-    assert "contradicts the example at brief line 3" in refusal["reason"]
-    assert replies_of(ran, "code_reader")[0]["obligations"] == ["s1.1"] and not ran.calls["confirm"].calls
-    assert [p["source"] for p in ran.of("reply") if p.get("span") == "s1"][:2] == ["code_reader", "clauses"]
-    shown = ran.calls["clauses"].calls[0][1]["previous"]
-    assert len(shown) == 1 and ">>> band(-1)" in shown[0] and "Traceback (most recent call last):; ValueError" in shown[0] and "Raised(" not in shown[0]
+def test_check_3c_iii_a_reading_that_returns_0_for_a_negative_n_is_removed_by_the_raising_example(tmp_path):
+    """The deterministic reader reads the sentence as n < 0 -> 0; the example says band(-1) raises: the example removes the reading, with no
+    model, its lines the cause, and the conflict is a collision (the 4B is not asked: a collision is the person's)."""
+    ran = band_run(tmp_path, RESULT_ZERO + "\n" + TRACEBACK_EXAMPLE, BAND_WRITE_RAISING)
+    assert replies_of(ran, "code_reader")[0]["obligations"] == ["s1.1"]
+    site = next(r for r in ran.last.sites if r.site.id == "s1.k1")
+    assert site.ending.code == "certified_none" and site.conflict is not None and site.conflict.route == "collision"
+    causes = [r.cause for r in site.closed.removals if r.source == "example"]
+    assert causes and all("contradicts the example at brief line 3" in cause for cause in causes)
+    assert not ran.calls["clauses"].calls and not ran.calls["propose"].calls
+    assert all("Raised(" not in cause for cause in causes)
 
 
 @pytest.fixture(scope="module")
@@ -679,7 +588,7 @@ def test_check_3c_iv_the_raise_test_is_rendered_with_pytest_raises_and_a_return_
 
 @pytest.fixture(scope="module")
 def bound_beside_the_raise(tmp_path_factory):
-    """The spec's brief with its second sentence read by the formula rung (the code reader refuses it) as `result >= 0`."""
+    """The spec's brief with its second sentence refused whole by the deterministic reader (the closure reads it by its words)."""
     def propose(brief, span, *, num_predict, timeout, previous=()):
         found = (Entry(span.id, "required", "band.band", None, "expr", "result >= 0", None),)
         return ReaderResult("reader", "proposed", found, REPLY)
@@ -689,7 +598,7 @@ def bound_beside_the_raise(tmp_path_factory):
             return gse_code.Reading("refused", (), (), (gse_code.Refusal(0, len(span.text), span.text, "unread_token"),), (), {})
         return gse_code.read_span(brief, span, lexicon=fixture_lexicon(), number_from=number_from)
 
-    return band_run(tmp_path_factory.mktemp("bound"), SPEC_3C, BAND_WRITE_RAISING, propose=propose, review=confirming_review,
+    return band_run(tmp_path_factory.mktemp("bound"), SPEC_3C, BAND_WRITE_RAISING, propose=propose,
                     clauses=ladder_fakes.unattested_clauses, read_code=refusing_the_second_sentence)
 
 
@@ -697,7 +606,7 @@ def test_check_3c_v_a_bound_on_the_result_beside_the_raising_sentence_leaves_eve
     from uroboros.values import Raised
 
     ran = bound_beside_the_raise
-    assert [(p["span"], p["code"]) for p in replies_of(ran, "reader")] == [("s2", "proposed")]
+    assert replies_of(ran, "reader") == [], "the 4B is not asked: the words' rulings and the declarations resolve the site"
     below = [r for r in ran.last.partition.regions if dict(r.probe.assignment)["n"] < 0]
     assert below and {(r.code, r.allowed) for r in below} == {("dof_plus", (Raised("ValueError"),))}, ran.stdout
 
@@ -713,64 +622,59 @@ def test_check_3c_vi_no_raised_object_is_in_a_text_sent_to_a_model_or_shown_to_t
 # Check 4 (d). A planted addition in a restatement is dissented with a checked quote.
 
 PLANTED_ID = "s1.3"
+PLANTED_SENTENCE = "The band is plain."
 
 
-def planting_reader(brief, span, *, number_from):
-    """The deterministic reader's reading of the sentence, with one obligation the brief does not state (result >= 0) added to it."""
-    real = gse_code.read_span(brief, span, lexicon=fixture_lexicon(), number_from=number_from)
-    term = proposal_expr.parse_expr("result >= 0", {"result": "int", "n": "int"}).term
-    assert term is not None
-    planted = Obligation(PLANTED_ID, "required", term, Scope(Unit("function", ("band", "band"))), "proposed", Provenance("brief", (span.start, span.end)))
-    return replace(real, obligations=(*real.obligations, planted))
+def planted_by_the_4b(brief, span, *, num_predict, timeout, previous=()):
+    """The 4B's formula proposal for a sentence the reader read nothing of: an obligation the brief does not state (result >= 0)."""
+    found = (Entry(span.id, "required", "band.band", None, "expr", "result >= 0", None),)
+    return ReaderResult("reader", "proposed", found, REPLY)
 
 
-def clauses_restating_the_sentence(brief, span, *, num_predict, timeout, previous=()):
-    return clauses_module.ClausesResult(clauses_module.SOURCE, "proposed", (clauses_module.Restated(span.text, span.text),), REPLY)
+def test_check_4_a_planted_addition_from_the_4b_is_proposed_and_never_known_whatever_the_confirmer_says(tmp_path):
+    ran = band_run(tmp_path, PLANTED_SENTENCE, BAND_WRITE_A, propose=planted_by_the_4b, clauses=ladder_fakes.unattested_clauses,
+                   confirm=Confirmer(confirms))
+    assert [p["site"] for p in ran.of("proposal")] == ["s1.k1"] and ran.of("proposal")[0]["source"] == "formula"
+    site = ran.last.sites[0]
+    assert site.ending.code != "resolved" and site.proposals == ("clauses", "formula")
+    proposed = [c for c in site.neighborhood.candidates if c.obligation is not None]
+    assert [c.origins for c in proposed] == [frozenset({"formula"})]
+    assert final_obligations(ran) == {} and state.confirmed(ran.last) == ()
+    assert not ran.calls["confirm"].calls, "the confirmer audits a decided unit and the site is not decided"
 
 
-def planted_run(tmp_path: Path, decide, **instruments) -> Ran:
-    return band_run(tmp_path, BAND_A, BAND_WRITE_A, read_code=Calls(planting_reader), confirm=Confirmer(decide),
-                    clauses=clauses_restating_the_sentence, **instruments)
-
-
-def test_check_4_a_planted_addition_is_dissented_with_an_attested_quote_the_span_is_read_again_and_the_obligation_is_not_known(tmp_path):
-    ran = planted_run(tmp_path, addition_on(f"[{PLANTED_ID}]"))
-    assert replies_of(ran, "code_reader")[0]["obligations"] == ["s1.1", "s1.2", PLANTED_ID]
+def test_check_4_a_dissent_from_a_reading_the_reader_read_whole_records_a_doubt_and_the_status_is_unchanged(tmp_path):
+    ran = band_run(tmp_path, BAND_A, BAND_WRITE_A, confirm=Confirmer(addition_on("[s1.1]")))
     dissent = confirmations_of(ran)[0]
     assert (dissent["source"], dissent["code"], dissent["spans"], dissent["broad"]) == ("confirmer", "addition", ["s1"], [])
-    assert dissent["restatement_quote"].startswith(f"3. [{PLANTED_ID}] For band.band, it must hold that result is at least 0")
-    assert dissent["brief_quote"] is None and dissent["acts"]["obligations"] == [PLANTED_ID] and dissent["acts"]["spans"] == ["s1"]
-    assert [p["source"] for p in ran.of("reply") if p.get("span") == "s1"][:3] == ["code_reader", "clauses", "code_reader"]
-    assert ran.moves[:2] == ["read", "read"], "nothing was built on the planted reading"
-    assert PLANTED_ID not in final_obligations(ran) and final_obligations(ran) == {"x1": "known", "s1.1": "known", "s1.2": "known"}
-    assert len(ran.calls["read_code"].calls) == 1 and ran.last.readings[0].rung == "clauses"
-    assert [(p["source"], p["code"]) for p in confirmations_of(ran)] == [("confirmer", "addition"), ("confirmer", "confirmed")]
-    assert ran.code == 0
+    assert dissent["restatement_quote"].startswith("1. [s1.1] For band.band") and dissent["acts"]["obligations"] == ["s1.1"]
+    doubts = [p for p in ran.of("doubt")]
+    assert doubts and {p["site"] for p in doubts} == {site.site.id for site in ran.last.sites if site.site.span_id == "s1"}
+    assert all(p["kind"] == "addition" for p in doubts)
+    assert len(ran.calls["confirm"].calls) == 1, "one call: a dissent is audited once at the digest and never loops"
+    assert not ran.calls["clauses"].calls and not ran.calls["propose"].calls
+    assert final_obligations(ran)["x1"] == "known"
 
 
-def test_check_4_a_quote_in_neither_the_brief_nor_the_restatement_is_unattested_no_span_is_marked_and_the_unit_is_confirmed_again(tmp_path):
-    ran = planted_run(tmp_path, dissents_once("addition", restatement_quote="the result is at least ninety"))
-    assert [(p["source"], p["code"], p["spans"]) for p in confirmations_of(ran)] == [("confirmer", "unattested", []), ("confirmer", "confirmed", [])]
-    unattested = confirmations_of(ran)[0]
-    assert unattested["acts"] is None and unattested["restatement_quote"] == "the result is at least ninety"
-    assert not ran.calls["clauses"].calls and len(ran.calls["read_code"].calls) == 1 and len(ran.calls["confirm"].calls) == 2
-    assert ran.last.readings[0].rung == "reader" and not ran.last.readings[0].reread
-    assert confirmations_of(ran)[0]["digest"] == confirmations_of(ran)[1]["digest"]
-    assert final_obligations(ran)[PLANTED_ID] == "known", "the planted reading was confirmed on the second call: nothing in the checks removed it"
+def test_check_4_a_quote_in_neither_the_brief_nor_the_restatement_is_unattested_and_records_no_doubt(tmp_path):
+    ran = band_run(tmp_path, BAND_A, BAND_WRITE_A, confirm=Confirmer(dissents_once("addition", restatement_quote="the result is at least ninety")))
+    assert [(p["source"], p["code"], p["spans"]) for p in confirmations_of(ran)] == [("confirmer", "unattested", [])]
+    assert confirmations_of(ran)[0]["acts"] is None and confirmations_of(ran)[0]["restatement_quote"] == "the result is at least ninety"
+    assert ran.of("doubt") == [] and not ran.calls["clauses"].calls and len(ran.calls["confirm"].calls) == 1
 
 
-def test_check_4_a_contradiction_with_only_one_quote_is_unattested(tmp_path):
-    ran = planted_run(tmp_path, dissents_once("contradiction", restatement_quote=lambda text: text.splitlines()[-3]))
-    assert [(p["source"], p["code"], p["spans"]) for p in confirmations_of(ran)][:2] == [("confirmer", "unattested", []), ("confirmer", "confirmed", [])]
+def test_check_4_a_contradiction_with_only_one_quote_is_unattested_and_records_no_doubt(tmp_path):
+    ran = band_run(tmp_path, BAND_A, BAND_WRITE_A, confirm=Confirmer(dissents_once("contradiction", restatement_quote=lambda text: text.splitlines()[-3])))
+    assert [(p["source"], p["code"], p["spans"]) for p in confirmations_of(ran)] == [("confirmer", "unattested", [])]
     assert confirmations_of(ran)[0]["brief_quote"] is None and confirmations_of(ran)[0]["acts"] is None
-    assert not ran.calls["clauses"].calls
+    assert ran.of("doubt") == [] and not ran.calls["clauses"].calls
 
 
-def test_check_4_an_omission_quoting_an_example_line_only_sends_every_span_of_the_unit_down_and_leaves_the_example_alone(tmp_path):
-    ran = planted_run(tmp_path, dissents_once("omission", brief_quote=">>> band(11)"))
+def test_check_4_an_omission_quoting_an_example_line_only_doubts_every_site_of_the_unit_and_leaves_the_example_alone(tmp_path):
+    ran = band_run(tmp_path, BAND_A, BAND_WRITE_A, confirm=Confirmer(dissents_once("omission", brief_quote=">>> band(11)")))
     omission = confirmations_of(ran)[0]
     assert (omission["source"], omission["code"], omission["spans"], omission["brief_quote"]) == ("confirmer", "omission", ["s1"], ">>> band(11)")
     assert omission["restatement_quote"] is None and omission["acts"]["spans"] == ["s1"]
-    assert [p["source"] for p in ran.of("reply") if p.get("span") == "s1"][:2] == ["code_reader", "clauses"]
-    assert {r.span_id for r in ran.last.readings} == {"s1"} and "x1" in final_obligations(ran) and final_obligations(ran)["x1"] == "known"
+    assert {p["site"] for p in ran.of("doubt")} == {site.site.id for site in ran.last.sites}
+    assert final_obligations(ran)["x1"] == "known"
     assert next(o for o in ran.last.obligations if o.id == "x1") == next(o for o in ran.first.obligations if o.id == "x1")

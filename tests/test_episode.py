@@ -312,15 +312,14 @@ def test_every_call_holds_its_instrument_inputs_outputs_the_state_after_it_and_t
     out = delivered(tmp_path)
     calls = [entry for entry in entries_of(out) if entry["kind"] == "call"]
     names = [call["instrument"] for call in calls]
-    assert names == ["gse_code", "clauses", "reader", "gse", "reviewer", "gse_code", "clauses", "reader", "gse", "reviewer",
-                     "confirmer", "confirmer", "writer", "compiler", "observer", "votes", "lint", "admission"]
+    assert names == ["gse_code", "gse_code", "confirmer", "confirmer", "writer", "compiler", "observer", "votes", "lint", "admission"]
     state_fields = set(State.__dataclass_fields__)
     for call in calls:
         assert isinstance(call["inputs"], dict) and isinstance(call["outputs"], dict)
         state_at(out, call["state_after"])
         assert set(call["delta"]) <= state_fields
     by_name = {call["instrument"]: call for call in calls}
-    assert "readings" in by_name["reader"]["delta"] and "writer_reply" in by_name["writer"]["delta"]
+    assert "sites" in calls[0]["delta"] and "writer_reply" in by_name["writer"]["delta"]
     assert "incumbent" in by_name["observer"]["delta"]
     assert by_name["admission"]["delta"] == {} and by_name["compiler"]["delta"] == {}
     assert by_name["writer"]["inputs"]["slots"] == ["calc.double", "calc.inc"]
@@ -330,8 +329,8 @@ def test_every_call_holds_its_instrument_inputs_outputs_the_state_after_it_and_t
 def test_a_delta_names_the_items_added_and_removed_of_a_tuple_field_and_the_two_values_of_any_other(tmp_path):
     out = delivered(tmp_path)
     calls = {call["instrument"]: call for call in entries_of(out) if call["kind"] == "call"}
-    added = calls["gse_code"]["delta"]["readings"]
-    assert len(added["added"]) == 1 and added["removed"] == []
+    added = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "gse_code")["delta"]["sites"]
+    assert len(added["added"]) >= 1 and added["removed"] == []
     changed = calls["writer"]["delta"]["writer_reply"]
     assert changed["before"] is None and changed["after"] is not None
     assert "removed" not in changed
@@ -503,13 +502,11 @@ def test_a_model_call_records_the_temperature_and_messages_of_its_actual_request
     real_shaped = dc.replace(scenario.REPLY, request=payload)
 
     def propose(brief, span, *, num_predict, timeout, previous=()):
-        found = tuple(scenario.Entry(span.id, sign, scope, None, "expr", body, None)
-                      for sign, scope, body in scenario.REQUIRED.get(span.text, ()))
-        return scenario.ReaderResult("reader", "proposed", found, real_shaped)
+        return scenario.ReaderResult("reader", "abstained", (), real_shaped)
 
-    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED, propose=propose)
-    code, out, _ = scenario.build(tmp_path, tools)
-    assert code == 0
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), {}, propose=propose)
+    code, out, _ = scenario.build(tmp_path, tools, brief="Both are plain functions.")  # a sentence the reader reads nothing of: the 4B is asked
+    assert code == 1
     reader = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "reader")
     assert reader["inputs"]["temperature"] == 0.0
     assert episode.decode(resolved(out, reader["inputs"]["messages"])) == [{"role": "user", "content": "hello"}]
@@ -612,15 +609,13 @@ def test_a_model_call_records_the_reply_as_it_came_back_thinking_timings_and_con
     seen = dc.replace(scenario.REPLY, content="raw", thinking="ponder", timings={"eval_duration": 3})
 
     def propose(brief, span, *, num_predict, timeout, previous=()):
-        found = tuple(scenario.Entry(span.id, sign, scope, None, "expr", body, None)
-                      for sign, scope, body in scenario.REQUIRED.get(span.text, ()))
-        return scenario.ReaderResult("reader", "proposed", found, seen)
+        return scenario.ReaderResult("reader", "abstained", (), seen)
 
-    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED, propose=propose)
-    code, out, _ = scenario.build(tmp_path, tools)
+    tools = scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), {}, propose=propose)
+    code, out, _ = scenario.build(tmp_path, tools, brief="Both are plain functions.")  # a sentence the reader reads nothing of: the 4B is asked
     reader = next(e for e in entries_of(out) if e["kind"] == "call" and e["instrument"] == "reader")
     reply = episode.decode(resolved(out, reader["outputs"]["reply"]))
-    assert code == 0 and reply["content"] == "raw" and reply["thinking"] == "ponder" and reply["timings"] == {"eval_duration": 3}
+    assert code == 1 and reply["content"] == "raw" and reply["thinking"] == "ponder" and reply["timings"] == {"eval_duration": 3}
     assert reply["done_reason"] == "stop" and reply["code"] == "replied"
 
 
@@ -867,17 +862,22 @@ def test_a_raised_outcome_round_trips_in_a_probe_outcome_and_a_region_and_keeps_
     assert episode.encode(Raised("E"))["type"].endswith("Raised")
 
 
-def test_the_ladder_s_values_encode_and_decode_as_every_value_reachable_from_state_does():
-    from uroboros import gse_code
-    from uroboros.clauses import ClausesResult, Restated
+def test_the_sites_values_encode_and_decode_as_every_value_reachable_from_state_does_a_premise_s_test_is_not_data():
+    import state_fixtures as sf
+    from uroboros import reading_closure, reading_rulings
     from uroboros.confirm import Attested, ConfirmResult, Dissent
+    from uroboros.reading_types import Snapshot
     from uroboros.restatement import Line
-    from uroboros.state import Confirmation, SpanReading
+    from uroboros.state import Confirmation
 
-    reading = gse_code.Reading("read", (), (), (), (), {"lexicon": "root", "tokens": 3})
-    clauses = ClausesResult("clauses", "proposed", (Restated("a b", "a is b"),), None)
+    made = sf.site_reading("s1", none=True)
+    premise = reading_rulings.affirm_none("s1.k1", "why")
+    closed = reading_closure.close("s1.k1", made.closed.candidates, (premise,), Snapshot(None, (), (), 10))
+    reading = dataclasses.replace(made, closed=closed)
+    encoded = episode.encode(reading)
+    assert "opaque" not in episode.dumps(encoded) and callable(premise.test)
+    assert episode.decode(json.loads(episode.dumps(encoded))) == reading
     result = ConfirmResult("confirmer", "addition", "why", Dissent("addition", None, "q", "why"),
                            Attested(("s1",), (), (Line("L1", ("s1.1",), 0, 5),), ("L1",)), None)
-    value = (SpanReading("s1", None, (), (), None, rung="clauses", code_reading=reading, clauses=clauses, reread=True),
-             Confirmation("m.f", "d", result, ("s1",)))
+    value = (reading, Confirmation("m.f", "d", result, ("s1",)))
     assert episode.decode(json.loads(episode.dumps(episode.encode(value)))) == value

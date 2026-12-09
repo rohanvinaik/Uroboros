@@ -106,7 +106,7 @@ def test_a_plain_delivered_run_replays_whole(tmp_path):
     code, out, _ = build_with(tmp_path, scenario.instruments(scenario.Script(scenario.DOUBLE + "\n" + scenario.INC), scenario.REQUIRED))
     assert code == 0
     found = check_episode(out)
-    assert found["steps"] == 3 and found["replayed"] == 18
+    assert found["steps"] == 3 and found["replayed"] == 10
 
 
 def test_a_repair_that_is_rejected_and_repaired_again_replays_whole(tmp_path):

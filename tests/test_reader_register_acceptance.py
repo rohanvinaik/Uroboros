@@ -25,8 +25,6 @@ from test_contract_acceptance import (
     Ran,
     assert_contract_consistent,
     confirms,
-    confirming_abstention,
-    confirming_review,
     never,
     replies_of,
 )
@@ -56,8 +54,7 @@ def build(tmp_path: Path, *, brief: str, writes: list[str], stdin: str = "", cei
         text = replies.pop(0) if len(replies) > 1 else replies[0]
         return writer._extract(model_client.Reply("replied", f"```python\n{text}```", "stop", None, None, {}, None), slots)
 
-    given = {"propose": propose, "review": confirming_review, "review_abstention": confirming_abstention,
-             "clauses": ladder_fakes.unattested_clauses, "confirm": Confirmer(confirms), **instruments}
+    given = {"propose": propose, "clauses": ladder_fakes.unattested_clauses, "confirm": Confirmer(confirms), **instruments}
     wrapped = {name: fn if isinstance(fn, Calls) else Calls(fn) for name, fn in given.items()}
     base = cli.real_instruments()
     tools = run.Instruments(**{**base.__dict__, "write": write, "read_gse": lambda text, *, timeout: gse_reader.GseResult("unread", (), "supplied"),
@@ -112,11 +109,11 @@ def test_check_1_each_span_is_read_by_the_first_rung_and_no_other_rung_is_asked(
     ran = forms_ran
     assert ran.code == 0, ran.stdout
     assert [(p["span"], p["code"]) for p in replies_of(ran, "code_reader")] == [(f"s{n}", "read") for n in (1, 2, 3, 4)]
-    assert not replies_of(ran, "clauses") and not replies_of(ran, "reader") and not replies_of(ran, "reviewer")
-    assert not [name for name in ("propose", "review", "review_abstention", "clauses") if ran.calls[name].calls]
+    assert not replies_of(ran, "clauses") and not replies_of(ran, "reader")
+    assert not [name for name in ("propose", "clauses") if ran.calls[name].calls]
 
 
-def test_check_1_the_unit_is_confirmed_once_on_the_restatement(forms_ran):
+def test_check_1_the_unit_is_audited_once_on_the_restatement(forms_ran):
     ran = forms_ran
     assert len(ran.calls["confirm"].calls) == 1
     assert [p["code"] for p in ran.of("confirmation")] == ["confirmed"]
@@ -156,7 +153,7 @@ def test_check_1b_a_bound_on_the_result_beside_a_raise_sentence_asks_no_collisio
     assert not ran.of("question")
 
 
-# Check 2. A refused form still goes down the ladder.
+# Check 2. A form the reader refuses whole is read by the closure from what its tokens state.
 
 BRIEF_2 = "The result cannot be negative.\nThe code must raise ZeroDivisionError when dividing by zero.\n"
 WRITE_2 = "def pay(hours: int, rate: int) -> int:\n    return 0\n"
@@ -167,12 +164,16 @@ def refused_ran(tmp_path_factory):
     return build(tmp_path_factory.mktemp("refused"), brief=BRIEF_2, writes=[WRITE_2], confirm=never("confirm"))
 
 
-def test_check_2_rung_1_refuses_each_over_the_first_word_the_lexicon_does_not_hold(refused_ran):
+def test_check_2_the_reader_refuses_each_whole_and_the_closure_reads_what_its_tokens_state(refused_ran):
     assert [(p["span"], p["code"], p["refused"]) for p in replies_of(refused_ran, "code_reader")] == [
         ("s1", "refused", [["cannot", "unread_token"]]), ("s2", "refused", [["dividing", "unread_token"]])]
+    endings = {p["site"]: p["ending"] for p in refused_ran.of("closure")}
+    assert endings == {"s1.k1": "silent", "s2.k1": "certified_none"}  # the unread words rule nothing; the read ones ('must', 'raise') still narrow
+    removed = {row[4] for p in refused_ran.of("closure") if p["site"] == "s2.k1" for row in p["removals"]}
+    assert "raises has ZeroDivisionError: the word 'ZeroDivisionError' states it" in removed
 
 
-def test_check_2_the_clauses_rung_is_asked_for_each_and_then_the_ladder_goes_on_as_before(refused_ran):
+def test_check_2_the_clauses_are_asked_for_the_sites_that_end_silent_or_certified_none_once_then_the_formula_proposal_once(refused_ran):
     ran = refused_ran
     assert [(p["span"], p["code"]) for p in replies_of(ran, "clauses")] == [("s1", "unattested"), ("s2", "unattested")]
     assert [(p["span"], p["code"]) for p in replies_of(ran, "reader")] == [("s1", "abstained"), ("s2", "abstained")]

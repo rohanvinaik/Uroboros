@@ -58,3 +58,40 @@ NAMED = KNOWN + (A1, B2)
 def premises(brief: Brief, *known: Obligation) -> tuple[Obligation, ...]:
     """The known obligations with the frame defaults of the brief."""
     return tuple(known) + defaults(brief, tuple(known))
+
+
+# The sites of Phase 2L, unit 14, built by hand: one site of a span with NONE and one candidate, closed with no premise, and the ending the test names.
+
+def site_reading(span_id: str, code: str = "resolved", *, unit: str = "f", route: str | None = None, none: bool = False,
+                 proposals: tuple[str, ...] = (), doubts: tuple = (), module: str = "docs", origins: frozenset | None = None,
+                 detail: str = ""):
+    from uroboros import reading_closure
+    from uroboros.reading_conflict import Conflict
+    from uroboros.reading_endings import Ending
+    from uroboros.reading_neighborhood import Neighborhood, Site
+    from uroboros.reading_types import Candidate as ReadingCandidate, Snapshot, candidate_key, candidate_size
+    from uroboros.state import SiteReading
+
+    path = (module, unit)
+    site = Site(f"{span_id}.k1", span_id, Scope(Unit("function", path)), (0, 0), (), None, None, None, detail, None, None)
+    obligation = Obligation(f"{site.id}.c1", "required", Op("eq", (Role("result", "int"), Role("n", "int"))), Scope(Unit("function", path)),
+                            "proposed", Provenance("brief", (0, 5)))
+    candidates = (ReadingCandidate(f"{site.id}.c0", None, frozenset({"generated"}), "", 0),
+                  ReadingCandidate(f"{site.id}.c1", obligation, origins or frozenset({"read"}), candidate_key(obligation), candidate_size(obligation)))
+    closed = reading_closure.close(site.id, candidates, (), Snapshot(None, (), (), 10))
+    survivor = (f"{site.id}.c0",) if none else (f"{site.id}.c1",)
+    ending = Ending(code, survivor if code == "resolved" else (closed.survivors if code != "proposed_only" else survivor),
+                    "known" if code == "resolved" else None, "")
+    conflict = None if route is None else Conflict(site.id, route, (), (), "a conflict")
+    return SiteReading(site, Neighborhood(site, candidates, False, ""), closed, ending, proposals, doubts, conflict)
+
+
+def audited(current):
+    """The state with a Confirmation of `confirmed` at the digest of each unit that is due: the audit has been made."""
+    from uroboros import state as state_module
+    from uroboros.confirm import ConfirmResult
+
+    made = tuple(state_module.Confirmation(unit, state_module.restated(current, unit).digest,
+                                           ConfirmResult("confirmer", "confirmed", "", None, None, None), ())
+                 for unit in state_module.units_due(current))
+    return dataclasses.replace(current, confirmations=current.confirmations + made)

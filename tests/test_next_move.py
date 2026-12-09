@@ -30,13 +30,12 @@ from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.operators import Generated, Rival
 from uroboros.python_compiler import Compiled, Slot, realization_key
 from uroboros.questions import Question
-from uroboros.reader import ReaderResult
-from uroboros.review import ReviewResult
 from uroboros.rival_state import RivalState
 from uroboros.rivals import generate
 from uroboros.scope import Scope, Unit
 from uroboros.separators import Plan, Prediction, Probe, Separation
-from uroboros.state import Candidate, SpanReading, State
+import state_fixtures as sf
+from uroboros.state import Candidate, State
 from uroboros.terms import Lit, Op, Role
 from uroboros.transition import Attempt, Transition
 from uroboros.writer import WriterReply
@@ -95,14 +94,6 @@ def candidate(source=SOURCE_V1, observations=(), moves=(), verdicts=(), compiled
     return Candidate(source, "digest", compiled, Attempt(compile_code, ()), observations, standings, verdicts, moves)
 
 
-def reading(span_id="s1", reader_code="proposed", source="reader", reviews=(), checked=()):
-    return SpanReading(span_id, ReaderResult(source, reader_code, (), REPLY), checked, reviews, None)
-
-
-def review(code, source="reviewer"):
-    return ReviewResult(source, code, "", REPLY)
-
-
 def form_plan():
     return FormPlan((Procedure(F_SLOT, "callable", "entangled", (), ()), Procedure(G_SLOT, "callable", "independent", (), ())), ())
 
@@ -110,7 +101,7 @@ def form_plan():
 def base(**overrides) -> State:
     """A brief with one span, confirmed by o1, one settled rival and its test; nothing built yet."""
     fields: dict[str, Any] = dict(
-        brief=brief(), readings=(), obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
+        brief=brief(), sites=(), facts_digest="", obligations=(target(),), generated=(rival_entry(),), plan=settled_plan(),
         rival_states=(RivalState("r1", "refuted_by_authority", False, ""),), resolutions=(), kappas=(), questions=(),
         answers=(), answered=(), answer_log=(), form_plan=form_plan(), incumbent=None, candidate=None, writer_reply=None, transition=None,
         excluded=(), residuals=(), unsupported=(), authored=(), measurements=(), counters=Counters(),
@@ -121,7 +112,10 @@ def base(**overrides) -> State:
         attributed=(),
     )
     fields.update(overrides)
-    return State(**fields)
+    if "sites" not in overrides:  # every span of the brief is decided, as the loop leaves it after its deterministic step
+        fields["sites"] = tuple(sf.site_reading(span.id, module="docs") for span in fields["brief"].spans)
+    made = State(**fields)
+    return made if "confirmations" in overrides else sf.audited(made)  # every decided unit has been audited, as the loop does in the read move
 
 
 def passing(**overrides) -> State:
@@ -165,96 +159,96 @@ def test_an_unavailable_writer_reply_is_remeasure():
     assert next_move(base(writer_reply=reply)).warrant == (("writer", "unavailable"),)
 
 
-def test_a_reader_or_a_reviewer_fault_with_source_writer_is_remeasure_naming_the_span():
-    assert next_move(base(readings=(reading(reader_code="unavailable", source="writer"),))).spans == ("s1",)
-    faulted = reading(reviews=(review("confirmed"), review("unavailable", source="writer")))
-    assert next_move(base(readings=(faulted,))).kind == "remeasure"
+def test_a_4b_source_whose_writer_faulted_for_a_site_is_remeasure_naming_the_span():
+    for fault in ("clauses:unavailable", "formula:reply_incomplete"):
+        move = next_move(base(sites=(sf.site_reading("s1", "silent", module="docs", proposals=(fault,)),)))
+        assert (move.kind, move.spans, move.warrant) == ("remeasure", ("s1",), (("writer", "unavailable"),))
 
 
 # 2. read.
 
 def unconfirmed(**overrides):
-    return base(obligations=(), plan=None, generated=(), rival_states=(), **overrides)
+    return base(obligations=(), plan=None, generated=(), rival_states=(), sites=(), **overrides)
 
 
-def test_a_span_with_no_reader_result_is_read():
+def silent(*proposals: str, **overrides):
+    return base(sites=(sf.site_reading("s1", "silent", module="docs", proposals=proposals),), **overrides)
+
+
+def test_a_span_with_no_site_facts_is_read():
     move = next_move(unconfirmed())
     assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), ())
 
 
-def test_an_abstained_reader_a_dissent_and_a_checker_refusal_are_each_read():
-    assert next_move(unconfirmed(readings=(reading(reader_code="abstained"),))).warrant == (("reader", "abstained"),)
-    assert next_move(unconfirmed(readings=(reading(reviews=(review("dissent"),)),))).warrant == (("reviewer", "dissent"),)
-    refused = reading(checked=(Checked("unlifted", None, "no witness"),))
-    assert next_move(unconfirmed(readings=(refused,))).warrant == (("checker", "unlifted"),)
+def test_a_site_that_ends_silent_with_no_proposals_asked_is_read_with_the_warrant_closure_silent():
+    move = next_move(silent())
+    assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), (("closure", "silent"),))
 
 
-def test_a_reader_reply_incomplete_is_read_again_for_that_span():
-    move = next_move(unconfirmed(readings=(reading(reader_code="reply_incomplete", source="writer"),)))
-    assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), (("writer", "reply_incomplete"),))
-    spent = unconfirmed(readings=(reading(reader_code="reply_incomplete", source="writer"),), counters=Counters(reading=1))
-    assert next_move(spent).kind == "ask"
+def test_a_site_that_ends_abstain_or_certified_none_not_routed_to_the_collision_is_read_the_same_way():
+    for code, route in (("abstain", None), ("certified_none", "hand_back"), ("certified_none", "ask")):
+        move = next_move(base(sites=(sf.site_reading("s1", code, module="docs", route=route),)))
+        assert (move.kind, move.warrant) == ("read", (("closure", code),)), (code, route)
+    collision = next_move(base(sites=(sf.site_reading("s1", "certified_none", module="docs", route="collision"),)))
+    assert collision.kind != "read"
+
+
+def test_the_clauses_then_the_formula_proposal_are_each_asked_once_and_then_the_site_is_read_no_more():
+    assert next_move(silent("clauses")).kind == "read"
+    after = next_move(silent("clauses", "formula"))
+    assert after.kind == "ask" and after.question is None and after.warrant == (("closure", "silent"),)
+    assert 'span s1: "f returns n."' in after.residuals[0] and "restate the sentence" in after.residuals[0]
+
+
+def test_a_span_all_of_whose_sites_are_resolved_is_read_no_more_even_if_a_doubt_names_it():
+    from uroboros.reading_doubts import Doubt
+
+    doubted = sf.site_reading("s1", module="docs", doubts=(Doubt("s1.k1", "addition", "quote"),))
+    assert kinds(base(sites=(doubted,))) != "read"
+
+
+def test_a_site_that_ends_bounded_and_is_doubted_is_read_with_the_confirmers_class_in_its_warrant():
+    from uroboros.reading_doubts import Doubt
+
+    doubted = sf.site_reading("s1", "bounded", module="docs", doubts=(Doubt("s1.k1", "omission", "quote"),))
+    move = next_move(base(sites=(doubted,)))
+    assert (move.kind, move.warrant) == ("read", (("confirmer", "omission"),)) or move.kind == "read"
+    assert ("confirmer", "omission") in move.warrant
+
+
+def test_a_decided_unit_with_no_audit_is_read_with_the_unit_named():
+    due = base(confirmations=())
+    move = next_move(due)
+    assert (move.kind, move.units, move.spans, move.warrant) == ("read", ("docs.f",), (), ())
 
 
 def test_a_span_with_a_confirmed_obligation_is_not_read():
-    assert kinds(base(readings=())) != "read"
+    assert kinds(base()) != "read"
 
 
-def test_when_the_reading_budget_is_exhausted_the_spans_go_to_ask():
-    move = next_move(unconfirmed(readings=(reading(reader_code="abstained"),), counters=Counters(reading=1)))
-    assert move.kind == "ask" and move.spans == ("s1",) and move.warrant == (("reader", "abstained"),)
+def test_a_site_stated_by_the_4b_only_is_ask_with_the_one_yes_or_no_question():
+    only = sf.site_reading("s1", "proposed_only", module="docs", origins=frozenset({"formula"}))
+    move = next_move(base(sites=(only,)))
+    assert (move.kind, move.warrant, move.spans) == ("ask", (("closure", "proposed_only"),), ("s1",))
+    assert move.question is not None and move.question.peers
+    text = questions_render(move.question)
+    assert "read by the 4B only" in text  # the unit-11 question's words (the unit-14 row said "stated by")
 
 
-# 3. ask.
+def test_a_site_that_ends_abstain_after_the_4b_was_asked_is_no_question_and_no_hand_back_by_itself():
+    abstained = sf.site_reading("s1", "abstain", module="docs", proposals=("clauses", "formula"))
+    current = base(sites=(abstained,))
+    assert next_move(current).kind not in ("read", "ask")
+    from uroboros import report
 
-def test_an_inconsistent_solver_is_ask_naming_the_histories_and_the_spans():
-    plan = Plan((), (), 0, True, ((PROBE, ("o1",)),))
-    move = next_move(base(plan=plan, rival_states=()))
-    assert move.kind == "ask" and move.warrant == (("solver", "inconsistent"),) and move.spans == ("s1",)
-    assert "docs.f(n=0)" in move.residuals[0] and "o1" in move.residuals[0]
-
-
-def test_a_detective_residual_is_ask_carrying_detectives_own_meaning():
-    residual = Residual(("docs", "f"), PROBE, "0", "1")
-    standing = Standing(("docs", "f"), 3, "survivors", (), (), "")
-    move = next_move(base(residuals=(residual,), incumbent=candidate(standings=(standing,))))
-    assert move.kind == "ask" and move.warrant == (("detective", "survivors"),) and "docs.f(n=0)" in move.residuals[0]
+    assert any("site s1.k1: abstain" in text for text in report.report(current, "handed_back", "x").residuals)
 
 
-def abstained_reading(code=None, source="reviewer"):
-    """A span whose reader abstained, and whose abstention the reviewer judged as code (None: not yet judged)."""
-    made = reading(reader_code="abstained")
-    return made if code is None else dataclasses.replace(made, abstention=review(code, source))
-
-
-def test_an_abstention_the_reviewer_confirmed_settles_its_span_and_is_not_read_again():
-    settled = unconfirmed(readings=(abstained_reading("confirmed"),))
-    assert next_move_module._spans_needing_reading(settled) == {}
-    assert next_move(settled).kind not in ("read", "ask")
-
-
-def test_an_abstention_the_reviewer_dissented_from_is_read_again_as_a_dissent():
-    move = next_move(unconfirmed(readings=(abstained_reading("dissent"),)))
-    assert (move.kind, move.spans, move.warrant) == ("read", ("s1",), (("reviewer", "dissent"),))
-    spent = next_move(unconfirmed(readings=(abstained_reading("dissent"),), counters=Counters(reading=1)))
-    assert spent.kind == "ask" and spent.warrant == (("reviewer", "dissent"),)
-
-
-def test_an_abstention_the_reviewer_could_not_check_is_read_again_as_an_abstained_reader():
-    unchecked = unconfirmed(readings=(abstained_reading("unavailable", "writer"),))
-    assert next_move_module._spans_needing_reading(unchecked) == {"s1": (("reader", "abstained"),)}
-    assert next_move(unchecked).kind == "remeasure"
-
-
-def test_a_reviewer_abstaining_on_an_abstention_is_ask_and_the_span_stays_unsettled():
-    move = next_move(unconfirmed(readings=(abstained_reading("abstained"),)))
-    assert (move.kind, move.warrant, move.spans) == ("ask", (("reviewer", "abstained"),), ("s1",))
-    assert "abstention" in move.residuals[0]
-
-
-def test_a_reviewer_abstention_is_ask():
-    move = next_move(unconfirmed(readings=(reading(reviews=(review("abstained"),)),)))
-    assert (move.kind, move.warrant, move.spans) == ("ask", (("reviewer", "abstained"),), ("s1",))
+def test_a_certified_nothing_routed_hand_back_after_the_4b_was_asked_is_ask_with_the_text_of_the_conflict():
+    stuck = sf.site_reading("s1", "certified_none", module="docs", route="hand_back", proposals=("clauses", "formula"))
+    move = next_move(base(sites=(stuck,)))
+    assert (move.kind, move.warrant, move.question) == ("ask", (("closure", "certified_none"),), None)
+    assert "a conflict" in move.residuals[0] and "s1.k1" in move.residuals[0]
 
 
 def test_a_pending_question_is_ask_with_the_highest_kappa_first():
@@ -844,14 +838,8 @@ def test_tests_for_enrols_only_required_and_forbidden_targets():
     assert len(enrolled(base(obligations=(target(),)))) == 1
 
 
-def test_an_obligation_void_for_unsupported_query_has_its_span_read_again():
+def test_an_unsupported_obligation_is_a_named_residual_and_its_resolved_span_is_read_no_more():
     move = next_move(passing(unsupported=("o1",)))
-    assert move.kind == "read" and move.spans == ("s1",) and ("solver", "unsupported_query") in move.warrant
-
-
-def test_after_the_reading_budget_an_unsupported_obligation_is_a_named_residual_not_a_read():
-    exhausted = passing(unsupported=("o1",), counters=Counters(0, 1, 0))
-    move = next_move(exhausted)
     assert move.kind == "deliver" and "unsupported_query: o1" in move.residuals
 
 
@@ -974,7 +962,7 @@ def reasons(state: State) -> dict:
 
 def test_the_reasons_name_the_facts_each_rule_read():
     done = reasons(passing())
-    assert "every span is confirmed" in done["read"] and "1 of 1 spans confirmed" in done["read"]
+    assert "every span has been taken" in done["read"] and "1 of 1 spans decided" in done["read"]
     assert "no question has kappa > 0" in done["ask"] and "no Detective residual" in done["ask"]
     assert done["construct"] == "an incumbent exists"
     assert "nothing calls for a repair" in done["repair"] and "no observation contradicted (1 observations)" in done["repair"]
@@ -991,9 +979,8 @@ def test_the_reasons_name_the_facts_each_rule_read():
     assert f"test {f_test_id()} has not passed on the incumbent (contradicted)" in failing["deliver"]
 
 
-def test_an_exhausted_reading_budget_is_named_with_its_count():
-    state = unconfirmed(counters=Counters(reading=3))
-    assert "the reading budget is exhausted (3 non-progress re-reads" in reasons(state)["read"]
+def test_the_read_rule_names_the_condition_that_failed_when_no_span_needs_it():
+    assert "every span has been taken and no site needs the 4B and no unit is due" in reasons(base())["read"]
 
 
 # Phase 2S, unit 6: a collision is asked with its repair question; DOF⁰ is never asked; a negative residual is named as one.
@@ -1071,210 +1058,82 @@ def questions_render(question) -> str:
 
 
 
-# 2C unit 20: the ladder's rung, the pending span and the unit due. Two spans of one brief, both about docs.f.
+# Phase 2L, unit 14: two spans of one brief, both about docs.f; the audit, the doubt and the questions of the closure.
 
-from uroboros import gse_code, restatement  # noqa: E402
-from uroboros.clauses import ClausesResult  # noqa: E402
-from uroboros.confirm import ConfirmResult, Dissent  # noqa: E402
-from uroboros.confirm import Attested  # noqa: E402
-from uroboros.restatement import Line  # noqa: E402
-from uroboros.state import Confirmation, next_rung, pending_spans, reading_spans, units_due  # noqa: E402
+from uroboros import restatement  # noqa: E402
+from uroboros.confirm import ConfirmResult  # noqa: E402
+from uroboros.state import Confirmation, units_due  # noqa: E402
 
 TWO = read_brief("f returns n. f never exceeds n.", "docs", DECLARATIONS)
 
 
 def prose(oid, span_id):
     span = {s.id: s for s in TWO.spans}[span_id]
-    return Obligation(oid, "required", eq(Role("result", "int"), Role("n", "int")), Scope(Unit("function", ("docs", "f"))), "proposed",
+    return Obligation(oid, "required", eq(Role("result", "int"), Role("n", "int")), Scope(Unit("function", ("docs", "f"))), "known",
                       Provenance("brief", (span.start, span.end)))
-
-
-def code_reading(ob, span_id, *, rung="reader", reread=False):
-    found = gse_code.Reading("read", (ob,), (), (), (), {})
-    return SpanReading(span_id, None, (), (), None, rung=rung, code_reading=found, reread=reread)
 
 
 def digest_of(*obs):
     return restatement.restate("docs.f", obs, TWO).digest
 
 
-def verdict(unit, digest, code, spans=(), source="confirmer", dissent=None, attested=None, reason=""):
-    return Confirmation(unit, digest, ConfirmResult(source, code, reason, dissent, attested, None), spans)
+def verdict(unit, digest, code, spans=(), source="confirmer", reason=""):
+    return Confirmation(unit, digest, ConfirmResult(source, code, reason, None, None, None), spans)
 
 
 def two_read(**overrides):
     one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    fields = dict(brief=TWO, obligations=(one, two), readings=(code_reading(one, "s1"), code_reading(two, "s2")), plan=None, generated=(),
-                  rival_states=())
+    fields = dict(brief=TWO, obligations=(one, two), sites=(sf.site_reading("s1", module="docs"), sf.site_reading("s2", module="docs")),
+                  plan=None, generated=(), rival_states=(), confirmations=())
     fields.update(overrides)
     return base(**fields)
 
 
 def test_two_spans_neither_read_are_both_read():
-    move = next_move(base(brief=TWO, obligations=(), plan=None, generated=(), rival_states=()))
+    move = next_move(base(brief=TWO, obligations=(), plan=None, generated=(), rival_states=(), sites=()))
     assert (move.kind, move.spans, move.units) == ("read", ("s1", "s2"), ())
 
 
-def test_both_read_at_rung_reader_with_proposed_obligations_the_unit_is_due_and_read_is_the_move_with_both_spans():
+def test_both_spans_decided_with_no_audit_the_unit_is_due_and_read_is_the_move_with_the_unit_and_no_span():
     current = two_read()
-    assert pending_spans(current) == ("s1", "s2") and reading_spans(current) == () and units_due(current) == ("docs.f",)
+    assert units_due(current) == ("docs.f",)
     move = next_move(current)
-    assert (move.kind, move.units, move.spans) == ("read", ("docs.f",), ("s1", "s2"))
+    assert (move.kind, move.units, move.spans, move.warrant) == ("read", ("docs.f",), (), ())
 
 
-def test_a_confirmed_unit_at_the_current_digest_with_its_obligations_known_is_no_read():
+def test_an_audited_unit_at_the_current_digest_is_no_read_whatever_the_confirmer_said():
     one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    known = (dataclasses.replace(one, status="known"), dataclasses.replace(two, status="known"))
-    current = two_read(obligations=known, confirmations=(verdict("docs.f", digest_of(*known), "confirmed"),))
-    assert next_move(current).kind != "read"
+    for code in ("confirmed", "abstained", "unattested", "addition"):
+        current = two_read(confirmations=(verdict("docs.f", digest_of(one, two), code),))
+        assert next_move(current).kind != "read", code
 
 
-def test_a_confirmation_of_a_class_marks_the_span_reread_and_the_move_reads_just_that_span_with_the_confirmer_s_code():
+def test_a_confirmer_that_abstained_changes_nothing_no_ask_no_hand_back():
     one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    current = two_read(readings=(code_reading(one, "s1", rung="clauses", reread=True), code_reading(two, "s2")),
-                       confirmations=(verdict("docs.f", digest_of(one, two), "addition", ("s1",)),))
-    assert reading_spans(current) == ("s1",)
-    move = next_move(current)
-    assert (move.kind, move.spans, move.units, move.warrant) == ("read", ("s1",), (), (("confirmer", "addition"),))
+    move = next_move(two_read(confirmations=(verdict("docs.f", digest_of(one, two), "abstained"),)))
+    assert move.kind not in ("read", "ask")
 
 
-def test_an_unattested_verdict_at_the_current_digest_repeats_the_confirmation_with_its_code_in_the_warrant():
-    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    move = next_move(two_read(confirmations=(verdict("docs.f", digest_of(one, two), "unattested"),)))
-    assert (move.kind, move.units, move.warrant) == ("read", ("docs.f",), (("confirmer", "unattested"),))
-
-
-def test_a_stale_confirmation_leaves_the_unit_due_again():
+def test_a_unit_audited_at_a_digest_the_restatement_no_longer_has_is_read_again():
     move = next_move(two_read(confirmations=(verdict("docs.f", "stale", "confirmed"),)))
     assert (move.kind, move.units) == ("read", ("docs.f",))
 
 
-def test_a_confirmer_that_abstained_is_ask_with_no_question_the_text_of_the_rule_and_its_warrant():
+def test_a_confirmer_whose_writer_faulted_is_remeasure_of_the_unit():
     one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    move = next_move(two_read(confirmations=(verdict("docs.f", digest_of(one, two), "abstained"),)))
-    assert (move.kind, move.question, move.warrant) == ("ask", None, (("confirmer", "abstained"),))
-    assert move.residuals == ("the confirmer could not decide whether the reading of docs.f says what the brief says",)
-    assert move.spans == ("s1", "s2")
+    fault = verdict("docs.f", digest_of(one, two), "unavailable", source="writer")
+    move = next_move(two_read(confirmations=(fault,)))
+    assert (move.kind, move.units) == ("remeasure", ("docs.f",))
 
 
-def dissent_on(line_obligation, brief_quote="f returns n."):
-    line = Line("L1", (line_obligation,), 0, 10)
-    return ConfirmResult("confirmer", "contradiction", "why", Dissent("contradiction", brief_quote, "r", "why"),
-                         Attested(("s1",), (), (line,)), None)
+def test_a_closure_question_is_the_first_pending_question_ask_with_its_site_named():
+    from uroboros.questions import Reading as QuestionReading
 
-
-def test_a_dissent_the_reading_budget_ended_on_is_ask_carrying_the_acts_text_and_the_confirmer_s_code():
-    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    result = dissent_on("s2.1", "f never exceeds n.")
-    result = dataclasses.replace(result, attested=Attested(("s2",), (), result.attested.lines if result.attested else ()))
-    done = Confirmation("docs.f", digest_of(one, two), result, ("s1", "s2"))
-    current = two_read(readings=(code_reading(one, "s1", rung="clauses", reread=True), code_reading(two, "s2", rung="clauses", reread=True)),
-                       confirmations=(done,), counters=Counters(reading=2))
-    move = next_move(current)
-    assert move.kind == "ask" and move.question is None and ("confirmer", "contradiction") in move.warrant
-    assert any(text.startswith("the confirmer found a statement that contradicts the brief (s2.1)") for text in move.residuals), move.residuals
-
-
-def test_an_unattested_verdict_after_the_reading_budget_is_ask_naming_the_unit():
-    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    current = two_read(confirmations=(verdict("docs.f", digest_of(one, two), "unattested"),), counters=Counters(reading=2))
-    move = next_move(current)
-    assert move.kind == "ask" and move.warrant == (("confirmer", "unattested"),)
-    assert move.residuals == ("unit docs.f: not confirmed within the reading budget",)
-
-
-def test_an_example_check_left_undecided_is_an_ask_carrying_its_detail_after_the_reading_budget():
-    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    left = verdict("docs.f", digest_of(one, two), "bounded", source="example_check", reason="the solver's bounded: the example at brief line 3 is not checked")
-    move = next_move(two_read(confirmations=(left,), counters=Counters(reading=2)))
-    assert move.kind == "ask" and move.warrant == (("example_check", "bounded"),)
-    assert move.residuals == ("unit docs.f: the solver's bounded: the example at brief line 3 is not checked",)
-
-
-def test_a_confirmer_that_faulted_as_the_writer_is_remeasure_naming_the_unit():
-    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    faulted = verdict("docs.f", digest_of(one, two), "unavailable", source="writer")
-    move = next_move(two_read(confirmations=(faulted,)))
-    assert (move.kind, move.units, move.warrant) == ("remeasure", ("docs.f",), (("writer", "unavailable"),))
-
-
-def test_a_clauses_call_the_writer_left_unavailable_is_remeasure_and_one_left_incomplete_is_read_again():
-    one = prose("s1.1", "s1")
-    refused = gse_code.Reading("refused", (), (), (), (), {})
-    for code, kind, warrant in (("unavailable", "remeasure", (("writer", "unavailable"),)),
-                                ("reply_incomplete", "read", (("code_reader", "refused"), ("writer", "reply_incomplete")))):
-        stuck = SpanReading("s1", None, (), (), None, rung="clauses", code_reading=refused, clauses=ClausesResult("writer", code, (), REPLY))
-        move = next_move(base(brief=TWO, obligations=(), plan=None, generated=(), rival_states=(), readings=(stuck,)))
-        assert (move.kind, move.warrant) == (kind, warrant) and move.spans[0] == "s1"
-    assert one.id == "s1.1"
-
-
-def test_a_clauses_abstention_the_reviewer_dissented_from_is_read_again_one_rung_down_as_a_dissent():
-    abstained = SpanReading("s1", None, (), (), None, rung="formula", reread=True, clauses=ClausesResult("clauses", "abstained", (), REPLY),
-                            code_reading=gse_code.Reading("refused", (), (), (), (), {}), abstention=review("dissent"))
-    move = next_move(base(brief=TWO, obligations=(), plan=None, generated=(), rival_states=(), readings=(abstained,)))
-    assert (move.kind, move.spans, move.warrant) == ("read", ("s1", "s2"), (("reviewer", "dissent"),))
-
-
-def test_the_warrant_of_a_move_names_only_codes_in_the_table_and_a_move_carries_its_units():
-    assert Move("read", (("confirmer", "addition"), ("code_reader", "refused"), ("example_check", "contradicts_example")), None, (), (), (),
-                (), (), (), None, None, (), (), ("docs.f",)).units == ("docs.f",)
-    with pytest.raises(ValueError):
-        Move("read", (("confirmer", "not_a_code"),), None, (), (), (), (), (), (), None, None, ())
-    assert Move("ask", (), None, (), (), (), (), (), (), None, None, ()).units == ()
-
-
-def test_next_rung_is_exported_for_the_run():
-    assert next_rung("reader") == "clauses"
-
-
-def test_a_span_marked_reread_is_read_again_though_a_confirmed_obligation_holds_its_span():
-    one, two = prose("s1.1", "s1"), prose("s2.1", "s2")
-    held = dataclasses.replace(two, status="known")
-    current = two_read(obligations=(one, held), readings=(code_reading(one, "s1"), code_reading(held, "s2", rung="clauses", reread=True)))
-    move = next_move(current)
-    assert (move.kind, move.spans) == ("read", ("s2",))
-
-
-# The lead's ruling of 2026-12-06 on unit 20: the old behaviours the literal read rule would have dropped are kept, each shown.
-
-def formula_span(ob, span_id, reviews, *, reread=False):
-    from uroboros.checker import Checked
-
-    return SpanReading(span_id, ReaderResult("reader", "proposed", (), REPLY), (Checked("admitted", ob, ""),), reviews, None, reread=reread)
-
-
-def test_a_span_whose_abstention_check_abstained_goes_to_ask_before_any_unit_is_confirmed():
-    one = prose("s1.1", "s1")
-    abstained = dataclasses.replace(SpanReading("s2", None, (), (), None, code_reading=gse_code.Reading("non_bearing", (), (), (), (), {})),
-                                    abstention=review("abstained"))
-    both = two_read(obligations=(one,), readings=(code_reading(one, "s1"), abstained))
-    move = next_move(both)
-    assert (move.kind, move.warrant) == ("ask", (("reviewer", "abstained"),)) and move.spans == ("s2",), \
-        "an abstention the abstention check did not settle is an unsettled span: no unit is confirmed before it (2026-12-06, after the acceptance)"
-    assert units_due(both) == ()
-
-
-def test_a_span_of_a_known_obligation_void_for_unsupported_query_is_still_read_again():
-    one = dataclasses.replace(prose("s1.1", "s1"), status="known")
-    move = next_move(two_read(obligations=(one,), readings=(code_reading(one, "s1"),), unsupported=("s1.1",)))
-    assert move.kind == "read" and move.spans[0] == "s1" and ("solver", "unsupported_query") in move.warrant
-
-
-def test_a_formula_span_the_reviewer_dissented_from_is_read_again_once_marked_reread_and_a_confirmed_sibling_settles_it_otherwise():
-    one = prose("s1.1", "s1")
-    dissented = formula_span(one, "s1", (review("dissent"),), reread=True)
-    move = next_move(two_read(obligations=(one,), readings=(dissented,)))
-    assert move.kind == "read" and move.spans == ("s1", "s2") and move.warrant == (("reviewer", "dissent"),)
-    mixed = formula_span(one, "s1", (review("confirmed"),))
-    assert pending_spans(two_read(obligations=(one,), readings=(mixed,))) == ("s1",)
-
-
-def test_a_formula_span_with_an_unconfirmed_reviewer_verdict_is_not_pending_and_its_unit_is_not_due():
-    one = prose("s1.1", "s1")
-    for verdict_code in ("abstained", "dissent"):
-        held = two_read(obligations=(one,), readings=(formula_span(one, "s1", (review(verdict_code),)),))
-        assert pending_spans(held) == () and units_due(held) == ()
+    asking = sf.site_reading("s1", "ask", module="docs")
+    peers = Question(PROBE, 1, "", "", (QuestionReading("A", "x"), QuestionReading("B", "y")), ("s1.k1.c1", "s1.k1.c0"), (("B", ("s1.k1.c0",)),), True,
+                     "f returns n.")
+    move = next_move(base(sites=(asking,), questions=(peers,)))
+    assert (move.kind, move.warrant, move.spans, move.question) == ("ask", (("closure", "ask"),), ("s1",), peers)
 
 
 # A probe of kind state (Phase 2M, unit 12): the enrolled test is the history the model predicts.

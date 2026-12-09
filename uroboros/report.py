@@ -11,7 +11,7 @@ degredation allowing us to see what more needs to be built ...". `admissible` is
 
 Frozen interface (L7, report.py, the lead's brief):
     Report(h0, l, l_ind, h_star, i_ext, settled_by_teacher, admissible, equivalent, coverage, residuals, outcome, reason).
-    report(state, outcome, reason) -> Report. Before any reading (state.readings empty) h0, l and h_star are "not read", never 0 or
+    report(state, outcome, reason) -> Report. Before any reading (state.sites empty) h0, l and h_star are "not read", never 0 or
         empty: absence and emptiness do not render alike (Communicating Determinism §9.5; the lead's decision). outcome is "delivered" or "handed_back"; reason is the hand-back reason, and
         "" when delivered. A handed_back outcome with no reason, or a delivered one with a reason, is a ValueError.
     render(report) -> str: the five quantities first, one per line with its name; then the outcome; then the lists.
@@ -51,7 +51,7 @@ from dataclasses import asdict, dataclass
 from uroboros import codes, detective_adapter, questions, restatement, state_model
 from uroboros.next_move import tests_for
 from uroboros.obligations import Obligation
-from uroboros.state import (State, abstention_settled, confirmed, default_obligations, defaults_in_force, pending_questions, restated,
+from uroboros.state import (State, confirmed, default_obligations, defaults_in_force, pending_questions, restated,
                             suspensions, unit_obligations, unobserved)
 
 DELIVERED = "delivered"
@@ -98,15 +98,17 @@ class Report:
     unreached: tuple[tuple[str, str], ...] = ()  # (method, state): a step that leaves the next state undecided
     bounded_states: tuple[tuple[str, int], ...] = ()  # (class, states reached) where the ceiling cut the model
     no_value: tuple[str, ...] = ()  # the classes with no abstract value: absence is said, never an empty list
+    closures: tuple[tuple[str, str, str, tuple[str, ...]], ...] = ()  # (site id, the sentence, the ending, the causes that decided it): Phase 2L
+    doubts: tuple[tuple[str, str, str], ...] = ()  # (site id, the dissent's class, its quote): a doubt removes and confirms nothing
 
 
 def report(state: State, outcome: str, reason: str) -> Report:
     _check_outcome(outcome, reason)
     return Report(
-        h0=_h0(state) if state.readings else NOT_READ,
-        l=_l(state) if state.readings else NOT_READ,
+        h0=_h0(state) if state.sites else NOT_READ,
+        l=_l(state) if state.sites else NOT_READ,
         l_ind=UNMEASURED,
-        h_star=_h_star(state) if state.readings else NOT_READ,
+        h_star=_h_star(state) if state.sites else NOT_READ,
         out_of_scope=_rival_ids(state, _OUT_OF_SCOPE),
         i_ext=_i_ext(state),
         settled_by_teacher=_settled_by_teacher(state),
@@ -118,9 +120,11 @@ def report(state: State, outcome: str, reason: str) -> Report:
         reason=reason,
         survivors=_survivors(state),
         answers=state.answer_log,
-        regions=_regions(state) if state.readings else NOT_READ,
+        regions=_regions(state) if state.sites else NOT_READ,
         survivor_signs=_survivor_signs(state),
         settled_spans=_settled_spans(state),
+        closures=_closures(state),
+        doubts=tuple((d.site_id, d.kind, d.quote) for reading in state.sites for d in reading.doubts),
         **_state_facts(state),
     )
 
@@ -132,8 +136,7 @@ def _state_facts(state: State) -> dict:
         return {}
     classes = tuple(c.path for c in state.brief.declarations.callables if c.kind == "class")
     valued = {value.unit for value in state.brief.abstract}
-    proposed = {value.unit for reading in state.readings if reading.code_reading is not None for value in reading.code_reading.values}
-    facts: dict = {"no_value": tuple(".".join(path) for path in classes if path not in valued and path not in proposed)}
+    facts: dict = {"no_value": tuple(".".join(path) for path in classes if path not in valued)}
     if not valued:
         return facts
     regions = [region for region in state.partition.regions if region.probe.kind == "state"]
@@ -182,12 +185,44 @@ def _state_lines(report: Report) -> list[str]:
 
 
 def _settled_spans(state: State) -> tuple[tuple[str, str, str], ...]:
-    """(span id, the sentence, the reviewer's reason) for each span whose reader abstained and whose abstention the reviewer
-    confirmed: settled with no obligation, the sentence states no requirement on the code (the lead's decision; Rohan, 2026-12-05:
-    "anything that the small agent does should be checked")."""
+    """(span id, the sentence, the reader's reason) for each site the reader found no requirement in and the closure resolved to NONE: settled
+    with no obligation, the sentence states no requirement on the code."""
     texts = {} if state.brief is None else {span.id: span.text for span in state.brief.spans}
-    return tuple((reading.span_id, texts.get(reading.span_id, ""), reading.abstention.reason)
-                 for reading in state.readings if reading.abstention is not None and abstention_settled(reading))
+    return tuple((reading.site.span_id, texts.get(reading.site.span_id, ""), reading.site.detail)
+                 for reading in state.sites if reading.ending.code == "resolved" and reading.site.detail.startswith("non_bearing"))
+
+
+_RESIDUAL_ENDINGS = ("abstain", "silent", "proposed_only", "bounded")
+
+
+def _site_residuals(state: State) -> tuple[str, ...]:
+    """The sites that end abstain, silent, proposed_only or bounded, named, with what each rests on; what only the 4B proposed is known by
+    nothing. A default's removals that took no effect are named too: they did not narrow."""
+    found: list[str] = []
+    for reading in state.sites:
+        ending = reading.ending
+        if ending.code in _RESIDUAL_ENDINGS:
+            found.append(f"site {reading.site.id}: {ending.code}" + (f": {ending.detail}" if ending.detail else ""))
+        if reading.closed.withheld:
+            names = sorted({r.premise_id for r in reading.closed.withheld})
+            found.append(f"site {reading.site.id}: default(s) {', '.join(names)} did not narrow (they left two or more readings, or none)")
+    return tuple(found)
+
+
+def _closures(state: State) -> tuple[tuple[str, str, str, tuple[str, ...]], ...]:
+    """Per site, in span order: the sentence, the ending, and the removals that decided it grouped by source and cause (how many candidates each
+    took out), then what rests on a proposal; never a score."""
+    texts = {} if state.brief is None else {span.id: span.text for span in state.brief.spans}
+    found = []
+    for reading in state.sites:
+        counts: dict[tuple[str, str], int] = {}
+        for removal in reading.closed.removals:
+            counts[(removal.source, removal.cause)] = counts.get((removal.source, removal.cause), 0) + 1
+        causes = [f"{n} removed by {source}: {cause}" for (source, cause), n in counts.items()]
+        if reading.ending.code == "proposed_only":
+            causes.append("stated by the 4B only; nothing is known by it")
+        found.append((reading.site.id, texts.get(reading.site.span_id, ""), reading.ending.code, tuple(causes)))
+    return tuple(found)
 
 
 def _regions(state: State) -> tuple[tuple[str, str, int], ...]:
@@ -284,6 +319,7 @@ def _residuals(state: State) -> tuple[str, ...]:
                 for r in state.partition.regions if r.code == "bounded")
         + _two_sign_unbuilt_texts(state)
         + _example_check_texts(state)
+        + _site_residuals(state)
     )
 
 
@@ -390,8 +426,16 @@ def render(report: Report) -> str:
     lines += _section("survivors (Detective), by fate", [_survivor_text(row) for row in report.survivors])
     lines += _section("survivors by sign and fate", [f"{sign} {fate}: {n}" for sign, fate, n in report.survivor_signs])
     lines += _section("settled: states no requirement",
-                      [f'{span_id}: "{text}" | reviewer confirmed: {reason}' for span_id, text, reason in report.settled_spans])
+                      [f'{span_id}: "{text}" | {reason}' for span_id, text, reason in report.settled_spans])
+    lines += _section("reading (sites, by span)", [_closure_text(row) for row in report.closures])
+    lines += _section("doubts (the confirmer's dissent; a doubt removes and confirms nothing)",
+                      [f"{site}: {kind}: {quote}" for site, kind, quote in report.doubts])
     return "\n".join(lines)
+
+
+def _closure_text(row: tuple[str, str, str, tuple[str, ...]]) -> str:
+    site, sentence, ending, causes = row
+    return "\n".join([f'{site}: "{sentence}": {ending}'] + [f"  {cause}" for cause in causes])
 
 
 def _two_sign_region_lines(regions) -> list[str]:
