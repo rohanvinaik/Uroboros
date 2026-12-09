@@ -8,12 +8,13 @@ not_as_written note: the stated rules give counts other than the first draft's).
 import dataclasses
 
 import pytest
+from operator_fixtures import history_obligation
 
 from uroboros import gse_code, operators, rivals
 from uroboros.brief import Span, read_brief
 from uroboros.gse_code_lexicon import seed
 from uroboros.gse_code_tokens import frame_for, tokenize
-from uroboros.obligations import Obligation, Provenance
+from uroboros.obligations import HistoryObligation, Obligation, Provenance
 from uroboros.proposal_expr import render_term
 from uroboros.reading_coordinates import features_of
 from uroboros.reading_neighborhood import (
@@ -445,20 +446,36 @@ def test_neighborhood_an_unread_condition_over_a_map_role_adds_membership_and_no
     assert not any(isinstance(a, Op) and a.name in ("and", "or") for a in found)
 
 
-def test_neighborhood_a_connective_in_the_clause_adds_only_that_connective():
-    brief, span, site, _hood_ = _hood("add stores the amount when name is nearly kept and amount is nearly big.")
-    members = AtEvent("quantities", "before")
-    singles = (Op("in", (NAME, members)), Op("not_in", (NAME, members)))
-    for word, other, present in (("and", "or", "and"), ("or", "and", "or")):
-        text = f"add stores the amount when name is nearly kept {word} amount is nearly big."
+def _comparison_singles(brief, site):
+    """The single comparisons of the site, as the rule's list: lt..ne over the input roles and the window's literals."""
+    found = _applicabilities(neighborhood(site, brief, LEXICON, CEILING, ()))
+    return [a for a in found if isinstance(a, Op) and a.name in ("lt", "le", "gt", "ge", "eq", "ne")]
+
+
+def test_neighborhood_a_connective_in_the_clause_pairs_only_single_comparisons():
+    # sites() ends an unread clause before its AND, so the clause that holds the AND is built directly, as the rule reads it
+    for word, other in (("and", "or"), ("or", "and")):
+        text = f"band returns n when n is nearly big {word} cap is nearly small."
         brief, span, found = _sites(text)
         tokens = found[0].tokens
         wide = dataclasses.replace(found[0], window=(0, len(tokens) - 1), condition=(4, len(tokens) - 1))
-        found_terms = _applicabilities(neighborhood(wide, brief, LEXICON, CEILING))
-        assert Op(present, singles) in found_terms
-        assert Op(present, tuple(reversed(singles))) in found_terms
+        singles = _comparison_singles(brief, wide)
+        assert singles
+        pairs = {Op(word, (left, right)) for left in singles for right in singles if left != right}
+        found_terms = _applicabilities(neighborhood(wide, brief, LEXICON, CEILING, ()))
+        joined = {a for a in found_terms if isinstance(a, Op) and a.name == word}
+        assert joined == pairs
         assert not any(isinstance(a, Op) and a.name == other for a in found_terms)
-        assert not any(isinstance(a, Op) and a.name == present and a.args[0] == a.args[1] for a in found_terms)
+
+
+def test_neighborhood_a_connective_does_not_pair_the_memberships():
+    brief, span, found = _sites("add stores the amount when name is nearly kept and amount is nearly big.")
+    tokens = found[0].tokens
+    wide = dataclasses.replace(found[0], window=(0, len(tokens) - 1), condition=(4, len(tokens) - 1))
+    members = AtEvent("quantities", "before")
+    found_terms = _applicabilities(neighborhood(wide, brief, LEXICON, CEILING, ()))
+    assert Op("in", (NAME, members)) in found_terms
+    assert not any(isinstance(a, Op) and a.name in ("and", "or") for a in found_terms)
 
 
 def test_neighborhood_a_site_with_a_reading_is_the_reading_its_ring_and_none():
@@ -515,7 +532,7 @@ def test_resolve_obligation_known_has_the_id_the_status_and_the_span():
     brief, span, site, hood = _hood(P1, ceiling=5)
     resolved = resolve_obligation(hood.candidates[1], "known", "s1.1", span)
     assert (resolved.id, resolved.status, resolved.provenance) == ("s1.1", "known", Provenance("brief", (span.start, span.end)))
-    assert resolved.body == _ob(hood.candidates[1]).body
+    assert isinstance(resolved, Obligation) and resolved.body == _ob(hood.candidates[1]).body
     proposed = resolve_obligation(hood.candidates[1], "proposed", "s1.2", span)
     assert proposed.status == "proposed"
 
@@ -526,6 +543,16 @@ def test_resolve_obligation_refuses_interpolated_and_none():
         resolve_obligation(hood.candidates[1], "interpolated", "s1.1", span)
     with pytest.raises(ValueError):
         resolve_obligation(hood.candidates[0], "known", "s1.1", span)
+
+
+def test_resolve_obligation_resolves_a_history_candidate():
+    brief, span, site, hood = _hood(P1, ceiling=5)
+    history = history_obligation(oid="x")
+    candidate = dataclasses.replace(hood.candidates[1], obligation=history)
+    resolved = resolve_obligation(candidate, "known", "s1.1", span)
+    assert isinstance(resolved, HistoryObligation)
+    assert (resolved.id, resolved.status, resolved.provenance) == ("s1.1", "known", Provenance("brief", (span.start, span.end)))
+    assert resolved.history == history.history
 
 
 def test_tokens_of_a_site_are_the_spans_tokens():

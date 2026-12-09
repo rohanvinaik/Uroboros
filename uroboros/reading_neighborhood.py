@@ -430,12 +430,12 @@ def _applicabilities(site: Site, lexicon: Lexicon, outcomes: list[Term]) -> list
     seeds: list[Term] = [Lit(True)]
     if not any(label in CONDITION_LABELS for label in labels[0]):
         return seeds
-    singles = _comparisons(site, frame) + _memberships(frame)
-    seeds.extend(singles)
+    comparisons = _comparisons(site, frame)
+    seeds.extend(comparisons + _memberships(frame))
     connectives = [label for label in labels[1] if label in CONNECTIVE_LABELS]
     for label in dict.fromkeys(connectives):
         name = label.lower()
-        seeds.extend(Op(name, (left, right)) for left in singles for right in singles if left != right)
+        seeds.extend(Op(name, (left, right)) for left in comparisons for right in comparisons if left != right)
     return seeds
 
 
@@ -479,14 +479,12 @@ def _memberships(frame: Frame) -> list[Term]:
 
 # Resolving a candidate.
 
-def resolve_obligation(candidate: Candidate, status: str, final_id: str, span: Span) -> Obligation:
+def resolve_obligation(candidate: Candidate, status: str, final_id: str, span: Span) -> Obligation | HistoryObligation:
     """The candidate's obligation with the final id and status; known and proposed carry the brief span as provenance."""
     if candidate.obligation is None:
         raise ValueError("NONE has no obligation to resolve")
     if status == "interpolated":
         raise ValueError("no source of this phase makes an interpolated reading")
-    if not isinstance(candidate.obligation, Obligation):
-        raise ValueError("only an obligation is resolved here")
     return dataclasses.replace(candidate.obligation, id=final_id, status=status, provenance=Provenance("brief", (span.start, span.end)))
 
 
