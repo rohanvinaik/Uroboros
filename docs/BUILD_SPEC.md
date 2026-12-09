@@ -195,10 +195,10 @@ These are the lead's wiring and layering decisions. They are not Rohan's rulings
 
 Codes and wiring:
 
-- GSE `structured` is a cross-check for the reviewer: a disagreement between GSE's structure and the proposal is
-  shown to the reviewer. `unread` and `partial` carry no evidence and change nothing.
-- A reviewer `abstained` leaves the proposal proposed, never a premise. The span's obligation is open intent, so
-  `ask`.
+- GSE `structured` is a candidate of origin `gse`, proposal kind, never a premise (none is added until a producer
+  maps its propositions); the cross-check role for the reviewer is retired with the reviewer. `unread` and
+  `partial` carry no evidence and change nothing.
+- A proposal stays proposed, never a premise. The span's obligation is open intent, so `ask`.
 - A `bounded` item stays open and is never treated as settled. `report.py`, `deliver` and `hand_back` list it as
   a named residual.
 - Solver `unsupported_query` goes to `read`. If it is unsupported again, it is a named residual.
