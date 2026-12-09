@@ -85,12 +85,28 @@ def _proposals(text: str, frame: Frame, lexicon: Lexicon | None, span: tuple[int
     return tuple(roles)
 
 
+@dataclass(frozen=True)
+class Analysis:
+    tokens: tuple[Token, ...]
+    sentences: tuple
+    trees: tuple
+    claims: tuple
+
+
+def analyse(text: str, frame: Frame, lexicon: Lexicon | None = None) -> Analysis:
+    """The text tokenized, cut into sentences, parsed, and claimed with the complement resolved (Phase 2L, unit 6)."""
+    lexicon = seed() if lexicon is None else lexicon
+    tokens = tokenize(text, frame)
+    sentences = tuple(_sentences(tokens))
+    trees = tuple(parse_sentence(group, lexicon, frame) for group in sentences)
+    return Analysis(tokens, sentences, trees, resolve(claims(trees, tokens, frame), trees, frame))
+
+
 def _read_once(text: str, frame: Frame, lexicon: Lexicon | None = None, *, span: tuple[int, int], id_prefix: str, number_from: int = 1) -> Reading:
     _check_frame(frame)
     lexicon = seed() if lexicon is None else lexicon
-    tokens = tokenize(text, frame)
-    trees = tuple(parse_sentence(group, lexicon, frame) for group in _sentences(tokens))
-    found = resolve(claims(trees, tokens, frame), trees, frame)
+    analysed = analyse(text, frame, lexicon)
+    tokens, found = analysed.tokens, analysed.claims
     emitted = emit(found, text, frame, span=span, id_prefix=id_prefix, number_from=number_from)
     trace = {"lexicon": lexicon.root(), "tokens": len(tokens)}
     if emitted.refused:

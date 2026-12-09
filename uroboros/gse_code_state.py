@@ -29,7 +29,7 @@ not_in of the parameter over a map's keys or a set's members; with it `<callable
 of a role's items is `len` of it. A selector is `returns [the] <noun> stored under [the] <key>` (getitem of the map), `returns [the] first <noun>` (getitem of the sequence at
 0) or `returns [the] <role>` (the role read before the call).
 
-Dependencies: abstract_value, gse_code_parse, gse_code_sentence, gse_code_tokens, terms. Standard library only.
+Dependencies: abstract_value, gse_code_operators, gse_code_parse, gse_code_sentence, gse_code_tokens, terms. Standard library only.
 """
 
 from __future__ import annotations
@@ -39,10 +39,10 @@ from dataclasses import dataclass
 
 from uroboros.abstract_value import StateRole
 from uroboros.gse_code_lexicon import Lexicon
+from uroboros.gse_code_operators import build_raise
 from uroboros.gse_code_parse import Reader, Unread
 from uroboros.gse_code_tokens import Frame, Token
 from uroboros.terms import AtEvent, Lit, Op, Role, Term
-from uroboros.values import Raised
 
 VERB_ROLES = ("holder", "initially", "state_verb")
 TAKES = {
@@ -116,7 +116,7 @@ def _raise(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, .
     if frame.kind != "method" or not frame.result_role or end - i != 1 or reader.tokens[i].kind != "EXCEPTION":
         raise _Refusal("unparsed", reader.span(0, end))
     result = Role(frame.result_role, dict(frame.roles)[frame.result_role])
-    return (StateItem("obligation", "method", Op("eq", (result, Lit(Raised(str(reader.tokens[i].value)))))),)
+    return (StateItem("obligation", "method", build_raise(result, str(reader.tokens[i].value))),)
 
 
 def _condition(reader: Reader, frame: Frame, i: int, end: int) -> Term:
@@ -201,7 +201,7 @@ def _start(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, .
     for role in frame.state:
         if role.abstract not in EMPTY:
             raise _Refusal("type_mismatch", reader.span(i, end))
-        items.append(StateItem("obligation", "constructor", Op("eq", (AtEvent(role.name, "after"), Lit(_empty(role.abstract))))))
+        items.append(StateItem("obligation", "constructor", build_start(role)))
     return tuple(items)
 
 
@@ -223,7 +223,7 @@ def _keep(reader: Reader, frame: Frame, i: int, end: int) -> tuple[StateItem, ..
         chosen = tuple(role for role in frame.state if _names(words[0], role))
     else:
         raise _Refusal("unread_token", reader.span(i, end))
-    return tuple(StateItem("obligation", "method", Op("eq", (AtEvent(r.name, "after"), AtEvent(r.name, "before")))) for r in chosen)
+    return tuple(StateItem("obligation", "method", build_keep(r)) for r in chosen)
 
 
 def _names(word: str, role: StateRole) -> bool:
@@ -307,6 +307,44 @@ def _eq(role: StateRole, term: Term) -> Term:
     return Op("eq", (AtEvent(role.name, "after"), term))
 
 
+# The pure builders (Phase 2L, unit 6): the term of each outcome from its slots, shared by this reader and the neighborhood.
+
+def _before(role: StateRole) -> Term:
+    return AtEvent(role.name, "before")
+
+
+def build_store_map(role: StateRole, key: Term, value: Term) -> Term:
+    return _eq(role, Op("put", (_before(role), key, value)))
+
+
+def build_store_sequence(role: StateRole, item: Term) -> Term:
+    return _eq(role, Op("append", (_before(role), item)))
+
+
+def build_remove_map_set(role: StateRole, x: Term) -> Term:
+    return _eq(role, Op("delete", (_before(role), x)))
+
+
+def build_remove_sequence(role: StateRole) -> Term:
+    return _eq(role, Op("tail", (_before(role),)))
+
+
+def build_adjoin(role: StateRole, x: Term) -> Term:
+    return _eq(role, Op("adjoin", (_before(role), x)))
+
+
+def build_increment(role: StateRole, n: Term) -> Term:
+    return _eq(role, Op("add", (_before(role), n)))
+
+
+def build_start(role: StateRole) -> Term:
+    return _eq(role, Lit(_empty(role.abstract)))
+
+
+def build_keep(role: StateRole) -> Term:
+    return _eq(role, _before(role))
+
+
 def _store(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int]) -> Term:
     first, j = _phrase(reader, i, end)
     if _is(reader, j, end, "container"):
@@ -318,12 +356,12 @@ def _store(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int
             raise _Refusal("type_mismatch", whole)
         key = _parameter(reader, frame, second, role.element_sorts[0])
         value = _parameter(reader, frame, first, role.element_sorts[1])
-        return _eq(role, Op("put", (AtEvent(role.name, "before"), key, value)))
+        return build_store_map(role, key, value)
     noun = _destination(reader, j, end)
     role = _role(reader, frame, ("sequence",), noun, whole)
     if role.abstract != "sequence":
         raise _Refusal("type_mismatch", whole)
-    return _eq(role, Op("append", (AtEvent(role.name, "before"), _parameter(reader, frame, first, role.element_sorts[0]))))
+    return build_store_sequence(role, _parameter(reader, frame, first, role.element_sorts[0]))
 
 
 def _remove(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, int]) -> Term:
@@ -333,25 +371,24 @@ def _remove(reader: Reader, frame: Frame, i: int, end: int, whole: tuple[int, in
         if j != end:
             raise _Refusal("unparsed", reader.span(j, end))
         role = _role(reader, frame, ("sequence",), None, whole)
-        return _eq(role, Op("tail", (AtEvent(role.name, "before"),)))
+        return build_remove_sequence(role)
     noun, j = _phrase(reader, i, end)
     if j != end:
         raise _Refusal("unparsed", reader.span(j, end))
     role = _role(reader, frame, ("map", "set"), None, whole)
     held = role.element_sorts[0]
-    return _eq(role, Op("delete", (AtEvent(role.name, "before"), _parameter(reader, frame, noun, held))))
+    return build_remove_map_set(role, _parameter(reader, frame, noun, held))
 
 
 def _adds(reader: Reader, frame: Frame, label: str, i: int, end: int, whole: tuple[int, int]) -> Term:
     """One verb for the two: read by the abstract sort of the role it acts on, an adjoin on a set and an increment on a counter."""
     amount, j = _phrase(reader, i, end)
     role = _role(reader, frame, ("set",) if label == "ADJOIN" else ("counter", "set"), _destination(reader, j, end), whole)
-    before = AtEvent(role.name, "before")
     if role.abstract == "set":
-        return _eq(role, Op("adjoin", (before, _parameter(reader, frame, amount, role.element_sorts[0]))))
+        return build_adjoin(role, _parameter(reader, frame, amount, role.element_sorts[0]))
     if amount.kind != "INPUT":
         raise _Refusal("unread_token", amount.span)
-    return _eq(role, Op("add", (before, _parameter(reader, frame, amount, "int"))))
+    return build_increment(role, _parameter(reader, frame, amount, "int"))
 
 
 # The selector.

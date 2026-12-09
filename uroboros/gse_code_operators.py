@@ -48,6 +48,20 @@ PYTHON_OF: dict[str, Callable[[Any, Any], bool]] = {
 }
 COMPARISONS = tuple(PYTHON_OF)
 
+def build_return(result: terms.Term, value: terms.Term) -> terms.Term:
+    return terms.Op("eq", (result, value))
+
+
+def build_raise(result: terms.Term, exception: str) -> terms.Term:
+    return terms.Op("eq", (result, terms.Lit(values.Raised(exception))))
+
+
+def build_compare(subject: terms.Term, bound: terms.Term, name: str) -> terms.Term:
+    if name not in COMPARISONS:
+        raise ValueError(f"not a comparison: {name!r}")
+    return terms.Op(name, (subject, bound))
+
+
 Operation = Callable[[tuple, int, frozenset | None], "terms.Term | str"]
 
 
@@ -61,7 +75,7 @@ def _compare(subject: terms.Term, bound: terms.Term, sign: int, signs: frozenset
     name = COMPARISON_OF_SET.get(truth)
     if name is None:
         return "unparsed"
-    return terms.Op(name, (subject, bound))
+    return build_compare(subject, bound, name)
 
 
 def _compare_op(operands: tuple, sign: int, signs: frozenset | None) -> terms.Term | str:
@@ -89,7 +103,7 @@ def _between_op(operands: tuple, sign: int, signs: frozenset | None) -> terms.Te
 
 def _outcome_op(operands: tuple, sign: int, signs: frozenset | None) -> terms.Term | str:
     result, value = operands
-    return terms.Op("eq", (result, value))
+    return build_return(result, value)
 
 
 def _arithmetic_op(name: str) -> Operation:
