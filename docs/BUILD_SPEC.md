@@ -5001,7 +5001,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `reading_rulings.py` | 5: tokens to rulings; a complete reading to a ruling | Haiku | built |
 | `gse_code_state.py`, `gse_code_operators.py` | 6: the builders by slots, behaviour unchanged | Sonnet | built |
 | `reading_neighborhood.py` | 7: sites, anchors, shapes, seeds, the ring, `NONE`, the ceiling | Sonnet | not built |
-| `reading_premises.py` | 8: sorts, the examples, the answers, the affirmations | Haiku | not built |
+| `reading_premises.py` | 8: sorts, the examples, the answers, the affirmations | Haiku | built |
 | `reading_proposals.py` | 9: the 4B's clauses and formula proposal as candidates and rank | Haiku | not built |
 | `reading_tellings.py` | 10: the ternary hypotheses over a unit's examples | Haiku | not built |
 | `reading_ask.py`, `questions.py` | 11: survivors as peers, the separation, the question, the answer | Sonnet | not built |
