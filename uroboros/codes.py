@@ -121,8 +121,8 @@ TABLE: dict[tuple[str, str], Row] = {
     ('gse_reader', 'structured'): Row(
         'gse_reader',
         'structured',
-        "show a disagreement between GSE's structure and the proposal to the reviewer",
-        'independent reviewer',
+        'a candidate of origin gse when GSE produces a signed obligation: proposal kind, never a premise; until a producer maps its propositions, none is added',
+        'reading_proposals.py',
     ),
     ('gse_reader', 'unread'): Row(
         'gse_reader',

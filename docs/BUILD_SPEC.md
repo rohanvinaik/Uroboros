@@ -56,7 +56,7 @@ table and the source table there.
 | Proposal checker | unsupported_form | no candidate is added from this entry | `reading_proposals.py` |
 | Proposal checker | unlifted | no candidate is added from this entry | `reading_proposals.py` |
 | Proposal checker | type_mismatch | no candidate is added from this entry | `reading_proposals.py` |
-| GSE reader | structured | show a disagreement between GSE's structure and the proposal to the reviewer | independent reviewer |
+| GSE reader | structured | a candidate of origin `gse` when GSE produces a signed obligation: proposal kind, never a premise; until a producer maps its propositions, none is added | `reading_proposals.py` |
 | GSE reader | unread | none: carries no evidence (the informational zero) | none |
 | GSE reader | partial | none: carries no evidence (the informational zero) | none |
 | Solver | entailed | use the consequence to settle rivals | structure resolver |
@@ -5007,7 +5007,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `reading_doubts.py`, `confirm_acts.py` | 13: the confirmer's dissent as a doubt | Haiku | built |
 | `state.py`, `next_move.py`, `run.py`, `cli.py`, `record.py`, `episode.py`, `report.py`, `budget.py`, `confirm_acts.py`, the tests and fixtures that build a `State` or `Instruments` | 14: the one loop: closed sites in the state, the rounds, the 4B's proposals, the audit, the answers (one commit, the gate green) | Sonnet | built |
 | `review.py`, `budget.py`, `codes.py`, what `grep` finds uncalled, their tests | 15: what is retired | Sonnet | built |
-| the documents | 16: these rows and the rules that changed | Haiku | not built |
+| the documents | 16: these rows and the rules that changed | Haiku | built |
 | `tests/test_closure_acceptance.py` | 17: the acceptance of the phase | Sonnet | not built |
 
 #### Order of Phase 2L
