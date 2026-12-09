@@ -212,8 +212,8 @@ def test_a_site_that_ends_bounded_and_is_doubted_is_read_with_the_confirmers_cla
 
     doubted = sf.site_reading("s1", "bounded", module="docs", doubts=(Doubt("s1.k1", "omission", "quote"),))
     move = next_move(base(sites=(doubted,)))
-    assert (move.kind, move.warrant) == ("read", (("confirmer", "omission"),)) or move.kind == "read"
-    assert ("confirmer", "omission") in move.warrant
+    # the warrant is the closure pair of the ending and the confirmer pair of the doubt (rule 1): exactly these two, in this order
+    assert (move.kind, move.warrant) == ("read", (("closure", "bounded"), ("confirmer", "omission")))
 
 
 def test_a_decided_unit_with_no_audit_is_read_with_the_unit_named():
@@ -1198,3 +1198,23 @@ def test_the_slots_that_own_a_derived_state_test_are_the_methods_its_calls_name(
     (test,) = enrolled(current)
     slots = next_move_module._owning_slots(current, (test.obligation.id,))
     assert {slot.path for slot in slots} >= {("m", "Store", "put"), ("m", "Store", "get")}
+
+
+# Rule 3 of unit 14: abstain and bounded endings are named residuals that deliver and hand_back carry; a delivery that rests on one is a hand_back.
+
+@pytest.mark.parametrize("code", ["abstain", "bounded"])
+def test_a_delivery_that_would_rest_on_an_abstain_or_bounded_site_is_a_hand_back_naming_it(code):
+    resting = sf.site_reading("s1", code, module="docs", proposals=("clauses", "formula"))
+    move = next_move(passing(sites=(resting,)))
+    assert move.kind == "hand_back"
+    assert any(f"site s1.k1: {code}" in text for text in move.residuals)
+    assert any("s1.k1" in text and code in text and "rest" in text for text in move.residuals)
+
+
+@pytest.mark.parametrize("code", ["abstain", "bounded"])
+def test_a_delivery_that_does_not_rest_on_an_abstain_or_bounded_site_delivers_carrying_it_as_a_named_residual(code):
+    two = dataclasses.replace(brief(), spans=(Span("s1", 0, 10, "f returns n."), Span("s2", 11, 22, "g doubles.")))  # no obligation came from s2
+    apart = sf.site_reading("s2", code, module="docs", proposals=("clauses", "formula"))
+    move = next_move(passing(brief=two, sites=(sf.site_reading("s1", module="docs"), apart)))
+    assert move.kind == "deliver"
+    assert move.residuals == (f"site s2.k1: {code}",)

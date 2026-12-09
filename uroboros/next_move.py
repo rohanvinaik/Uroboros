@@ -1181,6 +1181,7 @@ def _delivery_blockers(state: State) -> tuple[str, ...]:
     if _pending_form_moves(state):
         blockers.append("a constructive form move is pending")
     blockers.extend(_bound_blockers(state))
+    blockers.extend(_site_blockers(state))
     blockers.extend(f"unobserved: {method} changes {role}; no observer method reads it, so no test can check the effect the brief states"
                     for method, role in unobserved(state, known_only=True))
     blockers.extend(_admission_blockers(state))
@@ -1191,6 +1192,17 @@ def _pending_form_moves(state: State) -> tuple[form_moves.Move, ...]:
     if state.incumbent is None or _form_exhausted(state):
         return ()
     return state.incumbent.moves
+
+
+def _site_blockers(state: State) -> tuple[str, ...]:
+    """A delivery rests on a site that ends abstain or bounded when an obligation the delivery is held to has the site's span as its provenance:
+    the sentence is only partly read and the code answers to the part that was (unit 14, rule 3). A site of a span no obligation came from is
+    only named."""
+    held = {ob.provenance.span for ob in state.obligations if ob.provenance.span is not None}
+    spans = {span.id: (span.start, span.end) for span in state.brief.spans}
+    return tuple(f"site {reading.site.id} ends {reading.ending.code}: the delivery would rest on it"
+                 for reading in state.sites
+                 if reading.ending.code in _BLOCKING_ENDINGS and spans.get(reading.site.span_id) in held)
 
 
 def _bound_blockers(state: State) -> tuple[str, ...]:
@@ -1238,12 +1250,31 @@ def _named_residuals(state: State) -> tuple[str, ...]:
                  if g.code in ("unsupported", "bounded"))
     found.extend(f"partition: bounded at {_probe_text(region.probe)} ({region.detail})"
                  for region in state.partition.regions if region.code == "bounded")
+    found.extend(site_residuals(state))
     return tuple(found)
 
 
 def _resolved_text(fate) -> str:
     witness = ", ".join(f"{name}={value!r}" for name, value in fate.witness or ())
     return f"{'.'.join(fate.function)} at {witness}: the chosen behaviour (the candidate's) is not expressible as an obligation"
+
+
+_BLOCKING_ENDINGS = ("abstain", "bounded")
+_RESIDUAL_ENDINGS = ("abstain", "silent", "proposed_only", "bounded")
+
+
+def site_residuals(state: State) -> tuple[str, ...]:
+    """The sites that end abstain, silent, proposed_only or bounded, named, with what each rests on; what only the 4B proposed is known by
+    nothing. A default's removals that took no effect are named too: they did not narrow."""
+    found: list[str] = []
+    for reading in state.sites:
+        ending = reading.ending
+        if ending.code in _RESIDUAL_ENDINGS:
+            found.append(f"site {reading.site.id}: {ending.code}" + (f": {ending.detail}" if ending.detail else ""))
+        if reading.closed.withheld:
+            names = sorted({r.premise_id for r in reading.closed.withheld})
+            found.append(f"site {reading.site.id}: default(s) {', '.join(names)} did not narrow (they left two or more readings, or none)")
+    return tuple(found)
 
 
 # 11. hand_back.

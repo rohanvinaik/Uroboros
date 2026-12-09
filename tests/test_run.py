@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from uroboros import budget, cli, clauses, confirm, episode, gse_reader, model_client, record, run, state
-from uroboros import example_compiler
+from uroboros import example_compiler, reading_doubts, reading_types
 from uroboros.brief import read_brief
 from uroboros.reader import ReaderResult
 from uroboros.terms import AtEvent, Op, Role
@@ -157,6 +157,8 @@ def test_the_same_obligations_and_statuses_whatever_the_confirmer_says(tmp_path,
 
 
 def test_a_dissent_is_a_doubt_the_obligation_stays_known_and_the_site_is_closed_again_with_the_wide_ring_and_the_tokens(tmp_path):
+    reference_run = made(tmp_path / "ref", PANTRY_BRIEF, PANTRY)
+    assert drive(reference_run) is None
     started = made(tmp_path, PANTRY_BRIEF, PANTRY, confirm=dissenting_on("[s2.1]"))
     assert drive(started) is None
     reading = sites_of(started)["s2.k1"]
@@ -164,7 +166,13 @@ def test_a_dissent_is_a_doubt_the_obligation_stays_known_and_the_site_is_closed_
     assert reading.ending.code == "resolved" and {ob.id: ob.status for ob in run.assemble(started).obligations}["s2.1"] == "known"
     premises = [p.id for p in reading.closed.premises]
     assert "s2.k1.read" not in premises and any(p.startswith("s2.k1.r") for p in premises)  # the complete reading is withdrawn: the tokens decide
-    assert any(c.obligation is not None and "doubt" in c.origins for c in reading.neighborhood.candidates) or reading.neighborhood.candidates
+    reference = sites_of(reference_run)["s2.k1"]
+    assert reading_doubts.ring_for(started.doubts, "s2.k1") != reading_doubts.ring_for((), "s2.k1")  # the doubted site has the wide ring
+    narrow = {c.key for c in reference.neighborhood.candidates}
+    added = [c for c in reading.neighborhood.candidates if c.key not in narrow]
+    assert len(reading.neighborhood.candidates) > len(reference.neighborhood.candidates) and added  # the wide ring adds candidates
+    assert all(c.origins & {"ring", "doubt"} for c in added) and any("doubt" in c.origins for c in added)
+    assert reading.neighborhood.candidates != reference.neighborhood.candidates
     assert entries(started, "doubt") and len(started.instruments.confirm.calls) == 1  # type: ignore[attr-defined]
     assert not started.instruments.clauses.calls and not started.instruments.propose.calls  # type: ignore[attr-defined]
 
@@ -182,7 +190,9 @@ def test_l1_the_site_ends_ask_the_questions_are_one_per_separating_probe_the_fir
     asking = sites_of(started)["s2.k1"]
     assert asking.ending.code == "ask" and len(asking.ending.survivors) == 2
     asked = [q for q in run.assemble(started).questions if q.peers]
-    assert len(asked) >= 1 and all(q.kappa == 1 for q in asked)
+    assert len(asked) == 6 and all(q.kappa == 1 for q in asked)  # one per separating probe (Acceptance 3 says six), each kappa 1
+    assert len({json.dumps(q.probe, sort_keys=True, default=repr) for q in asked}) == len(asked)  # no two questions share a probe
+    assert all(q.sentence == L1 and q.peers for q in asked)
     put = entries(started, "question")
     assert len(put) == 1 and put[0]["kappa"] == 1 and put[0]["text"].startswith(f'The sentence "{L1}" can mean:')
     assert not started.instruments.clauses.calls  # type: ignore[attr-defined]
@@ -241,16 +251,21 @@ def test_a_candidate_only_the_4b_proposed_is_never_known_and_never_a_premise(tmp
     from uroboros.checker import Entry
 
     def propose(brief, span, *, num_predict, timeout, previous=()):
-        entry = Entry(span.id, "required", "m.Pantry.count", None, "expr", "result >= 0", None)
+        entry = Entry(span.id, "required", "m.Pantry.add", None, "expr", "amount == amount", None)
         return ReaderResult("reader", "proposed", (entry,), REPLY)
 
     started = made(tmp_path, f"{S1P} {SILENT}", PANTRY, clauses=lambda *a, **k: clauses.ClausesResult(clauses.SOURCE, "unattested", (), REPLY),
                    propose=propose, confirm=confirming)
     drive(started)
     reading = sites_of(started)["s2.k1"]
-    proposed = [c for c in reading.neighborhood.candidates if c.obligation is not None]
-    assert [c.origins for c in proposed] == [frozenset({"formula"})]
-    assert reading.ending.code != "resolved" and state.confirmed(run.assemble(started)) == run.assemble(started).obligations[:1]
+    candidates = reading.neighborhood.candidates
+    proposed = [c for c in candidates if c.obligation is not None]
+    assert [c.origins for c in proposed] == [frozenset({"formula"})] and len(candidates) == 2  # the one the 4B added, beside NONE
+    assert proposed[0].key == "required|True|(amount == amount)" and proposed[0].obligation.status == "proposed"
+    assert (reading.ending.code, reading.ending.status) == ("silent", None)  # the planner finds it agreeing with NONE; NONE represents the class
+    assert reading.ending.survivors == (proposed[0].id.replace("c1", "c0"),) and f"{proposed[0].id} equivalent to" in reading.ending.detail
+    assert not any(proposed[0].id in p.affirms for p in reading.closed.premises) and not reading.closed.removals  # no premise affirms or removes it
+    assert state.confirmed(run.assemble(started)) == run.assemble(started).obligations[:1]
     assert [ob.id for ob in run.assemble(started).obligations] == ["s1.1"]  # only the declared start is known; nothing the 4B proposed
 
 
@@ -354,5 +369,43 @@ def test_a_doubted_site_never_resolves_on_a_candidate_only_the_widened_ring_adde
     assert drive(started) is None
     reading = sites_of(started)["s2.k1"]
     survivor = next(c for c in reading.closed.candidates if c.id == reading.ending.survivors[0])
-    assert survivor.origins & {"read", "generated", "ring"} and "ring" in survivor.origins | {"ring"}
+    assert survivor.origins & set(reading_types.DETERMINISTIC_ORIGINS) and survivor.origins != {"doubt"}  # represented by its deterministic member
+    assert "doubt" not in survivor.origins or survivor.origins & set(reading_types.DETERMINISTIC_ORIGINS)
     assert survivor.key.endswith("put(quantities@before, name, amount))")
+
+
+# Closure re-run to a fixed point (L-S6, rule 3): rounds, and bounded when the bound 1 + candidates is reached with a site still changing.
+
+def test_rounds_stop_at_the_first_round_that_resolves_what_the_last_read():
+    seen: list[tuple[dict, frozenset]] = []
+
+    def step(known, changing):
+        seen.append((known, changing))
+        return [min(len(seen), 2)]  # the second round resolves what the first resolved
+
+    found = run.rounds({"a": 0}, step, lambda found: {"a": found[0]}, 10)
+    assert found == [2] and [changing for _known, changing in seen] == [frozenset()] * 3
+    assert [known for known, _ in seen] == [{"a": 0}, {"a": 1}, {"a": 2}]
+
+
+def test_rounds_that_never_settle_stop_at_the_bound_and_close_the_changing_sites_once_more_bounded():
+    seen: list[frozenset] = []
+
+    def step(known, changing):
+        seen.append(changing)
+        return [len(seen)]  # every round resolves something new
+
+    found = run.rounds({"a": 0, "b": 0}, step, lambda found: {"a": found[0], "b": 0}, 4)
+    assert len(seen) == 1 + 4 + 1 and seen[:-1] == [frozenset()] * 5 and seen[-1] == frozenset({"a"})  # b never changed
+    assert found == [6]
+
+
+def test_rounds_that_settle_on_the_last_permitted_round_are_not_bounded():
+    seen: list[frozenset] = []
+
+    def step(known, changing):
+        seen.append(changing)
+        return [min(len(seen), 3)]
+
+    run.rounds({"a": 0}, step, lambda found: {"a": found[0]}, 3)
+    assert all(not changing for changing in seen)

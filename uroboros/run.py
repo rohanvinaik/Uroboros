@@ -636,8 +636,16 @@ def _close_sites(run: Run, key: str) -> Closing:
                                             reading_types.Snapshot(brief, examples, (), ceiling))
              for _span, site, hood in entries}
     base_known = _base_known(entries, bases)
-    closed_sites = [_close_site(run, span, site, hood, bases[site.id], base_known, brief, lexicon, examples, ceiling)
-                    for span, site, hood in entries]
+
+    def step(known: dict[str, Any], changing: frozenset[str]) -> list:
+        return [_close_site(run, span, site, hood, bases[site.id], known, brief, lexicon, examples, ceiling, site.id in changing)
+                for span, site, hood in entries]
+
+    def known_of(found: list) -> dict[str, Any]:
+        return _base_known(entries, {item[0].site.id: item[0].closed for item in found})
+
+    bound = 1 + sum(len(hood.candidates) for _span, _site, hood in entries)
+    closed_sites = rounds(base_known, step, known_of, bound)
     readings = tuple(item[0] for item in closed_sites)
     return Closing(
         sites=readings,
@@ -648,6 +656,24 @@ def _close_sites(run: Run, key: str) -> Closing:
         bases=bases,
         digest=key,
     )
+
+
+def rounds(start: dict[str, Any], step: Callable[[dict[str, Any], frozenset[str]], list], known_of: Callable[[list], dict[str, Any]],
+           bound: int) -> list:
+    """Closure re-run to a fixed point (L-S6): each round closes every site reading the base and what the rounds before resolved (a site once resolved stays in the base, so the sets only
+    grow and the rounds cannot flip each other); it stops when a
+    round resolves the same (the fixed point) or after `bound` rounds, and then the sites still changing are closed once more with `bounded`."""
+    known = start
+    found = step(known, frozenset())
+    for _ in range(bound):
+        following = {**known, **known_of(found)}
+        if following == known:
+            return found
+        known = following
+        found = step(known, frozenset())
+    following = {**known, **known_of(found)}
+    changing = frozenset(site_id for site_id in following.keys() | known.keys() if following.get(site_id) != known.get(site_id))
+    return step(known, changing) if changing else found
 
 
 def _dedup(found: tuple) -> tuple:
@@ -674,7 +700,8 @@ def _base_known(entries: list, bases: dict[str, reading_types.Closed]) -> dict[s
 
 
 def _close_site(run: Run, span: Span, site: reading_neighborhood.Site, hood: reading_neighborhood.Neighborhood, base: reading_types.Closed,
-                base_known: dict[str, Any], brief: Brief, lexicon: Lexicon, examples: tuple, ceiling: int) -> tuple:
+                base_known: dict[str, Any], brief: Brief, lexicon: Lexicon, examples: tuple, ceiling: int,
+                changing: bool = False) -> tuple:
     """(the SiteReading, its closure questions, the admitted candidate of a collision, the examples that collision lifted)."""
     others = tuple(ob for site_id, ob in base_known.items() if site_id != site.id)
     snapshot = reading_types.Snapshot(brief, examples, others, ceiling)
@@ -683,7 +710,7 @@ def _close_site(run: Run, span: Span, site: reading_neighborhood.Site, hood: rea
     survivors = tuple(by_id[sid] for sid in closed.survivors)
     undecided = reading_premises.undecided_examples(survivors, examples, snapshot) if examples and survivors else ()
     found, _bounded = reading_ask.verdicts(survivors, snapshot, snapshot.known) if len(survivors) >= 2 else ({}, False)
-    ending = _represented(closed, reading_endings.ending_of(closed, found, hood.bounded or bool(undecided)), found)
+    ending = _represented(closed, reading_endings.ending_of(closed, found, hood.bounded or bool(undecided) or changing), found)
     conflict, admitted, lifted = (None, None, ())
     if ending.code == "certified_none":
         conflict, admitted, lifted = _conflict(span, site, closed, base, tuple(base_known.values()), brief, examples, ceiling)

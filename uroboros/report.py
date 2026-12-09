@@ -49,7 +49,7 @@ import json
 from dataclasses import asdict, dataclass
 
 from uroboros import codes, detective_adapter, questions, restatement, state_model
-from uroboros.next_move import tests_for
+from uroboros.next_move import site_residuals, tests_for
 from uroboros.obligations import Obligation
 from uroboros.state import (State, confirmed, default_obligations, defaults_in_force, pending_questions, restated,
                             suspensions, unit_obligations, unobserved)
@@ -192,23 +192,6 @@ def _settled_spans(state: State) -> tuple[tuple[str, str, str], ...]:
                  for reading in state.sites if reading.ending.code == "resolved" and reading.site.detail.startswith("non_bearing"))
 
 
-_RESIDUAL_ENDINGS = ("abstain", "silent", "proposed_only", "bounded")
-
-
-def _site_residuals(state: State) -> tuple[str, ...]:
-    """The sites that end abstain, silent, proposed_only or bounded, named, with what each rests on; what only the 4B proposed is known by
-    nothing. A default's removals that took no effect are named too: they did not narrow."""
-    found: list[str] = []
-    for reading in state.sites:
-        ending = reading.ending
-        if ending.code in _RESIDUAL_ENDINGS:
-            found.append(f"site {reading.site.id}: {ending.code}" + (f": {ending.detail}" if ending.detail else ""))
-        if reading.closed.withheld:
-            names = sorted({r.premise_id for r in reading.closed.withheld})
-            found.append(f"site {reading.site.id}: default(s) {', '.join(names)} did not narrow (they left two or more readings, or none)")
-    return tuple(found)
-
-
 def _closures(state: State) -> tuple[tuple[str, str, str, tuple[str, ...]], ...]:
     """Per site, in span order: the sentence, the ending, and the removals that decided it grouped by source and cause (how many candidates each
     took out), then what rests on a proposal; never a score."""
@@ -319,7 +302,7 @@ def _residuals(state: State) -> tuple[str, ...]:
                 for r in state.partition.regions if r.code == "bounded")
         + _two_sign_unbuilt_texts(state)
         + _example_check_texts(state)
-        + _site_residuals(state)
+        + site_residuals(state)
     )
 
 
