@@ -241,5 +241,5 @@ def test_check_4_both_sentences_are_read_and_the_collision_question_is_asked(col
 
 # Check 5. Nothing downstream of the reader changes: the three earlier acceptance files pass in the same run of the suite.
 
-def test_check_5_the_code_table_count_is_140():
-    assert len(codes.TABLE) == 140
+def test_check_5_the_code_table_count_is_137():
+    assert len(codes.TABLE) == 137

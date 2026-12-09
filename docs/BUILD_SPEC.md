@@ -48,20 +48,17 @@ table and the source table there.
 | Brief | stated | the site is settled; its rivals are refuted by authority | structure resolver |
 | Brief | open | the site is open; its rivals go to the person | `ask` |
 | Brief | conflict | resolve the conflict with the person | `ask` |
-| Reader | proposed | check the proposal | `checker.py` |
-| Reader | abstained | check the abstention | `review.py` |
-| Proposal checker | admitted | review the proposal against its span | `review.py` |
-| Proposal checker | syntax | re-propose for the span | `read` |
-| Proposal checker | undeclared_call | re-propose for the span | `read` |
-| Proposal checker | unsupported_form | re-propose for the span | `read` |
-| Proposal checker | unlifted | re-propose for the span | `read` |
-| Proposal checker | type_mismatch | re-propose for the span | `read` |
+| Reader | proposed | the entry, checked, joins the neighborhood as a candidate, proposal kind | `checker.py` |
+| Reader | abstained | no candidate is added | `reading_proposals.py` |
+| Proposal checker | admitted | the proposal joins the neighborhood as a candidate | `reading_proposals.py` |
+| Proposal checker | syntax | no candidate is added from this entry | `reading_proposals.py` |
+| Proposal checker | undeclared_call | no candidate is added from this entry | `reading_proposals.py` |
+| Proposal checker | unsupported_form | no candidate is added from this entry | `reading_proposals.py` |
+| Proposal checker | unlifted | no candidate is added from this entry | `reading_proposals.py` |
+| Proposal checker | type_mismatch | no candidate is added from this entry | `reading_proposals.py` |
 | GSE reader | structured | show a disagreement between GSE's structure and the proposal to the reviewer | independent reviewer |
 | GSE reader | unread | none: carries no evidence (the informational zero) | none |
 | GSE reader | partial | none: carries no evidence (the informational zero) | none |
-| Independent reviewer | confirmed | the obligation is confirmed by this check; with its unit's confirmation it becomes known, with the brief span as authority; it may be a premise | solver |
-| Independent reviewer | dissent | the span is read again, one rung down | `read` |
-| Independent reviewer | abstained | the proposal stays proposed, never a premise; the span's obligation is open intent | `ask` |
 | Solver | entailed | use the consequence to settle rivals | structure resolver |
 | Solver | refuted | use the consequence to settle rivals | structure resolver |
 | Solver | undetermined | the site is open; ask | `ask` |
@@ -129,7 +126,7 @@ table and the source table there.
 | Transition comparator | same_rung | change approach: repair with the previous realization excluded | `repair` |
 | Transition comparator | rung_down | reject the candidate, keep the incumbent, and repair with that realization excluded; hand back if nothing new can be excluded | `repair`, `hand_back` |
 | Run record | repeated_request | change the move: repair with the previous realization excluded, else hand back | `repair`, `hand_back` |
-| Controller | read | the span is read, or read again one rung down (the deterministic reader, else the 4B's clauses, else the 4B's formula proposal); the units that are due are confirmed | `gse_code.py`, `clauses.py`, `reader.py`, `confirm.py` |
+| Controller | read | the sites of the spans that need it are closed; the 4B's clauses and formula proposal are asked only where L-S12 says; the units that are due are audited by the confirmer | `gse_code.py`, `clauses.py`, `reader.py`, `confirm.py` |
 | Controller | ask | put the highest-κ question to the person | `questions.py` |
 | Controller | construct | issue the first request | `render_enforcement.py`, `render_request.py` |
 | Controller | repair | name the semantic step in the request | `render_enforcement.py`, `render_request.py` |
@@ -166,27 +163,27 @@ table and the source table there.
 | Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
 | Example compiler | type_mismatch | refuse to start, naming the line | `cli.py` |
 | Example compiler | contradiction | refuse to start, naming both examples' lines | `cli.py` |
-| Example check | consistent | the reading allows the example's outcome (or the readings are inconsistent among themselves: Phase 2S's collision); go on to confirmation | `confirm.py` |
-| Example check | contradicts_example | refuse the reading, naming the example's lines; the spans that decide it go down the ladder | `read` |
-| Example check | bounded | the check was cut by the ceiling: not settled, so the unit is not confirmed on this pass; the readings stay proposed, a named residual, and the pass counts against the reading budget | `read` |
-| Example check | unsupported_query | the solver could not take the example's outcome as a query: handled as `bounded` | `read` |
-| Example check | not_decidable | the reading cannot be decided from the example's public calls (it reads a state role or an event): a named residual of the check, not `consistent`, and it does not block confirmation; the confirmer and the observer judge it | `confirm.py` |
-| Example check | defeats_default | the example contradicts the readings only through a frame default: the default is suspended and reported, the reading stands | `confirm.py`, `report.py` |
-| Deterministic reader | read | the obligations are proposed, each with its clause; the unit's confirmer judges them | `confirm.py` |
-| Deterministic reader | non_bearing | the span states no requirement the reader sees: check the abstention | `review.py` |
-| Deterministic reader | refused | the 4B restates the span as clauses | `clauses.py` |
-| Clauses | proposed | each clause goes through the deterministic reader | `gse_code.py` |
-| Clauses | abstained | check the abstention | `review.py` |
-| Clauses | unattested | re-propose for the span: a clause cites words the span does not hold | `read` |
+| Example check | consistent | the candidate stands | `confirm.py` |
+| Example check | contradicts_example | the candidate is removed, cause: the example's lines | `read` |
+| Example check | bounded | the candidate is not removed and the site is `bounded` | `read` |
+| Example check | unsupported_query | the candidate is not removed and the site is `bounded` | `read` |
+| Example check | not_decidable | the candidate stands; a named residual | `confirm.py` |
+| Example check | defeats_default | the candidate stands; the default is suspended and reported | `confirm.py`, `report.py` |
+| Deterministic reader | read | the obligations are the site's complete reading, a strict premise; the unit's confirmer is a second reader and promotes nothing | `confirm.py` |
+| Deterministic reader | non_bearing | the reader's affirmation that the span states nothing: a premise that affirms NONE | `reading_rulings.py` |
+| Deterministic reader | refused | the span is not refused: its recognised tokens rule, its seeds are generated, and closure decides | `reading_closure.py` |
+| Clauses | proposed | each clause goes through the deterministic reader and its obligations join the neighborhood as candidates, proposal kind | `gse_code.py`, `reading_proposals.py` |
+| Clauses | abstained | no candidate is added | `reading_proposals.py` |
+| Clauses | unattested | no candidate is added from this reply; ask again within the reading budget | `read` |
 | Clauses | skipped | the span goes to the formula rung; the detail names why (no callable to read the clauses for) | `read` |
-| Confirmer | confirmed | the unit's proposed obligations become known | solver |
-| Confirmer | abstained | the obligations stay proposed; open intent | `ask` |
-| Confirmer | unattested | the dissent is not acted on; confirm again, within the reading budget | `read` |
-| Confirmer | addition | the spans of the quoted restatement lines are read again, one rung down | `read` |
-| Confirmer | omission | the spans that hold the quoted brief words are read again, one rung down | `read` |
-| Confirmer | contradiction | both sets of spans are read again, one rung down | `read` |
-| Confirmer | decided_but_open | the spans of the quoted restatement lines are read again, one rung down | `read` |
-| Confirmer | open_but_decided | the spans that hold the quoted brief words are read again, one rung down | `read` |
+| Confirmer | confirmed | recorded; changes no status | `record.py` |
+| Confirmer | abstained | recorded | `record.py` |
+| Confirmer | unattested | not acted on | `record.py` |
+| Confirmer | addition | a doubt at the spans the dissent names: the site's complete reading loses its standing and its ring is widened | `reading_doubts.py` |
+| Confirmer | omission | a doubt at the spans the dissent names: the site's complete reading loses its standing and its ring is widened | `reading_doubts.py` |
+| Confirmer | contradiction | a doubt at the spans the dissent names: the site's complete reading loses its standing and its ring is widened | `reading_doubts.py` |
+| Confirmer | decided_but_open | a doubt at the spans the dissent names: the site's complete reading loses its standing and its ring is widened | `reading_doubts.py` |
+| Confirmer | open_but_decided | a doubt at the spans the dissent names: the site's complete reading loses its standing and its ring is widened | `reading_doubts.py` |
 | Confirmer | carried | none; the unit's other readings stand confirmed (a teacher's answer replaced one reading; the record names the source `answer`) | `state.py` |
 
 The same code name can appear under two sources (`admitted`, `bounded`, `unreached`, `out_of_scope`). The key is
@@ -5009,7 +5006,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `reading_conflict.py`, `example_check.py`, `obligations.py` | 12: a certified nothing handed to the collision repair | Sonnet | built |
 | `reading_doubts.py`, `confirm_acts.py` | 13: the confirmer's dissent as a doubt | Haiku | built |
 | `state.py`, `next_move.py`, `run.py`, `cli.py`, `record.py`, `episode.py`, `report.py`, `budget.py`, `confirm_acts.py`, the tests and fixtures that build a `State` or `Instruments` | 14: the one loop: closed sites in the state, the rounds, the 4B's proposals, the audit, the answers (one commit, the gate green) | Sonnet | built |
-| `review.py`, `budget.py`, `codes.py`, what `grep` finds uncalled, their tests | 15: what is retired | Sonnet | not built |
+| `review.py`, `budget.py`, `codes.py`, what `grep` finds uncalled, their tests | 15: what is retired | Sonnet | built |
 | the documents | 16: these rows and the rules that changed | Haiku | not built |
 | `tests/test_closure_acceptance.py` | 17: the acceptance of the phase | Sonnet | not built |
 

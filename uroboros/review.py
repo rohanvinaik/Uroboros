@@ -1,10 +1,7 @@
-"""The reviewer: a fresh call that judges whether one proposed obligation says what its sentence says (docs/RULINGS,
-2026-12-04 approval of the L2 reviewer; docs/BUILD_SPEC.md, L2).
+"""The renderers of a proposed obligation as Python-shaped text (docs/BUILD_SPEC.md, L2; Phase 2L unit 15 retired the per-span
+reviewer, the abstention check and their prompts: the module keeps the rendering that other modules import).
 
-Frozen interface (L2, part 2):
-    ReviewResult(source, code, reason, reply): frozen dataclass. source is "reviewer" for a verdict (code "confirmed",
-        "dissent" or "abstained", with a one-sentence reason) or "writer" on an instrument fault (code is the model
-        client's writer code). reason is "" on a fault.
+Frozen interface:
     input_names(brief, obligation) -> tuple: the declared parameter names of the obligation's scope callable.
     render_proposal(obligation, inputs=()) -> str: the proposal as Python-shaped text. An Obligation gives lines "sign:",
         "scope:" (dotted path, " at <event>" when anchored), "when:" (omitted when the applicability is Lit(True)) and
@@ -13,70 +10,16 @@ Frozen interface (L2, part 2):
         sign. A HistoryObligation gives "sign:", "scope:", the history as straight-line Python, then "grounding:"
         with one line per role "<role> = <witness value>", and a line that says each role stands for any value of its
         sort, so the history is read for all such values.
-    example_turns() -> list[dict]: the two fixed example pairs before the real user message: area over width and height, confirmed;
-        remaining over total and used, subtracted the other way, dissent.
-    review_messages(brief, span, obligation, gse=None) -> list[dict]: a fresh conversation: the system message, the example pairs, then
-        the user message. The user message holds only the span
-        text, the declarations as Python headers and render_proposal(obligation, input_names(...)). It never holds the reader's messages
-        or reply. GSE is a cross-check for the reviewer (BUILD_SPEC, Codes and wiring): when gse_disagrees (GSE recovered a
-        Conditional, a structured result with a proposition of kind "Conditional", and the proposal is an expression
-        obligation whose applicability is Lit(True)) the message ends with GSE_CONDITION_LINE, "A structural reader found a
-        condition in this sentence; the proposal states none." Nothing else is a disagreement: a result with no Conditional
-        is not evidence of no condition, and unread and partial carry no evidence (the lead's decision).
-    review_schema() -> dict: the JSON schema for the Ollama format field, required "verdict" and "reason".
-    abstention_messages(brief, span) -> list[dict]: a reader's abstention is a proposal ("this sentence states no requirement on the
-        code") and is checked (Rohan, 2026-12-05: "anything that the small agent does should be checked"; the lead's decision). The
-        check is a direct question as its own fresh call: ABSTENTION_SYSTEM, then the sentence and the declarations; no example turns.
-        The held-out evaluation (BUILD_SPEC) rejected asking the reviewer to judge the proposal.
-    review_abstention(brief, span, *, num_predict, timeout, chat=model_client.chat) -> ReviewResult. The reply is {answer, reason}
-        (abstention_schema): yes is dissent, no is confirmed, unsure is abstained; a fault or a malformed reply as in review.
-    review(brief, span, obligation, *, num_predict, timeout, gse=None, chat=model_client.chat) -> ReviewResult. A reply that is
-        not "replied" is a writer fault. A reply that is not valid JSON of the schema's shape is an instrument fault:
-        source "writer", code "unavailable".
+    history_lines(history) -> list[str]: the history as straight-line Python.
 
 Standard library only.
 """
 
-import json
-from dataclasses import dataclass
-from typing import NamedTuple
-
-from uroboros import histories, model_client, obligations
-from uroboros.brief import Brief, Span
-from uroboros.gse_reader import GseResult
-from uroboros.reader import declaration_headers
+from uroboros import histories, obligations
+from uroboros.brief import Brief
 from uroboros.terms import Lit, Op, Role
 from uroboros.values import Raised
 from uroboros.proposal_expr import render_term
-
-VERDICTS: tuple[str, ...] = ("confirmed", "dissent", "abstained")
-
-_SYSTEM = (
-    "The sentence is the authority. Never judge whether the sentence is a good or correct requirement; judge only "
-    "whether the proposal says what the sentence says. "
-    "Read the proposal line by line. "
-    "Answer dissent when any line states something the sentence does not say, when the sentence states something "
-    "that no line covers, or when a line contradicts the sentence, including a sign that differs from the sentence's. "
-    "Answer confirmed when every line says what the sentence says and no part of the sentence is left uncovered. "
-    "Answer abstained if you cannot decide. "
-    "Name the line that decides the verdict in one sentence of reason."
-)
-
-ABSTENTION_SYSTEM = (
-    "You read one sentence from a request for Python code. Decide one thing: does the sentence state anything the code must do "
-    "or must not do \u2014 a value it returns, a condition it checks, an error it raises, a change it makes, a limit it keeps? "
-    "Answer yes if it does. Answer no if the sentence only describes background, purpose, history, users or the kind of data, "
-    "and states nothing the code itself must do. Answer unsure if you cannot decide. Give one sentence of reason."
-)
-_ANSWERS = {"yes": "dissent", "no": "confirmed", "unsure": "abstained"}
-
-
-@dataclass(frozen=True)
-class ReviewResult:
-    source: str
-    code: str
-    reason: str
-    reply: model_client.Reply
 
 
 def input_names(brief: Brief, obligation) -> tuple[str, ...]:
@@ -110,143 +53,6 @@ def _raised_name(body) -> str | None:
         if isinstance(role, Role) and isinstance(literal, Lit) and isinstance(literal.value, Raised):
             return literal.value.exception
     return None
-
-
-GSE_CONDITION_LINE = "A structural reader found a condition in this sentence; the proposal states none."
-
-
-def gse_disagrees(obligation, gse: GseResult | None) -> bool:
-    """GSE's structure disagrees with the proposal when GSE recovered a Conditional (a structured result with a
-    proposition of kind "Conditional") and the proposal is an expression obligation whose applicability is Lit(True). A
-    result with no Conditional is not evidence of no condition, and unread and partial carry no evidence: nothing else is
-    a disagreement (the lead's decision; the source table: GSE can establish the structure it recovers, not the sign)."""
-    if gse is None or gse.code != "structured" or not isinstance(obligation, obligations.Obligation):
-        return False
-    return obligation.applicability == Lit(True) and any(p.get("kind") == "Conditional" for p in gse.propositions)
-
-
-class _Example(NamedTuple):
-    module: str
-    source: str
-    sentence: str
-    scope: str
-    body: str
-    verdict: dict[str, str]
-
-
-_EXAMPLES: tuple[_Example, ...] = (
-    _Example("g", "def area(width: int, height: int) -> int: ...\n", "area returns width times height.", "g.area",
-             "result == width * height",
-             {"verdict": "confirmed",
-              "reason": "The result equals width times height, which is what the sentence says area returns."}),
-    _Example("h", "def remaining(total: int, used: int) -> int: ...\n", "remaining returns total minus used.", "h.remaining",
-             "result == used - total",
-             {"verdict": "dissent",
-              "reason": "The sentence says total minus used; the proposal subtracts in the other order."}),
-)
-
-
-def example_turns() -> list[dict]:
-    """The fixed worked examples, each a prior user/assistant pair (the lead's decision, 2026-12-05; Rohan: "Yes, approved"): a
-    confirmation (area) and a dissent (remaining, subtracted in the other order). Each user message is built by review_messages'
-    own rendering over a function of no tested brief. The reviewer stays a fresh call: nothing of the run is in them."""
-    from uroboros.brief import read_brief
-    from uroboros.checker import Entry, check
-
-    turns: list[dict] = []
-    for example in _EXAMPLES:
-        brief = read_brief(example.sentence, example.module, example.source)
-        obligation = check(Entry("s1", "required", example.scope, None, "expr", example.body, None), brief, 1).obligation
-        turns.append({"role": "user", "content": _user_message(brief, brief.spans[0], obligation, None)})
-        turns.append({"role": "assistant", "content": json.dumps(example.verdict)})
-    return turns
-
-
-def review_messages(brief: Brief, span: Span, obligation, gse: GseResult | None = None) -> list[dict]:
-    return [{"role": "system", "content": _SYSTEM}, *example_turns(),
-            {"role": "user", "content": _user_message(brief, span, obligation, gse)}]
-
-
-def abstention_messages(brief: Brief, span: Span) -> list[dict]:
-    """The question put as its own fresh call, no example turns (lead's decision, from the held-out evaluation)."""
-    user = f"Sentence:\n{span.text}\n\nDeclarations:\n```python\n{declaration_headers(brief.declarations)}\n```"
-    return [{"role": "system", "content": ABSTENTION_SYSTEM}, {"role": "user", "content": user}]
-
-
-def abstention_schema() -> dict:
-    return {
-        "type": "object",
-        "properties": {"answer": {"type": "string", "enum": list(_ANSWERS)}, "reason": {"type": "string"}},
-        "required": ["answer", "reason"],
-    }
-
-
-def _user_message(brief: Brief, span: Span, obligation, gse: GseResult | None) -> str:
-    parts = [
-        f"Sentence:\n{span.text}",
-        f"Declarations:\n```python\n{declaration_headers(brief.declarations)}\n```",
-        f"Proposed obligation:\n{render_proposal(obligation, input_names(brief, obligation))}",
-    ]
-    if gse_disagrees(obligation, gse):
-        parts.append(GSE_CONDITION_LINE)
-    return "\n\n".join(parts)
-
-
-def review_schema() -> dict:
-    return {
-        "type": "object",
-        "properties": {
-            "verdict": {"type": "string", "enum": list(VERDICTS)},
-            "reason": {"type": "string"},
-        },
-        "required": ["verdict", "reason"],
-    }
-
-
-def review(brief: Brief, span: Span, obligation, *, num_predict: int, timeout: float, gse: GseResult | None = None,
-           chat=model_client.chat) -> ReviewResult:
-    return _verdict(chat(review_messages(brief, span, obligation, gse), num_predict=num_predict, timeout=timeout,
-                         format=review_schema(), think=False))
-
-
-def review_abstention(brief: Brief, span: Span, *, num_predict: int, timeout: float, chat=model_client.chat) -> ReviewResult:
-    """yes (the sentence states a requirement) is dissent from the abstention, no is confirmed, unsure is abstained."""
-    reply = chat(abstention_messages(brief, span), num_predict=num_predict, timeout=timeout, format=abstention_schema(),
-                 think=False)
-    if reply.code != "replied":
-        return ReviewResult("writer", reply.code, "", reply)
-    try:
-        data = json.loads(reply.text)
-    except ValueError:
-        data = None
-    answer = data.get("answer") if isinstance(data, dict) else None
-    reason = data.get("reason") if isinstance(data, dict) else None
-    if answer not in _ANSWERS or not isinstance(reason, str):
-        return ReviewResult("writer", "unavailable", "", reply)
-    return ReviewResult("reviewer", _ANSWERS[answer], reason, reply)
-
-
-def _verdict(reply: model_client.Reply) -> ReviewResult:
-    if reply.code != "replied":
-        return ReviewResult("writer", reply.code, "", reply)
-    verdict = _parse_reply(reply.text)
-    if verdict is None:
-        return ReviewResult("writer", "unavailable", "", reply)
-    code, reason = verdict
-    return ReviewResult("reviewer", code, reason, reply)
-
-
-def _parse_reply(text: str) -> tuple[str, str] | None:
-    try:
-        data = json.loads(text)
-    except ValueError:
-        return None
-    if not isinstance(data, dict):
-        return None
-    verdict, reason = data.get("verdict"), data.get("reason")
-    if verdict not in VERDICTS or not isinstance(reason, str):
-        return None
-    return verdict, reason
 
 
 def _scope_text(obligation) -> str:

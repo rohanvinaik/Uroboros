@@ -4,7 +4,7 @@ L7, the budget.py row, and Budgets; docs/SEMANTIC_COMPUTER.md, The controller's 
 Whose decision each rule is. Rohan's words: "σ is the budget. There are no fixed counts." (BUILD_SPEC, Budgets, from his
 rulings of 2026-12-04: "Budget is based on how complex the task is ... σ is *literally* a complexity metric."); the
 stop rules are "as many consecutive non-progress attempts as σ remaining" (construction), "as many ... re-proposals as
-there are spans still unconfirmed" (reading) and "as many ... moves as there are constructive regions remaining" (form);
+there are spans still unconfirmed" (reading; retired by Phase 2L, which has no reading counter) and "as many ... moves as there are constructive regions remaining" (form);
 the solver's and planner's bound is "an instrument ceiling, not a task budget ... which budget.py reads and record.py
 records" (BUILD_SPEC, Budgets); "never doubled without bound" (prompt 234). The lead's decisions, not Rohan's rulings:
   - σ remaining is the minimum cover of the separating rivals not yet refuted on the incumbent (the definition is the
@@ -21,10 +21,10 @@ Frozen interface (L7, unit 2):
         integer, is a ValueError naming both ways to declare it.
     sigma_remaining(plan, refuted, ceiling) -> (size, exact). The minimum cover of the separating rivals of the plan whose
         ids are not in refuted, by separators.unit_cover (the planner's own cover).
-    Counters(construction, reading, form): consecutive non-progress counts, each 0 at the start.
-    after_construction / after_reading / after_form(counters, progressed) -> Counters.
-    construction_exhausted(counters, sigma_remaining), reading_exhausted(counters, unconfirmed_spans),
-    form_exhausted(counters, constructive_regions) -> bool.
+    Counters(construction, form): consecutive non-progress counts, each 0 at the start. There is no reading counter: the 4B is
+        asked at most once per site per source and at most once more per doubt (Phase 2L, L-S12), so the reading is bounded by the sites.
+    after_construction / after_form(counters, progressed) -> Counters.
+    construction_exhausted(counters, sigma_remaining), form_exhausted(counters, constructive_regions) -> bool.
     reply_allowance(slots_text) -> int.
 
 Standard library and uroboros.separators only.
@@ -117,7 +117,6 @@ def _register(registry: list[separators.Probe], probe: separators.Probe) -> int:
 @dataclass(frozen=True)
 class Counters:
     construction: int = 0  # consecutive non-progress construction attempts
-    reading: int = 0  # consecutive non-progress re-proposals
     form: int = 0  # consecutive non-progress form moves
 
 
@@ -128,12 +127,6 @@ def _bump(count: int, progressed: bool) -> int:
 def after_construction(counters: Counters, progressed: bool) -> Counters:
     """progressed: the transition step is rung_up, or any change is gained."""
     return replace(counters, construction=_bump(counters.construction, progressed))
-
-
-def after_reading(counters: Counters, progressed: bool) -> Counters:
-    """progressed: more spans are confirmed than before. Called for a re-read only: the first reading of a span is not counted,
-    so a one-span brief gets one re-read, with its feedback, before its span goes to ask."""
-    return replace(counters, reading=_bump(counters.reading, progressed))
 
 
 def after_form(counters: Counters, progressed: bool) -> Counters:
@@ -149,10 +142,6 @@ def _limit(remaining: int) -> int:
 
 def construction_exhausted(counters: Counters, sigma_remaining: int) -> bool:
     return counters.construction >= _limit(sigma_remaining)
-
-
-def reading_exhausted(counters: Counters, unconfirmed_spans: int) -> bool:
-    return counters.reading >= _limit(unconfirmed_spans)
 
 
 def form_exhausted(counters: Counters, constructive_regions: int) -> bool:

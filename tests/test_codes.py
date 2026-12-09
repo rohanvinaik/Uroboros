@@ -13,7 +13,6 @@ SOURCE_NAMES = {
     "Reader": "reader",
     "Proposal checker": "checker",
     "GSE reader": "gse_reader",
-    "Independent reviewer": "reviewer",
     "Solver": "solver",
     "Operator generator": "operator_generator",
     "Separator planner": "separator_planner",
@@ -84,7 +83,7 @@ def test_table_equals_spec_row_for_row():
     expected = _expected()
     actual = [(r.source, r.code, r.remedy, r.consumer) for r in codes.TABLE.values()]
     assert actual == expected
-    assert len(expected) == 140
+    assert len(expected) == 137
 
 
 def test_source_names_cover_spec_sources_in_order():

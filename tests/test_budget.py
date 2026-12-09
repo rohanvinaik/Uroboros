@@ -181,10 +181,9 @@ def test_a_progressing_attempt_resets_its_counter_and_a_non_progressing_one_coun
 
 
 def test_each_counter_moves_only_its_own_field():
-    counters = budget.after_reading(budget.Counters(construction=3, form=4), progressed=False)
-    assert counters == budget.Counters(construction=3, reading=1, form=4)
-    assert budget.after_form(counters, progressed=False).form == 5
-    assert budget.after_construction(counters, progressed=True) == budget.Counters(0, 1, 4)
+    counters = budget.Counters(construction=3, form=4)
+    assert budget.after_form(counters, progressed=False) == budget.Counters(construction=3, form=5)
+    assert budget.after_construction(counters, progressed=True) == budget.Counters(0, 4)
 
 
 def test_construction_stops_after_as_many_non_progress_attempts_as_sigma_remaining():
@@ -195,13 +194,10 @@ def test_construction_stops_after_as_many_non_progress_attempts_as_sigma_remaini
 def test_with_nothing_remaining_one_non_progress_attempt_ends_the_phase():
     assert not budget.construction_exhausted(budget.Counters(construction=0), 0)
     assert budget.construction_exhausted(budget.Counters(construction=1), 0)
-    assert budget.reading_exhausted(budget.Counters(reading=1), 0)
     assert budget.form_exhausted(budget.Counters(form=1), 0)
 
 
-def test_reading_and_form_stop_at_their_own_counts():
-    assert budget.reading_exhausted(budget.Counters(reading=2), 2)
-    assert not budget.reading_exhausted(budget.Counters(reading=1), 2)
+def test_form_stops_at_its_own_count():
     assert budget.form_exhausted(budget.Counters(form=1), 1)
     assert not budget.form_exhausted(budget.Counters(form=0), 1)
 

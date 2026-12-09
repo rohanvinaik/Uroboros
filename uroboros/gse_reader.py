@@ -13,7 +13,7 @@ Frozen interface (L2, part 2):
         A missing project directory, a failed or absent run, a timeout, output that is not the JSON list, or an empty
         list is "unread". Otherwise "structured" when any proposition is a Conditional or is committed, else "partial".
 
-GSE is a source, not a judge: "structured" is a cross-check for the reviewer, "unread" carries no evidence.
+GSE is a source, not a judge: "structured" is a proposal source (Phase 2L; the per-span reviewer is retired), "unread" carries no evidence.
 Standard library only.
 """
 
