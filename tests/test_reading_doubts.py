@@ -5,7 +5,7 @@ the site again from its token rulings alone and check what the doubt did (nothin
 
 import pytest
 
-from uroboros import gse_code, rivals
+from uroboros import gse_code, reading_ask, rivals
 from uroboros.brief import read_brief
 from uroboros.confirm import CLASSES, Attested, ConfirmResult, Dissent
 from uroboros.gse_code_lexicon import seed
@@ -18,7 +18,7 @@ from uroboros.reading_rulings import rulings_of_tokens
 from uroboros.reading_types import Snapshot
 from uroboros.restatement import Line
 from uroboros.scope import Scope, Unit
-from uroboros.terms import Lit, Op, Role
+from uroboros.terms import AtEvent, Lit, Op, Role
 
 PANTRY = '''
 class Pantry:
@@ -175,7 +175,19 @@ def test_a_doubt_on_a_site_whose_token_rulings_leave_one_survivor_stays_resolved
     assert ending_of(closed, {}, hood.bounded).code == "resolved"
 
 
-def test_a_doubt_on_p1_site_whose_token_rulings_leave_several_survivors_asks_and_removes_nothing():
+def _known():
+    """The known obligations of the scope a probe needs: Pantry's initial state and its count (as test_reading_ask)."""
+    def known(body, name, oid):
+        return Obligation(oid, "required", body, Scope(Unit("method", ("m", "Pantry", name))), "known",
+                          Provenance("brief", (0, 10)))
+
+    init = known(Op("eq", (AtEvent("quantities", "after"), Lit({}))), "__init__", "S1")
+    count = known(Op("eq", (Role("result", "int"),
+                            Op("getitem", (AtEvent("quantities", "before"), Role("name", "str"))))), "count", "C1")
+    return (init, count)
+
+
+def _p1_closed_with_a_doubt():
     brief = _brief()
     site = _sites_of(brief, "s1")[0]
     doubts = doubts_of(_result("omission", spans=("s1",), brief_quote=P1), brief, _unit_obligations(brief),
@@ -183,9 +195,34 @@ def test_a_doubt_on_p1_site_whose_token_rulings_leave_several_survivors_asks_and
     hood = neighborhood(site, brief, LEXICON, CEILING, ring_for(doubts, site.id))
     assert site.frame is not None
     premises = rulings_of_tokens(site.tokens, site.window, LEXICON, site.frame, site.id, site.condition)
-    closed = close(site.id, hood.candidates, premises, Snapshot(brief, (), (), CEILING))
-    assert len(closed.survivors) >= 2
-    verdicts = {sid: "separating" for sid in closed.survivors[1:]}
-    ending = ending_of(closed, verdicts, hood.bounded)
+    snapshot = Snapshot(brief, (), _known(), CEILING)
+    return site, hood, close(site.id, hood.candidates, premises, snapshot), snapshot
+
+
+def _ask_of(site, hood, closed, snapshot):
+    """The unit-11 path: the survivors' verdicts, the ending they give, and the questions the ending asks."""
+    by_id = {c.id: c for c in closed.candidates}
+    found, _bounded = reading_ask.verdicts(tuple(by_id[sid] for sid in closed.survivors), snapshot, snapshot.known)
+    ending = ending_of(closed, found, hood.bounded)
+    return ending, reading_ask.site_questions(closed, ending, snapshot, snapshot.known, P1)
+
+
+def test_a_doubt_on_p1_site_leaves_three_survivors_and_asks_the_person():
+    brief = _brief()
+    site, hood, closed, snapshot = _p1_closed_with_a_doubt()
+    assert withdrawn(doubts_of(_result("omission", spans=("s1",), brief_quote=P1), brief, _unit_obligations(brief),
+                               _all_sites(brief)), site.id)
+    assert len(closed.survivors) == 3
+    ending, asked = _ask_of(site, hood, closed, snapshot)
     assert ending.code == "ask"
+    assert asked and all(question.peers for question in asked)
     assert all(removal.premise_id.startswith(site.id + ".r") for removal in closed.removals)
+
+
+def test_a_doubt_on_a_site_with_several_survivors_asks_and_removes_nothing():
+    site, hood, closed, snapshot = _p1_closed_with_a_doubt()
+    assert len(closed.survivors) >= 2
+    ending, asked = _ask_of(site, hood, closed, snapshot)
+    assert ending.code == "ask" and asked
+    assert all(removal.premise_id.startswith(site.id + ".r") for removal in closed.removals)
+    assert not any(removal.premise_id.endswith(".read") for removal in closed.removals)
