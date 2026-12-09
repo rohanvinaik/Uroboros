@@ -83,7 +83,7 @@ def _repair(obligations: tuple, group, brief: Brief, ceiling: int) -> Repair | N
     declared = next((c for c in brief.declarations.callables if c.path == path), None)
     if role is None or declared is None:
         return None
-    inputs = tuple(param.name for param in declared.params)
+    inputs = tuple(param.name for param in declared.params) + _state_roles(brief, path)
     witness = group.regions[0].probe
     cond = collision_region(members, inputs, Role(role[0], role[1]), dict(witness.assignment))
     if cond is None:
@@ -91,6 +91,13 @@ def _repair(obligations: tuple, group, brief: Brief, ceiling: int) -> Repair | N
     rivals, readings = _rivals_and_readings(obligations, cond, witness, brief, ceiling)
     return Repair(tuple(m.id for m in cond.members), cond.pin.id, cond.r, cond.x, witness, len(group.regions),
                   tuple(rivals), separators.predict(tuple(readings), witness, brief, ceiling))
+
+
+def _state_roles(brief: Brief, path: tuple[str, ...]) -> tuple[str, ...]:
+    """The roles of the class's abstract value: at a state probe the state before the call is part of the input (Phase 2M, the lead's decision,
+    2026-12-08), so a collision at a lifted step reads `before.<role>` as it reads an argument."""
+    value = next((v for v in brief.abstract if v.unit == path[:-1] and v.status == "known"), None)
+    return () if value is None else tuple(role.name for role in value.roles)
 
 
 def _rivals_and_readings(obligations: tuple, cond, witness, brief: Brief, ceiling: int):

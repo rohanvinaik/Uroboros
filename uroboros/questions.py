@@ -278,9 +278,11 @@ def residual_question(residual, brief: Brief) -> Question:
 _ANY_VALUE = "any value the other sentences allow (the writer chooses)"
 
 
-def repair_question(repair: op_repair.Repair, brief: Brief, obligations: tuple) -> Question:
+def repair_question(repair: op_repair.Repair, brief: Brief, obligations: tuple, ceiling: int | None = None) -> Question:
     """A collision asked at its witness in R. A is the brief as written, which allows no outcome for these calls; then one
-    letter per repair rival, in the order of repair.rivals, each with its operator's reading (the lead's decision)."""
+    letter per repair rival, in the order of repair.rivals, each with its operator's reading (the lead's decision). At a state probe
+    (Phase 2M, the lead's decision, 2026-12-08) the calls are the history derived for the probe, which needs the instrument ceiling, and
+    each reading's outcome is worded as a state outcome."""
     by_id = {ob.id: ob for ob in obligations}
     group = ", ".join(_premise_text(by_id[oid], brief) for oid in repair.group)
     readings = [Reading("A", f"the brief as written, {group}, {_ALLOWS_NOTHING}")]
@@ -290,8 +292,21 @@ def repair_question(repair: op_repair.Repair, brief: Brief, obligations: tuple) 
         readings.append(Reading(letter, _repair_outcome(repair, index, by_id, brief)))
         letters.append((letter, (_repair_rival(generated).id,)))
     rival_ids = tuple(_repair_rival(generated).id for generated in repair.rivals)
-    return Question(repair.witness, repair.kappa, calls_text(repair.witness, None, brief), "", tuple(readings),
+    return Question(repair.witness, repair.kappa, _repair_calls(repair, brief, obligations, ceiling), "", tuple(readings),
                     rival_ids, tuple(letters))
+
+
+def _repair_calls(repair: op_repair.Repair, brief: Brief, obligations: tuple, ceiling: int | None) -> str:
+    if repair.witness.kind != "state":
+        return calls_text(repair.witness, None, brief)
+    if ceiling is None:
+        raise ValueError("a repair question over a state probe needs the instrument ceiling")
+    derived = state_tests.derive(brief, obligations, repair.witness.unit[:-1], repair.witness, (), ceiling)
+    return calls_text(repair.witness, derived.history_obligation.history.calls, brief)
+
+
+def _repair_text(repair: op_repair.Repair, prediction: separators.Prediction) -> str:
+    return _state_outcome_text(prediction) if repair.witness.kind == "state" else _prediction_text(prediction)
 
 
 def _repair_rival(generated: Generated) -> Rival:
@@ -347,11 +362,11 @@ def _repair_outcome(repair: op_repair.Repair, index: int, by_id: dict, brief: Br
     region = _shown(repair.region)
     if rival.operator == op_repair.YIELD:
         many = prediction.kind == "allows" and len(prediction.allowed) > 1
-        outcome = _ANY_VALUE if many else _prediction_text(prediction)
+        outcome = _ANY_VALUE if many else _repair_text(repair, prediction)
         return f"{_premise_text(by_id[rival.obligation_id], brief)} does not apply where {region}; {outcome}"
     if rival.operator == op_repair.NEAREST:
         return (f"{_premise_text(by_id[rival.obligation_id], brief)} gives way to the nearest value the other sentences "
-                f"allow where {region}; {_prediction_text(prediction)}")
+                f"allow where {region}; {_repair_text(repair, prediction)}")
     if rival.operator == op_repair.EXCLUDE:
         return f"{_shown(repair.requirement)} always holds, so these calls are never made"
     raise ValueError(f"unknown repair operator: {rival.operator}")

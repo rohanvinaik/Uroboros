@@ -631,7 +631,7 @@ def _ask_repair(state: State) -> Verdict:
     if not state.repairs:
         return _no("no collision has a repair: no pinning premise names one")
     repair = state.repairs[0]
-    question = repair_question(repair, state.brief, state.obligations)
+    question = repair_question(repair, state.brief, state.obligations, state.ceiling.value)
     return _yes(_move(ASK, (("partition", "collision"),), question=question, spans=_spans_of(state, repair.group)))
 
 

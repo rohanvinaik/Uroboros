@@ -4289,7 +4289,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phase 2R ran its ow
 | `gse_code_seed_third.py`, `gse_code_seed.py` | 15: the third register's entries | Haiku | built |
 | `state.py`, `run.py`, `next_move.py`, `report.py`, `episode.py`, `cli.py` | 16: the abstract value, the defaults and the floor carried through the run, the report and the episode | Sonnet | built |
 | the documents | 17: these rows and the rules that changed | Haiku | built |
-| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | built; strict xfails: check 3's question for a suspended role, check 6's repair question |
+| `tests/test_state_acceptance.py` | 18: the acceptance of the phase | built; strict xfail: check 3's question for a suspended role |
 
 #### Order of Phase 2M
 
@@ -4844,6 +4844,8 @@ Purpose. Show, deterministically and through `cli.main` as `tests/test_contract_
 Files. `tests/test_state_acceptance.py`. Depends on. Units 13, 15, 16 and 17. Tier Sonnet. The 4B's readings, clauses, the per-span reviewer, the confirmer and the writer are scripted and fail the test if called when they should not be; the lexicon is the real seed; everything else is real.
 
 See Acceptance of Phase 2M.
+
+Decision of 2026-12-08 (the lead's), from the acceptance: at a state probe the state before the call is part of the probe's input, so `op_repair` and `obligations.collision_region` read `before.<role>` as they read an argument, a collision at a lifted step builds its region and its repair rivals, and the repair question over a state probe shows the history derived for it with each reading worded as a state outcome (`questions.repair_question(..., ceiling)`); check 6 passes.
 
 #### Acceptance of Phase 2M
 

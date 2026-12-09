@@ -201,12 +201,18 @@ def collision_region(members: tuple[Obligation, ...], inputs: tuple[str, ...], r
     others = tuple(m for m in members if m is not pin)
     claims = tuple(substitute_role(claim(m), result.name, e) for m in others)
     x = claims[0] if len(claims) == 1 else Op("and", claims)
-    if not free_roles(x) <= set(inputs):
+    if not free_roles(x) <= set(inputs) or not _before_only(x):
         return None
     r = Op("not", (x,))
     if evaluate(r, witness) is not True:
         return None
     return Collision(pin, members, result, x, r, _nearest(others, e, inputs, result))
+
+
+def _before_only(term: Term) -> bool:
+    """The term reads no role as of any event but `before`: at a state probe the state before the call is part of the input (Phase 2M, the lead's
+    decision, 2026-12-08), so a role read at before is an input whose name the caller lists with the parameters'."""
+    return all(event == "before" for _role, event in at_events(term))
 
 
 def _pinned_value(ob: Obligation, result: Role) -> Term | None:
@@ -230,7 +236,7 @@ def _pinning_premise(members: tuple[Obligation, ...], inputs: tuple[str, ...],
         if m.sign != "required" or m.status not in ("known", "interpolated"):
             continue
         e = _pinned_value(m, result)
-        if e is not None and free_roles(e) <= set(inputs) and not at_events(e):
+        if e is not None and free_roles(e) <= set(inputs) and _before_only(e):
             return m, e
     return None
 

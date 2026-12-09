@@ -218,6 +218,7 @@ def test_3_an_example_that_contradicts_a_default_defeats_it_and_the_unit_is_conf
 def test_3_the_suspended_role_is_open_and_the_run_asks_the_question_with_the_derived_history(defeated):
     asked = defeated.of("question")
     assert asked and "obj.clear(" in asked[0]["text"]
+    assert "the items after the call" in asked[0]["text"]
 
 
 # 4. A history example is decided by the model.
@@ -278,8 +279,6 @@ def test_6_an_answer_that_contradicts_a_lifted_step_is_a_collision_asked_as_a_re
     assert lifted.provenance.span is not None and lifted.id.startswith("x1.")
 
 
-@pytest.mark.xfail(strict=True, reason="op_repair.collision_region builds a repair only where the other premises' claims read the inputs alone; a "
-                   "lifted step's applicability reads before.<role>, so the collision at a state has no repair rival and no repair question")
 def test_6_the_collision_is_asked_as_the_repair_question_naming_the_example(main):
     from uroboros import op_repair, partition, questions, resolvers, rival_state, rivals, separators
     brief = main.last.brief
@@ -293,7 +292,10 @@ def test_6_the_collision_is_asked_as_the_repair_question_naming_the_example(main
     states = rival_state.states(plan, generated, held, separators.Unit("method", lifted.scope.unit.path))
     split = partition.partition(separators.outcomes_at(held, generated, brief, 300), plan, resolvers.resolve(states))
     repairs = op_repair.repair_rivals(held, split.collisions, brief, 300)
-    assert repairs and lifted.id in questions.render(questions.repair_question(repairs[0], brief, held))
+    assert repairs
+    asked = questions.repair_question(repairs[0], brief, held, 300)
+    text = questions.render(asked)
+    assert lifted.id in text and "obj.fetch(" in text and "answer.1" in text and asked.probe.kind == "state"
 
 
 # 7. Changing the contract changes what is derived, tested and repaired.
