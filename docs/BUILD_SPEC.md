@@ -5005,7 +5005,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `reading_premises.py` | 8: sorts, the examples, the answers, the affirmations | Haiku | built |
 | `reading_proposals.py` | 9: the 4B's clauses and formula proposal as candidates and rank | Haiku | built |
 | `reading_tellings.py` | 10: the ternary hypotheses over a unit's examples | Haiku | built |
-| `reading_ask.py`, `questions.py` | 11: survivors as peers, the separation, the question, the answer | Sonnet | not built |
+| `reading_ask.py`, `questions.py` | 11: survivors as peers, the separation, the question, the answer | Sonnet | built |
 | `reading_conflict.py` | 12: a certified nothing handed to the collision repair | Sonnet | not built |
 | `reading_doubts.py`, `confirm_acts.py` | 13: the confirmer's dissent as a doubt | Haiku | not built |
 | `state.py`, `next_move.py`, `run.py`, `cli.py`, `record.py`, `episode.py`, `report.py`, `budget.py`, `confirm_acts.py`, the tests and fixtures that build a `State` or `Instruments` | 14: the one loop: closed sites in the state, the rounds, the 4B's proposals, the audit, the answers (one commit, the gate green) | Sonnet | not built |
@@ -5601,6 +5601,8 @@ Tests that must fail before the unit exists (the L1 site, closed over the premis
 | two peer questions of equal κ | ordered by `hypothesis_rank`, then site id |
 | `confirm_question` of a lone formula candidate | a peer question with the two letters; its A is `answer_premise` yes, its B `yes=False`; no text says the brief's |
 | `render` of a non-peer question | unchanged from before |
+
+Built: `reading_ask.py` as the frozen interface gives it, and `questions.Question.peers` and `Question.sentence` (appended, defaulted), `questions.render` with a peer first line, `questions.answers_for` a ValueError for a peer question. Added beyond the interface, as the rows need them: `reading_ask.order_key(question, closed)` (the sort key of rule 3: `(-kappa, -hypothesis_rank, site id)`, the rank of a question being the highest rank among the candidates it names), `questions.is_confirmation` and the constants `PEER_YES` and `PEER_NO` (the readings of a confirmation question, which `render` and `choice_of` know it by; its `rival_ids` are the candidate and `choice_of` of either letter is that candidate, the caller deciding yes or no). The planner reads a rival only if it is `known` (a `proposed` one predicts nothing), so each peer is passed to `separators.plan` as a copy with status `known`, as `example_check._as_known` does; the first is the target taken known; where the first is NONE the target is the lowest other survivor's obligation with the sign `open` (`peer_obligation`), so that every survivor but NONE is a rival of it. The states are made over the target with the sign `open` (the site is open by construction). `Generated.rival.id` is the candidate id, so `choice_of` reads the letters' rival ids as candidate ids. Probed 2026-12-09: L1 gives six questions, the first with the calls `obj = Ledger()  # e0` and `obj.add('s0', 's1', 0)  # e1`, A `{'s1': 0}`, B `{'s0': 0}`.
 
 #### 2L unit 12: `reading_conflict.py`, a certified nothing and the collision repair
 

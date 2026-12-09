@@ -654,3 +654,34 @@ def test_a_state_probe_needs_the_calls_of_its_derived_history_to_be_shown():
     probe = separators.Probe(("m", "Store", "put"), (), "state", ("e1",))
     with pytest.raises(ValueError):
         questions.calls_text(probe, None, kv_brief())
+
+
+# Peer questions (Phase 2L, unit 11).
+
+def _plain_question():
+    probe = separators.Probe(("m", "f"), (("n", 1),), "expression", ())
+    return questions.Question(probe, 1, "m.f(n=1)", "", (questions.Reading("A", "returns 1"), questions.Reading("B", "returns 2")),
+                              ("r1",), (("B", ("r1",)),))
+
+
+def test_a_question_is_not_a_peer_question_by_default():
+    q = _plain_question()
+    assert q.peers is False and q.sentence == ""
+
+
+def test_render_of_a_non_peer_question_is_unchanged():
+    assert questions.render(_plain_question()) == "m.f(n=1)\nA: returns 1\nB: returns 2\nWhich do you want: A or B?"
+
+
+def test_render_of_a_peer_question_has_a_first_line_that_names_no_brief_reading():
+    q = dataclasses.replace(_plain_question(), peers=True, sentence="f returns n.")
+    lines = questions.render(q).split("\n")
+    assert lines[0] == 'The sentence "f returns n." can mean:'
+    assert lines[1:] == ["m.f(n=1)", "A: returns 1", "B: returns 2", "Which do you want: A or B?"]
+    assert "brief" not in questions.render(q)
+
+
+def test_answers_for_a_peer_question_is_a_value_error():
+    q = dataclasses.replace(_plain_question(), peers=True, sentence="s")
+    with pytest.raises(ValueError):
+        questions.answers_for(q, "A", "person")

@@ -82,6 +82,8 @@ class Question:
     readings: tuple[Reading, ...]
     rival_ids: tuple[str, ...]
     letters: tuple[tuple[str, tuple[str, ...]], ...]
+    peers: bool = False
+    sentence: str = ""
 
 
 # The calls.
@@ -379,8 +381,24 @@ def triage_question(residual: detective_adapter.Residual, brief: Brief) -> Quest
     return Question(residual.probe, 1, calls_text(residual.probe, None, brief), "", readings, (), (("B", ()),))
 
 
+PEER_YES = "yes, this is what it means"
+PEER_NO = "no"
+
+
+def is_confirmation(question: Question) -> bool:
+    """A peer question that asks whether the 4B's one reading is what the sentence means (Phase 2L, unit 11)."""
+    return question.peers and tuple(r.outcome for r in question.readings) == (PEER_YES, PEER_NO)
+
+
+def _peer_first_line(question: Question) -> str:
+    """The first line of a peer question: no line of it says which reading is the brief's."""
+    if is_confirmation(question):
+        return f'The sentence "{question.sentence}" was read by the 4B only, as:'
+    return f'The sentence "{question.sentence}" can mean:'
+
+
 def render(question: Question) -> str:
-    lines = [question.calls]
+    lines = [_peer_first_line(question), question.calls] if question.peers else [question.calls]
     if question.observed:
         lines += ["If the calls return:", question.observed]
     lines += [f"{reading.label}: {reading.outcome}" for reading in question.readings]
@@ -398,6 +416,8 @@ def _choice_text(labels: list[str]) -> str:
 def answers_for(question: Question, letter: str, authority: str) -> tuple[resolvers.Answer, ...]:
     """The person's choice as one Answer per rival id of the question. "A" picks the brief's reading: every rival is
     "target". A rival letter picks that letter's rivals: "chosen" for them, "other" for the rest."""
+    if question.peers:
+        raise ValueError("a peer question has no rival answers: use reading_ask.choice_of and reading_premises.answer_premise")
     labels = [reading.label for reading in question.readings]
     if letter not in labels:
         raise ValueError(f"{letter} is not a reading of this question")
