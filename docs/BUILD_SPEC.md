@@ -4959,7 +4959,7 @@ None is open. Q1 to Q7 were put by the spec and decided by the lead on 2026-12-0
 - **Q2 (decided). The example hypotheses stay `proposal` kind, ordering only** (STORY_OF_STORIES §3: the common elements are "a prior and not a conclusion"). No `interpolated` is made (INTENT_LANGUAGE rule 2).
 - **Q3 and Q7 (decided). The confirmer is kept as an audit; its dissent can only add a doubt,** which costs a question and never removes or confirms (the guard, THE_REGULATORS_MODEL §4.4). Phase 2C's acceptance check 4 is restated: "a planted addition **from the 4B** is `proposed` and never known" (a candidate only the 4B proposed stays `proposed`, whatever the confirmer says); a dissent from a reading the deterministic reader read whole records a doubt, the status stays, and on a sentence whose own tokens determine the reading it changes nothing.
 - **Q4 (decided). The ring is binding-only (L-S5),** widened by a doubt (unit 13).
-- **Q5 (decided). GSE stays, as a proposal source** (Rohan: "GSE is the intended *final* reader"): `gse_reader.py` and its three rows stay; a signed obligation it produces is a candidate with origin `gse` (unit 9), proposal kind; its role as the per-span reviewer's cross-check is retired with the reviewer. The count is 137.
+- **Q5 (decided). GSE stays, as a proposal source** (Rohan: "GSE is the intended *final* reader"): `gse_reader.py` and its three rows stay; GSE produces propositions and no producer maps them to obligations, so `from_gse` gives no candidate until one is specified (unit 9, the lead's decision, 2026-12-09); GSE stays wired as a proposal source; its role as the per-span reviewer's cross-check is retired with the reviewer. The count is 137.
 - **Q6 (decided). Every history example is lifted** (unit 12): where the floor model does not determine a step's before-state, the step is lifted by replaying the example's own earlier calls under the admitted reading, so that a `certified_none` caused by a history example reaches the collision repair; this extends Phase 2M's M-S10, which lifted only the steps the floor determined, and a step lifted through a frame default rests on it (`rests_on`).
 
 #### Codes Phase 2L adds
@@ -5003,7 +5003,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `gse_code_state.py`, `gse_code_operators.py` | 6: the builders by slots, behaviour unchanged | Sonnet | built |
 | `reading_neighborhood.py` | 7: sites, anchors, shapes, seeds, the ring, `NONE`, the ceiling | Sonnet | built |
 | `reading_premises.py` | 8: sorts, the examples, the answers, the affirmations | Haiku | built |
-| `reading_proposals.py` | 9: the 4B's clauses and formula proposal as candidates and rank | Haiku | not built |
+| `reading_proposals.py` | 9: the 4B's clauses and formula proposal as candidates and rank | Haiku | built |
 | `reading_tellings.py` | 10: the ternary hypotheses over a unit's examples | Haiku | built |
 | `reading_ask.py`, `questions.py` | 11: survivors as peers, the separation, the question, the answer | Sonnet | not built |
 | `reading_conflict.py` | 12: a certified nothing handed to the collision repair | Sonnet | not built |
@@ -5505,20 +5505,20 @@ Frozen interface (pure).
 
 ```
 SOURCES = ("clauses", "formula", "gse")
-from_gse(result, site, brief) -> tuple[Candidate, ...]            # result: a gse_reader.GseResult; the obligations of a signed result, origins {"gse"}; () for structured-only, unread or partial
+from_gse(result, site, brief) -> tuple[Candidate, ...]            # result: a gse_reader.GseResult; () for every result (2026-12-09: no producer maps GSE's propositions to obligations yet)
 from_clauses(reading, site, brief) -> tuple[Candidate, ...]      # reading: the gse_code.Reading of read_clauses; its obligations, origins {"clauses"}
 from_formula(checked, site, brief) -> tuple[Candidate, ...]      # checked: the checker.Checked entries; only code "admitted"; origins {"formula"}
 with_proposals(neighborhood, proposals) -> Neighborhood           # a candidate whose key is present gains the origin; an absent one is added; ids re-assigned by key order
 rank_of(candidate) -> int                                         # the number of distinct proposal sources among its origins
 ```
 
-Rules. `from_gse` reads a `gse_reader.GseResult`: a result that carries signed obligations gives their candidates (origins `{"gse"}`, proposal kind); `structured` without sign, `unread` and `partial` give none (the informational zero). GSE is one proposal source, and it counts once in the rank. A proposal is a candidate with an obligation. It is never a premise and carries no ruling: this module does not import `reading_rulings`, so the deterministic reader's reading of the 4B's clause yields candidates and no rulings (provenance decides the kind and never the label; test by import scan). An entry whose code is not `admitted` (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`) adds nothing. A proposal whose scope differs from the site's scope is added to the site all the same: the strict premises decide it there. Two proposals of one source count once in the rank. A candidate's status follows unit 3: one that only the 4B proposed is `proposed`.
+Rules. `from_gse` reads a `gse_reader.GseResult` and gives `()` for every result, `structured`, `partial` and `unread` alike (the lead's decision, 2026-12-09, after this unit blocked: GSE gives propositions, not obligations, and no producer maps them to obligations, so no candidate is made until one is specified; a later unit that specifies the producer changes this function and its rows). GSE stays wired as one proposal source, with origin `gse` in `SOURCES`, and it counts once in the rank. A proposal is a candidate with an obligation. It is never a premise and carries no ruling: this module does not import `reading_rulings`, so the deterministic reader's reading of the 4B's clause yields candidates and no rulings (provenance decides the kind and never the label; test by import scan). An entry whose code is not `admitted` (`syntax`, `undeclared_call`, `unsupported_form`, `unlifted`, `type_mismatch`) adds nothing. A proposal whose scope differs from the site's scope is added to the site all the same: the strict premises decide it there. Two proposals of one source count once in the rank. A candidate's status follows unit 3: one that only the 4B proposed is `proposed`.
 
 Tests that must fail before the unit exists:
 
 | Case | Expected |
 |---|---|
-| a clause restating P1 as "the amount is stored under the name", read by the reader | one candidate with the key of the P1 reading, origins `{"clauses"}`; `with_proposals` merges it into P1's neighborhood: origins `{"generated", "clauses"}`, rank 1 |
+| a clause restating P1 as "add stores the amount under the name", read by the reader with all three registers named (the literal "the amount is stored under the name" is refused by the reader: "stored" is a third-register word the clause has no subject for; corrected 2026-12-09, not_as_written), where P1 is "add stores the amount under the item name." (unit 7's fixture) | one candidate with the key of the P1 reading, origins `{"clauses"}`; `with_proposals` merges it into P1's neighborhood: origins `{"generated", "clauses"}`, rank 1 |
 | the same candidate from `from_formula` too | origins `{"generated", "clauses", "formula"}`, rank 2 |
 | two clause readings of the same key | rank 1 |
 | a formula entry whose code is `unlifted` | no candidate |
@@ -5526,7 +5526,7 @@ Tests that must fail before the unit exists:
 | fixture of the guard: a site with the generated candidate `g` and a formula candidate `f`, no premise removing either | survivors `(f, g)`: `ending_of` is `ask`, never `resolved` |
 | the same where strict premises remove `g` only | `ending_of` is `proposed_only`, an `ask` (the 4B's candidate is never known by itself); with the person's yes as an `answer_premise` on it, `resolved`, `known` |
 | a scan of the module's imports | no `reading_rulings` |
-| `from_gse` of a structured result with no sign; of `unread`; of a result with a signed obligation | `()`; `()`; one candidate, origins `{"gse"}`, rank 1 |
+| `from_gse` of a structured result; of a partial result; of `unread` (2026-12-09: no producer, so every result gives nothing) | `()`; `()`; `()` |
 
 #### 2L unit 10: `reading_tellings.py`, what the examples tell
 
@@ -5696,7 +5696,7 @@ Rules for the loop (`run.py`).
 6. **Answers.** A closure question's answer is `reading_ask.choice_of` and `reading_premises.answer_premise` (authority the run's); the run logs it as an `answer` entry with the question's text, the site and the candidate. A rival question's answer goes as built.
 7. **Certified nothing.** A `certified_none` site's `conflict_of` is computed with `without_examples` (the site closed again with no premise of source `example`) and `lifted` (`example_check.lift` over the examples). Route `collision`: the admitted candidate's obligation is added to the run's obligations beside the lifted examples. Route `ask`: the site is asked among the `without_examples` survivors. Route `hand_back`: the run hands back with the conflict's text.
 8. **The record and the episode.** Each site's closure is an entry: `closure` with the site id, the candidate count and `bounded`, each removal as (premise id, candidate id, source, kind, cause), the `withheld` removals in the same form (the lead's decision, 2026-12-09: a default's removals that took no effect), the survivors, the statuses, the ending and its detail, the alternatives; the `Doubt`s and the proposals asked are entries too. The episode validates as before: the state delta of a step names the sites whose ending changed. `report.py` lists, per span, the sites with their endings, the removals that decided each (the causes), what rests on a proposal (nothing is known by it), the doubts, and `abstain`, `silent`, `proposed_only` and `bounded` sites as named residuals; it names the `withheld` removals of a site as defaults that did not narrow; it never shows a score to the writer.
-9. **`cli.real_instruments()`** no longer builds a reviewer; the GSE subprocess stays (`read_gse`), called with the formula proposal (L-S12), and its signed obligations, if it gives any, are candidates with origin `gse` (unit 9); `unread` and `partial` add nothing.
+9. **`cli.real_instruments()`** no longer builds a reviewer; the GSE subprocess stays (`read_gse`), called with the formula proposal (L-S12), and its result gives no candidate until a producer maps its propositions to obligations (unit 9, the lead's decision, 2026-12-09); `unread` and `partial` add nothing.
 
 Rules for `next_move`.
 
