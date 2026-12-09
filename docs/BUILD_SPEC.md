@@ -4986,7 +4986,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 
 | Module | Concern | Tier | Built |
 |---|---|---|---|
-| `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md`, `BUILD_SPEC.md` | 0: the documents | Haiku | not built |
+| `SEMANTIC_COMPUTER.md`, `INTENT_LANGUAGE.md`, `BUILD_SPEC.md` | 0: the documents | Haiku | built |
 | `reading_coordinates.py` | 1: the eleven coordinates and `features_of` | Haiku | not built |
 | `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | not built |
 | `reading_types.py`, `reading_closure.py` | 3: candidate, premise, removal, closed site; the closure, its causes, its statuses, its order independence | Haiku | not built |
@@ -5020,6 +5020,8 @@ Purpose. The language's account of reading as closure, where the language is sta
 Files. `docs/SEMANTIC_COMPUTER.md` (Parts, item 2; The contract from the brief: The ladder and Status marked superseded; the source table's rows for Deterministic reader, Clauses, Reader and Confirmer, and a Closure row; a section Reading as closure; the rows of the GSE reader and the Independent reviewer, the moves table's `read` row and Parts item 8 stay as built until unit 16), `docs/INTENT_LANGUAGE.md` (rule 2's sentences about a reading becoming `known` when its unit's confirmation confirms; The reader, with the paragraph on GSE proper kept until Q5 is ruled), `docs/BUILD_SPEC.md` (this section; the Rulings line; Order; Tiers; Phase 2K's text that cites the ladder, the per-span reviewer or a count). `docs/THESIS.md` is not changed. `docs/rulings.md` and `docs/SESSION_USER_PROMPTS.md` are never touched. Depends on. Nothing. Tier Haiku. Marked written, not committed, until the lead has read it.
 
 Tests. None of its own; every test that reads a document (`tests/test_codes.py`, `tests/test_rivals.py`, `tests/test_manifest.py`, the acceptance and reader tests) passes unchanged.
+
+Built: the text was written by the lead's spec commit 7e4cd66d, in SEMANTIC_COMPUTER.md, INTENT_LANGUAGE.md and BUILD_SPEC.md; this row is `built`. No test of its own: the tests that read the documents pass unchanged.
 
 #### 2L unit 1: `reading_coordinates.py`, the coordinates of a reading
 
