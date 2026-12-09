@@ -5007,7 +5007,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `reading_tellings.py` | 10: the ternary hypotheses over a unit's examples | Haiku | built |
 | `reading_ask.py`, `questions.py` | 11: survivors as peers, the separation, the question, the answer | Sonnet | built |
 | `reading_conflict.py`, `example_check.py`, `obligations.py` | 12: a certified nothing handed to the collision repair | Sonnet | built |
-| `reading_doubts.py`, `confirm_acts.py` | 13: the confirmer's dissent as a doubt | Haiku | not built |
+| `reading_doubts.py`, `confirm_acts.py` | 13: the confirmer's dissent as a doubt | Haiku | built |
 | `state.py`, `next_move.py`, `run.py`, `cli.py`, `record.py`, `episode.py`, `report.py`, `budget.py`, `confirm_acts.py`, the tests and fixtures that build a `State` or `Instruments` | 14: the one loop: closed sites in the state, the rounds, the 4B's proposals, the audit, the answers (one commit, the gate green) | Sonnet | not built |
 | `review.py`, `budget.py`, `codes.py`, what `grep` finds uncalled, their tests | 15: what is retired | Sonnet | not built |
 | the documents | 16: these rows and the rules that changed | Haiku | not built |
@@ -5674,7 +5674,8 @@ Tests that must fail before the unit exists (the Pantry brief P1 with C1-like se
 | `confirmed`, `abstained`, `unattested`, a writer fault | `()` |
 | `withdrawn(doubts, site)` for a doubted site; for another | True; False |
 | `ring_for` of a doubted site | every family of `rivals.registry()` but `repair` and `backstop`; for another, `RING_FAMILIES` |
-| a doubt on P1's site, the site closed again with no `read_ruling` and the window's token rulings | still one survivor (`resolved`, `known`); the doubt is in the record and removed nothing |
+| a doubt on C1's site, the site closed again with no `read_ruling`, the window's token rulings and the wide ring | one survivor (`resolved`, `known`); the doubt is in the record and removed nothing (corrected 2026-12-09, not as written: the row named P1's site, whose token rulings do not order its key and value, so they leave two survivors, see the next row; C1's rulings leave one) |
+| a doubt on P1's site, the site closed again with no `read_ruling` and the window's token rulings (corrected 2026-12-09, not as written: the rulings `mentions` of `amount` and `name` do not order them, so the token rulings leave the two key orders, and the wide ring adds ring-only rivals that no token ruling removes: three survivors) | `ask`: the person is asked; nothing was removed by the doubt, every removal is a token ruling's |
 | a doubt on a site whose token rulings leave several survivors | `ask`: the person is asked; nothing was removed by the doubt |
 | `confirm_acts.acts` | unchanged by this unit (the spans and obligation ids it gives are what `doubts_of` reads) |
 
