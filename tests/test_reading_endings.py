@@ -133,6 +133,24 @@ def test_one_survivor_left_by_a_default_with_the_strict_level_leaving_two_is_an_
     assert ending.detail == "rests on default d1"
 
 
+def test_one_survivor_left_by_a_default_with_the_strict_level_leaving_four_is_an_ask_on_the_four():
+    closed = _close((_cand("a"), _cand("b"), _cand("c"), _cand("d")), (_default(["b", "c", "d"], "d1"),))
+    assert closed.survivors == ("a",)
+    assert closed.strict_survivors == ("a", "b", "c", "d")
+    ending = ending_of(closed, {}, False)
+    assert ending.code == "ask"
+    assert ending.survivors == ("a", "b", "c", "d")
+    assert ending.status is None
+    assert ending.detail == "rests on default d1"
+
+
+def test_one_survivor_with_origins_clauses_and_generated_is_resolved_known():
+    mixed = frozenset({"clauses", "generated"})
+    closed = _close((_cand("a", mixed), _cand("b"), _cand("c")), (_strict(["b", "c"], "p1"),))
+    ending = ending_of(closed, {}, False)
+    assert (ending.code, ending.survivors, ending.status) == ("resolved", ("a",), "known")
+
+
 def test_one_survivor_only_the_4b_proposed_is_proposed_only():
     closed = _close((_cand("a", CLAUSES), _cand("b"), _cand("c")), (_strict(["b", "c"], "p1"),))
     ending = ending_of(closed, {}, False)
