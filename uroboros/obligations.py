@@ -8,7 +8,9 @@ Frozen interface (L1, unit 5):
     Obligation(id, sign, body, scope, status, provenance, applicability=Lit(True)): frozen dataclass.
         ValueError for an unknown sign, status or authority; for status "interpolated" with an authority other
         than "person", "operator" or "frame_default" (the person, or an operator answering in their place, with that authority
-        recorded: the lead's decision; a frame default, Phase 2M, which has no span); and for status "known" with authority "brief" unless the span is a
+        recorded: the lead's decision; a frame default, Phase 2M, which has no span) unless it is "brief" with a half-open span
+        (Phase 2L, unit 12, the lead's decision, 2026-12-09: a premise stated in the brief whose derivation rests on a default is
+        interpolated, its weakest support; is_default stays true only for frame_default); and for status "known" with authority "brief" unless the span is a
         half-open character span with 0 <= start < end.
     HistoryObligation(id, sign, history, params, grounding, scope, status, provenance): frozen dataclass (the lead's
         decision). A history obligation is a sequence of calls, which no term expresses. history is the lifted
@@ -83,8 +85,10 @@ def _validate(sign: str, status: str, provenance: Provenance) -> None:
         raise ValueError(f"unknown status: {status}")
     if provenance.authority not in AUTHORITIES:
         raise ValueError(f"unknown authority: {provenance.authority}")
-    if status == "interpolated" and provenance.authority not in ("person", "operator", FRAME_DEFAULT):
-        raise ValueError("an interpolated obligation needs the person's, the operator's or a frame default's adoption")
+    if status == "interpolated" and provenance.authority not in ("person", "operator", FRAME_DEFAULT) \
+            and not (provenance.authority == "brief" and _valid_span(provenance.span)):
+        raise ValueError("an interpolated obligation needs the person's, the operator's or a frame default's adoption, "
+                         "or the brief's with a span (a premise stated in the brief that rests on a default)")
     if provenance.authority == FRAME_DEFAULT and (status != "interpolated" or provenance.span is not None):
         raise ValueError("a frame default is interpolated, with no span")
     if status == "known" and provenance.authority == "brief" and not _valid_span(provenance.span):

@@ -30,10 +30,13 @@ suspended together (frame_default.settle, origin "example"), the check is run ag
 them, the readings standing (it does not block a unit's confirmation; contradicts_example does). A step whose before-state is open (an
 earlier step was not pinned) is allowed and never contradicts: the finding is consistent with the detail "state open after <call>".
 not_decidable stays for a reading that reads a role outside the abstract value or an event, and for a class with no known abstract value.
-lift(examples, brief, premises, ceiling) -> tuple[Obligation, ...]: for each step with a stated outcome whose before-state the floor model
-determines (no frame default among the steps that reached it), one known Obligation, authority brief, provenance the example's lines,
-scoped to the method: applicability the conjunction of parameter == literal and before.role == state value, body result == value or
-result == raises(E). Its id is <example id>.<event>. A step the floor does not determine is not lifted and its example stays a test.
+lift(examples, brief, premises, ceiling) -> tuple[Obligation, ...]: for each step with a stated outcome whose before-state the model
+pins, one Obligation, authority brief, provenance the example's lines, scoped to the method: applicability the conjunction of
+parameter == literal and before.role == state value, body result == value or result == raises(E). Its id is <example id>.<event>. Its
+status is known when the floor determines the before-state (no frame default among the steps that reached it) and interpolated when
+the before-state rests on a default (Phase 2L, unit 12, Q6 and the lead's decision, 2026-12-09: a conclusion carries its weakest
+support; the source stays the brief, and it is never a frame default). A step whose before-state is not pinned (an earlier step was
+not) is not lifted and its example stays a test.
 
 Standard library and the project's own non-model modules only.
 """
@@ -506,8 +509,8 @@ def _model_verdict(example: HistoryObligation, readings: tuple, brief: Brief, ce
 # The examples lifted to premises (M-S10).
 
 def lift(examples: tuple, brief: Brief, premises: tuple, ceiling: int) -> tuple[Obligation, ...]:
-    """The point premises of the floor: one for each step of a history example with a stated outcome whose before-state the floor model
-    determines, that is, reached by steps that used no frame default. A step the floor does not determine is not lifted."""
+    """The point premises of a history example: one for each step with a stated outcome whose before-state the model pins. Known where the
+    floor determines it (reached by steps that used no frame default), interpolated where it rests on a default (Phase 2L, unit 12)."""
     known = tuple(ob for ob in premises if isinstance(ob, Obligation) and ob.status in ("known", "interpolated")
                   and not obligations.is_default(ob))
     full = known + frame_default.defaults(brief, known)
@@ -527,10 +530,10 @@ def _lifted(example: HistoryObligation, brief: Brief, premises: tuple[Obligation
     used: set[str] = set()
     found: list[Obligation] = []
     for (method, args, event), step in zip(calls[1:], trace.steps):
-        if event in stated and not used:
+        if event in stated:
             made = _lifted_obligation(example, brief, class_path + (method,), args, event, step.before, stated[event])
             if made is not None:
-                found.append(made)
+                found.append(made if not used else replace(made, status="interpolated"))
         used |= set(step.rests_on)
         if not step.pinned:
             break

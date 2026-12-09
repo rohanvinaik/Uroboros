@@ -5,7 +5,7 @@ import dataclasses
 from typing import cast
 
 import state_fixtures as f
-from uroboros import codes, example_check
+from uroboros import codes, example_check, obligations
 from uroboros.brief import Brief, read_brief
 from uroboros.example_compiler import compile_all
 from uroboros.obligations import HistoryObligation
@@ -110,9 +110,24 @@ def test_a_step_with_a_stated_outcome_whose_state_the_floor_determines_is_lifted
     assert lifted.provenance.span == example.provenance.span
 
 
-def test_a_step_whose_state_rests_on_a_default_is_not_lifted():
+def test_a_step_whose_state_rests_on_a_default_is_lifted_interpolated_and_is_not_a_default():
     brief, example = _example(PUT_DROP_SIZE.format(0))
-    assert example_check.lift((example,), brief, (f.C, f.P, f.S), CEILING) == ()
+    (lifted,) = example_check.lift((example,), brief, (f.C, f.P, f.S), CEILING)
+    assert lifted.id == f"{example.id}.e4" and lifted.scope.unit.path == f.STORE + ("size",)
+    assert (lifted.sign, lifted.status, lifted.provenance.authority) == ("required", "interpolated", "brief")
+    assert lifted.provenance.span == example.provenance.span and not obligations.is_default(lifted)
+    assert lifted.body == f.eq(f.RESULT, Lit(0))
+
+
+def test_a_step_whose_construction_is_not_pinned_is_not_lifted():
+    brief, example = _example(PUT_GET.format(1))
+    assert example_check.lift((example,), brief, (), CEILING) == ()
+
+
+def test_the_steps_the_floor_determines_stay_known_when_a_later_one_rests_on_a_default():
+    brief, example = _example('>>> s = Store()\n>>> s.put("a", 1)\n>>> s.get("a")\n1\n>>> s.drop("a")\n>>> s.size()\n0\n')
+    first, second = example_check.lift((example,), brief, (f.C, f.P, f.G, f.S), CEILING)
+    assert (first.status, second.status) == ("known", "interpolated")
 
 
 def test_a_teachers_answer_that_contradicts_a_lifted_step_is_a_collision_at_that_state():

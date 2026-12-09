@@ -118,7 +118,7 @@ def test_history_obligation_same_validation_as_obligation():
     with pytest.raises(ValueError):
         _hob(provenance=Provenance("model", None))
     with pytest.raises(ValueError):
-        _hob(status="interpolated")
+        _hob(status="interpolated", provenance=Provenance("brief", None))
     with pytest.raises(ValueError):
         _hob(provenance=Provenance("brief", None))
     assert _hob(status="interpolated", provenance=Provenance("person", None)).status == "interpolated"
@@ -411,9 +411,28 @@ def test_interpolated_with_the_person_or_the_operator_is_valid_as_before(authori
     assert _default(authority=authority, span=None).provenance.authority == authority
 
 
-def test_interpolated_with_the_brief_is_still_refused():
+def test_interpolated_with_the_brief_and_no_span_is_still_refused():
     with pytest.raises(ValueError):
-        _default(authority="brief", span=(0, 5))
+        _default(authority="brief", span=None)
+
+
+@pytest.mark.parametrize("span", [(0, 0), (3, 2), (-1, 4)])
+def test_interpolated_with_the_brief_and_a_span_that_is_not_half_open_is_refused(span):
+    with pytest.raises(ValueError):
+        _default(authority="brief", span=span)
+
+
+def test_interpolated_with_the_brief_and_a_span_is_valid_a_premise_resting_on_a_default():
+    made = _default(authority="brief", span=(0, 5))
+    assert (made.status, made.provenance) == ("interpolated", Provenance("brief", (0, 5)))
+    assert not obligations.is_default(made)
+    assert _hob(status="interpolated").status == "interpolated"
+
+
+@pytest.mark.parametrize("status,span", [("known", None), ("proposed", None), ("interpolated", (0, 5))])
+def test_the_frame_default_rules_are_unchanged_by_the_brief_interpolated_pair(status, span):
+    with pytest.raises(ValueError):
+        _default(status=status, span=span)
 
 
 def test_is_default_is_true_only_for_the_frame_default():
