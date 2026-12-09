@@ -4997,7 +4997,7 @@ Not a gate of the build and not a unit: the lead runs it, as Phases 2R and 2M ra
 | `reading_coordinates.py` | 1: the eleven coordinates and `features_of` | Haiku | built |
 | `codes.py` | 2: the Closure source's seven rows (the retirements are unit 15's) | Haiku | built |
 | `reading_types.py`, `reading_closure.py` | 3: candidate, premise, removal, closed site; the closure, its causes, its statuses, its order independence | Haiku | built |
-| `reading_endings.py` | 4: the four endings and their codes | Haiku | not built |
+| `reading_endings.py` | 4: the four endings and their codes | Haiku | built |
 | `reading_rulings.py` | 5: tokens to rulings; a complete reading to a ruling | Haiku | not built |
 | `gse_code_state.py`, `gse_code_operators.py` | 6: the builders by slots, behaviour unchanged | Sonnet | built |
 | `reading_neighborhood.py` | 7: sites, anchors, shapes, seeds, the ring, `NONE`, the ceiling | Sonnet | not built |
@@ -5180,19 +5180,23 @@ Frozen interface (pure).
 ENDINGS = ("resolved", "ask", "certified_none", "abstain")
 Ending(code, survivors, status, detail)       # frozen. code in codes.codes_of("closure"); survivors: ids; status: str | None; detail: text
 ending_of(closed, verdicts, bounded) -> Ending
-    # verdicts: a mapping from each survivor id but the first (in key order, L-S11: the lowest key; it carries no preference) to its separation code against the first:
+    # verdicts: a mapping from each survivor id but the first to its separation code against the first:
     # "separating", "agreeing", "no_probe" or "bounded" (reading_ask computes them; {} when there are fewer than two survivors).
-    # bounded: the neighborhood was cut by the ceiling (reading_neighborhood).
+    # first: the survivor of the lowest key, ties by id (L-S11; "first" carries no preference).
+    # bounded: the neighborhood was cut by the ceiling (reading_neighborhood). The frozen signature carries this flag only (see rule 2).
 ending_name(code) -> str                      # the ending a code belongs to: resolved; ask for ask and proposed_only; certified_none; abstain for abstain, silent, bounded
 ```
 
 Rules, in this order (Homeostat's: the check for a certified nothing precedes the check for a resolved answer).
 
+0. **Verdicts are checked first** (ValueError otherwise). Each verdict is one of the four codes above. Its keys are exactly the survivors but the first: a key that is not a survivor, the first itself, or a survivor with no key, each raises ValueError. With fewer than two survivors the mapping is `{}`.
 1. No survivor: `certified_none`, survivors `()`, status None, detail `"removed: "` followed by each removal's `"<candidate id> by <premise id>: <cause>"`, joined by `"; "`, in `removals` order.
-2. `bounded` is true: `bounded`, the survivors kept, status None, detail the neighborhood's.
+2. `bounded` is true: `bounded`, the survivors kept (`closed.survivors`), status None, detail `""`. (Corrected 2026-12-09, not as written: the spec gave the neighborhood's detail, `cut at <ceiling>`, but the frozen signature carries the flag only, and the ceiling is not in `Closed`; the neighborhood's text reaches the state in unit 7 and unit 14.)
 3. Let the **collapsed** survivors be the survivors minus those whose verdict is `agreeing` (each is recorded in the detail as `"<id> equivalent to <first id>"`; L-S11).
-4. One collapsed survivor `s`: if `s` is NONE (its candidate has no obligation): `resolved` if `s` is in `closed.affirmed`, status `known`; else `silent`, status None. If `s`'s origins are all in `("clauses", "formula", "gse", "doubt")`: unless `s` is in `closed.affirmed` by an `answer` premise: `proposed_only` (an `ask`, L-S8), status None, its detail "stated by the 4B only" and the origins. Otherwise, if `closed.statuses[s]` is `interpolated` (it rests on a `default` premise: the unread modifier of unit 5): `ask` with the survivors `closed.strict_survivors`, status None, its detail naming the default premise (L-S15). Otherwise `resolved`, status `closed.statuses[s]`.
-5. Two or more collapsed survivors: if any verdict among them is `bounded`: `bounded`. Else if any is `separating`: `ask` with the collapsed survivors, status None. Else `abstain`, detail `"no_separator"`, the survivors listed.
+4. One collapsed survivor `s`, checked in this order: (a) if `s` is NONE (its candidate has no obligation): `resolved` if `s` is in `closed.affirmed`, status `known`; else `silent`, status None. (b) If `s`'s origins are all in `("clauses", "formula", "gse", "doubt")` and no premise of source `answer` affirms `s` (scan `closed.premises`; `closed.affirmed` alone loses the source): `proposed_only` (an `ask`, L-S8), status None. (c) Otherwise, if `status_of(s, closed)` is `interpolated` (it rests on a `default` premise: the unread modifier of unit 5): `ask` with the survivors `closed.strict_survivors`, status None (L-S15). (d) Otherwise `resolved`, status `status_of(s, closed)`. The survivors of `resolved`, `silent` and `proposed_only` are `(s,)`.
+5. Two or more collapsed survivors: if any verdict among them is `bounded`: `bounded`. Else if any is `separating`: `ask` with the collapsed survivors (in id order), status None. Else `abstain`, detail `"no_separator"` (its survivors are the collapsed ones, in id order).
+
+6. **Details** (the lead's decision, 2026-12-09, that every `ask` names the withheld defaults: they rank the survivors and decide nothing). A detail is the parts that apply, joined by `"; "`, in this order: the rule's own text; then, for each collapsed-away survivor, `"<id> equivalent to <first id>"` in key order (every ending but `bounded` and `certified_none`, which carry none: those two have no agreeing survivor to name); then, for every `ask` (`proposed_only`, the interpolated `ask` and the separating `ask`), `"withheld defaults: <ids>"` when `closed.withheld` is not empty, the distinct premise ids of `closed.withheld`, sorted. The rule's own texts: `certified_none`, `"removed: "` and the removals as rule 1 gives them; `proposed_only`, `"stated by the 4B only; origins "` and the origins sorted and joined by `", "`; the interpolated `ask`, `"rests on default "` and the sorted ids of the default premises in `closed.removals`; `abstain`, `"no_separator"`; `resolved`, `silent`, `bounded` and the separating `ask`, none (`bounded` is rule 2).
 
 Tests that must fail before the unit exists (closed sites built with `reading_closure.close` over synthetic candidates):
 
@@ -5201,21 +5205,27 @@ Tests that must fail before the unit exists (closed sites built with `reading_cl
 | no survivor, two removals | `certified_none`; the detail names both candidate ids and both premise ids and causes |
 | no survivor and `bounded=True` | `certified_none` (the check for a certified nothing is first) |
 | one generated survivor removed rivals by strict premises | `resolved`, status `known` |
-| the same with a default premise doing the removing | `resolved`, status `interpolated` |
+| the same with a default premise doing the removing (corrected 2026-12-09, not as written: rule 4(c) governs; the lone survivor is interpolated) | `ask` with the strict survivors (a and c, the strict level's: `S(b)` only), status None, the detail naming the default |
 | one survivor only the 4B proposed, rivals struck by strict premises | `proposed_only` (an `ask`), status None |
 | the same, a premise of source `answer` affirms it | `resolved`, status `known` |
 | one survivor resting on a default premise, the strict level leaving four | `ask` with the four strict survivors, the detail names the default |
 | one survivor with origins `{"clauses", "generated"}` | `resolved` |
 | the lone survivor is NONE and nothing affirms it | `silent` |
 | the lone survivor is NONE and a premise affirms it | `resolved`, status `known` |
-| two survivors, verdict `separating` | `ask` |
+| two survivors, verdict `separating` | `ask` with both survivors, status None, detail `""` (no withheld default: none is named) |
 | two survivors, verdict `agreeing` | `resolved` on the first; the detail names the equivalent one |
 | two survivors, verdict `no_probe` | `abstain`, detail `no_separator` |
 | two survivors, verdict `bounded` | `bounded` |
 | three survivors, verdicts `agreeing` and `separating` | `ask` with two survivors (the agreeing one collapsed) |
 | `bounded=True` with two survivors | `bounded` |
-| `ending_name("silent")`, `("proposed_only")`, `("resolved")` | `abstain`, `ask`, `resolved` |
+| `ending_name("silent")`, `("proposed_only")`, `("resolved")` | `abstain`, `ask`, `resolved`; `ending_name("bounded")` is `abstain`; `ending_name("known")` is ValueError |
 | a verdict mapping that names an id that is not a survivor | ValueError |
+| a verdict mapping that names the first survivor, or leaves one survivor out, or names a verdict code outside the four | ValueError |
+| verdicts `{}` with two survivors; a verdict with one survivor | ValueError |
+| `Ending(code="silent" ...)` is valid; `Ending(code="known", ...)` | the second is ValueError (the code is in `codes.codes_of("closure")`) |
+| the first is the lowest key, not the lowest id: candidates `s1.c10` (key `"required|True|x"`) and `s1.c2` (key `"proposed|True|y"`), both survivors, verdict `{"s1.c10": "separating"}` | the first is `s1.c2` (its key sorts lower), the verdict names the other survivor, and the `ask` has both survivors, in id order |
+| a default removing `b` alone over a, b, c, d, with `S(c)` (the default leaves a and d: two, so it is withheld; `b` is not removed), verdicts `{b: separating, d: separating}` against `a` | `ask` with survivors a, b, d, status None; detail `withheld defaults: <the default's id>` (the default is in `closed.withheld`, not `closed.removals`) |
+| the same `ask` with no withheld default (no default premise) | detail `""` |
 
 #### 2L unit 5: `reading_rulings.py`, tokens and complete readings as premises
 
