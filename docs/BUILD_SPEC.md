@@ -221,19 +221,19 @@ Codes and wiring:
   obligation is unmeasured or exceeded, and admission is `admitted`.
 - The run reaches its boundary when no move is eligible or a budget is exhausted.
 - The solver's and planner's bound is an instrument ceiling, not a task budget (see Budgets).
-- Obligation status: a reader proposal is `proposed`. With checker `admitted` and reviewer `confirmed` it becomes
-  `known`, with the brief span as authority. A teacher answer is `known`, with the person, or the operator in their
+- Obligation status: a reader proposal is `proposed` and stays so; the 4B and its checker never make it known. A
+  reading is `known` only when closure resolves its site from sources independent of the 4B (a strict premise),
+  with the brief span as authority. A teacher answer is `known`, with the person, or the operator in their
   place, as authority. `interpolated` by the person, or an operator answering in their place, with that authority
   recorded (the lead's decision, not a ruling of Rohan's).
 - The move's data shape (see [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md)).
 
 Reading and asking:
 
-- The 4B chooses an entry's sign and scope as constrained fields. The checker validates them and the reviewer
-  confirms them against the span.
-- `review.py` is a fresh call of the local model. It sees only the original span, the declarations and the
-  proposal, never the reader's prompt or reasoning. Calls to the same model family can share a misreading, and the
-  record notes that.
+- The 4B chooses an entry's sign and scope as constrained fields. The checker validates them; nothing
+  confirms them, they stay proposals.
+- `review.py` keeps only the renderers `render_proposal` and `input_names`, and `history_lines`; the reviewer
+  call (`review`, `review_abstention` and their messages) was deleted by unit 15 (commit 77e15041).
 - A question from `questions.py` is the separating history as concrete public calls, with each reading's
   predicted outcome, asking which the person wants. It does not paraphrase the brief.
 - The `read` stop rule (see Budgets).
@@ -394,7 +394,7 @@ here, it is fixed in its unit brief.
 | Module | Concern | Tier | Built |
 |---|---|---|---|
 | `codes.py` | the one code table | Haiku | built |
-| `model_client.py` | the one Ollama client, model qwen3.5:4b, used by `reader.py`, `review.py` and `writer.py` | Haiku | built |
+| `model_client.py` | the one Ollama client, model qwen3.5:4b, used by `reader.py` and `writer.py` | Haiku | built |
 
 ### L1 intent language
 
@@ -421,7 +421,7 @@ See [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
 | `lifting.py` | witness lifting | Sonnet | built |
 | `checker.py` | the proposal checker: owns the checker codes, and calls `proposal_expr.py`, `proposal_history.py` and `lifting.py` | Haiku | built |
 | `reader.py` | the 4B proposal call | Haiku | built |
-| `review.py` | the independent reviewer call: a fresh call that sees only the span, the declarations and the proposal | Haiku | built |
+| `review.py` | the renderers `render_proposal`, `input_names` and `history_lines`; the reviewer call is retired (unit 15) | Haiku | built |
 | `gse_reader.py` | GSE as a source: the structure it recovers | Haiku | built |
 
 ### L3 operators

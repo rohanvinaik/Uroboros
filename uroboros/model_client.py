@@ -1,4 +1,4 @@
-"""The one Ollama client (docs/BUILD_SPEC.md, L0), used by reader.py, review.py and writer.py.
+"""The one Ollama client (docs/BUILD_SPEC.md, L0), used by reader.py and writer.py.
 
 It reports only what came back, with the Writer codes from codes.py (replied, reply_incomplete, unavailable). It
 retries nothing and supplies no defaults for num_predict or timeout: the caller passes both, and budgets come from
