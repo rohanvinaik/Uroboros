@@ -48,7 +48,3 @@ what a document store is.
 ## Status
 
 Uroboros is being rebuilt from its thesis. There is no code yet, and no command to run.
-
-- [docs/THESIS.md](docs/THESIS.md): what the project claims and why.
-- [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md): the operators that generate rival meanings.
-- [docs/FORM.md](docs/FORM.md): the shape of the code, as a channel of its own.
