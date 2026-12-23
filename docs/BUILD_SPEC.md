@@ -1,54 +1,56 @@
 # The build specification
 
-Uroboros is Detective, mechanized. What a request states becomes requirements in plain Python; the code's structure is derived from them; a 4B
-model fills the typed pieces that cannot be derived; the compiler accepts or refuses; Detective finds every behaviour the requirements do not
-pin and names the next move; what cannot be derived is raised to the person.
+Uroboros is Detective, mechanized. What a request states becomes requirements; the code's structure is derived from them; a 4B model fills the
+typed pieces that cannot be derived; the compiler accepts or refuses; the measuring engine finds every behaviour the requirements do not pin
+and names the next move; what cannot be derived is raised to the person.
 
 This document is the whole plan: what goes, what stays, what comes back, and what is built in what order. Rohan's rulings of 2026-12-23 outrank
 it. Everything not cited to a ruling is the lead's. Evidence for what was wrong: [PROJECT_MAP.md](PROJECT_MAP.md).
 
 ## Rules
 
-- A meaning is plain Python. No second language, solver or planner.
-- Detective decides what is known and what comes next. Uroboros reads `converge --json`, field `decision`, and never re-derives it.
+- **The core knows no operator and no programming language.** Both are cassettes (below). No solver or planner.
+- The measuring engine decides what is known and what comes next. The core reads its move and never re-derives it.
 - The 4B is a function called at temperature 0 for one typed piece. It never sees a score, a loop or a whole function.
 - An unknown word is the machine's work before it is the person's. The person is asked about outcomes, never vocabulary.
 - One module, one concern; one task, one commit, on `main`. A worker never edits an acceptance test or this document.
 - A pure decision returns a named code and is converged by Detective before anything calls it.
 
-## 1. Elimination
+## The shape: a core and cassettes
 
-Already gone (tag `archive/pre-rebuild-2026-12-23`): the closure reader, the old loop, the whole-function writer, the old specification, the
-records of deleted versions.
+A cassette is flat, contained, insertable and ejectable (`THE_REGULATORS_MODEL.md` 7.1). Change the cassette, never the core (2026-12-23 [R]).
 
-**E1. The second language and what exists only for it.** 38 modules, about 10,000 of the 13,200 lines. Nothing in the new design calls them. Removed with their tests in one
-commit before M1, after a second tag, `archive/pre-loop`:
+| | Holds | Knows nothing of |
+|---|---|---|
+| **Core** | requirements, judging, the shell as branches, the move table, the loop | any language, any operator |
+| **Language cassette** | everything that reflects the actual language: writing the shell, checking a piece, running, and the testing, classification and profiling engine | requirements, the loop |
+| **Operator cassette** (M3) | one way a statement could mean something else: where it applies, what it varies, the words that settle it | other operators, any target language |
 
-| Group | Modules |
+- Requirements are written in one fixed notation, whatever the target language. It reads like Python expressions; the core evaluates it itself.
+- The Python cassette holds Detective and Wesker. To write Rust, eject it and insert Rust's kit. Nothing upstream or downstream changes.
+- The contract between them is the core's `Step`, `Piece` and outcomes, not Detective's own vocabulary. A cassette translates.
+- **Tested, not asserted:** the core's modules import no cassette (a test reads the imports), and the core's suite passes on a toy language kept in the
+  tests. An operator is removed by removing its entry, and its question alone disappears.
+
+## 1. Elimination: done
+
+| Tag | Holds what was removed |
 |---|---|
-| Language | `terms relations evaluate compiled scope obligations histories values` |
-| Solver and planner | `solver separators budget` |
-| Class state as solver premises | `abstract_value effect_roles frame_default state_model state_outcome state_tests state_unit` |
-| Proposal forms | `proposal_expr proposal_history lifting checker` |
-| Examples and observation over the language | `example_compiler example_check example_conflicts observer detective_adapter` |
-| Semantic operators over the language | `operators rivals op_binding op_domain op_outcome op_identity op_effects op_selection op_computation op_composition op_repair` |
+| `archive/pre-rebuild-2026-12-23` | the closure reader, the old loop, the whole-function writer, the old specification, the records of deleted versions |
+| `archive/pre-loop` | the second language, its solver and planner, class state as premises, the operators written over it, `graft`, `INTENT_LANGUAGE.md`, `examples/` |
 
-`values` stays if a kept bank still needs `same`; the task says so. **The operators are not eliminated, only this implementation of them.**
-Their catalogue ([SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md)) is kept and rebuilt in M3 on Python expressions.
-
-**E2.** `graft` when M1 passes: one function is one piece of work, so there is no mixed edit to separate. `docs/INTENT_LANGUAGE.md` with E1.
-`examples/`, the files of the November contract format that nothing reads, with E1.
+For recovery only. The operators' catalogue stays: [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Its realization tables describe the removed code.
 
 ## 2. Preservation
 
 | Module | Why | Change |
 |---|---|---|
-| `python_compiler` | the refusals of a piece | gains the check of one expression (T3) |
+| `python_compiler` | the refusals of a whole definition | moves into the Python cassette when M2 needs it |
 | `model_client` | the one Ollama client | none |
-| `brief` | declarations, sentences, example blocks | loses `declared_abstract` and its import (T0) |
+| `brief` | declarations, sentences, example blocks | none until M3 |
 | `admission`, `record` | exact bytes; the run's own memory | none |
-| `codes` | the one code table | rows follow the modules (T0) |
-| `detective_banks`, `bank_*`, `form_controller`, `form_moves` | taste, as ruled | `bank_budget` loses its `brief` types; used in M4 |
+| `codes` | the one code table; no document repeats it | gains the loop's codes |
+| `detective_banks`, `bank_*`, `form_controller`, `form_moves`, `values` | taste, as ruled | join the Python cassette in M4 |
 | `tests/fixtures/meanings`, `tests/test_meanings.py`, the 12-05 briefs | what the briefs mean, by hand | none |
 
 ## 3. Recovery
@@ -71,91 +73,13 @@ Each milestone runs end to end before the next begins.
 
 | | Delivers | Accepted when | Specified in |
 |---|---|---|---|
-| **M1** | the loop, for functions, on requirements written by hand | the 16 one-module function tasks are delivered or raise only what their `intent.md` calls open; `fee` raises 99 | [LOOP_SPEC.md](LOOP_SPEC.md): tasks written |
+| **M1** | the core loop and the Python cassette, for functions, on requirements written by hand | the 16 one-module function tasks are delivered or raise only what their `intent.md` calls open; `fee` raises 99 | [LOOP_SPEC.md](LOOP_SPEC.md): tasks written |
 | **M2** | classes: a method is a function of state and arguments; the class is a derived wrapper | the 8 class tasks, those with levels at level 4, same rule | after M1 |
-| **M3** | sentences to requirements: words to senses to Python, by the resources StoryClaude pins; operators vary the reading | the hand-written requirements are reproduced from the briefs alone, on sentences the builder has not seen; the six cases below | alongside M1, needs nothing from it |
+| **M3** | sentences to requirements: words to senses to the notation, by the resources StoryClaude pins; operator cassettes vary the reading | the hand-written requirements are reproduced from the briefs alone, on sentences the builder has not seen; the six cases below | alongside M1, needs nothing from it |
 | **M4** | taste after behaviour, several modules, delivery, the episode record | the two tasks that import another module; no behaviour changes under a form move | after M2 |
 | **M5** | levels: a grown brief keeps what was settled | levels 1 to 4 in order lose nothing that still holds | after M3 |
 
 M3 is the uncertain one. M1 and M2 stand without it: requirements can be written by hand or by a chat model until it works.
-
-## The code table
-
-`codes.py` is the one code table: each row is keyed by (source, code) and gives its remedy and its consumer.
-
-| Source | Code | Remedy | Consumer |
-|---|---|---|---|
-| Brief | stated | the site is settled; its rivals are refuted by authority | structure resolver |
-| Brief | open | the site is open; its rivals go to the person | `ask` |
-| Brief | conflict | resolve the conflict with the person | `ask` |
-| Proposal checker | admitted | the proposal joins the neighborhood as a candidate | `reading_proposals.py` |
-| Proposal checker | syntax | no candidate is added from this entry | `reading_proposals.py` |
-| Proposal checker | undeclared_call | no candidate is added from this entry | `reading_proposals.py` |
-| Proposal checker | unsupported_form | no candidate is added from this entry | `reading_proposals.py` |
-| Proposal checker | unlifted | no candidate is added from this entry | `reading_proposals.py` |
-| Proposal checker | type_mismatch | no candidate is added from this entry | `reading_proposals.py` |
-| Solver | entailed | use the consequence to settle rivals | structure resolver |
-| Solver | refuted | use the consequence to settle rivals | structure resolver |
-| Solver | undetermined | the site is open; ask | `ask` |
-| Solver | inconsistent | fix the premise set with the person | `ask` |
-| Solver | out_of_scope | the obligation is not asked in this context | rival state `out_of_scope` |
-| Solver | bounded | the item stays open and is never treated as settled; carried as a named residual | `report.py`, `deliver`, `hand_back` |
-| Solver | unsupported_query | re-propose the span; if unsupported again, a named residual | `read`, `report.py` |
-| Operator generator | generated | separate the rival | separator planner |
-| Operator generator | inapplicable | no rival; recorded for coverage | `report.py` |
-| Operator generator | unsupported | a named residual | `report.py` |
-| Operator generator | bounded | a named residual | `report.py` |
-| Separator planner | separating | a test at a settled site, a question at an open site | `construct`, `ask` |
-| Separator planner | agreeing | the rival is equivalent; out | rival state `equivalent` |
-| Separator planner | no_probe | no probe exists | rival state `no_separator` |
-| Separator planner | bounded | report σ as a bound; the item stays open and is carried as a named residual | `report.py`, `deliver`, `hand_back` |
-| Writer | replied | compile the reply | compiler |
-| Writer | reply_incomplete | narrow the slot | `reconstruct` |
-| Writer | unavailable | fix the instrument | `remeasure` |
-| Compiler | admitted | observe the reply | runtime observer |
-| Compiler | syntax | show the refusal in the same slot | `reconstruct` |
-| Compiler | scope | show the refusal in the same slot | `reconstruct` |
-| Compiler | declaration | show the refusal in the same slot | `reconstruct` |
-| Compiler | excluded_realization | show the refusal in the same slot | `reconstruct` |
-| Runtime observer | passed | compare with the incumbent | transition comparator |
-| Runtime observer | contradicted | the observer reports only what happened; the controller matches the outcome to a rival, using the planner's predictions | `next_move` |
-| Runtime observer | unreached | repair the prerequisite | `repair_prerequisite` |
-| Runtime observer | prerequisite_failed | repair the prerequisite | `repair_prerequisite` |
-| Runtime observer | unavailable | fix the instrument | `remeasure` |
-| Budget measurement | within_bound | counts as the authored performance bound passed | transition comparator |
-| Budget measurement | exceeds_bound | counts as the bound contradicted | `repair` |
-| Budget measurement | unmeasured | an authored form obligation gates delivery, so an unmeasured bound is not met: fix the instrument; if it stays unmeasured, hand back with the named residual, never deliver | `next_move` → `remeasure`, then `hand_back` |
-| Detective/Wesker | Detective's own codes | Detective's own remedies; a survivor with a witness input becomes a grounded history for `point_outcome` | `detective_adapter.py` |
-| Detective/Wesker | carried unchanged | Detective's own remedies; a survivor with a witness input becomes a grounded history for `point_outcome` | `detective_adapter.py` |
-| Each taste bank | +1 | vote; an unmeasured bank votes 0 | form controller |
-| Each taste bank | 0 | vote; an unmeasured bank votes 0 | form controller |
-| Each taste bank | −1 | vote; an unmeasured bank votes 0 | form controller |
-| Each taste bank | unmeasured | vote; an unmeasured bank votes 0 | form controller |
-| Form controller | constructive | carry out the gated move | `form_move` |
-| Form controller | destructive | block that move family for the region | `next_move` |
-| Form controller | ambiguous | do not block delivery; name the residual | `deliver` |
-| Form controller | silent | none | none |
-| Authored form | as for any obligation | gates delivery | transition comparator, `deliver` |
-| Run record | repeated_request | change the move: repair with the previous realization excluded, else hand back | `repair`, `hand_back` |
-| Admission | admitted | delivered | `report.py` |
-| Admission | withheld | hand back with the reason | `hand_back` |
-| Sign | positive | the premise pins one outcome at this input: a test | partition |
-| Sign | negative | the premise cuts outcomes at this input: a test of the fence | partition |
-| Sign | silent | the premise says nothing at this input | partition |
-| Frame default | standing | the default holds for this method and role: it is a premise, interpolated, never known; the report names it with what checked it | `report.py` |
-| Frame default | suspended | a known premise, an answer or an example contradicts it: it is suspended with its defeaters and reported; the roles it covered are open and a question is asked where a rival differs | `ask`, `report.py` |
-| Frame default | delivered_on_defaults | the candidate passed every strict check and rests on the defaults the report names: exit 0, a recorded ending distinct from `delivered`; the report and the episode name each default (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5) | `cli.py`, `report.py`, `episode.py` |
-| Example compiler | compiled | the example is a known obligation (a point obligation or a history); no model call | `state.py` |
-| Example compiler | syntax | refuse to start, naming the line; the person revises the example | `cli.py` |
-| Example compiler | undeclared_call | refuse to start, naming the line | `cli.py` |
-| Example compiler | type_mismatch | refuse to start, naming the line | `cli.py` |
-| Example compiler | contradiction | refuse to start, naming both examples' lines | `cli.py` |
-| Example check | consistent | the candidate stands | `confirm.py` |
-| Example check | contradicts_example | the candidate is removed, cause: the example's lines | `read` |
-| Example check | bounded | the candidate is not removed and the site is `bounded` | `read` |
-| Example check | unsupported_query | the candidate is not removed and the site is `bounded` | `read` |
-| Example check | not_decidable | the candidate stands; a named residual | `confirm.py` |
-| Example check | defeats_default | the candidate stands; the default is suspended and reported | `confirm.py`, `report.py` |
 
 ## Acceptance, fixed before the build
 

@@ -10,7 +10,7 @@ or port from them.
    here. A later ruling outranks an earlier one.
 2. [docs/THESIS.md](docs/THESIS.md).
 3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md). What was removed, and why.
-4. [docs/INTENT_LANGUAGE.md](docs/INTENT_LANGUAGE.md).
+4. [docs/LOOP_SPEC.md](docs/LOOP_SPEC.md).
 5. [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md).
 6. [docs/FORM.md](docs/FORM.md).
 7. [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md). What is built, in what order, by whom.

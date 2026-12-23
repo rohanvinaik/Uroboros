@@ -68,7 +68,7 @@ open site, a question to the person (this is the intent residual of Knowability 
 out. Rohan (2026-12-04): "Yes, and these are the sorts of things that are important to get right, why "semantic
 computer" isn't just a cute nickname." See [BUILD_SPEC.md](BUILD_SPEC.md).
 
-The language the meaning is written in is [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). Form is [FORM.md](FORM.md).
+The language the meaning is written in is [BUILD_SPEC.md](BUILD_SPEC.md). Form is [FORM.md](FORM.md).
 
 ## Two signs
 

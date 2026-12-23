@@ -51,7 +51,6 @@ Uroboros is being rebuilt, and there is no command to run yet. The intent langua
 observer are here; the reader, the control loop and the code writer are being specified again.
 
 - [docs/THESIS.md](docs/THESIS.md): what the project claims and why.
-- [docs/INTENT_LANGUAGE.md](docs/INTENT_LANGUAGE.md): the language a request is read into.
 - [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md): the operators that generate rival meanings.
 - [docs/FORM.md](docs/FORM.md): the shape of the code, as a channel of its own.
 - [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md): what exists and what is being built.

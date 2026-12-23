@@ -1,4 +1,4 @@
-"""The one code table of Uroboros (docs/BUILD_SPEC.md, The code table).
+"""The one code table of Uroboros. This file is the table; no document repeats it.
 
 Keyed by (source, code), in the shape of Detective's `exits.EXIT_TABLE`. Every deciding unit returns codes from
 here, and each row gives the source that emits the code, its remedy and its consumer. Two sources are not
@@ -21,169 +21,15 @@ class Row(NamedTuple):
 
 
 SOURCES: tuple[str, ...] = (
-    'brief',
-    'checker',
-    'solver',
-    'operator_generator',
-    'separator_planner',
     'writer',
     'compiler',
-    'observer',
     'budget_measurement',
     'taste_bank',
     'form_controller',
     'run_record',
     'admission',
-    'sign',
-    'frame_default',
-    'example_compiler',
-    'example_check',
 )
 TABLE: dict[tuple[str, str], Row] = {
-    ('brief', 'stated'): Row(
-        'brief',
-        'stated',
-        'the site is settled; its rivals are refuted by authority',
-        'structure resolver',
-    ),
-    ('brief', 'open'): Row(
-        'brief',
-        'open',
-        'the site is open; its rivals go to the person',
-        'ask',
-    ),
-    ('brief', 'conflict'): Row(
-        'brief',
-        'conflict',
-        'resolve the conflict with the person',
-        'ask',
-    ),
-    ('checker', 'admitted'): Row(
-        'checker',
-        'admitted',
-        'the proposal joins the neighborhood as a candidate',
-        'reading_proposals.py',
-    ),
-    ('checker', 'syntax'): Row(
-        'checker',
-        'syntax',
-        'no candidate is added from this entry',
-        'reading_proposals.py',
-    ),
-    ('checker', 'undeclared_call'): Row(
-        'checker',
-        'undeclared_call',
-        'no candidate is added from this entry',
-        'reading_proposals.py',
-    ),
-    ('checker', 'unsupported_form'): Row(
-        'checker',
-        'unsupported_form',
-        'no candidate is added from this entry',
-        'reading_proposals.py',
-    ),
-    ('checker', 'unlifted'): Row(
-        'checker',
-        'unlifted',
-        'no candidate is added from this entry',
-        'reading_proposals.py',
-    ),
-    ('checker', 'type_mismatch'): Row(
-        'checker',
-        'type_mismatch',
-        'no candidate is added from this entry',
-        'reading_proposals.py',
-    ),
-    ('solver', 'entailed'): Row(
-        'solver',
-        'entailed',
-        'use the consequence to settle rivals',
-        'structure resolver',
-    ),
-    ('solver', 'refuted'): Row(
-        'solver',
-        'refuted',
-        'use the consequence to settle rivals',
-        'structure resolver',
-    ),
-    ('solver', 'undetermined'): Row(
-        'solver',
-        'undetermined',
-        'the site is open; ask',
-        'ask',
-    ),
-    ('solver', 'inconsistent'): Row(
-        'solver',
-        'inconsistent',
-        'fix the premise set with the person',
-        'ask',
-    ),
-    ('solver', 'out_of_scope'): Row(
-        'solver',
-        'out_of_scope',
-        'the obligation is not asked in this context',
-        'rival state out_of_scope',
-    ),
-    ('solver', 'bounded'): Row(
-        'solver',
-        'bounded',
-        'the item stays open and is never treated as settled; carried as a named residual',
-        'report.py, deliver, hand_back',
-    ),
-    ('solver', 'unsupported_query'): Row(
-        'solver',
-        'unsupported_query',
-        're-propose the span; if unsupported again, a named residual',
-        'read, report.py',
-    ),
-    ('operator_generator', 'generated'): Row(
-        'operator_generator',
-        'generated',
-        'separate the rival',
-        'separator planner',
-    ),
-    ('operator_generator', 'inapplicable'): Row(
-        'operator_generator',
-        'inapplicable',
-        'no rival; recorded for coverage',
-        'report.py',
-    ),
-    ('operator_generator', 'unsupported'): Row(
-        'operator_generator',
-        'unsupported',
-        'a named residual',
-        'report.py',
-    ),
-    ('operator_generator', 'bounded'): Row(
-        'operator_generator',
-        'bounded',
-        'a named residual',
-        'report.py',
-    ),
-    ('separator_planner', 'separating'): Row(
-        'separator_planner',
-        'separating',
-        'a test at a settled site, a question at an open site',
-        'construct, ask',
-    ),
-    ('separator_planner', 'agreeing'): Row(
-        'separator_planner',
-        'agreeing',
-        'the rival is equivalent; out',
-        'rival state equivalent',
-    ),
-    ('separator_planner', 'no_probe'): Row(
-        'separator_planner',
-        'no_probe',
-        'no probe exists',
-        'rival state no_separator',
-    ),
-    ('separator_planner', 'bounded'): Row(
-        'separator_planner',
-        'bounded',
-        'report σ as a bound; the item stays open and is carried as a named residual',
-        'report.py, deliver, hand_back',
-    ),
     ('writer', 'replied'): Row(
         'writer',
         'replied',
@@ -231,36 +77,6 @@ TABLE: dict[tuple[str, str], Row] = {
         'excluded_realization',
         'show the refusal in the same slot',
         'reconstruct',
-    ),
-    ('observer', 'passed'): Row(
-        'observer',
-        'passed',
-        'compare with the incumbent',
-        'transition comparator',
-    ),
-    ('observer', 'contradicted'): Row(
-        'observer',
-        'contradicted',
-        "the observer reports only what happened; the controller matches the outcome to a rival, using the planner's predictions",
-        'next_move',
-    ),
-    ('observer', 'unreached'): Row(
-        'observer',
-        'unreached',
-        'repair the prerequisite',
-        'repair_prerequisite',
-    ),
-    ('observer', 'prerequisite_failed'): Row(
-        'observer',
-        'prerequisite_failed',
-        'repair the prerequisite',
-        'repair_prerequisite',
-    ),
-    ('observer', 'unavailable'): Row(
-        'observer',
-        'unavailable',
-        'fix the instrument',
-        'remeasure',
     ),
     ('budget_measurement', 'within_bound'): Row(
         'budget_measurement',
@@ -345,108 +161,6 @@ TABLE: dict[tuple[str, str], Row] = {
         'withheld',
         'hand back with the reason',
         'hand_back',
-    ),
-    ('sign', 'positive'): Row(
-        'sign',
-        'positive',
-        'the premise pins one outcome at this input: a test',
-        'partition',
-    ),
-    ('sign', 'negative'): Row(
-        'sign',
-        'negative',
-        'the premise cuts outcomes at this input: a test of the fence',
-        'partition',
-    ),
-    ('sign', 'silent'): Row(
-        'sign',
-        'silent',
-        'the premise says nothing at this input',
-        'partition',
-    ),
-    ('frame_default', 'standing'): Row(
-        'frame_default',
-        'standing',
-        'the default holds for this method and role: it is a premise, interpolated, never known; the report names it with what checked it',
-        'report.py',
-    ),
-    ('frame_default', 'suspended'): Row(
-        'frame_default',
-        'suspended',
-        'a known premise, an answer or an example contradicts it: it is suspended with its defeaters and reported; the roles it covered are open and a question is asked where a rival differs',
-        'ask, report.py',
-    ),
-    ('frame_default', 'delivered_on_defaults'): Row(
-        'frame_default',
-        'delivered_on_defaults',
-        "the candidate passed every strict check and rests on the defaults the report names: exit 0, a recorded ending distinct from delivered; the report and the episode name each default (the lead's decision, 2026-12-08, after Communicating Determinism §4 and §5)",
-        'cli.py, report.py, episode.py',
-    ),
-    ('example_compiler', 'compiled'): Row(
-        'example_compiler',
-        'compiled',
-        'the example is a known obligation (a point obligation or a history); no model call',
-        'state.py',
-    ),
-    ('example_compiler', 'syntax'): Row(
-        'example_compiler',
-        'syntax',
-        'refuse to start, naming the line; the person revises the example',
-        'cli.py',
-    ),
-    ('example_compiler', 'undeclared_call'): Row(
-        'example_compiler',
-        'undeclared_call',
-        'refuse to start, naming the line',
-        'cli.py',
-    ),
-    ('example_compiler', 'type_mismatch'): Row(
-        'example_compiler',
-        'type_mismatch',
-        'refuse to start, naming the line',
-        'cli.py',
-    ),
-    ('example_compiler', 'contradiction'): Row(
-        'example_compiler',
-        'contradiction',
-        "refuse to start, naming both examples' lines",
-        'cli.py',
-    ),
-    ('example_check', 'consistent'): Row(
-        'example_check',
-        'consistent',
-        'the candidate stands',
-        'confirm.py',
-    ),
-    ('example_check', 'contradicts_example'): Row(
-        'example_check',
-        'contradicts_example',
-        "the candidate is removed, cause: the example's lines",
-        'read',
-    ),
-    ('example_check', 'bounded'): Row(
-        'example_check',
-        'bounded',
-        'the candidate is not removed and the site is bounded',
-        'read',
-    ),
-    ('example_check', 'unsupported_query'): Row(
-        'example_check',
-        'unsupported_query',
-        'the candidate is not removed and the site is bounded',
-        'read',
-    ),
-    ('example_check', 'not_decidable'): Row(
-        'example_check',
-        'not_decidable',
-        'the candidate stands; a named residual',
-        'confirm.py',
-    ),
-    ('example_check', 'defeats_default'): Row(
-        'example_check',
-        'defeats_default',
-        'the candidate stands; the default is suspended and reported',
-        'confirm.py, report.py',
     ),
 }
 

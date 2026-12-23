@@ -1,85 +1,9 @@
-"""The code table matches docs/BUILD_SPEC.md, The code table, row for row (codes.py)."""
+"""The code table (codes.py): its keys, its rows, and the reads of it."""
 
-from pathlib import Path
 
 import pytest
 
 from uroboros import codes
-
-SPEC = Path(__file__).resolve().parent.parent / "docs" / "BUILD_SPEC.md"
-
-SOURCE_NAMES = {
-    "Brief": "brief",
-    "Proposal checker": "checker",
-    "Solver": "solver",
-    "Operator generator": "operator_generator",
-    "Separator planner": "separator_planner",
-    "Writer": "writer",
-    "Compiler": "compiler",
-    "Runtime observer": "observer",
-    "Budget measurement": "budget_measurement",
-    "Each taste bank": "taste_bank",
-    "Form controller": "form_controller",
-    "Run record": "run_record",
-    "Admission": "admission",
-    "Sign": "sign",
-    "Frame default": "frame_default",
-    "Example compiler": "example_compiler",
-    "Example check": "example_check",
-}
-EXCLUDED_SOURCES = {"Detective/Wesker", "Authored form"}
-
-
-def _spec_rows():
-    lines = SPEC.read_text(encoding="utf-8").splitlines()
-    start = lines.index("## The code table")
-    end = next(i for i in range(start + 1, len(lines)) if lines[i].startswith("## "))
-    rows = []
-    for line in lines[start:end]:
-        if not line.startswith("| ") or line.startswith("| Source") or line.startswith("|---"):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
-        assert len(cells) == 4, line
-        rows.append(cells)
-    return rows
-
-
-def _expected():
-    out = []
-    for source, code, remedy, consumer in _spec_rows():
-        if source in EXCLUDED_SOURCES:
-            continue
-        out.append((
-            SOURCE_NAMES[source],
-            code.replace("−", "-"),
-            remedy.replace("`", ""),
-            consumer.replace("`", ""),
-        ))
-    return out
-
-
-def test_excluded_rows_are_the_three_named_in_the_spec():
-    excluded = [r for r in _spec_rows() if r[0] in EXCLUDED_SOURCES]
-    assert [r[1] for r in excluded] == [
-        "Detective's own codes",
-        "carried unchanged",
-        "as for any obligation",
-    ]
-
-
-def test_table_equals_spec_row_for_row():
-    expected = _expected()
-    actual = [(r.source, r.code, r.remedy, r.consumer) for r in codes.TABLE.values()]
-    assert actual == expected
-    assert len(expected) == 68
-
-
-def test_source_names_cover_spec_sources_in_order():
-    spec_sources = []
-    for source, *_ in _spec_rows():
-        if source not in EXCLUDED_SOURCES and source not in spec_sources:
-            spec_sources.append(source)
-    assert codes.SOURCES == tuple(SOURCE_NAMES[s] for s in spec_sources)
 
 
 def test_keys_are_unique_and_match_rows():

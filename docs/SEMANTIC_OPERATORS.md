@@ -18,7 +18,7 @@ object is which outcomes at which inputs the contract leaves undecided; the fami
 section What an operator is, below, states that re-reading in the document's own terms; Rohan has not yet read that section's text. What is built is marked in BUILD_SPEC.md's module tables.
 
 The operators are not mathematical or coding operators. They act on semantic concepts. Sites, roles and
-histories are those of [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md).
+histories are those of [BUILD_SPEC.md](BUILD_SPEC.md).
 
 ## Membership
 
@@ -273,7 +273,7 @@ as questions; nothing infers what a method does.
 Superseded for stated effects (2026-12-08): an effect a sentence states is an ordinary obligation over the class's abstract value, and the
 effects family acts on it as on any obligation (Realization over state, below). What stays as the split ruling put it is the unstated:
 an effect no sentence states is not inferred from an example; at the floor it is open, and above the floor it is the declared frame
-default ([INTENT_LANGUAGE.md](INTENT_LANGUAGE.md), State and effects).
+default ([BUILD_SPEC.md](BUILD_SPEC.md), State and effects).
 
 Vocabulary. "Terms" means an Obligation's body and applicability, and a HistoryObligation's assert and return
 terms. "Histories" means HistoryObligation only. A rival never changes anything except its one site. An operator
