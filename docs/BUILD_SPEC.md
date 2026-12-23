@@ -1,72 +1,87 @@
 # The build specification
 
-**State, 2026-12-23: being rewritten.** The reading layer, the control loop, the whole-function writer path and the former specification
-were removed from `main`. They are at the git tag `archive/pre-rebuild-2026-12-23`, kept for recovery and not as a guide: do not
-port code or rules from there. Why they were removed, with the evidence, is in [PROJECT_MAP.md](PROJECT_MAP.md).
+Uroboros is Detective, mechanized. What a request states becomes requirements in plain Python; the code's structure is derived from them; a 4B
+model fills the typed pieces that cannot be derived; the compiler accepts or refuses; Detective finds every behaviour the requirements do not
+pin and names the next move; what cannot be derived is raised to the person.
 
-There is no `uroboros` command until the new loop is built.
+This document is the whole plan: what goes, what stays, what comes back, and what is built in what order. Rohan's rulings of 2026-12-23 outrank
+it. Everything not cited to a ruling is the lead's. Evidence for what was wrong: [PROJECT_MAP.md](PROJECT_MAP.md).
 
-## What is on main
+## Rules
 
-| Part | Modules |
+- A meaning is plain Python. No second language, solver or planner.
+- Detective decides what is known and what comes next. Uroboros reads `converge --json`, field `decision`, and never re-derives it.
+- The 4B is a function called at temperature 0 for one typed piece. It never sees a score, a loop or a whole function.
+- An unknown word is the machine's work before it is the person's. The person is asked about outcomes, never vocabulary.
+- One module, one concern; one task, one commit, on `main`. A worker never edits an acceptance test or this document.
+- A pure decision returns a named code and is converged by Detective before anything calls it.
+
+## 1. Elimination
+
+Already gone (tag `archive/pre-rebuild-2026-12-23`): the closure reader, the old loop, the whole-function writer, the old specification, the
+records of deleted versions.
+
+**E1. The second language and what exists only for it.** 38 modules, about 10,000 of the 13,200 lines. Nothing in the new design calls them. Removed with their tests in one
+commit before M1, after a second tag, `archive/pre-loop`:
+
+| Group | Modules |
 |---|---|
-| Intent language and solver | `values terms relations obligations scope histories evaluate compiled solver` |
-| Class state | `abstract_value effect_roles frame_default state_model state_outcome state_tests state_unit` |
-| Operators | `operators rivals op_binding op_domain op_outcome op_identity op_effects op_selection op_computation op_composition op_repair` |
-| Separation | `separators budget` |
-| Brief and examples | `brief example_compiler example_conflicts example_check lifting proposal_expr proposal_history checker` |
-| Observation | `observer python_compiler detective_adapter graft admission` |
-| Form | `form_controller form_moves detective_banks bank_*` |
-| Shared | `codes model_client record` |
+| Language | `terms relations evaluate compiled scope obligations histories values` |
+| Solver and planner | `solver separators budget` |
+| Class state as solver premises | `abstract_value effect_roles frame_default state_model state_outcome state_tests state_unit` |
+| Proposal forms | `proposal_expr proposal_history lifting checker` |
+| Examples and observation over the language | `example_compiler example_check example_conflicts observer detective_adapter` |
+| Semantic operators over the language | `operators rivals op_binding op_domain op_outcome op_identity op_effects op_selection op_computation op_composition op_repair` |
 
-These passed their own tests under the old specification. Each is re-checked against the new one before anything is built on it.
+`values` stays if a kept bank still needs `same`; the task says so. **The operators are not eliminated, only this implementation of them.**
+Their catalogue ([SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md)) is kept and rebuilt in M3 on Python expressions.
 
-## What the new specification must hold
+**E2.** `graft` when M1 passes: one function is one piece of work, so there is no mixed edit to separate. `docs/INTENT_LANGUAGE.md` with E1.
+`examples/`, the files of the November contract format that nothing reads, with E1.
 
-The theory is `SIGNIFICANCE_WEIGHTING.md`, `STORY_OF_STORIES.md` and Detective's Knowability papers. Everything in this section is the
-lead's reading and is not a ruling.
+## 2. Preservation
 
-1. **States and obligations.** A state is one lawful joint reading of the whole brief. An obligation is a minimal group of readings with
-   no program in common. A group that shares a program is never asked about, and the writer is free only within what the group shares.
-2. **Reading, from words to meaning.** Below.
-3. **Questions.** Asked only of a group nothing else can split; the cheapest set of questions, not the most popular one.
-4. **Construction.** The body is derived from the obligations; the 4B fills warranted holes. It never writes a whole function.
-5. **Repair.** The diagnosis states what the code did, a raise included. Fixing part of an obligation is progress.
-6. **Learning across levels.** What was settled is kept when the specification grows, and re-checked where the new part touches it.
-
-### Reading, from words to meaning
-
-The model is StoryClaude's intent contract (`thesis.md` 6.5 to 6.7 and 6.9): established classical resources, pinned, with no model
-deciding. An unknown word is the machine's work before it is ever the person's.
-
-1. **Words to senses.** WordNet for terms; VerbNet and PropBank for verbs, their roles and typed effects. A name from the declarations
-   refers to the program and takes no dictionary sense.
-2. **Senses to the intent language.** A small authored table anchors senses and verb effects to the operators of the language; a word
-   reaches an anchor by its lexical relations.
-3. **Relations between readings.** Natural logic gives equal, narrower, wider or exclusive. A paraphrase is the same reading.
-4. **Expand only where it matters.** Two readings are told apart only if some input gives them different outcomes.
-5. **Close jointly** over every sentence, the declarations and the examples.
-6. **The 4B** ranks readings, and proposes one for a word that reaches no anchor. What only it supports is provisional and is said so.
-7. **The person** is asked last, about outcomes and never about vocabulary.
-
-Example: in "price returns roughly half the amount", *half* reaches the fraction 1/2, and *roughly* widens it. "Exactly half" and "roughly
-half" share a program, so nothing is asked, and rounding is free. Returning the whole amount is excluded.
-
-## Parts
-
-| Part | Document | State |
+| Module | Why | Change |
 |---|---|---|
-| 1. The language | [LANGUAGE_SPEC.md](LANGUAGE_SPEC.md) | withdrawn; being simplified |
-| 2. The loop: Detective, mechanized | [LOOP_SPEC.md](LOOP_SPEC.md) | draft |
-| 3. Words to operations, and the reader | | not written |
-| 4. Questions | | not written |
-| 5. Construction and repair | | not written |
-| 6. Learning across levels | | not written |
+| `python_compiler` | the refusals of a piece | gains the check of one expression (T3) |
+| `model_client` | the one Ollama client | none |
+| `brief` | declarations, sentences, example blocks | loses `declared_abstract` and its import (T0) |
+| `admission`, `record` | exact bytes; the run's own memory | none |
+| `codes` | the one code table | rows follow the modules (T0) |
+| `detective_banks`, `bank_*`, `form_controller`, `form_moves` | taste, as ruled | `bank_budget` loses its `brief` types; used in M4 |
+| `tests/fixtures/meanings`, `tests/test_meanings.py`, the 12-05 briefs | what the briefs mean, by hand | none |
+
+## 3. Recovery
+
+Ideas brought back from history, written afresh. No code is ported.
+
+| Idea | Where it was | Comes back in |
+|---|---|---|
+| The loop that carries out Detective's typed move | `cycle.py`, `drive.py` at `b996fa76` | M1 |
+| Inputs chosen by the 4B into a schema locked by the signature | `synth.py` at `b996fa76` | M1 |
+| Running the engine where the project's dependencies live | `drive.py` at `b996fa76` | M1 |
+| Derived structure with typed holes, enforced while decoding | `archetypes.py`, `contract.py` at `d0973f54`, without the problem-shaped entries | M1 |
+| Change in the kind of error as progress | `transition.py` at the tag, without the rule that rejects partial progress | M1 |
+| Settled distinctions kept for later work | `learning.py` at `d0973f54` | M5 |
+| The complete episode record | `episode.py` at the tag | M4 |
+
+## 4. Production
+
+Each milestone runs end to end before the next begins.
+
+| | Delivers | Accepted when | Specified in |
+|---|---|---|---|
+| **M1** | the loop, for functions, on requirements written by hand | the 16 one-module function tasks are delivered or raise only what their `intent.md` calls open; `fee` raises 99 | [LOOP_SPEC.md](LOOP_SPEC.md): tasks written |
+| **M2** | classes: a method is a function of state and arguments; the class is a derived wrapper | the 8 class tasks, those with levels at level 4, same rule | after M1 |
+| **M3** | sentences to requirements: words to senses to Python, by the resources StoryClaude pins; operators vary the reading | the hand-written requirements are reproduced from the briefs alone, on sentences the builder has not seen; the six cases below | alongside M1, needs nothing from it |
+| **M4** | taste after behaviour, several modules, delivery, the episode record | the two tasks that import another module; no behaviour changes under a form move | after M2 |
+| **M5** | levels: a grown brief keeps what was settled | levels 1 to 4 in order lose nothing that still holds | after M3 |
+
+M3 is the uncertain one. M1 and M2 stand without it: requirements can be written by hand or by a chat model until it works.
 
 ## The code table
 
-`codes.py` is the one code table: each row is keyed by (source, code) and gives its remedy and its consumer. Rows of removed sources are
-gone. Some consumers named here are not on `main` until the new loop is built.
+`codes.py` is the one code table: each row is keyed by (source, code) and gives its remedy and its consumer.
 
 | Source | Code | Remedy | Consumer |
 |---|---|---|---|

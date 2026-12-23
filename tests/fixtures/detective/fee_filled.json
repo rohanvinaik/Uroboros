@@ -1,0 +1,340 @@
+{
+  "function": "fee.py::fee",
+  "converged": true,
+  "at_ceiling": false,
+  "initial_survivors": 6,
+  "final_survivors": 1,
+  "iterations": [
+    {
+      "survivors": 6,
+      "written": 5
+    },
+    {
+      "survivors": 2,
+      "written": 1
+    },
+    {
+      "survivors": 2,
+      "written": 0
+    }
+  ],
+  "written_path": "/scratch/uro_probe/mean/feej/tests/detective/test_fee_fee_beb21e1ee8_synth.py",
+  "total_mutants": 20,
+  "killed": 20,
+  "value_killed": 19,
+  "remaining": [
+    "1 ARITHMETIC"
+  ],
+  "wiring": {
+    "conftest_wired": null,
+    "collects": true,
+    "passed": 1,
+    "message": "pytest wiring: pytest config already declares the marker \u2014 nothing to change; verified 1 test(s) pass under pytest",
+    "verification": {
+      "status": "passed",
+      "exit_code": 0,
+      "collected": 1,
+      "passed": 1,
+      "failed": 0,
+      "errors": 0,
+      "paths": [
+        "/scratch/uro_probe/mean/feej/tests/detective/test_fee_fee_beb21e1ee8_synth.py"
+      ],
+      "basis": "generated-only",
+      "node_basis": [
+        [
+          "tests/detective/test_fee_fee_beb21e1ee8_synth.py::test_fee_value_0",
+          "8761598e8bfe58f0"
+        ]
+      ]
+    }
+  },
+  "survivor_report": {
+    "verdicts": [
+      {
+        "mutant_id": "ARITHMETIC_85d564f9",
+        "category": "ARITHMETIC",
+        "diff_summary": "- def fee(price: int) -> int:\n    return price * (price < 100) + 7 * (price >= 100)\n+ def fee(price: int) -> int:\n    return price * (price < 100) + 7 / (price >= 100)",
+        "killable": true,
+        "witness": {
+          "args": [
+            100
+          ],
+          "original": "7",
+          "mutant": "7.0",
+          "original_value": 7,
+          "mutant_value": 7.0,
+          "state_pins": null
+        },
+        "searched": 10,
+        "crash_only": false,
+        "crash_witness": null,
+        "suite_detected": true,
+        "blocked": false,
+        "reached": true,
+        "diverged": false,
+        "write_refused": false,
+        "refused_effects": [],
+        "detecting_test": "tests/detective/test_fee_fee_beb21e1ee8_synth.py::test_fee_value_0",
+        "flag_contradicted_by": "",
+        "history": "",
+        "witness_in_suite": true,
+        "identical": false,
+        "history_pair": null,
+        "blocked_cause": ""
+      }
+    ],
+    "unclassified": [],
+    "note": null,
+    "write_refused": [],
+    "write_refused_records": [],
+    "blocked_causes": [],
+    "unarmed_harvest": [],
+    "manual_equivalent": [],
+    "authored_fence": [],
+    "inputs_expressible": true,
+    "deferred_shaped": 0,
+    "not_consulted": 0,
+    "load_failed": false,
+    "measurement_valid": true,
+    "boundary_probe": "skip_no_residual",
+    "boundary_probes": 0,
+    "routing_error": "",
+    "takes_arguments": true
+  },
+  "write_refused_survivors": [],
+  "blocked_causes": [],
+  "functionally_complete": false,
+  "line_complete": true,
+  "missing_lines": [],
+  "missing_line_standings": [],
+  "not_consulted_dynamic": [],
+  "unobserved_reach": [],
+  "line_basis": "admissible",
+  "line_owner_ids": [
+    "legacy:tests/detective/test_fee_fee_beb21e1ee8_synth.py::test_fee_value_0",
+    "tests/test_requirement.py::test_at_least_100"
+  ],
+  "manually_unreachable": 0,
+  "contradicted_line_flags": [],
+  "missing_line_guards": [],
+  "redundant_tests": [],
+  "redundant_origins": [],
+  "minimal_test_count": 2,
+  "cover_standing": "full_matrix",
+  "universe_size": 20,
+  "universe_basis": "measured_census",
+  "fast": false,
+  "coverage_guarantee": 1.0,
+  "signature": "fee(price: int)",
+  "param_names": [
+    "price"
+  ],
+  "structural_difficulty": "flat",
+  "deferred_shaped": 0,
+  "not_consulted": 0,
+  "synthesized_only": false,
+  "policy_id": "10.d7705603e06e",
+  "swap_withheld": 0,
+  "swap_budget": "not_budgeted",
+  "environment_coupled": [],
+  "stale_target": false,
+  "measurement_gateable": true,
+  "coverage_depth": "profiled",
+  "engine_ownership": "ordinary",
+  "collection_conflicts": [],
+  "cut_reasons": [],
+  "routing_error": "",
+  "validity": {
+    "schema_version": 10,
+    "gateable": true,
+    "engine_reports_gateable": true,
+    "cut_reasons": [],
+    "containment_status": "unreported",
+    "coverage_depth": "profiled",
+    "execution_mode": "in_process",
+    "engine_version": "",
+    "capability_flags": [
+      "absent:all_contained",
+      "approximate:mutant_universe"
+    ],
+    "policy_id": "",
+    "shape_hazards": [],
+    "not_entered": [],
+    "original_also_fails": [],
+    "shared_arguments": [],
+    "memory_standing": "n/a"
+  },
+  "environment_gated": [],
+  "budget_exhausted": false,
+  "cut_phase": "",
+  "verification": null,
+  "floor_failing_tests": [],
+  "stdout_bytes": 0,
+  "needs_receiver": null,
+  "receiver_identity": null,
+  "capability_identity": null,
+  "initial_total_mutants": 20,
+  "initial_scored_mutants": 20,
+  "final_total_mutants": 20,
+  "final_scored_mutants": 20,
+  "initial_killed": 15,
+  "initial_mutation_survivors": 5,
+  "final_mutation_survivors": 0,
+  "initial_value_killed": 14,
+  "initial_value_survivors": 6,
+  "final_value_survivors": 1,
+  "scored_mutants": 20,
+  "unresolved_mutants": [],
+  "original_also_fails": [],
+  "shared_arguments": [],
+  "memory_standing": "n/a",
+  "memory_limit_mb": 0,
+  "function_basis": {
+    "target": "fee.py::fee",
+    "obligations": {
+      "lines": [
+        2
+      ],
+      "arcs": [],
+      "mutation_dims": [
+        "ARITHMETIC_1d75844c",
+        "ARITHMETIC_7827b2d9",
+        "ARITHMETIC_85d564f9",
+        "BOUNDARY_091febc9",
+        "BOUNDARY_0fbf3296",
+        "BOUNDARY_1623a31b",
+        "BOUNDARY_32306d72",
+        "BOUNDARY_4e16a0b6",
+        "BOUNDARY_6ec6359c",
+        "BOUNDARY_71ce9449",
+        "BOUNDARY_7d61ce12",
+        "BOUNDARY_be1d393d",
+        "BOUNDARY_d0c70bd8",
+        "STATE_85ae7173",
+        "VALUE_19800b2d",
+        "VALUE_1ee11615",
+        "VALUE_2c2d6ba5",
+        "VALUE_5e2fbb59",
+        "VALUE_b16098f2",
+        "VALUE_e4456e9b"
+      ]
+    },
+    "undischargeable": {
+      "lines": [],
+      "arcs": [],
+      "mutation_dims": []
+    },
+    "admitted": [
+      {
+        "test": "legacy:tests/detective/test_fee_fee_beb21e1ee8_synth.py::test_fee_value_0",
+        "discharged": {
+          "lines": [
+            2
+          ],
+          "arcs": [],
+          "mutation_dims": [
+            "ARITHMETIC_7827b2d9",
+            "ARITHMETIC_85d564f9",
+            "BOUNDARY_091febc9",
+            "BOUNDARY_4e16a0b6",
+            "BOUNDARY_71ce9449",
+            "BOUNDARY_7d61ce12",
+            "BOUNDARY_d0c70bd8",
+            "STATE_85ae7173",
+            "VALUE_2c2d6ba5",
+            "VALUE_e4456e9b"
+          ]
+        },
+        "warrant": "proof",
+        "origin": "characterization"
+      },
+      {
+        "test": "tests/test_requirement.py::test_at_least_100",
+        "discharged": {
+          "lines": [
+            2
+          ],
+          "arcs": [],
+          "mutation_dims": [
+            "ARITHMETIC_1d75844c",
+            "ARITHMETIC_7827b2d9",
+            "BOUNDARY_0fbf3296",
+            "BOUNDARY_1623a31b",
+            "BOUNDARY_32306d72",
+            "BOUNDARY_4e16a0b6",
+            "BOUNDARY_6ec6359c",
+            "BOUNDARY_71ce9449",
+            "BOUNDARY_7d61ce12",
+            "BOUNDARY_be1d393d",
+            "STATE_85ae7173",
+            "VALUE_19800b2d",
+            "VALUE_1ee11615",
+            "VALUE_5e2fbb59",
+            "VALUE_b16098f2"
+          ]
+        },
+        "warrant": "proof",
+        "origin": "intent"
+      }
+    ],
+    "unresolved": [],
+    "excluded": [],
+    "action": "gap",
+    "kill_attribution": "full_matrix"
+  },
+  "function_digest": "3793f3ada036789a",
+  "decision": {
+    "verb": "converge",
+    "code": "close_the_gap",
+    "route": "",
+    "step": {
+      "kind": "write_test",
+      "argv": null,
+      "then": [
+        "converge",
+        "fee.py::fee"
+      ],
+      "remedy": ""
+    },
+    "plan": {
+      "kind": "repeated",
+      "items": [
+        {
+          "input": "(100,)",
+          "original": "7",
+          "mutant": "7.0",
+          "mutant_id": "ARITHMETIC_85d564f9",
+          "test": "from fee import fee\nimport pytest\n\n\n@pytest.mark.detective\ndef test_fee_arithmetic_85d564f9_value_0():\n    \"\"\"VALUE survivor \u2014 distinguishing witness (equivalence search); outcomes ==-equal; distinction pinned by type/repr.\"\"\"\n    result = fee(price=100)\n    assert result == 7\n    assert type(result) is int\n",
+          "test_status": "rendered"
+        }
+      ],
+      "item_total": 1,
+      "obligation_total": 1,
+      "note": ""
+    },
+    "residual": null,
+    "optional": [],
+    "state": {
+      "standing": "incomplete",
+      "killable": [
+        "ARITHMETIC_85d564f9"
+      ],
+      "candidate_equivalent": [],
+      "proven_equivalent": [],
+      "history_dependent": [],
+      "crash_only": [],
+      "step_budget_divergent": [],
+      "engine_ownership": "ordinary"
+    },
+    "final": "FINAL fee.py::fee: Incomplete: 1 killable (no value pin) \u00b7 20/20 killed \u00b7 1 test(s) \u2192 tests/detective/test_fee_fee_beb21e1ee8_synth.py \u00b7 policy 10.d7705603e06e",
+    "two_sign": false,
+    "universe": [],
+    "withheld": []
+  },
+  "exit_code": 1,
+  "exit_meaning": "gap_or_refusal",
+  "exit_causes": [
+    "killable_witnessed"
+  ]
+}
