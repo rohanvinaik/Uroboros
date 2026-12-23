@@ -1,1 +1,0 @@
-Inputs are integers. Return received minus spent.

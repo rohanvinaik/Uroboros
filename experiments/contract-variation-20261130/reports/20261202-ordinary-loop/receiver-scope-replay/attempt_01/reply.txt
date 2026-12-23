@@ -1,9 +1,0 @@
-```python
-class Receiver:
-    def __init__(self):
-        pass
-
-    def read(self, slot: int) -> object:
-        if slot == 0: return True
-        raise LookupError()
-```

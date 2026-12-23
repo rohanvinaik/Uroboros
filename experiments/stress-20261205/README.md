@@ -8,8 +8,5 @@ The tasks were written blind: no task was run through Uroboros or any model befo
 
 - `tasks/`: one directory per task. Each run unit has a `brief.txt` and a `decl.py`; each task has an `intent.md` that says what the author meant.
 - `MANIFEST.json`: every run unit, in run order.
-- `RUN.md`: the protocol for the agent that runs them.
-- `SUMMARY.md`: one line per run, appended by the runner.
-- `runs/`: the output of each run. The episode records under `runs/*/episode/` are the product. The run's own log is `runs/*/record/run.jsonl`.
 
 The delivered code is not graded. The corpus exists to record the solving process.
