@@ -292,30 +292,6 @@ def region_at(split, n_value):
     return next(r for r in split.regions if dict(r.probe.assignment) == {"n": n_value})
 
 
-def test_a_compiled_point_example_is_dof_plus_at_its_input_with_the_example_as_the_deciding_premise():
-    split, _repairs = pipeline(())
-    region = region_at(split, 11)
-    assert region.code == "dof_plus" and region.allowed == (7,)
-    assert region.deciding == ("x1",) and region.signs == (("x1", "positive"),)
-
-
-def test_an_example_and_a_confirmed_prose_premise_that_disagree_at_its_input_collide():
-    prose = reading("a1", eq(result(), Op("sub", (n(), Lit(5)))), status="known")
-    split, _repairs = pipeline((prose,))
-    region = region_at(split, 11)
-    assert region.code == "collision" and region.allowed == ()
-    assert set(region.deciding) == {"a1", "x1"}
-    assert any(set(group.ids) == {"a1", "x1"} for group in split.collisions)
-
-
-def test_the_repair_of_that_collision_offers_the_example_yielding_as_a_rival():
-    prose = reading("a1", eq(result(), Op("sub", (n(), Lit(5)))), status="known")
-    _split, repairs = pipeline((prose,))
-    assert len(repairs) == 1 and set(repairs[0].group) == {"a1", "x1"}
-    yielded = [(g.rival.operator, g.rival.obligation_id) for g in repairs[0].rivals if g.rival is not None]
-    assert ("yield_on_region", "x1") in yielded
-
-
 # The detail of one line reads "line 5" (the lead's decision, 2026-12-06).
 
 def test_a_one_line_example_names_one_line_not_a_range():

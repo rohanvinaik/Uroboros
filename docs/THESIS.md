@@ -66,7 +66,7 @@ Detective's survivors flow back into meaning. A mutant that survives the suite a
 grounded history for `point_outcome`. It is resolved by the approved rule: at a settled site, a new test; at an
 open site, a question to the person (this is the intent residual of Knowability §10); if classed equivalent, it is
 out. Rohan (2026-12-04): "Yes, and these are the sorts of things that are important to get right, why "semantic
-computer" isn't just a cute nickname." See [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
+computer" isn't just a cute nickname." See [BUILD_SPEC.md](BUILD_SPEC.md).
 
 The language the meaning is written in is [INTENT_LANGUAGE.md](INTENT_LANGUAGE.md). Form is [FORM.md](FORM.md).
 
@@ -76,7 +76,7 @@ Negative specification (`/Users/rohanvinaik/tools/Detective/docs/theory/NEGATIVE
 apparatus above. Rohan (2026-12-05): "your reading about "negative specification" is a very important element that we haven't
 yet built properly/fully. That's a key element of the semantic computer." Then: "We need to properly spec out then build this,
 as we did earlier for the whole uroboros project." On the lead's design, with the readings put to him: "Yes, approved, including
-your readings". The design is in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition, and the build is Phase 2S of
+your readings". The design is in [BUILD_SPEC.md](BUILD_SPEC.md), The two-sign partition, and the build is Phase 2S of
 [BUILD_SPEC.md](BUILD_SPEC.md). Four results of the theory carry it.
 
 - **Def 13.6 (Uroboros).** The fully automated form is two-sign Exact Specification Learning run backward: learners that drive
@@ -154,7 +154,7 @@ variation it has not seen (prompt 246).
 ## Where judgement lives
 
 Judgement is a small part of the system. It lives in the source table of
-[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md): what each source of meaning can establish, and how the sources are
+[BUILD_SPEC.md](BUILD_SPEC.md): what each source of meaning can establish, and how the sources are
 wired into the semantic computer.
 
 ## Later, not now
@@ -162,4 +162,4 @@ wired into the semantic computer.
 Structural learning is a later reach goal, and it requires the system to be built and complete first. It would
 take traces of the built system solving many coding problems and train a small, classical, law-driven model of
 how problem-solving happens in coding (2026-12-04). It is outside this build entirely. It is not the corpus resolver of
-[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), which is call-site evidence from other units of the same build.
+[BUILD_SPEC.md](BUILD_SPEC.md), which is call-site evidence from other units of the same build.

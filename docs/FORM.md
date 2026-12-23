@@ -8,7 +8,7 @@ What is built is marked in BUILD_SPEC.md's module tables.
 Rulings: the 2026-12-04 entries on taste (as σ_form, what it does before delivery, an authored form as an
 obligation that gates) on the second review's decisions (the declarations, the banks Detective has not built, how a form move is carried out, the budget), and on the scope of the first build; prompt 092 (the naming hygiene); prompt 103.
 
-The theory is in [THESIS.md](THESIS.md). The sources are in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md). The
+The theory is in [THESIS.md](THESIS.md). The sources are in [BUILD_SPEC.md](BUILD_SPEC.md). The
 build is in [BUILD_SPEC.md](BUILD_SPEC.md).
 
 ## Taste as σ_form
@@ -30,7 +30,7 @@ The transform dictionary for the candidate moves is closed. Its first version is
 memoize, vectorize-loop, parallelize-map, batch-io and relocate. Rewrite-in-another-language is excluded.
 
 The dictionary is one object with construction. Construction places code at a shape of it (the realization scaffold,
-[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The realization scaffold), and a form move goes from one shape to another, behind its
+[BUILD_SPEC.md](BUILD_SPEC.md), The realization scaffold), and a form move goes from one shape to another, behind its
 gate: `DETERMINISTIC_SICP.md` §6 calls the same kind of object a computation-shape template, and §8's rule is the same on both sides, no
 gate, no arc. The dictionary is adapted from Detective's `templates.py` (its `TEMPLATE_GRAMMAR` is read for the names and gates of
 the moves it already has), not copied, so that a template named there is the one named here. A shape or a move is added only by

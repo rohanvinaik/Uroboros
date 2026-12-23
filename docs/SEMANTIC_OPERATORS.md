@@ -7,7 +7,7 @@ that point (prompt 188, in [rulings.md](rulings.md)).
 
 What such an operator is, is its footprint (Knowability, Proposition 2.4; What an operator is, below). The
 thesis's object is not a list of text rewrites. It is which outcomes, at which inputs, the contract leaves
-undecided. The two-sign partition computes that object ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign
+undecided. The two-sign partition computes that object ([BUILD_SPEC.md](BUILD_SPEC.md), The two-sign
 partition); the operators are how it is probed and asked about.
 
 Rulings: 2026-11-28 (prompt 188), 2026-12-02 (prompt 282), 2026-12-01 (prompt 272), the 2026-12-04 entries on
@@ -26,7 +26,7 @@ An operator is in the universe whenever it applies at a site. Nothing else is as
 
 A mutation-testing engine does not require an operator to earn its place before it is allowed to mutate. If a
 site can be mutated, mutating it is valid. The same holds here. Whether a rival is the intended meaning is never
-the operator's question. It is settled elsewhere, by the sources in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md).
+the operator's question. It is settled elsewhere, by the sources in [BUILD_SPEC.md](BUILD_SPEC.md).
 
 An operator is applied wherever it applies. Whether a rival equals the target everywhere on the declared domain
 is decided by the separator planner, which reports it `agreeing`. The operator generator never drops a rival. The planner may classify a rival
@@ -68,7 +68,7 @@ universe sufficient on its declared channels (Corollary 4.1: a value guard for e
 families is the definition of an operator, and an operator that is not a text rewrite (a value guard, a repair of a collision)
 is as much an operator as one that is.
 
-The footprint is also what a derived function's holes are held to ([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The realization
+The footprint is also what a derived function's holes are held to ([BUILD_SPEC.md](BUILD_SPEC.md), The realization
 scaffold): a hole may exist only where every outcome it moves is pinned and covered by a test, or is free. One object, read
 three ways: a rival's footprint (what to ask), a test's cover (what to pin), a hole's footprint (what the writer may fill).
 
@@ -94,7 +94,7 @@ The operator generator reports one code per attempt at a site: `generated`, `ina
 
 A semantic degree of freedom is a choice the request leaves open that changes observable behavior. It is the partition's region: the
 inputs (and, for a class, the states) at which the confirmed premises leave several outcomes allowed, and which rival differs there
-([SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition). The registry is not a list of those freedoms. It is a fixed,
+([BUILD_SPEC.md](BUILD_SPEC.md), The two-sign partition). The registry is not a list of those freedoms. It is a fixed,
 versioned set of operators, each with a pattern, that **generates rivals** for the freedoms the contract leaves open; a rival is a
 reading that differs at a site, and its footprint is the region it moves. An operator does not know which problem it is looking at; it
 knows a pattern. Redundancy among operators is not invalidity (Membership, above).
@@ -181,7 +181,7 @@ they are scoped to the export and the unit.
 
 ### 9. Repair
 
-The lead's two-sign design, approved by Rohan on 2026-12-05 with the readings put to him ("Yes, approved, including your readings"): collision repair is this family. When the confirmed premises of a unit allow no outcome at an input (a collision, the `collision` class of [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition), and a premise in the deciding group is `result == e`, the region R = not other[result := e] is built by substitution, where `other` is what the rest of the deciding group claims. `op_repair` generates, per yielding premise, two rivals (Rohan, 2026-12-05: "Agreed, both as rivals to test against the encoded spec"): the full yield, "this premise yields on R", and for the pinning premise the minimal yield, "on R the result is the value the other premises allow nearest to `e`"; and one more, "R never occurs", a precondition. They are separated by one question at a witness in R. The answer is a known obligation with its authority; otherwise the run hands back.
+The lead's two-sign design, approved by Rohan on 2026-12-05 with the readings put to him ("Yes, approved, including your readings"): collision repair is this family. When the confirmed premises of a unit allow no outcome at an input (a collision, the `collision` class of [BUILD_SPEC.md](BUILD_SPEC.md), The two-sign partition), and a premise in the deciding group is `result == e`, the region R = not other[result := e] is built by substitution, where `other` is what the rest of the deciding group claims. `op_repair` generates, per yielding premise, two rivals (Rohan, 2026-12-05: "Agreed, both as rivals to test against the encoded spec"): the full yield, "this premise yields on R", and for the pinning premise the minimal yield, "on R the result is the value the other premises allow nearest to `e`"; and one more, "R never occurs", a precondition. They are separated by one question at a witness in R. The answer is a known obligation with its authority; otherwise the run hands back.
 
 This family differs from families 1 to 8 in three ways, each the lead's decision (2026-12-05).
 
@@ -316,7 +316,7 @@ at a site survives, the site's result is inapplicable and its detail says so.
 
 ### Realization of the repair family
 
-The lead's realization (2026-12-05), built in Phase 2S ([BUILD_SPEC.md](BUILD_SPEC.md)). Vocabulary as above; "the group" is the deciding obligation ids of one collision, "the pinning premise" is the required premise `result == e` (or `e == result`) first in the order of the obligations, "R" and "X" are as in [SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md), The two-sign partition: X is the conjunction, in the group's order, of the claims (`separators.claim`) of the group's other premises with the result role replaced by `e`; R is `not X`.
+The lead's realization (2026-12-05), built in Phase 2S ([BUILD_SPEC.md](BUILD_SPEC.md)). Vocabulary as above; "the group" is the deciding obligation ids of one collision, "the pinning premise" is the required premise `result == e` (or `e == result`) first in the order of the obligations, "R" and "X" are as in [BUILD_SPEC.md](BUILD_SPEC.md), The two-sign partition: X is the conjunction, in the group's order, of the claims (`separators.claim`) of the group's other premises with the result role replaced by `e`; R is `not X`.
 
 | Module | Operator | Site and applicability | Transformation | Footprint |
 |---|---|---|---|---|

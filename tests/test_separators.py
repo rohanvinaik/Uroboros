@@ -897,20 +897,6 @@ def test_a_history_units_domains_hold_no_raised_for_a_raise_expectation():
     assert not any(isinstance(v, Raised) for domain in domains.values() for v in domain.values)
 
 
-def test_a_history_unit_with_a_raise_expectation_has_the_outcome_and_the_region_it_had_before_a_raise_was_a_value():
-    from uroboros import partition, resolvers, rival_state
-
-    target = kv_history([Expect("e2", "raise", exception="KeyError")])
-    out = generated_by("return_or_raise", target, kv_brief())
-    probe = Probe(("history", "h1"), (), "history", ("e0", "e1", "e2"))
-    outcomes = separators.outcomes_at((target,), out, kv_brief(), CEILING)
-    assert outcomes == (separators.ProbeOutcome(probe, ((),), ((),), (("h1", "silent"),), (), ""),)
-    planned = plan((target,), out, kv_brief(), CEILING)
-    states = rival_state.states(planned, out, (target,), Unit("function", ("docs", "size")))
-    [region] = partition.partition(outcomes, planned, resolvers.resolve(states)).regions
-    assert (region.code, region.allowed, region.domain, region.rival_ids) == ("dof_zero", ((),), ((),), ())
-
-
 # expression_domains: the planner's own domains at an assignment, for a caller that asks the solver itself (2C unit 5a).
 
 def test_expression_domains_close_the_inputs_and_name_the_result_over_the_terms_literals():

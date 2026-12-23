@@ -6,7 +6,7 @@ import dataclasses
 
 import pytest
 
-from uroboros import codes, obligations, resolvers, separators, solver
+from uroboros import codes, obligations, separators, solver
 from uroboros.brief import read_brief
 from uroboros.operators import Generated, Rival
 from uroboros.solver import Domain
@@ -444,10 +444,6 @@ def test_is_default_is_true_only_for_the_frame_default():
 
 def test_the_authorities_are_the_four_of_the_spec():
     assert obligations.AUTHORITIES == ("brief", "person", "operator", "frame_default")
-
-
-def test_answers_are_still_given_only_by_the_person_or_the_operator():
-    assert resolvers.ANSWER_AUTHORITIES == ("person", "operator")
 
 
 def test_a_default_is_decided_as_an_interpolated_premise():

@@ -1,14 +1,15 @@
 # Uroboros: instructions for an agent working here
 
-Uroboros is being built from its specification, layer by layer, in the order [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md)
-gives. The code from the earlier interpretation was deleted. A module is built when BUILD_SPEC's module table marks it built.
+Uroboros is being rebuilt from a new specification, [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md). Its reading layer, control loop and writer
+path were removed on 2026-12-23. The git tag `archive/pre-rebuild-2026-12-23` holds them for recovery only: do not read them as a guide
+or port from them.
 
 ## Read first, in this order
 
 1. [docs/rulings.md](docs/rulings.md). The design owner's words, dated. A ruling outranks every other document
    here. A later ruling outranks an earlier one.
 2. [docs/THESIS.md](docs/THESIS.md).
-3. [docs/SEMANTIC_COMPUTER.md](docs/SEMANTIC_COMPUTER.md).
+3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md). What was removed, and why.
 4. [docs/INTENT_LANGUAGE.md](docs/INTENT_LANGUAGE.md).
 5. [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md).
 6. [docs/FORM.md](docs/FORM.md).

@@ -10,7 +10,7 @@ of the first build; the 2026-12-05 entry on checking everything the small agent 
 premise, the frame default, selection and mapping terms; BUILD_SPEC.md, Phase 2M); prompts 103 and 093.
 
 The theory is in [THESIS.md](THESIS.md). The sources that use this language are in
-[SEMANTIC_COMPUTER.md](SEMANTIC_COMPUTER.md). The operators that act on it are in
+[BUILD_SPEC.md](BUILD_SPEC.md). The operators that act on it are in
 [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 
 ## The language
@@ -210,31 +210,8 @@ A history is an ordered list of public calls.
 
 ## The reader
 
-A prose span of the brief is read as a **closure** over a neighborhood of candidate readings, not on a ladder and not parse-or-refuse. The
-lead's design (2026-12-09), from Rohan's ruling of that date, STORY_OF_STORIES.md and THE_REGULATORS_MODEL.md §6 and the rulings of
-2026-12-04 and 2026-12-05 on the reader; the units are in BUILD_SPEC.md, Phase 2L.
-
-1. **The deterministic reader**, GSE for code (a lexicon under a Merkle root, tokens with exact spans, a parse into operators over
-   operands, one function per operator label giving terms, claims with a commitment gate, an emission to obligations of this language),
-   reads a site whole where it can: that complete reading is a strict premise. Where it cannot it still rules: each token it recognises
-   rules one coordinate of a reading yes, in or no, and a token it does not recognise rules nothing ("silence never narrows"). Its registers
-   are `first`, `second` and `third`, the person's to widen.
-2. **The neighborhood** of a site is generated from the span's recognised tokens, the declared callables, parameters and sorts, the
-   abstract values, the literals of the span and the operator registry's binding family, and holds the reading NONE ("this statement states
-   no requirement"). The declarations remove what is ill-sorted, with a recorded cause; the examples remove what cannot give their stated
-   outcome; the person's answers choose.
-3. **The 4B** (qwen3.5:4b) proposes: its plain-English clauses, each citing exact words of the span and read by the deterministic reader,
-   and its formula proposal in a proposal form (below), add candidates to a site's neighborhood and rank them. They never rule, never
-   remove and never confirm. Provenance decides: a reading of the 4B's words is a proposal and never a strict premise.
-4. **Closure** removes candidates to a fixed point independent of the order of the premises and ends the site in `resolved`, `ask`,
-   `certified_none` or `abstain` (SEMANTIC_COMPUTER.md, Reading as closure). The unit's confirmer, one fresh call per decided unit that sees
-   the whole brief and a restatement in words, is an audit: it promotes nothing, and its dissent is a doubt that widens the site's
-   neighborhood and can cost the person a question.
-
-GSE proper (`GSEEncoder`, `propositions`) keeps its own row. The lead's run on 2026-12-04 returned a Conditional for "If the key is
-missing, the method raises KeyError." but lost the prohibition in "Restoring a backup must not change the remaining lifetime of a
-document.", with polarity None. Phase 2L (Q5) keeps it as a proposal source: it is asked with the 4B's formula proposal, and a signed obligation it produces is a
-candidate of origin `gse`, proposal kind, never a premise; its role as the per-span reviewer's cross-check is retired with the reviewer.
+Being rewritten: see [BUILD_SPEC.md](BUILD_SPEC.md), Reading, from words to meaning. Statements elsewhere in this document about closure, sites,
+the confirmer or a ladder describe the removed reader.
 
 ## Proposal forms
 
@@ -315,7 +292,7 @@ IndexError
 - It is refused with its line: `syntax`, `undeclared_call` (a call not declared, or one the signature cannot take), `type_mismatch` (a literal of
   the wrong sort), and `contradiction` (two examples with the same calls and different expected results).
 - A reading of the brief that forces an outcome other than an example's, at the example's input, is refused with `contradicts_example`,
-  naming the example's lines; the spans that decide it go down the ladder (the example check, unit 5a; SEMANTIC_COMPUTER.md, The contract
+  naming the example's lines; the spans that decide it go down the ladder (the example check, unit 5a; BUILD_SPEC.md, The contract
   from the brief).
 
 - A history example of a class with a known abstract value is decided against the abstract model (State and effects): a stated outcome the
