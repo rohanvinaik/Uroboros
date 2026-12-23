@@ -1,3 +1,0 @@
-# Uroboros
-
-@AGENTS.md
