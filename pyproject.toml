@@ -5,8 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "uroboros-refactor"
 version = "0.1.0"
-description = "Local Python coding that uses scoped contract and runtime evidence to choose what to verify, ask, and repair."
-readme = "README.md"
+description = "Uroboros"
 license = "MIT"
 authors = [{ name = "Rohan Vinaik" }]
 requires-python = ">=3.12"
