@@ -1,56 +1,51 @@
 # The build specification
 
-Uroboros is Detective, mechanized. What a request states becomes requirements; the code's structure is derived from them; a 4B model fills the
-typed pieces that cannot be derived; the compiler accepts or refuses; the measuring engine finds every behaviour the requirements do not pin
-and names the next move; what cannot be derived is raised to the person.
+Uroboros is Detective, mechanized. What a request states becomes requirements in plain Python; the code's structure is derived from them; a 4B
+model fills the typed pieces that cannot be derived; the compiler accepts or refuses; Detective finds every behaviour the requirements do not
+pin and names the next move; what cannot be derived is raised to the person.
 
 This document is the whole plan: what goes, what stays, what comes back, and what is built in what order. Rohan's rulings of 2026-12-23 outrank
 it. Everything not cited to a ruling is the lead's. Evidence for what was wrong: [PROJECT_MAP.md](PROJECT_MAP.md).
 
 ## Rules
 
-- **The core knows no operator and no programming language.** Both are cassettes (below). No solver or planner.
-- The measuring engine decides what is known and what comes next. The core reads its move and never re-derives it.
+- A requirement is written as a plain Python expression. Uroboros has no solver or planner of its own.
+- Detective decides what is known and what comes next. Uroboros reads `converge --json`, field `decision`, and never re-derives it.
 - The 4B is a function called at temperature 0 for one typed piece. It never sees a score, a loop or a whole function.
 - An unknown word is the machine's work before it is the person's. The person is asked about outcomes, never vocabulary.
 - One module, one concern; one task, one commit, on `main`. A worker never edits an acceptance test or this document.
 - A pure decision returns a named code and is converged by Detective before anything calls it.
 
-## The shape: a core and cassettes
+## 1. Elimination
 
-A cassette is flat, contained, insertable and ejectable (`THE_REGULATORS_MODEL.md` 7.1). Change the cassette, never the core (2026-12-23 [R]).
+Already gone (tag `archive/pre-rebuild-2026-12-23`): the closure reader, the old loop, the whole-function writer, the old specification, the
+records of deleted versions.
 
-| | Holds | Knows nothing of |
-|---|---|---|
-| **Core** | requirements, judging, the shell as branches, the move table, the loop | any language, any operator |
-| **Language cassette** | everything that reflects the actual language: writing the shell, checking a piece, running, and the testing, classification and profiling engine | requirements, the loop |
-| **Operator cassette** (M3) | one way a statement could mean something else: where it applies, what it varies, the words that settle it | other operators, any target language |
+**E1 and E2: done 2026-12-23**, tag `archive/pre-loop`. The modules that represented meaning as `Term` objects in place of Python expressions, and what
+existed only to serve them. For recovery only.
 
-- Requirements are written in one fixed notation, whatever the target language. It reads like Python expressions; the core evaluates it itself.
-- The Python cassette holds Detective and Wesker. To write Rust, eject it and insert Rust's kit. Nothing upstream or downstream changes.
-- The contract between them is the core's `Step`, `Piece` and outcomes, not Detective's own vocabulary. A cassette translates.
-- **Tested, not asserted:** the core's modules import no cassette (a test reads the imports), and the core's suite passes on a toy language kept in the
-  tests. An operator is removed by removing its entry, and its question alone disappears.
-
-## 1. Elimination: done
-
-| Tag | Holds what was removed |
+| Group | Modules |
 |---|---|
-| `archive/pre-rebuild-2026-12-23` | the closure reader, the old loop, the whole-function writer, the old specification, the records of deleted versions |
-| `archive/pre-loop` | the second language, its solver and planner, class state as premises, the operators written over it, `graft`, `INTENT_LANGUAGE.md`, `examples/` |
+| Language | `terms relations evaluate compiled scope obligations histories` |
+| Solver and planner | `solver separators budget` |
+| Class state as solver premises | `abstract_value effect_roles frame_default state_model state_outcome state_tests state_unit` |
+| Proposal forms | `proposal_expr proposal_history lifting checker` |
+| Examples and observation over the language | `example_compiler example_check example_conflicts observer detective_adapter` |
+| Semantic operators over the language | `operators rivals op_binding op_domain op_outcome op_identity op_effects op_selection op_computation op_composition op_repair` |
 
-For recovery only. The operators' catalogue stays: [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md). Its realization tables describe the removed code.
+Also `graft`, `docs/INTENT_LANGUAGE.md` and `examples/`. `values` stays: `bank_duplication` uses it. **The semantic operators are not eliminated, only
+that implementation of them.** Their catalogue is [SEMANTIC_OPERATORS.md](SEMANTIC_OPERATORS.md).
 
 ## 2. Preservation
 
 | Module | Why | Change |
 |---|---|---|
-| `python_compiler` | the refusals of a whole definition | moves into the Python cassette when M2 needs it |
+| `python_compiler` | the refusals of a piece | gains the check of one expression (T3) |
 | `model_client` | the one Ollama client | none |
-| `brief` | declarations, sentences, example blocks | none until M3 |
+| `brief` | declarations, sentences, example blocks | loses `declared_abstract` and its import (T0) |
 | `admission`, `record` | exact bytes; the run's own memory | none |
-| `codes` | the one code table; no document repeats it | gains the loop's codes |
-| `detective_banks`, `bank_*`, `form_controller`, `form_moves`, `values` | taste, as ruled | join the Python cassette in M4 |
+| `codes` | the one code table | rows follow the modules (T0) |
+| `detective_banks`, `bank_*`, `form_controller`, `form_moves` | taste, as ruled | `bank_budget` loses its `brief` types; used in M4 |
 | `tests/fixtures/meanings`, `tests/test_meanings.py`, the 12-05 briefs | what the briefs mean, by hand | none |
 
 ## 3. Recovery
@@ -73,9 +68,9 @@ Each milestone runs end to end before the next begins.
 
 | | Delivers | Accepted when | Specified in |
 |---|---|---|---|
-| **M1** | the core loop and the Python cassette, for functions, on requirements written by hand | the 16 one-module function tasks are delivered or raise only what their `intent.md` calls open; `fee` raises 99 | [LOOP_SPEC.md](LOOP_SPEC.md): tasks written |
+| **M1** | the loop, for functions, on requirements written by hand | the 16 one-module function tasks are delivered or raise only what their `intent.md` calls open; `fee` raises 99 | [LOOP_SPEC.md](LOOP_SPEC.md): tasks written |
 | **M2** | classes: a method is a function of state and arguments; the class is a derived wrapper | the 8 class tasks, those with levels at level 4, same rule | after M1 |
-| **M3** | sentences to requirements: words to senses to the notation, by the resources StoryClaude pins; operator cassettes vary the reading | the hand-written requirements are reproduced from the briefs alone, on sentences the builder has not seen; the six cases below | alongside M1, needs nothing from it |
+| **M3** | sentences to requirements: words to senses to Python, by the resources StoryClaude pins; operators vary the reading | the hand-written requirements are reproduced from the briefs alone, on sentences the builder has not seen; the six cases below | alongside M1, needs nothing from it |
 | **M4** | taste after behaviour, several modules, delivery, the episode record | the two tasks that import another module; no behaviour changes under a form move | after M2 |
 | **M5** | levels: a grown brief keeps what was settled | levels 1 to 4 in order lose nothing that still holds | after M3 |
 

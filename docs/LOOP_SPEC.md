@@ -1,258 +1,170 @@
-# M1: the core loop and the Python cassette, for functions
+# M1: the loop, for functions
 
-Part of [BUILD_SPEC.md](BUILD_SPEC.md). Requirements are given. The loop produces the function, its tests, and what must be asked.
-
-## Layout
-
-```
-uroboros/core/       notation.py requirement.py judge.py shell.py language.py move.py ask.py loop.py
-uroboros/languages/  python/ : write.py piece.py run.py engine.py kit.py
-uroboros/cli.py      the only module that names a cassette
-```
-`core/` imports nothing from `languages/`. `cli` picks the kit by name.
+Part of [BUILD_SPEC.md](BUILD_SPEC.md). Requirements are given, in Python. The loop produces the function, its tests and what must be asked.
 
 ## The cycle
 
-1. **Shell.** `core/shell.py` derives branches from the requirements. Where none speaks, the last branch is *unstated*.
-2. **Holes.** An outcome described but not given as an expression is a hole. The 4B writes one expression for it; the kit checks it.
-3. **Examples.** The kit runs the function on each example's input; the core judges. All must agree before measuring.
-4. **Measure.** The kit's engine measures the function and returns the inputs it used and one `Step`.
-5. **Judge** every input, by the requirements alone.
-6. **Move**, by the table.
-7. **Close the shell.** After a pass in which no input is judged `unstated`, the unstated branch goes and the last value branch loses its condition. Measure
-   once more. An input the requirements do not cover is still caught by step 5, because judging never reads the code.
+1. **Derive the shell** from the requirements: a branch for each stated condition. Where no requirement speaks, it raises `Unstated`.
+2. **Fill the holes.** Only an outcome that is described but not given as an expression is a hole. The 4B writes one expression for it.
+3. **`detective converge`** on the function, with the examples as its suite.
+4. **Judge every input Detective used** against the requirements.
+5. **Carry out Detective's `decision.step`**, or raise.
 
-Checked by hand (2026-12-23): on `if price >= 100: return 7`, then `raise Unstated`, Detective's first move names input `(99,)` with outcome
-`<raised Unstated: fee>`. The question is ready to ask and nothing was invented.
+Checked by hand (2026-12-23): with the shell `if price >= 100: return 7`, then `raise Unstated`, Detective's first move names the input
+`(99,)` and the outcome `<raised Unstated: fee>`. That is the question, with nothing invented.
 
-## Judging
+## Judging an input
 
-Read in this order; the first that applies is the code.
-
-| Code | When | Then |
+| Code | When | Move |
 |---|---|---|
-| `excluded` | a `given` is false at the input | drop it: no test, no question |
-| `undefined` | a condition or check could not be evaluated | raise it, naming the sentence |
-| `unstated` | nothing covers the input | raise it |
-| `conflict` | two covering demands (`equals`, `raises`) differ, or a covering requirement fails and no hole produced the outcome | raise it, naming the sentences |
-| `disagrees` | a covering requirement fails | back to the hole that produced it |
-| `unchecked` | only `described` requirements cover it | keep; the piece is provisional |
-| `agrees` | otherwise | keep the input as a test |
+| `unstated` | no requirement covers the input | raise it |
+| `conflict` | two covering requirements demand different outcomes | raise it, naming both sentences |
+| `agrees` | every covering requirement holds of the outcome | keep the input as a test of the requirement |
+| `disagrees` | one does not hold | back to the hole that produced it; with no hole there, it is `conflict` |
+| `undefined` | a condition or check fails to evaluate | raise it, naming the sentence |
 
-An `unchecked` piece may be delivered, and the ending says so with its sentence and expression (the 2026-12-08 ruling on an interpolated reading).
+Read in the order `undefined`, `unstated`, `conflict`, `disagrees`, `agrees`.
 
-## The move table
+## Carrying out Detective's step
 
-`Step.kind` is the core's own word; the Python kit translates Detective's (T8).
+`decision.step.kind`, with `decision.plan.kind` where the kind depends on it. Every value Detective can emit is here.
 
-| Step | Move |
-|---|---|
-| `done` | close the shell if it is open; else finish |
-| `try` (inputs the engine found) | measure again with them |
-| `reach` (conditions the engine could not satisfy) | the 4B supplies inputs (T7); measure again |
-| `pin` (inputs whose outcome no test fixes) | judge them; each `agrees` becomes a test; measure again |
-| `blocked` | stop, naming its reason |
+| step | plan | Move |
+|---|---|---|
+| `done` | | finish: `delivered` if nothing is raised, else `raised` |
+| `run` | `witness` | converge again with the plan's inputs, after judging each |
+| `run` | other | run `step.argv` as given, once; the same step again is `stopped` |
+| `supply` | `lines`, `boundary`, `internal`, `author`, `sample` | the 4B supplies inputs (T6), then as `witness`; the same plan again is `stopped` |
+| `write_test` | `hand_pin`, `repeated` | judge each item's input; write a requirement test where it `agrees`; else as judged |
+| `hand_back` | any | `stopped`, naming `remedy` or the plan |
+| `stop`, `unknown` | any | `stopped`, naming `remedy` |
+| `decide` | | a requirement test fails on the code: treat its input as `disagrees` |
 
-A raised input is asked before any other move. A pass that brings no input not seen before, with the same `Step`, ends `stopped`. No other step kind
-exists: a kit that cannot translate its engine's move returns `blocked` with that move's name.
+Endings: `delivered`, `raised`, `stopped`. Exit codes 0, 1, 2; 3 is a fault of Uroboros itself.
 
-**Endings and exit codes:** `delivered` 0; `delivered_provisional` 0; `raised` 1 (a question had no answer); `stopped` 2. A fault of Uroboros is 3.
-
-## Attempts at a hole
-
-An attempt's rank: 0 refused by the kit, 1 raised where a value was required, 2 disagrees, 3 no failure. It is progress when the rank rises, or is the
-same with fewer failing inputs. The best attempt is kept. The hole ends `stopped` after `1 + (requirements of the hole)` attempts in a row without progress,
-or when the model repeats a refused piece.
+A difference Detective finds only in type (7 against 7.0) is judged like any outcome: the declared return annotation is a requirement.
 
 ## Tasks
 
-Each is one module with its tests, tests first. Every function named *pure* is converged by Detective before anything calls it, except where it takes a
-dataclass or a callable: those have hand-written tests. `E` is notation text. All dataclasses are frozen. Codes go in `codes.py` under source `loop`
-(T0, the lead).
+Pure functions unless said. `E` is a Python expression as text. An outcome is `("return", value)` or `("raise", name)`.
+T1, T2, T3 and T5 may be built in parallel after T0. Then T4 and T6, then T7, then T8.
 
-Order: T1. Then T2, T3, T4, T5 and T6 in parallel. Then T7 and T8 in parallel. Then T9. Then T10.
+### T0. Clear the ground
+Done, except the codes of the loop in `codes.py`.
 
-### T1. `core/notation.py`, `core/requirement.py`
+### T1. `requirements.py`
 ```python
-# notation
-NAMES: frozenset      # abs all any bool dict enumerate float int len list max min range reduce reversed round set sorted str sum tuple zip
-METHODS: frozenset    # count endswith find get index intersection isalnum isalpha isdecimal isdigit isspace items join keys lower lstrip replace rstrip split
-                      # startswith strip union upper values difference
-parse(text) -> ast.Expression                      # ValueError(reason)
-evaluate(text, env, definitions=()) -> tuple[str, object]      # ("value", v) or ("undefined", exception class name)
-same(a, b) -> bool
-# requirement
-class Signature:   name: str; params: tuple[tuple[str, str], ...]; returns: str
-class Definition:  name: str; params: tuple[str, ...]; text: E
-class Requirement: id: str; sentence: str; when: E; kind: str; text: str = ""; example: bool = False
-class Problem:     signature: Signature; requirements: tuple[Requirement, ...]; definitions: tuple[Definition, ...] = ()
+@dataclass(frozen=True)
+class Signature:   name: str; params: tuple[tuple[str, str], ...]; returns: str      # (name, annotation)
+@dataclass(frozen=True)
+class Requirement: id: str; sentence: str; when: E; kind: str; text: str; example: bool = False
+covers(req, sig, args) -> "covers" | "silent" | "undefined"
+holds(req, sig, args, outcome) -> "holds" | "fails" | "undefined"
+judge(reqs, sig, args, outcome) -> tuple[str, tuple[str, ...]]        # a code above, and the ids that decided it
 ```
-- `parse` refuses, with the reason text in brackets: not one expression (`syntax: <message>`); a node of `Await Yield YieldFrom NamedExpr Starred JoinedStr`
-  anywhere (`form: <node>`); an attribute that is not called or not in `METHODS` (`method: <name>`).
-- `evaluate` gives the expression `env`, `NAMES` and the definitions, nothing else. An unknown name is `("undefined", "NameError")`. A definition may use
-  earlier definitions.
-- `same`: equal type and equal value, element by element in list, tuple, dict and set. `7` and `7.0` differ; `True` and `1` differ; two nan are the same.
-- `kind` is one of `given equals raises holds described`; any other is `ValueError` in `Requirement`. `given` uses `when` as the condition and has no
-  `text`; `described` has no `text`; the others need one. `when` and `text` are parsed at construction, except a `raises` text, which must be an identifier.
+- `kind`: `equals` (`text` is E for the result), `raises` (`text` is an exception name), `holds` (`text` is E over the parameters and `result`),
+  `described` (`text` is empty: a sentence with no check).
+- `args` is a tuple in parameter order. `when` and `text` are evaluated with the parameters, `result` where allowed, and these names only: `abs all any
+  bool dict enumerate float int len list max min range reversed round set sorted str sum tuple zip`. A `when` that is not a bool, or any
+  exception, is `undefined`.
+- `equals` holds when type and value are equal, containers element by element: `7` is not `7.0`, `True` is not `1`. A raised outcome fails `equals` and
+  `holds`. `raises` holds only for that name.
+- `described` covers and always holds.
+- `judge`: demands are made by `equals` and `raises` only. Two covering demands conflict when they differ. An outcome `("raise", "Unstated")` with
+  something covering is `disagrees`. The ids are the covering ones that decided; for `unstated`, none.
 
-*Checks:* `evaluate("price >= 100", {"price": 99})` is `("value", False)`; `"1 // 0"` is `("undefined", "ZeroDivisionError")`; `"x.__class__"`, `"a := 1"` and
-`"f'{x}'"` are refused; `same([1], [True])` is false; `reduce(lambda a, b: a + b, xs, 0)` evaluates.
+*Checks,* `sig = fee(price: int) -> int`, R1 `price >= 100` equals `7`, R2 `price < 0` raises `ValueError`, R3 `price >= 200` equals `9`:
 
-### T2. `core/judge.py`, pure
+| reqs | args | outcome | judge |
+|---|---|---|---|
+| R1 | (100,) | return 7 | `agrees`, (R1) |
+| R1 | (100,) | return 7.0 | `disagrees`, (R1) |
+| R1 | (99,) | raise Unstated | `unstated`, () |
+| R1 R2 | (-1,) | raise ValueError | `agrees`, (R2) |
+| R1 R2 | (-1,) | raise KeyError | `disagrees`, (R2) |
+| R1 R3 | (250,) | return 7 | `conflict`, (R1, R3) |
+| `when` `price > "a"` | (1,) | return 7 | `undefined`, (its id) |
+
+### T2. `shell.py`
 ```python
-Outcome = tuple[str, object]      # ("return", value) ("raise", name) ("opaque", repr) ("timeout", None)
-judge(problem, args: tuple, outcome, hole: str | None) -> tuple[str, tuple[str, ...]]
+@dataclass(frozen=True)
+class Hole:  id: str; when: E; sentences: tuple[str, ...]; requirement_ids: tuple[str, ...]
+@dataclass(frozen=True)
+class Shell: source: str; holes: tuple[Hole, ...]
+derive(sig, reqs) -> Shell
+fill(shell, pieces: dict[str, E]) -> str        # ValueError when a hole has no piece, or a piece names no hole
+hole_at(shell, sig, args) -> str | None         # the hole whose branch an input takes
 ```
-- The codes and order of the table. The ids returned are those that decided: every one that failed to evaluate; every false `given`; the differing demands;
-  the failing ones; for `unchecked` and `agrees`, every covering one; for `unstated`, none. Always in the problem's order.
-- `equals` fails on anything but a `return` that is `same`. `raises` fails on anything but that name. `holds` fails on anything but a `return` for which it is
-  `True`. `opaque` and `timeout` fail all three.
-- An example is judged like any other requirement.
+- `source` is a module: `class Unstated(Exception)`, then the function. Requirements with `example` true make no branch.
+- Branches, in this order: each `raises`, in order, `if when: raise Name`; then each distinct `when` text, in order of first appearance: the first
+  `equals` with it gives `return text`; with none, one hole for all its `holds` and `described`. A `when` of `True` is written without the `if`, last. With
+  no `True` branch the function ends `raise Unstated("<name>")`.
+- A hole is the name `HOLE_h1`, `HOLE_h2`, in source order. Text is `ast.unparse` of each expression.
+- With no requirement but examples, one hole with `when` `True` and the examples' sentences.
 
-*Checks,* `fee(price: int) -> int`, R1 `price >= 100` equals `7`, R2 `price < 0` raises `ValueError`, R3 `price >= 200` equals `9`, G given `price < 1000`, D `price == 5` described:
+*Checks:* the `fee` shell above, character for character; `parse_quantity` and `score_band` from the meanings fixture; `closest_to` gives one hole; two `equals` on
+one `when` use the first.
 
-| Requirements | args | outcome | hole | Result |
-|---|---|---|---|---|
-| R1 | 100 | return 7 | none | `agrees` R1 |
-| R1 | 100 | return 7.0 | h1 | `disagrees` R1 |
-| R1 | 100 | return 7.0 | none | `conflict` R1 |
-| R1 | 99 | raise Unstated | none | `unstated` |
-| R1 R2 | -1 | raise ValueError | none | `agrees` R2 |
-| R1 R3 | 250 | return 7 | none | `conflict` R1 R3 |
-| R1 G | 5000 | return 7 | none | `excluded` G |
-| R1 D | 5 | return 2 | h1 | `unchecked` D |
-| R1 | 100 | timeout | h1 | `disagrees` R1 |
-
-### T3. `core/shell.py`, pure
+### T3. `piece.py`
 ```python
-class Branch: when: E; kind: str; text: str; requirement_ids: tuple[str, ...]      # kind: raise | value | hole | unstated
-class Shell:  problem: Problem; branches: tuple[Branch, ...]; closed: bool
-derive(problem) -> Shell
-close(shell) -> Shell
-branch_at(shell, args) -> Branch
+@dataclass(frozen=True)
+class Piece: code: str; text: str; detail: str      # code: ok | syntax | shape | scope | repeated
+check(text, names, refused: frozenset[str] = frozenset()) -> Piece
 ```
-- Order: every `raises` that is not an example, in order; then each distinct `when` of the `equals`, `holds` and `described` that are not examples, in order of
-  first appearance, `True` always last; then, unless a `True` branch exists, `Branch("True", "unstated", "", ())`. Two `when` are the same when their
-  `ast.unparse` is.
-- For one `when`: the first `equals` gives kind `value` and its text; with no `equals`, one `hole` whose text is `h1`, `h2`, ... in branch order. The ids are all
-  those with that `when`.
-- With no requirement but examples and `given`, one `hole` with `when` `True`.
-- `close` drops the unstated branch and sets the last remaining branch's `when` to `True`, unless that branch is a `raise`; then it changes nothing but
-  `closed`. `branch_at` takes the first branch whose `when` is `True` at the arguments; one that does not evaluate is passed over.
+- `syntax`: `ast.parse(text, mode="eval")` fails; `detail` is the message. `shape`: a node of `Await Yield YieldFrom NamedExpr Starred` at the top,
+  or a text over 2,000 characters. `scope`: a loaded name that is not in `names`, not in T1's list and not bound inside the
+  expression, or an attribute that begins with `_`; `detail` names it. `repeated`: the `ast.unparse` text is in `refused`.
+- `ok` returns the unparsed text.
 
-*Checks:* the branches of `fee`, `score_band`, `parse_quantity` and `closest_to` (one hole) written out in the test; `score_band` closed ends in the F branch with `when`
-`True`; two `equals` on one `when` use the first.
+*Checks:* `7 if price >= 100 else 0` ok; `fee = 7` syntax; `prise + 1` scope `prise`; `min(xs, key=lambda x: abs(x - t))` ok; `x.__class__` scope.
 
-### T4. `core/language.py`
+### T4. `ask_piece.py` (calls the model through `model_client.chat`)
 ```python
-class Piece: code: str; text: str; detail: str           # ok | syntax | form | scope
-class Step:  kind: str; inputs: tuple[tuple, ...]; conditions: tuple[str, ...]; reason: str
-class Kit(Protocol):
-    name: str
-    def write(self, shell: Shell, pieces: dict[str, str]) -> str: ...
-    def check(self, text: str, names: tuple[str, ...]) -> Piece: ...
-    def run(self, source: str, name: str, calls: tuple[tuple, ...]) -> tuple[Outcome, ...]: ...
-    def test(self, problem: Problem, kept: tuple[tuple, ...]) -> str: ...
-    def measure(self, source: str, tests: str, name: str, inputs: tuple[tuple, ...]) -> tuple[tuple[tuple, ...], Step]: ...
+request(sig, hole, refusals: tuple[tuple[str, str], ...]) -> list[dict]
+ask(sig, hole, refusals, *, chat, timeout) -> Piece
 ```
-Only these types. The tests hold a toy kit, `tests/toy_kit.py`, whose language is the notation itself, whose `measure` returns `done` with the inputs given. A
-second test reads the imports of every module of `core/` and fails on any of `languages`.
+- One user message: `Write one Python expression for the value of <name>(<params>).`, then `When: <when>` unless `True`, then `What it must be:` and the
+  sentences, then `Use only the names <params>.` For each refusal, the earlier reply as an assistant turn and `Refused: <reason>` as a user turn.
+- Schema `{"expression": string}`, temperature 0, `think` false. A reply that is unavailable raises `ModelUnavailable`; the loop ends `stopped`.
+- A wrong outcome is a refusal too, worded `At <call> it gave <outcome>; <sentence>`. Never a count or a score.
 
-### T5. `languages/python/write.py`, `piece.py`, pure
-`write(shell, pieces)` gives one module, exactly in this form (`fee`, open):
+### T5. `engine.py` (runs Detective)
 ```python
-class Unstated(Exception):
-    """The requirements do not say what happens here."""
-
-
-def fee(price: int) -> int:
-    if price >= 100:
-        return 7
-    raise Unstated("fee")
+@dataclass(frozen=True)
+class Step: kind: str; code: str; remedy: str; plan_kind: str; items: tuple[dict, ...]; argv: tuple[str, ...]; suite: str | None; exit_code: int
+converge(root, target, inputs: tuple[str, ...], *, timeout) -> Step
+read(payload: dict) -> Step                     # pure
+inputs_of(suite_text, name, params) -> tuple[tuple, ...]      # pure
 ```
-- A branch with `when` `True` has no `if`. A `raise` branch is `raise Name`, and a name that is not a builtin exception is declared like `Unstated`. A closed shell
-  has no `Unstated`. A definition is a function without annotations, above, in order. `reduce` in use adds `from functools import reduce` as the first line. A
-  piece is written as `return <text>`. A hole with no piece is `ValueError`. Two blank lines between definitions; one newline at the end.
-- `check(text, names)`: `syntax`, then `form` (T1's forms, or more than 2,000 characters), then `scope` (a name loaded that is not in `names`, not in
-  `notation.NAMES` and not bound in the expression, or an attribute `parse` refuses). The first found is the code; `detail` names it. `ok` returns
-  `ast.unparse` of it.
+- Runs `python -c "from Detective.cli import main; main()" converge <target> --project-root <root> --deadline 120 --json`, each input as `--input`, in the
+  project's own interpreter. No JSON on stdout gives `kind` `stop`, `remedy` the last line of stderr.
+- `read` takes fields from `decision` only, with `written_path` and `exit_code`. A missing `decision` is `ValueError`.
+- `inputs_of` reads the calls of the function in a generated suite: literal positional or keyword arguments, and the `args` of a `parametrize`. A
+  call it cannot read as literals is left out. The value the suite asserts is not read: the outcome comes from running the code.
 
-*Checks:* the text above; `score_band` closed; `fee = 7` syntax; `prise + 1` scope `prise`; `min(xs, key=lambda x: abs(x - t))` ok.
+*Checks:* the two payloads recorded on 2026-12-23 (`fee` with a filled branch; `fee` with `Unstated`), kept as fixtures by the lead.
 
-### T6. `languages/python/run.py`
-`run(source, name, calls)` runs the source in one new process of this interpreter (`python -I`), 5 seconds for each call, and returns an outcome for each call in
-order. A returned value that survives `ast.literal_eval(repr(v))` as `same` is `return`; else `opaque`. An exception is its class name. After a
-timeout the rest run in a new process. Source that does not load gives every call `("raise", <class name>)`. Each call gets its own copy of its arguments.
+### T6. `ask_inputs.py` (calls the model)
+A schema with one object per call, a property per parameter, all required, none added; a scalar property is an enumeration of the literals in the
+requirements and their neighbours, or the declared type. The request names one condition from the plan's item and nothing else. Returns
+tuples in parameter order; one that does not survive `ast.literal_eval(repr(x))` is dropped.
 
-### T7. `core/ask.py` (the model)
-```python
-class ModelUnavailable(Exception)
-ask_piece(problem, branch, failures: tuple[tuple[str, str], ...], language: str, *, chat) -> str
-ask_inputs(problem, condition: str, *, chat) -> tuple[tuple, ...]
-```
-- `ask_piece`, one user message, lines in this order: `Write one <language> expression for the value of <name>(<a: int, b: str>).`; `When: <when>` unless `True`;
-  `What it must be: <sentences, joined by a space>`; for each definition `<name>(<params>) is available.`; `Use only the names <params>.` Then for each
-  failure, an assistant turn `{"expression": <earlier text>}` and a user turn with the reason. A kit's refusal reads `Refused: <code>, <detail>.`; a wrong
-  outcome reads `At <name>(<args>) it gave <outcome>. <sentence>`. At most the three latest failures. Never a count or a score.
-- `chat` is called with `num_predict=400`, `timeout=90`, `temperature=0`, `think=False` and the schema `{"expression": string}`. `reply_incomplete`, bad JSON or a missing key
-  returns `""`, which the kit refuses as `syntax`. `unavailable` raises `ModelUnavailable`; the loop ends `stopped`.
-- `ask_inputs` sends the signature, then `Give calls for which this is true: <condition>`. The schema is `{"calls": [object]}`, at most five, each with every parameter
-  required and none added. `int`, `float` and `str` parameters take an enumeration of the literals of that type in the requirements, and for `int` each plus and minus
-  one, or any value of the type; `bool` a boolean; `list[...]` an array and `dict[...]` an object, of the inner type; any other annotation, any value. Returns tuples in
-  parameter order, without repeats. Any failure returns `()`.
+### T7. `loop.py`
+`next_move(step, judgements, asked, seen) -> tuple[str, dict]`, pure, by the two tables; and `run(sig, reqs, root, *, chat, person) -> Ending`, which carries
+moves out and writes each to `record`. The function's file and tests are written under `root`. An outcome comes from calling the function in
+a separate process with a 5 second limit. The person's answer becomes a requirement `equals` or `raises` on the condition they give, or
+on that input alone.
 
-### T8. `languages/python/engine.py`, `kit.py`
-- `measure` writes `<name>.py`, `tests/test_requirements.py` and a `pyproject.toml` (pytest `pythonpath = ["."]`, `testpaths = ["tests"]`, the `detective` marker) in a new
-  temporary directory, and runs this interpreter with `-c "from Detective.cli import main; main()" converge <name>.py::<name> --project-root <dir> --deadline 120 --json`,
-  one `--input` for each input, as `repr` of the tuple.
-- `translate(payload) -> Step`, pure, from `payload["decision"]` only:
-
-| `step.kind` | `plan.kind` | Step |
-|---|---|---|
-| `done` | | `done` |
-| `run` | `witness` | `try`, the items' `input` |
-| `supply` | `lines` | `reach`, the items' `guard`; the line of the `Unstated` branch is left out; none left is `done` |
-| `supply` | `boundary`, `internal` | `reach`, the items' `condition` |
-| `write_test` | `hand_pin`, `repeated` | `pin`, the items' `input`, without repeats |
-| any other pair | | `blocked`, `<step.kind>/<plan.kind or "none">: <step.remedy>` |
-
-- `inputs_of(suite, name, params)`, pure: every call of the function in the written suite whose arguments are literals, keyword arguments put in parameter order, and
-  each first member of a `parametrize("args, expected", [...])` row. The asserted value is not read.
-- `measure` returns the inputs given, the inputs of the suite, and those of the step, without repeats. No JSON on stdout is `blocked` with the last line of stderr.
-- `test(problem, kept)`: one test for each kept input, asserting what its first `equals` or `raises` demands, or each `holds`.
-
-*Checks:* `translate` on `tests/fixtures/detective/fee_unstated.json` is `pin` with `(99,)` among its inputs; on `fee_filled.json`, `pin` with `(100,)`.
-**The lead first confirms the item keys of `lines`, `boundary` and `internal` plans from recorded payloads and adds them as fixtures.**
-
-### T9. `core/move.py`, `core/loop.py`
-```python
-next_move(step_kind: str, raised: bool, shell_closed: bool, new_inputs: bool) -> str      # pure
-#   ask | close | finish | measure | reach | stop
-class Question: call: tuple; outcome: Outcome; code: str; sentences: tuple[str, ...]
-class Ending:   code: str; source: str; tests: str; questions: tuple[Question, ...]; provisional: tuple[tuple[str, str], ...]; reason: str
-build(problem, kit, *, chat, person, record) -> Ending
-```
-- `next_move`, first that applies: `raised` gives `ask`; `blocked` gives `stop`; `done` gives `close`, or `finish` when closed; no new input gives `stop`; `reach` gives
-  `reach`; else `measure`.
-- `person(question) -> Outcome | None`. An outcome becomes a requirement with id `a1`, `a2`, ..., the question's call as the sentence, `when` the parameters equal to the call,
-  `equals` or `raises`; `("never", None)` becomes a `given` that excludes the call; `None` ends `raised`. After an answer the shell is derived again, open; a piece is kept for a
-  hole with the same `when` and ids.
-- One question at a time: the first raised input in the order judged. Each step is written with `record.append`: kinds `move`, `reply`, `compile`, `observation`, `question`,
-  `admission`. An answer is a `question` entry with its outcome.
-
-### T10. `cli.py`
-`uroboros build --problem FILE.py --out DIR [--language python] [--no-ask]`. The file defines `PROBLEM`. `DIR` must not exist or be empty. Writes the function, its tests and
-`run.jsonl`. A question prints the call, what the code does there, and each covering sentence, or `The requirements do not say.`; a reply is a value in the notation,
-`raises NAME` or `never`; an empty line is no answer. `[project.scripts] uroboros = "uroboros.cli:main"`.
+### T8. `cli.py`
+`uroboros build --requirements FILE.py --out DIR`. The file holds a `SIGNATURE` and a list `REQUIREMENTS`. Prints each question as the call and what
+each covering sentence says, or that none does.
 
 ## The lead's part
 
-- **T0:** the elimination (done), the `loop` codes, the recorded payloads.
-- `tests/fixtures/problems.py`: the 16 one-module function tasks as `Problem`s, from the meanings fixture.
-- `tests/test_loop_acceptance.py`: those tasks and BUILD_SPEC's function rows, with the real Detective and the real 4B.
+- The fixture requirements for the 16 one-module function tasks, from `tests/fixtures/meanings/corpus.py`.
+- `tests/test_loop_acceptance.py`: those tasks and the function rows of BUILD_SPEC's acceptance, with the real Detective and the real 4B.
 
-## Known limits of M1
+## Open in M1
 
-- "The list given is not changed" and a performance bound have no form here. They are named in the ending's reason, not checked. M4 checks a bound.
-- `adjust_value` contradicts itself; it must end in a `conflict` question.
-- How many questions a brief costs is measured on the 16 tasks, not assumed.
+- **How many questions.** Several unstated inputs often share one answer. M1 asks one at a time, the first Detective gives, and re-runs after
+  each answer. Whether that is few enough is measured on the 16 tasks.
