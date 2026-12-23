@@ -1,7 +1,9 @@
 # The language: specification, part 1
 
 Part 1 of the new build specification ([BUILD_SPEC.md](BUILD_SPEC.md)). It gives the intent language what the task briefs need and
-nothing else. **Status: draft; not dispatched.** Every design choice here is the lead's.
+nothing else. **Status: withdrawn as a build, 2026-12-23. Do not build from it.** It makes a second language beside Python, and its review found that most of
+its open decisions came from that. The fixture below stands. The replacement is being worked out from the project's first design, in which the
+meaning is written as plain Python and measured by Detective before any code exists (`uroboros/harness/sigma.py` at commit `620ef40a`).
 
 **Evidence.** `tests/fixtures/meanings/corpus.py` states the meaning of all 24 tasks by hand. `tests/test_meanings.py` runs the briefs' own
 591 examples against them. Every word below is used by that fixture. Neither file may be edited by a worker.
