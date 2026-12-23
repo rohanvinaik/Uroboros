@@ -57,7 +57,7 @@ half" share a program, so nothing is asked, and rounding is free. Returning the 
 | Part | Document | State |
 |---|---|---|
 | 1. The language | [LANGUAGE_SPEC.md](LANGUAGE_SPEC.md) | withdrawn; being simplified |
-| 2. States, obligations and probes | | not written |
+| 2. The loop: Detective, mechanized | [LOOP_SPEC.md](LOOP_SPEC.md) | draft |
 | 3. Words to operations, and the reader | | not written |
 | 4. Questions | | not written |
 | 5. Construction and repair | | not written |
