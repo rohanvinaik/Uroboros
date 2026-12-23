@@ -52,23 +52,16 @@ deciding. An unknown word is the machine's work before it is ever the person's.
 Example: in "price returns roughly half the amount", *half* reaches the fraction 1/2, and *roughly* widens it. "Exactly half" and "roughly
 half" share a program, so nothing is asked, and rounding is free. Returning the whole amount is excluded.
 
-### What the intent language cannot yet say
+## Parts
 
-Found by writing meanings from the 2026-12-05 briefs by hand and giving them to `proposal_expr.parse_expr`. A sentence whose meaning has no
-form here cannot be read by any reader, so the language is specified before the reader.
-
-| Missing | Briefs that need it |
-|---|---|
-| Text: split, join, upper and lower case, strip, starts with, digits | initials, parse_quantity, word_counts, compress_runs, tokenizer, session_cache 2 |
-| Ordering by a key, with a rule for ties | gift_cards 2, library_desk 2, stock_room 2, task_scheduler 1, word_report |
-| Position in a sequence, slices, the first few | distinct_in_order, most_frequent, text_buffer, library_desk 3 |
-| Building a mapping, counting by group | word_counts, library_desk 4 |
-| Records and nested state (a member's copies of a title) | library_desk, room_booking, stock_room 3 |
-| A named quantity or condition reused by other sentences ("available", "works like redeem") | stock_room 3, gift_cards 3, task_scheduler 3 |
-| Repetition to a fixed point, and past actions (circular waits, undo) | task_scheduler 2 to 4, text_buffer |
-
-Filter and map exist as terms (`Comp`), but the expression parser refuses them. Named relations exist as `Relation`, and nothing makes one.
-This list is by reading, not a count of sentences covered.
+| Part | Document | State |
+|---|---|---|
+| 1. The language | [LANGUAGE_SPEC.md](LANGUAGE_SPEC.md) | draft |
+| 2. States, obligations and probes | | not written |
+| 3. Words to operations, and the reader | | not written |
+| 4. Questions | | not written |
+| 5. Construction and repair | | not written |
+| 6. Learning across levels | | not written |
 
 ## The code table
 
