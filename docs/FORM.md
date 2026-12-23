@@ -3,13 +3,11 @@
 Behaviour says what the code does. Form says how the code is shaped while doing it. Form is an information
 channel in its own right. The taste elements of Detective "are absolutely available as first-class,
 above-entropic information channels that can feed into the logic of the semantic computer" (rulings, 2026-12-04).
-What is built is marked in BUILD_SPEC.md's module tables.
 
 Rulings: the 2026-12-04 entries on taste (as σ_form, what it does before delivery, an authored form as an
 obligation that gates) on the second review's decisions (the declarations, the banks Detective has not built, how a form move is carried out, the budget), and on the scope of the first build; prompt 092 (the naming hygiene); prompt 103.
 
-The theory is in [THESIS.md](THESIS.md). The sources are in [BUILD_SPEC.md](BUILD_SPEC.md). The
-build is in [BUILD_SPEC.md](BUILD_SPEC.md).
+The theory is in [THESIS.md](THESIS.md).
 
 ## Taste as σ_form
 
@@ -29,13 +27,12 @@ The transform dictionary for the candidate moves is closed. Its first version is
 `DETERMINISTIC_SICP.md` §3.1, each with its gate: extract-function, inline-function, deduplicate, hoist-invariant,
 memoize, vectorize-loop, parallelize-map, batch-io and relocate. Rewrite-in-another-language is excluded.
 
-The dictionary is one object with construction. Construction places code at a shape of it (the realization scaffold,
-[BUILD_SPEC.md](BUILD_SPEC.md), The realization scaffold), and a form move goes from one shape to another, behind its
+The dictionary is one object with construction. Construction places code at a shape of it (the realization scaffold), and a form move goes from one shape to another, behind its
 gate: `DETERMINISTIC_SICP.md` §6 calls the same kind of object a computation-shape template, and §8's rule is the same on both sides, no
 gate, no arc. The dictionary is adapted from Detective's `templates.py` (its `TEMPLATE_GRAMMAR` is read for the names and gates of
 the moves it already has), not copied, so that a template named there is the one named here. A shape or a move is added only by
 `DETERMINISTIC_SICP.md` §4.2, item 3, the admission law: a mechanistic justification independent of the failure that prompted it, a
-population-level measurement, out-of-sample validation. [BUILD_SPEC.md](BUILD_SPEC.md), Phase 2K, K1 and K12, say what is in it.
+population-level measurement, out-of-sample validation.
 
 ## The banks
 
@@ -65,9 +62,7 @@ The bank protocol is Detective's (`/Users/rohanvinaik/tools/Detective/docs/PARSI
 | lint surface | density of pinned-linter findings | `DETERMINISTIC_SICP.md` §4.1; built in Uroboros |
 | naming | role names against the contract | Uroboros's own |
 
-The banks Detective has not built are built in Uroboros, one flat module per bank, and `detective_banks.py`
-adapts the eight parsimony banks Detective has built; `bank_budget.py` and `bank_paradigm.py` adapt Detective's budget
-instrument and template library ([BUILD_SPEC.md](BUILD_SPEC.md)). Rohan (2026-12-04): "I'd rather build in
+The banks Detective has not built are built in Uroboros, one flat module per bank; the rest are Detective's. Rohan (2026-12-04): "I'd rather build in
 Uroboros. They're more relevant for Urobros, not the single-function scope that Detective works best in." Other
 taste pieces that fit Uroboros may later move here from Detective. No action now.
 
@@ -75,9 +70,9 @@ Rohan confirmed the language/paradigm-fit bank (rulings, 2026-12-04): "Yes, agre
 vote. A matched template names its same-language move by Detective's TEMPLATE_GRAMMAR (memoize, hoist-invariant and
 the rest), each with its gate; rewrite-in-another-language stays excluded because Uroboros writes Python.
 
-How each bank is built, and what each reads from a candidate, is fixed in the unit brief. Each of the four banks
+Each of the four banks
 Uroboros builds (duplication, organization, lint surface, naming) had a design from the lead, shown to Rohan and
-approved (rulings, 2026-12-05). The designs are fixed in their unit briefs.
+approved (rulings, 2026-12-05).
 
 ## Form from the contract, before construction
 
@@ -94,8 +89,6 @@ From that:
 - Independent rival groups go in separate functions.
 - Entangled groups stay together.
 - The first writer request opens one scaffold per procedure, with seams where γ = 0: the procedure's slot is the key of its scaffold, whose holes are all the writer is asked for.
-
-The form planner reports independent, entangled, seam or no_structure.
 
 ## The naming bank
 
@@ -150,8 +143,7 @@ The form controller reads the banks by interference and returns one verdict per 
 
 The votes are oriented as Detective's `orient_for_change` orients them: a smell supports change, and a clean vote
 orients to 0. A region is a function or method, which is Detective's unit. The move family, and which banks bear
-on it, come from the dictionary in `DETERMINISTIC_SICP.md` §3.1. The per-family bank mapping is fixed in the
-`form_controller.py` unit brief. A move is gated when its proof gate exists (`DETERMINISTIC_SICP.md` §8). Progress
+on it, come from the dictionary in `DETERMINISTIC_SICP.md` §3.1. A move is gated when its proof gate exists (`DETERMINISTIC_SICP.md` §8). Progress
 is that the region's verdict for that family is no longer constructive after the move. This paragraph is the
 lead's design.
 
@@ -173,23 +165,17 @@ An authored form obligation gates delivery, whichever kind it is.
 
 - **A performance bound** is read as a declaration and checked by the budget bank's measurement.
 - **A layout** (module count, ownership, import direction) is checked statically on the assembled code's import
-  graph. This is in the multi-module phase (L8 in [BUILD_SPEC.md](BUILD_SPEC.md)).
-
-The declaration form is fixed in the unit brief, for its exact syntax only.
+  graph. This is in the multi-module phase.
 
 ## How a form move is carried out
 
 - A form move uses Detective's deterministic transform where one exists, such as its extract-function gate.
-- Otherwise it is a writer request, rendered from the move by `render_request.py`. Under the scaffold a form move does not ask for a
-  whole definition (no request does): a move between shapes is a re-derivation at the target shape, with no model; a move that only
-  the writer can carry out is a request over the holes of the region. What a constructive verdict on a region with no hole becomes
-  is open (BUILD_SPEC.md, Phase 2K, Q6, for Rohan). The spec's recommendation: such a region is derived from the contract and has
-  nothing for the writer to change, so its verdict is a named residual and no move. Until it is ruled, K12 builds the recommendation and
-  marks it so.
+- Otherwise it is a writer request. A region with no hole is derived from the contract and leaves the writer nothing to change;
+  what a constructive verdict becomes there is open, for Rohan.
 
 ## The form budget
 
-σ is the budget ([BUILD_SPEC.md](BUILD_SPEC.md)). Form moves proceed while each makes progress on the banks, which
+σ is the budget. Form moves proceed while each makes progress on the banks, which
 means a constructive verdict resolved. They stop after as many consecutive non-progress moves as there are
 constructive regions remaining. There are no fixed counts. The form budget is recorded apart from the design,
 inquiry and model budgets.

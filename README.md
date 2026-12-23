@@ -47,11 +47,8 @@ what a document store is.
 
 ## Status
 
-Uroboros is being rebuilt, and there is no command to run yet. The intent language, the solver, the operators, the separators and the
-observer are here; the reader, the control loop and the code writer are being specified again.
+Uroboros is being rebuilt from its thesis. There is no code yet, and no command to run.
 
 - [docs/THESIS.md](docs/THESIS.md): what the project claims and why.
 - [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md): the operators that generate rival meanings.
 - [docs/FORM.md](docs/FORM.md): the shape of the code, as a channel of its own.
-- [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md): what exists and what is being built.
-- [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md): the audit behind the rebuild.

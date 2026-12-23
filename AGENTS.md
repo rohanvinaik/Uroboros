@@ -1,19 +1,15 @@
 # Uroboros: instructions for an agent working here
 
-Uroboros is being rebuilt from a new specification, [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md). Its reading layer, control loop and writer
-path were removed on 2026-12-23. The git tag `archive/pre-rebuild-2026-12-23` holds them for recovery only: do not read them as a guide
-or port from them.
+Uroboros is being rebuilt from its thesis. There is no specification and no code yet. Every earlier build and plan was removed on 2026-12-23.
+Nothing earlier in git is a guide to the design: it says only what did not work.
 
 ## Read first, in this order
 
-1. [docs/rulings.md](docs/rulings.md). The design owner's words, dated. A ruling outranks every other document
-   here. A later ruling outranks an earlier one.
+1. [docs/rulings.md](docs/rulings.md). The design owner's words, dated. A ruling outranks every other document here. A later ruling outranks an
+   earlier one.
 2. [docs/THESIS.md](docs/THESIS.md).
-3. [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md). What was removed, and why.
-4. [docs/LOOP_SPEC.md](docs/LOOP_SPEC.md).
-5. [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md).
-6. [docs/FORM.md](docs/FORM.md).
-7. [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md). What is built, in what order, by whom.
+3. [docs/SEMANTIC_OPERATORS.md](docs/SEMANTIC_OPERATORS.md).
+4. [docs/FORM.md](docs/FORM.md).
 
 [docs/SESSION_USER_PROMPTS.md](docs/SESSION_USER_PROMPTS.md) holds his prompts, cited by number in the rulings.
 
@@ -21,7 +17,7 @@ or port from them.
 
 - No recognizers for particular problems or problem shapes.
 - No invented wire grammar. The writer writes native Python.
-- No source used outside its own column of the source table.
+- No source of meaning decides anything outside its own warrant.
 - No score shown to the writer.
 - No fixed grading set.
 - No mechanism that exists for one example.

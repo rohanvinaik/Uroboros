@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# The one gate, as the package now stands (docs/BUILD_SPEC.md, First unit: the old code was deleted and the gate
-# covers only the new code as it lands). From the repository root, in order:
+# The one gate, as the package now stands. From the repository root, in order:
 #   1. the revision, and the uv version;
 #   2. the frozen sync: uv.lock must already hold what pyproject.toml asks for (--locked), and nothing is fetched;
 #   3. the environment receipt: the interpreter, and the sibling engines Detective and Wesker by revision;
 #   4. the fast suite, in parallel (pytest-xdist, the logical cores minus 2);
 #   5. --help on each console script declared in pyproject.toml, as installed; with none declared, it says so and passes.
-# What the gate covers grows with docs/BUILD_SPEC.md; a new step is added there in the same unit that needs it.
 # It needs no network (UV_OFFLINE) and no model. Every step after the sync runs the environment the sync checked
 # (--no-sync). The first failing step ends the gate, nonzero, and names itself.
 set -euo pipefail

@@ -1,4 +1,4 @@
-"""The corpus manifest chains each progressive task's levels (docs/BUILD_SPEC.md, Phase 2S unit 11).
+"""The corpus manifest chains each progressive task's levels.
 
 A level 2 to 4 carries the previous level's delivered module and handed-back module as two candidate paths; every
 other entry carries null in both. RUN.md section 2 picks between the two candidates by the previous level's exit code.

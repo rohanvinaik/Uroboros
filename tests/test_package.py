@@ -1,4 +1,4 @@
-"""The package imports; the build starts from here (docs/BUILD_SPEC.md, First unit)."""
+"""The package imports; the build starts from here."""
 
 import uroboros
 
