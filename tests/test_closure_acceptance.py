@@ -8,7 +8,8 @@ confirmer (as each check says), the 4B's `clauses` and `propose` (failing the te
 --no-detective. Rohan, 2026-12-05: "anything that the small agent does should be checked. LLMs are agents of hallucination and fluid
 proposal/generation, not statements of truth".
 
-A claim the built system does not satisfy as the spec words it is a strict xfail naming what differs; no module is changed."""
+A claim the built system does not satisfy as the spec words it is a strict xfail naming what differs; no module is changed and the spec's
+acceptance text is not edited to match what is built."""
 
 import io
 import itertools
@@ -248,6 +249,15 @@ def test_check_2_the_report_names_the_unread_words_as_ruling_nothing(pantry_p2):
 
 # 2b. A conditional sentence: an unread word outside the condition resolves; one inside asks.
 
+def one_per_separating_probe(ran: Ran) -> list:
+    """The closure questions are one per separating probe, in kappa order: each has peers and two or more readings, and no probe is asked twice."""
+    asked = [q for q in ran.last.questions if q.peers]
+    assert asked and len(asked) == len(ran.last.questions)
+    assert all(len(q.readings) >= 2 for q in asked) and len({repr(q.probe) for q in asked}) == len(asked)
+    assert [q.kappa for q in asked] == sorted((q.kappa for q in asked), reverse=True)
+    return asked
+
+
 def band_run(tmp_path: Path, sentence: str, *, stdin: str = "") -> Ran:
     return build(tmp_path, brief=sentence, declarations=BAND, writes=(BAND_WRITE,), stdin=stdin)
 
@@ -265,10 +275,20 @@ def test_check_2b_an_unread_word_outside_the_condition_resolves_by_closure(band_
     assert found.status == "known" and found.applicability == Op("ge", (Role("n", "int"), Role("cap", "int")))
     assert found.body == Op("eq", (Role("result", "int"), Lit(0)))
     causes = " ".join(row[4] for row in band_b4.removals("s1.k1"))
-    assert "s1.k1.cond" not in [p.id for p in reading.closed.premises]  # the one seed is the clause as read: no other applicability to remove
     assert {c.obligation.applicability for c in reading.closed.candidates if c.obligation is not None and "generated" in c.origins} == {found.applicability}
     assert "sign in required" in causes and "channel in return" in causes and "'quietly'" not in causes
+    assert any("binding in" in row[4] and "'at least'" in row[4] for row in band_b4.removals("s1.k1"))  # the bindings of `at least`
     assert band_b4.lexicon_root == gse_code_lexicon.seed().root()
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "not as written: the spec (unit 14 rule 4(a), check 2b) makes `reading_rulings.condition_ruling(C, site id)` a premise of the site and "
+    "records removals by it; the built loop (run._site_premises) builds no `<site>.cond` premise, so the applicability is removed only by the "
+    "bindings of `at least`. The module is not changed."))
+def test_check_2b_the_condition_clause_read_is_a_condition_ruling_premise_of_the_site_that_removes_by_condition_ruling(band_b4):
+    reading = band_b4.reading("s1.k1")
+    assert "s1.k1.cond" in [p.id for p in reading.closed.premises]
+    assert band_b4.removals("s1.k1", source="reader") and any(row[0] == "s1.k1.cond" for row in band_b4.removals("s1.k1"))
 
 
 @pytest.fixture(scope="module")
@@ -284,8 +304,8 @@ def test_check_2b_an_unread_word_inside_the_condition_makes_the_clause_a_default
     assert len(reading.closed.survivors) == 1 and dict(reading.closed.statuses).popitem()[1] == "interpolated"
     survivor = next(c for c in reading.closed.candidates if c.id == reading.closed.survivors[0])
     assert survivor.obligation.applicability == Op("ge", (Role("n", "int"), Role("cap", "int")))
-    questions = [q for q in band_b1.last.questions if q.peers]
-    assert questions and len(band_b1.of("question")) == 1  # the first is put
+    one_per_separating_probe(band_b1)
+    assert len(band_b1.of("question")) == 1  # the first is put
     assert band_b1.of("question")[0]["text"].startswith(f'The sentence "{B1}" can mean:')
 
 
@@ -304,8 +324,7 @@ def test_check_2c_b2_ends_ask_with_every_comparison_that_names_n_and_an_answer_c
     reading = ran.reading("s1.k1")
     assert reading.ending.code == "ask" and len(generated_survivors(reading)) == 18  # every comparison that names n; the ring adds more
     assert len(ran.of("question")) == 1 and ran.moves.count("ask") == 1
-    asked = [q for q in ran.last.questions if q.peers]
-    assert asked and [q.kappa for q in asked] == sorted((q.kappa for q in asked), reverse=True)
+    one_per_separating_probe(ran)
     answered = band_run(tmp_path / "answered", B2, stdin="A\n")
     assert (answered.reading("s1.k1").ending.code, answered.reading("s1.k1").ending.status) == ("resolved", "known")
     assert answered.of("answer")[0]["site"] == "s1.k1" and not answered.calls["clauses"].calls
@@ -319,6 +338,23 @@ def test_check_2c_b3_the_applicability_is_ruled_by_the_condition_and_the_site_as
     survivors = [c.obligation for c in generated_survivors(reading)]
     assert {ob.applicability for ob in survivors} == {Op("ge", (Role("n", "int"), Role("cap", "int")))}
     assert {ob.body for ob in survivors} == {Op("eq", (Role("result", "int"), Role("n", "int"))), Op("eq", (Role("result", "int"), Role("cap", "int")))}
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "not as written: check 2c's frozen text says B2 ends ask with 18 survivors and B3 with the two outcomes; the built closure holds the "
+    "generator's survivors beside the ring's own candidates (B2: 40 in all, B3: 3, with `result == result`), which the unread clause cannot "
+    "rule out (unit 7). The module is not changed."))
+def test_check_2c_the_survivors_are_exactly_eighteen_for_b2_and_the_two_outcomes_for_b3(tmp_path):
+    b2, b3 = band_run(tmp_path / "b2", B2), band_run(tmp_path / "b3", B3)
+    assert len(b2.reading("s1.k1").closed.survivors) == 18 and len(b3.reading("s1.k1").closed.survivors) == 2
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "not as written: check 2c says B3's applicability is ruled by `condition_ruling`; the built loop builds no `<site>.cond` premise (see check "
+    "2b). The module is not changed."))
+def test_check_2c_b3_the_applicability_is_ruled_by_a_condition_ruling_premise(tmp_path):
+    reading = band_run(tmp_path, B3).reading("s1.k1")
+    assert "s1.k1.cond" in [p.id for p in reading.closed.premises]
 
 
 # 2d. START and KEEP seeds.
@@ -424,6 +460,9 @@ def test_check_5_the_rulings_leave_the_label_key_the_example_removes_it_and_the_
     label = next(c for c in reading.closed.candidates if c.key == "required|True|(entries@after == put(entries@before, label, amount))")
     assert [row[4] for row in removed_by(ledger_l2, "s2.k1", label.id, "example")]
     assert any("contradicts the example at brief line" in row[4] for row in removed_by(ledger_l2, "s2.k1", label.id, "example"))
+    # the rulings leave only K(label): every other candidate has a removal from a source that is not the example, and the label key has none
+    ruled = {row[1] for row in closure["removals"] if row[2] != "example"}
+    assert {c.id for c in reading.closed.candidates} - ruled == {label.id}
 
 
 def test_check_5_the_route_is_collision_and_the_repair_question_is_asked(ledger_l2):
@@ -460,9 +499,11 @@ def proposing(body: str, scope: str = "m.Pantry.add", sign: str = "required"):
 def test_check_6_a_proposal_no_strict_premise_removes_beside_a_generated_candidate_is_never_resolved_known_or_a_premise(tmp_path):
     ran = build(tmp_path, brief=brief_of(S1P, SILENT), declarations=PANTRY, clauses=unattested, propose=proposing("amount == amount"))
     reading = ran.reading("s2.k1")
-    assert reading.ending.code in ("silent", "ask") and reading.ending.status is None
+    assert reading.ending.code == "silent" and reading.ending.status is None  # a generated candidate (NONE) represents the class, beside the proposal
     proposed = [c for c in reading.closed.candidates if "formula" in c.origins]
     assert len(proposed) == 1 and proposed[0].obligation.status == "proposed" and proposed[0].origins == {"formula"}
+    beside = [c for c in reading.closed.candidates if "generated" in c.origins and c.id in reading.closed.survivors]
+    assert beside and proposed[0].id in reading.closed.survivors  # no strict premise removes the proposal; a generated candidate sits beside it
     assert not any(proposed[0].id in p.affirms for p in reading.closed.premises)  # the entry's obligation is never a premise
     assert [ob.id for ob in ran.last.obligations] == ["s1.1"]  # only the declared start is known
     assert all(proposed[0].obligation.body != ob.body for ob in state.confirmed(ran.last))
@@ -471,7 +512,7 @@ def test_check_6_a_proposal_no_strict_premise_removes_beside_a_generated_candida
 def test_check_6_the_same_with_the_confirmer_confirming_nothing_the_4b_proposed_is_known(tmp_path):
     ran = build(tmp_path, brief=brief_of(S1P, SILENT), declarations=PANTRY, clauses=unattested, propose=proposing("amount == amount"),
                 confirm=confirming)
-    assert [ob.id for ob in ran.last.obligations] == ["s1.1"] and ran.reading("s2.k1").ending.code in ("silent", "ask")
+    assert [ob.id for ob in ran.last.obligations] == ["s1.1"] and ran.reading("s2.k1").ending.code == "silent"
     assert len(ran.calls["propose"].calls) == 1 and len(ran.calls["clauses"].calls) == 1
 
 
@@ -483,13 +524,16 @@ def only_the_4b(tmp_path: Path, stdin: str, **instruments: Any) -> Ran:
 def test_check_6_a_lone_proposal_the_strict_premises_leave_is_proposed_only_and_known_only_when_the_person_answers_yes(tmp_path):
     ran = only_the_4b(tmp_path / "unanswered", "", confirm=confirming)
     reading = ran.reading("s1.k1")
-    assert reading.ending.code != "resolved" and ran.last.obligations == () and ran.code == 1
+    assert reading.ending.code == "proposed_only" and ran.last.obligations == () and ran.code == 1
+    assert [p["ending"] for p in ran.of("closure")] == ["proposed_only"]
     assert len(ran.of("question")) == 1 and "read by the 4B only" in ran.of("question")[0]["text"]
     yes = only_the_4b(tmp_path / "yes", "A\n", confirm=confirming)
+    assert [p["ending"] for p in yes.of("closure")] == ["proposed_only", "resolved"]  # proposed_only first, resolved only on the person's yes
     assert (yes.reading("s1.k1").ending.code, yes.reading("s1.k1").ending.status) == ("resolved", "known")
     assert yes.of("answer")[0]["authority"] == "operator" and yes.of("answer")[0]["yes"] is True
     no = only_the_4b(tmp_path / "no", "B\n")
-    assert no.reading("s1.k1").ending.code != "resolved" and no.of("answer")[0]["yes"] is False and no.last.obligations == ()
+    assert [p["ending"] for p in no.of("closure")][0] == "proposed_only" and no.reading("s1.k1").ending.code != "resolved"
+    assert no.of("answer")[0]["yes"] is False and no.last.obligations == ()
 
 
 def test_check_6_a_proposal_the_sentences_tokens_contradict_is_removed_with_the_cause_of_the_ruling(tmp_path):
@@ -561,6 +605,21 @@ def test_check_8_every_ordering_of_six_premises_of_one_site_and_of_the_candidate
     for candidates in (hood.candidates, tuple(reversed(hood.candidates)), tuple(sorted(hood.candidates, key=lambda c: c.key))):
         for order in itertools.permutations(six):
             assert reading_closure.close(site.id, candidates, order, snapshot) == baseline
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "not as written: check 8's frozen text names six premises of one site with two sorts-type premises; the run's premise builder gives a site "
+    "one `sorts` premise (and the reader's token rulings), so the six are the sorts premise, three token rulings, an example and an answer. "
+    "The module is not changed."))
+def test_check_8_the_six_premises_hold_two_sorts_type_premises(tmp_path):
+    started = test_run.made(tmp_path, brief_of(S1L, L1, C1, extra="\n" + CROSSING), LEDGER)
+    assert test_run.drive(started) is None
+    site = next(s for found in started.sites.values() for s in found if s.id == "s2.k1")
+    brief, lexicon, ceiling = run._closure_brief(started), run._lexicon_of(started), started.options.ceiling.value
+    hood = run._hood(started, site, brief, lexicon, ceiling)
+    examples = tuple(ob for item in started.examples for ob in item.obligations)
+    premises = run._site_premises(started, site, brief, lexicon, hood, examples, True)
+    assert len([p for p in premises if p.source == "sorts"]) == 2
 
 
 def test_check_8_two_runs_of_the_same_brief_give_a_byte_identical_record_of_the_closures(tmp_path):
