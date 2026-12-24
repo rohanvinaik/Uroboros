@@ -1,0 +1,590 @@
+{
+ "format": "uroboros.learning/1",
+ "rules": [
+  {
+   "id": "rule:aeeddcb450590a085705b3013a64b810f6cc13d3ec21b4cf3ddf650d089f4f31",
+   "frame": [
+    {
+     "position": 0,
+     "name": "text",
+     "kind": "positional",
+     "type": "str"
+    }
+   ],
+   "point": [
+    "'qthpk'"
+   ],
+   "source": {
+    "contract": {
+     "format": "uroboros.contract/1",
+     "path": "character_count.py",
+     "doc": "Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.",
+     "imports": [],
+     "objects": [],
+     "test_imports": [
+      "import pytest",
+      "from character_count import character_count"
+     ],
+     "body": [
+      {
+       "function": "character_count",
+       "doc": {
+        "prose": "Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.",
+        "operations": [
+         {
+          "category": "BOUNDARY",
+          "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+         },
+         {
+          "category": "OUTPUT",
+          "what": "Return the exact specified value, order and Python types."
+         }
+        ]
+       },
+       "intent_test": {
+        "source": "def test_character_count_required_examples():\n    assert character_count('') == 0\n    assert character_count('a\\\\,b') == 4\n    assert character_count('λ🙂') == 2\n    assert character_count('\\\\q') == 2\n\ndef test_character_count_types_and_preservation():\n    value = '\\\\q'\n    before = '\\\\q'\n    result = character_count(value)\n    assert value == before\n    assert type(result) is int\n",
+        "covers": [
+         {
+          "category": "BOUNDARY"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "const"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "empty"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "drop"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "dup"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "perm"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "±1"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "raise"
+         }
+        ]
+       },
+       "objects": [],
+       "signature": null,
+       "code": null,
+       "domain": "isinstance(text, str)",
+       "ast_template": {
+        "signature": {
+         "args": {
+          "args": [
+           {
+            "arg": "text",
+            "annotation": {
+             "_type": "Name",
+             "id": "str",
+             "ctx": "Load"
+            }
+           }
+          ]
+         },
+         "returns": {
+          "_type": "Name",
+          "id": "int",
+          "ctx": "Load"
+         },
+         "decorator_list": []
+        },
+        "code": {
+         "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+         "body": "body"
+        }
+       },
+       "premises": {
+        "status": "known",
+        "inputs": {
+         "text": "str"
+        },
+        "relations": [
+         {
+          "id": "definition",
+          "when": [],
+          "holds": "result == len(text)",
+          "clause": "The result is exactly the stated mathematical value."
+         },
+         {
+          "id": "shape",
+          "when": [],
+          "holds": "raised is not None or (isinstance(result, int) and not isinstance(result, bool))",
+          "clause": "Return the exact stated Python result types."
+         }
+        ],
+        "authored": {
+         "kind": "model",
+         "model": "Codex",
+         "call": "transfer-20261113:Codex:benchmark-intent-authoring:character_count"
+        },
+        "confirmation": {
+         "by": "independent local comparison with fixed transfer brief",
+         "restatement": "115e88038a3d910e2629b90b4c030c10a02ff2eee342dae9b958b1e13a2522c3",
+         "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "transfer-confirm-character_count:c4d3dc13cdd347d1844ea0f92d9cb07c"
+         }
+        }
+       },
+       "functions": []
+      }
+     ],
+     "detective": [
+      "regime",
+      "audit"
+     ],
+     "added_imports": []
+    },
+    "digest": "38d3ecbfa147bf2e82d66cba1fabd6086e0af3fb72e7592b4203ada4bd341e46",
+    "function": "character_count"
+   },
+   "record": {
+    "id": "observation:a6299c8452cbe8fee30365155432363d83da2e288dfbc9f0f22a7262e35fae3d",
+    "call": "character_count('qthpk')",
+    "observed": {
+     "returns": "None"
+    }
+   },
+   "judgment": {
+    "verdict": "contradicts:relation:definition",
+    "expected": "5",
+    "clause": "The result is exactly the stated mathematical value.",
+    "by": [
+     "definition"
+    ]
+   },
+   "origin": {
+    "kind": "declared_transfer_training",
+    "input_literal": "'qthpk'",
+    "candidate": {
+     "member": "campaign/donors/character_count/project/attempt_00/round_00/calls.jsonl",
+     "index": 0,
+     "kind": "writer",
+     "sha256": "0d60632fa6ba140ee3b9fa6ca0f06bed2293256bc3d4a2c43308022250187b4d"
+    },
+    "source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('qthpk')",
+    "representation": {
+     "status": "prepared",
+     "source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('qthpk')",
+     "rendered_source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('qthpk')",
+     "attestation": {
+      "format": "uroboros.observer-bindings/1",
+      "contract_digest": "38d3ecbfa147bf2e82d66cba1fabd6086e0af3fb72e7592b4203ada4bd341e46",
+      "target": "character_count",
+      "source_sha256": "55b1e7fd1ff875743c96abe72d3d5449b32002ebb8ba388fc290a22d497a1fb6",
+      "rendered_sha256": "55b1e7fd1ff875743c96abe72d3d5449b32002ebb8ba388fc290a22d497a1fb6",
+      "bindings": []
+     }
+    }
+   }
+  },
+  {
+   "id": "rule:8647f37b3db7a4ba6a3b403a9cb7c01bcee721ffff9ca81bbd1c7e6dcb8c696d",
+   "frame": [
+    {
+     "position": 0,
+     "name": "text",
+     "kind": "positional",
+     "type": "str"
+    }
+   ],
+   "point": [
+    "'voooooooo'"
+   ],
+   "source": {
+    "contract": {
+     "format": "uroboros.contract/1",
+     "path": "character_count.py",
+     "doc": "Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.",
+     "imports": [],
+     "objects": [],
+     "test_imports": [
+      "import pytest",
+      "from character_count import character_count"
+     ],
+     "body": [
+      {
+       "function": "character_count",
+       "doc": {
+        "prose": "Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.",
+        "operations": [
+         {
+          "category": "BOUNDARY",
+          "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+         },
+         {
+          "category": "OUTPUT",
+          "what": "Return the exact specified value, order and Python types."
+         }
+        ]
+       },
+       "intent_test": {
+        "source": "def test_character_count_required_examples():\n    assert character_count('') == 0\n    assert character_count('a\\\\,b') == 4\n    assert character_count('λ🙂') == 2\n    assert character_count('\\\\q') == 2\n\ndef test_character_count_types_and_preservation():\n    value = '\\\\q'\n    before = '\\\\q'\n    result = character_count(value)\n    assert value == before\n    assert type(result) is int\n",
+        "covers": [
+         {
+          "category": "BOUNDARY"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "const"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "empty"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "drop"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "dup"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "perm"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "±1"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "raise"
+         }
+        ]
+       },
+       "objects": [],
+       "signature": null,
+       "code": null,
+       "domain": "isinstance(text, str)",
+       "ast_template": {
+        "signature": {
+         "args": {
+          "args": [
+           {
+            "arg": "text",
+            "annotation": {
+             "_type": "Name",
+             "id": "str",
+             "ctx": "Load"
+            }
+           }
+          ]
+         },
+         "returns": {
+          "_type": "Name",
+          "id": "int",
+          "ctx": "Load"
+         },
+         "decorator_list": []
+        },
+        "code": {
+         "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+         "body": "body"
+        }
+       },
+       "premises": {
+        "status": "known",
+        "inputs": {
+         "text": "str"
+        },
+        "relations": [
+         {
+          "id": "definition",
+          "when": [],
+          "holds": "result == len(text)",
+          "clause": "The result is exactly the stated mathematical value."
+         },
+         {
+          "id": "shape",
+          "when": [],
+          "holds": "raised is not None or (isinstance(result, int) and not isinstance(result, bool))",
+          "clause": "Return the exact stated Python result types."
+         }
+        ],
+        "authored": {
+         "kind": "model",
+         "model": "Codex",
+         "call": "transfer-20261113:Codex:benchmark-intent-authoring:character_count"
+        },
+        "confirmation": {
+         "by": "independent local comparison with fixed transfer brief",
+         "restatement": "115e88038a3d910e2629b90b4c030c10a02ff2eee342dae9b958b1e13a2522c3",
+         "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "transfer-confirm-character_count:c4d3dc13cdd347d1844ea0f92d9cb07c"
+         }
+        }
+       },
+       "functions": []
+      }
+     ],
+     "detective": [
+      "regime",
+      "audit"
+     ],
+     "added_imports": []
+    },
+    "digest": "38d3ecbfa147bf2e82d66cba1fabd6086e0af3fb72e7592b4203ada4bd341e46",
+    "function": "character_count"
+   },
+   "record": {
+    "id": "observation:913be1188d4a19d95acbf22b832f1be0f16152d2650fc01ef57e4f4dc5a3e36d",
+    "call": "character_count('voooooooo')",
+    "observed": {
+     "returns": "None"
+    }
+   },
+   "judgment": {
+    "verdict": "contradicts:relation:definition",
+    "expected": "9",
+    "clause": "The result is exactly the stated mathematical value.",
+    "by": [
+     "definition"
+    ]
+   },
+   "origin": {
+    "kind": "declared_transfer_training",
+    "input_literal": "'voooooooo'",
+    "candidate": {
+     "member": "campaign/donors/character_count/project/attempt_00/round_00/calls.jsonl",
+     "index": 0,
+     "kind": "writer",
+     "sha256": "0d60632fa6ba140ee3b9fa6ca0f06bed2293256bc3d4a2c43308022250187b4d"
+    },
+    "source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('voooooooo')",
+    "representation": {
+     "status": "prepared",
+     "source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('voooooooo')",
+     "rendered_source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('voooooooo')",
+     "attestation": {
+      "format": "uroboros.observer-bindings/1",
+      "contract_digest": "38d3ecbfa147bf2e82d66cba1fabd6086e0af3fb72e7592b4203ada4bd341e46",
+      "target": "character_count",
+      "source_sha256": "d3f3bc3d007ecd94a26fedc7d11a8e6fa6212610d263e93f4e0849eecbb486b3",
+      "rendered_sha256": "d3f3bc3d007ecd94a26fedc7d11a8e6fa6212610d263e93f4e0849eecbb486b3",
+      "bindings": []
+     }
+    }
+   }
+  },
+  {
+   "id": "rule:a0c1e0e1b89d7201f3b9923f07efe9fa4f04d3d1094c213adcd5f51886c22632",
+   "frame": [
+    {
+     "position": 0,
+     "name": "text",
+     "kind": "positional",
+     "type": "str"
+    }
+   ],
+   "point": [
+    "'zmmkzy2lbia'"
+   ],
+   "source": {
+    "contract": {
+     "format": "uroboros.contract/1",
+     "path": "character_count.py",
+     "doc": "Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.",
+     "imports": [],
+     "objects": [],
+     "test_imports": [
+      "import pytest",
+      "from character_count import character_count"
+     ],
+     "body": [
+      {
+       "function": "character_count",
+       "doc": {
+        "prose": "Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.",
+        "operations": [
+         {
+          "category": "BOUNDARY",
+          "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+         },
+         {
+          "category": "OUTPUT",
+          "what": "Return the exact specified value, order and Python types."
+         }
+        ]
+       },
+       "intent_test": {
+        "source": "def test_character_count_required_examples():\n    assert character_count('') == 0\n    assert character_count('a\\\\,b') == 4\n    assert character_count('λ🙂') == 2\n    assert character_count('\\\\q') == 2\n\ndef test_character_count_types_and_preservation():\n    value = '\\\\q'\n    before = '\\\\q'\n    result = character_count(value)\n    assert value == before\n    assert type(result) is int\n",
+        "covers": [
+         {
+          "category": "BOUNDARY"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "const"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "empty"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "drop"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "dup"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "perm"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "±1"
+         },
+         {
+          "category": "OUTPUT",
+          "operator": "raise"
+         }
+        ]
+       },
+       "objects": [],
+       "signature": null,
+       "code": null,
+       "domain": "isinstance(text, str)",
+       "ast_template": {
+        "signature": {
+         "args": {
+          "args": [
+           {
+            "arg": "text",
+            "annotation": {
+             "_type": "Name",
+             "id": "str",
+             "ctx": "Load"
+            }
+           }
+          ]
+         },
+         "returns": {
+          "_type": "Name",
+          "id": "int",
+          "ctx": "Load"
+         },
+         "decorator_list": []
+        },
+        "code": {
+         "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+         "body": "body"
+        }
+       },
+       "premises": {
+        "status": "known",
+        "inputs": {
+         "text": "str"
+        },
+        "relations": [
+         {
+          "id": "definition",
+          "when": [],
+          "holds": "result == len(text)",
+          "clause": "The result is exactly the stated mathematical value."
+         },
+         {
+          "id": "shape",
+          "when": [],
+          "holds": "raised is not None or (isinstance(result, int) and not isinstance(result, bool))",
+          "clause": "Return the exact stated Python result types."
+         }
+        ],
+        "authored": {
+         "kind": "model",
+         "model": "Codex",
+         "call": "transfer-20261113:Codex:benchmark-intent-authoring:character_count"
+        },
+        "confirmation": {
+         "by": "independent local comparison with fixed transfer brief",
+         "restatement": "115e88038a3d910e2629b90b4c030c10a02ff2eee342dae9b958b1e13a2522c3",
+         "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "transfer-confirm-character_count:c4d3dc13cdd347d1844ea0f92d9cb07c"
+         }
+        }
+       },
+       "functions": []
+      }
+     ],
+     "detective": [
+      "regime",
+      "audit"
+     ],
+     "added_imports": []
+    },
+    "digest": "38d3ecbfa147bf2e82d66cba1fabd6086e0af3fb72e7592b4203ada4bd341e46",
+    "function": "character_count"
+   },
+   "record": {
+    "id": "observation:6382a6cce91cc337b4fb54c331d9bcdd3532915a3fb3624a800b7ea23e2f696d",
+    "call": "character_count('zmmkzy2lbia')",
+    "observed": {
+     "returns": "None"
+    }
+   },
+   "judgment": {
+    "verdict": "contradicts:relation:definition",
+    "expected": "11",
+    "clause": "The result is exactly the stated mathematical value.",
+    "by": [
+     "definition"
+    ]
+   },
+   "origin": {
+    "kind": "declared_transfer_training",
+    "input_literal": "'zmmkzy2lbia'",
+    "candidate": {
+     "member": "campaign/donors/character_count/project/attempt_00/round_00/calls.jsonl",
+     "index": 0,
+     "kind": "writer",
+     "sha256": "0d60632fa6ba140ee3b9fa6ca0f06bed2293256bc3d4a2c43308022250187b4d"
+    },
+    "source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('zmmkzy2lbia')",
+    "representation": {
+     "status": "prepared",
+     "source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('zmmkzy2lbia')",
+     "rendered_source": "def character_count(text: str) -> int:\n    len(text)\nresult = character_count('zmmkzy2lbia')",
+     "attestation": {
+      "format": "uroboros.observer-bindings/1",
+      "contract_digest": "38d3ecbfa147bf2e82d66cba1fabd6086e0af3fb72e7592b4203ada4bd341e46",
+      "target": "character_count",
+      "source_sha256": "9e8b2556ac7089c629a0e0076c2924836df9b2755c193673e462c85837bb900a",
+      "rendered_sha256": "9e8b2556ac7089c629a0e0076c2924836df9b2755c193673e462c85837bb900a",
+      "bindings": []
+     }
+    }
+   }
+  }
+ ]
+}

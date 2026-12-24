@@ -1,0 +1,187 @@
+{
+  "status": "confirmed",
+  "calls": [
+    {
+      "function": "run_length_encode",
+      "outcome": "admitted",
+      "reason": "admitted",
+      "value": {
+        "decision": "confirm",
+        "reason": "The restatement fully agrees with every stated outcome, refusal condition, formula, and domain in the supplied intent. It explicitly covers: (1) the input domain restriction to lists of integers (excluding booleans), (2) the return shape as a list of (int, int) tuples with positive counts, (3) the preservation of original order via the expansion relation, (4) the maximality of runs via the distinct-value constraint between consecutive pairs, and (5) the immutability requirement via the unchanged effect. No obligations are added, omitted, or contradicted; no material distinctions are left open that the brief decided."
+      },
+      "identity": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "campaign-confirm-run_length_encode:ff966f8949f1422893a20ff5e24f69d4"
+      },
+      "request": {
+        "cassette": "campaign-confirm-run_length_encode",
+        "verdict": "ok",
+        "invocation": "ok",
+        "missing_evidence": [],
+        "missing_vocabulary": [],
+        "api": "ollama",
+        "endpoint": "http://localhost:11434",
+        "ignored_options": [],
+        "payload": {
+          "model": "qwen3.5:4b",
+          "messages": [
+            {
+              "role": "user",
+              "content": "{\"instructions\": \"You are an independent confirmer for Uroboros. You are a fresh, separate call, and did not author the proposed premises. Compare the supplied intent with the generated restatement using only this sheet. Do not rely on earlier reviews, implementation code, or history. Rejecting is a correct and useful outcome wherever the restatement does not say what the brief means.\\n\\nConfirm only if every stated outcome, refusal, formula and domain agrees, nothing the brief states is missing, and nothing contradicts it. If the restatement adds an obligation, misses one, leaves open something the brief decides, or decides something the brief leaves open, dissent and quote the disagreement. Use your own judgment about the brief's words. Abstain when the supplied text does not settle a material distinction. Return the requested decision and reason; the harness records your actual call identity and performs any confirmation.\", \"sheet\": {\"supplied_intent\": {\"doc\": \"Implement run_length_encode(values: list[int]) -> list[tuple[int, int]]. The input is a list of integers. Return one (value, count) tuple for each maximal consecutive run of equal values, preserving the runs' original order. Each count is a positive integer. Equal values in separate, nonconsecutive runs must remain separate. An empty input returns an empty list. Do not modify the input list.\", \"functions\": [{\"name\": \"run_length_encode\", \"prose\": \"The input is a list of integers. Return one (value, count) tuple for each maximal consecutive run of equal values, preserving the runs' original order. Each count is a positive integer. Equal values in separate, nonconsecutive runs must remain separate. An empty input returns an empty list. Do not modify the input list.\", \"inputs\": {\"values\": \"list\"}}]}, \"function\": \"run_length_encode\", \"restatement\": \"run_length_encode(values)\\n  values is a list.\\n  These premises speak only where isinstance(values, list) and (all(isinstance(value, int) and not isinstance(value, bool) for value in values)). Outside it nothing is decided: a call there is recorded, never asked.\\n  Relation returns: always, this holds: raised is None. The brief: \\\"Return an encoding for every input in the domain.\\\"\\n  Relation shape: always, this holds: raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and pair[1] > 0 for pair in result)). The brief: \\\"Return value/count tuples with positive integer counts.\\\"\\n  Relation expands_to_input: always, this holds: raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and pair[1] > 0 for pair in result) and sum(count for value, count in result) == len(values) and [value for value, count in result for _ in range(count)] == values). The brief: \\\"Runs preserve every input value in its original order.\\\"\\n  Relation maximal: always, this holds: raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and pair[1] > 0 for pair in result) and all(a[0] != b[0] for a, b in zip(result, result[1:]))). The brief: \\\"Consecutive equal values form one maximal run.\\\"\\n  Relation unchanged: always, this effect holds: after.values == values. The brief: \\\"Do not modify the input list.\\\"\\n  Outside its refusals, it returns.\\n  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).\\n  In a relation, an input's name is its value before the call, and after.<input> is the object passed as that input, itself, as it is after the call returns or raises (here: after.values is the object passed as values). A relation that reads after states an effect: the intent tests derived from these premises check it on calls they make; a witness records no after-state, so an effect decides no witness.\\n\", \"declared_frames\": [{\"name\": \"run_length_encode\", \"inputs\": {\"values\": \"list\"}}], \"glossary\": [\"Glossary of the restatement's own terms (what the harness means by them; not guidance on reading any brief):\", \"- \\\"These premises speak only where D\\\": the premises decide calls satisfying D; a call outside D is recorded, never decided.\", \"- SILENT: a case the premises leave open on purpose; such a call becomes an unresolved intent question, never refuted.\", \"- \\\"Not decided by these premises ... It is held by H\\\": an obligation not decided by the witness record, with the separately stated test or evidence that holds it.\", \"- \\\"Outside its refusals, it returns\\\": a call no refusal condition covers must return rather than raise.\", \"- refuses(f, ...): whether function f's own premises refuse that call.\", \"- after.<input>: the input object after the call; the input name alone denotes its before-call value. Effects require observations of that state.\", \"- Where a 'Not decided' line is held by an intent test, the restatement shows that test's code so whether it holds the obligation can be judged.\"]}}"
+            }
+          ],
+          "stream": false,
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 2048
+          },
+          "format": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "confirm",
+                      "dissent",
+                      "abstain"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          "think": false,
+          "keep_alive": "5m"
+        },
+        "slots": [
+          {
+            "name": "answer",
+            "kind": "form",
+            "role": "value",
+            "vocabulary": [],
+            "allow_abstain": false,
+            "max_items": 1,
+            "params": [],
+            "description": "",
+            "shape": {},
+            "pattern": "",
+            "max_chars": 0,
+            "form": {
+              "type": "object",
+              "properties": {
+                "decision": {
+                  "enum": [
+                    "confirm",
+                    "dissent",
+                    "abstain"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "decision",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "context": {
+          "prompt_bytes": 5345,
+          "reply_tokens": 2048,
+          "minimum": 16384,
+          "maximum": 262144,
+          "num_ctx": 16384
+        }
+      },
+      "records": {
+        "cassette": "campaign-confirm-run_length_encode",
+        "category": "correctness",
+        "seat": "typed_hole",
+        "status": "admitted",
+        "reason": "admitted",
+        "warrant": "The caller checks the returned selection against its explicit contract.",
+        "discharge": "downstream",
+        "model": "qwen3.5:4b",
+        "api": "ollama",
+        "endpoint": "http://localhost:11434",
+        "values": {
+          "answer": {
+            "decision": "confirm",
+            "reason": "The restatement fully agrees with every stated outcome, refusal condition, formula, and domain in the supplied intent. It explicitly covers: (1) the input domain restriction to lists of integers (excluding booleans), (2) the return shape as a list of (int, int) tuples with positive counts, (3) the preservation of original order via the expansion relation, (4) the maximality of runs via the distinct-value constraint between consecutive pairs, and (5) the immutability requirement via the unchanged effect. No obligations are added, omitted, or contradicted; no material distinctions are left open that the brief decided."
+          }
+        },
+        "proposals": {},
+        "rendered": [],
+        "abstained_slots": [],
+        "hand_back": "",
+        "records": [
+          {
+            "pass_index": 0,
+            "content": "{\n  \"answer\": {\n    \"decision\": \"confirm\",\n    \"reason\": \"The restatement fully agrees with every stated outcome, refusal condition, formula, and domain in the supplied intent. It explicitly covers: (1) the input domain restriction to lists of integers (excluding booleans), (2) the return shape as a list of (int, int) tuples with positive counts, (3) the preservation of original order via the expansion relation, (4) the maximality of runs via the distinct-value constraint between consecutive pairs, and (5) the immutability requirement via the unchanged effect. No obligations are added, omitted, or contradicted; no material distinctions are left open that the brief decided.\"\n  }\n}",
+            "telemetry": {
+              "prompt_tokens": 1240,
+              "output_tokens": 155,
+              "eval_ms": 3134.6,
+              "total_ms": 8012.4,
+              "load_ms": 2836.8,
+              "done_reason": "stop",
+              "api": "ollama",
+              "context": {
+                "prompt_bytes": 5345,
+                "reply_tokens": 2048,
+                "minimum": 16384,
+                "maximum": 262144,
+                "num_ctx": 16384
+              }
+            },
+            "admission": "admitted",
+            "move": "accept",
+            "error": ""
+          }
+        ]
+      }
+    }
+  ],
+  "confirmations": [
+    {
+      "function": "run_length_encode",
+      "status": "confirmed",
+      "identity": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "campaign-confirm-run_length_encode:ff966f8949f1422893a20ff5e24f69d4"
+      },
+      "decision": {
+        "decision": "confirm",
+        "reason": "The restatement fully agrees with every stated outcome, refusal condition, formula, and domain in the supplied intent. It explicitly covers: (1) the input domain restriction to lists of integers (excluding booleans), (2) the return shape as a list of (int, int) tuples with positive counts, (3) the preservation of original order via the expansion relation, (4) the maximality of runs via the distinct-value constraint between consecutive pairs, and (5) the immutability requirement via the unchanged effect. No obligations are added, omitted, or contradicted; no material distinctions are left open that the brief decided."
+      }
+    }
+  ],
+  "residuals": [],
+  "seated_sha256": "2470f9c13e2813e6b38b77d9a5883beb14cdc693ce39baa841ca8eea6fe73921",
+  "contract": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/run_length_encode/confirmation/confirmed.contract.json",
+  "contract_sha256": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4"
+}

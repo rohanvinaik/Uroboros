@@ -1,0 +1,68 @@
+{
+ "stage": "11-judgment-provenance-r2",
+ "commit": "d01a3217b036c1c5e93b3f807bdf402445ee7056",
+ "tree": "a500852142ad5bcc619e99dc0af8f556901da897",
+ "started_utc": "2026-11-13T03:35:00.431369+00:00",
+ "outcome": "passed",
+ "checks": [
+  {
+   "argv": [
+    "uvx",
+    "ruff",
+    "check",
+    "tests/test_harness_detective_phase.py",
+    "tests/test_judgment_provenance.py",
+    "uroboros/harness/contract.py",
+    "uroboros/harness/daemon.py"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "ruff.log"
+  },
+  {
+   "argv": [
+    "bash",
+    "scripts/ci_local.sh"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "gate.log"
+  },
+  {
+   "argv": [
+    "uv",
+    "run",
+    "--no-sync",
+    "python",
+    "-c",
+    "import pathlib,uroboros; assert pathlib.Path(uroboros.__file__).resolve().parent == pathlib.Path.cwd()/'uroboros'; print(uroboros.__file__)"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "import-origin.log"
+  },
+  {
+   "argv": [
+    "uvx",
+    "ty",
+    "check",
+    "uroboros/harness"
+   ],
+   "exit": 1,
+   "required": false,
+   "log": "types.log"
+  },
+  {
+   "argv": [
+    "git",
+    "diff",
+    "--check"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "diff-check.log"
+  }
+ ],
+ "source_unchanged": true,
+ "finished_utc": "2026-11-13T03:41:27.296379+00:00"
+}

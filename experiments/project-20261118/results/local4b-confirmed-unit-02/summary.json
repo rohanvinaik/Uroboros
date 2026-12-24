@@ -1,0 +1,85 @@
+{
+  "format": "uroboros.confirmed-unit-result/1",
+  "source_revision": "6953f091a95507e696caf5328a65099f93f1c98a",
+  "model_calls": 6,
+  "tokens_and_server_nanoseconds": {
+    "prompt_eval_count": 47167,
+    "eval_count": 462,
+    "total_duration": 123867510127
+  },
+  "line_outcome": "done",
+  "checked_source_sha256": "2d39f403351c97564a523cf52349b1a039844b5f3e86f9bb976d183cc0dbb7a9",
+  "retained_rules": 0,
+  "fresh_project": "unmeasured",
+  "checkpoint_restore": "unmeasured",
+  "process_wall_seconds": 202.24093570909463,
+  "prior_comparison": {
+    "source_archive_sha256": "4564a708a8f35bd5c702a8b3bdc2db022953532920c93ad527ca79441a12cac5",
+    "identical_first_writers_and_replies": 2,
+    "identical_selected_hole_source": 2,
+    "identical_final_source": true,
+    "model_calls": 8,
+    "prior_tokens_and_server_nanoseconds": {
+      "prompt_eval_count": 81767,
+      "eval_count": 594,
+      "total_duration": 296995072042
+    },
+    "elapsed_counts_difference_prior_minus_current": {
+      "prompt_eval_count": 34600,
+      "eval_count": 132,
+      "total_duration": 173127561915
+    },
+    "selections_per_inquiry_prior": [
+      2,
+      2
+    ],
+    "selections_per_inquiry_current": [
+      1,
+      1
+    ]
+  },
+  "survivors": {
+    "charge": {
+      "standing": "complete",
+      "residual": {
+        "basis": "probed",
+        "flaggable_ids": [
+          "OUTPUT_635da844"
+        ]
+      },
+      "killable": [],
+      "candidate_equivalent": [
+        "OUTPUT_635da844"
+      ],
+      "history_dependent": [],
+      "crash_only": [],
+      "step_budget_divergent": [],
+      "refused_floor": [],
+      "engine_ownership": "ordinary"
+    },
+    "charge_impl": {
+      "standing": "complete",
+      "residual": {
+        "basis": "probed",
+        "flaggable_ids": [
+          "OUTPUT_75df98b2"
+        ]
+      },
+      "killable": [],
+      "candidate_equivalent": [
+        "OUTPUT_75df98b2"
+      ],
+      "history_dependent": [],
+      "crash_only": [],
+      "step_budget_divergent": [],
+      "refused_floor": [],
+      "engine_ownership": "ordinary"
+    }
+  },
+  "supplemental": {
+    "assembly": "written",
+    "integration": "project:integration_checked",
+    "independent_checks_passed": 25,
+    "model_calls": 0
+  }
+}

@@ -1,0 +1,22 @@
+{
+ "source_revision": "14e4a9a132b9763e04ecdf3506b8e8a3f47fa005",
+ "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+ "evidence_sha256": "de845d8428fcadbb2476cf80e0aca6b8830140bb3e2a67530d14f49213ebab48",
+ "files": {
+  "basis-after.json": "98733ecfda4df20472897432916d1ea20b18f4ba9f962f6401439b1f3c0f1d9d",
+  "basis-before.json": "98733ecfda4df20472897432916d1ea20b18f4ba9f962f6401439b1f3c0f1d9d",
+  "formula.request.json": "3dc352e1e01b2782471073c3b8c1d0eb3abbe4253bdd4690e9076794e69824cb",
+  "historical-selection.json": "edb0178534aaae225423a426e6fdcdd0f8685d161261ddfd71e277d938010e2b",
+  "historical.request.json": "e0be5893105e8539d7f2f92f6f8574abbae196a86ba61c1b8ae273fdbb87a587",
+  "probe.json": "e41ff1758f080c542034a1b54bba3709f40d38a0b2426be110b2883cf0503823",
+  "selection.json": "2f81e9c4d1718dcbd87637889bd7c535023b9f58d925c31816867a84f9f50dc6",
+  "wire/call_0000.json": "16baf0371269cbc3f0d64d6708eebe21859a4afcf4f52f10d1dab2328b2b231b",
+  "wire/capture.json": "d3193c4746dc4bb1fa3172a5f0116391b616ac4dba0c103a81693b81d756d0b6"
+ },
+ "status": "completed",
+ "model_calls": 1,
+ "archive_sha256": "23d2b1aac1749ae28ad7655303bca3b8731976cccacb1d51f2cda154de7d3d34",
+ "original_raw_sha256": "1be89733c2d7c8c462c596f3d6ff64bc653c73f9b5351f089ffe0dce475244f8",
+ "request_sha256": "1974b00e08e344150b9b42f7432f9d15ecd2bfef1b5f0ec119308ed1224fa0cb",
+ "delivery": "unmeasured"
+}

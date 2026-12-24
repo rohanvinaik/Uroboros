@@ -1,0 +1,652 @@
+{
+  "format": "uroboros.stage20-campaign/1",
+  "started": "2026-11-19T04:40:12.545510+00:00",
+  "outcome": "unresolved_restored",
+  "acceptance": {
+    "first": {
+      "outcome": "unmeasured"
+    },
+    "restored": {
+      "outcome": "unmeasured"
+    }
+  },
+  "cost_scope": "Translation call records and per-attempt line telemetry only. Missing or partial counters do not measure total generation cost.",
+  "workload": "stamp_rate_supported_semantics_control",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "source_sha256": "01177a6a485a8fc363f704b983ac387a7a354df51d6082f8f4f535c1db4590b3",
+  "command": [
+    "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/106-source-grounded-callable-dissent/Uroboros/.venv/bin/uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "project",
+    "--from-brief",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/106-source-grounded-callable-dissent/Uroboros/experiments/project-20261118/stamp_rate.txt",
+    "--out",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project",
+    "--design-budget",
+    "2",
+    "--ceiling",
+    "2",
+    "--inquiry-budget",
+    "2",
+    "--learning-budget",
+    "2"
+  ],
+  "first": {
+    "outcome": "unresolved",
+    "code": "design:unresolved",
+    "restored": false,
+    "checkpoint": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/project.json"
+  },
+  "designs": [
+    {
+      "design": "design_00",
+      "decision": "project:semantic_residual",
+      "outcome": "unresolved",
+      "stage": "draft",
+      "translation_calls": [
+        {
+          "operation": "project_translation",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation:dcad3f9577074564bf991c441619c42d"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 918,
+                "output_tokens": 267,
+                "eval_ms": 6470.1,
+                "total_ms": 11096.7,
+                "load_ms": 3417.7,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 4487,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "line": {},
+      "unit": null,
+      "parent": null,
+      "assembly": null,
+      "integration": null
+    },
+    {
+      "design": "design_01",
+      "decision": "design:unresolved",
+      "outcome": "unresolved",
+      "stage": "construction",
+      "translation_calls": [
+        {
+          "operation": "project_behavior_revision",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_behavior_revision:dade852c3e4441488be3dbd3566fc8b4"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 979,
+                "output_tokens": 98,
+                "eval_ms": 2731.3,
+                "total_ms": 4034.2,
+                "load_ms": 12.0,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 4196,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        },
+        {
+          "operation": "project_translation_review",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation_review:69322d40e0804360a42237f3fd6e01dd"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 1162,
+                "output_tokens": 118,
+                "eval_ms": 3490.5,
+                "total_ms": 5167.2,
+                "load_ms": 4.2,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 4836,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        },
+        {
+          "operation": "build_confirm",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "build_confirm:50ed4df66bdd47b99da39c5566b9b489"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 604,
+                "output_tokens": 131,
+                "eval_ms": 3675.2,
+                "total_ms": 4610.3,
+                "load_ms": 13.5,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 2510,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        },
+        {
+          "operation": "build_confirm",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "build_confirm:ab2d0951670c4a309a641445be8edb62"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 613,
+                "output_tokens": 51,
+                "eval_ms": 1628.1,
+                "total_ms": 2577.1,
+                "load_ms": 4.6,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 2512,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "line": {
+        "attempt_00": {
+          "writer": {
+            "recorded_calls": 4,
+            "with_telemetry": 4,
+            "prompt_tokens": 25942,
+            "output_tokens": 638,
+            "eval_ms": 22482.2,
+            "total_ms": 69327.5,
+            "load_ms": 3962.8,
+            "missing": {
+              "prompt_tokens": 0,
+              "output_tokens": 0,
+              "eval_ms": 0,
+              "total_ms": 0,
+              "load_ms": 0
+            }
+          },
+          "taste_rewrite": {
+            "recorded_calls": 0,
+            "with_telemetry": 0,
+            "prompt_tokens": 0,
+            "output_tokens": 0,
+            "eval_ms": 0,
+            "total_ms": 0,
+            "load_ms": 0,
+            "missing": {
+              "prompt_tokens": 0,
+              "output_tokens": 0,
+              "eval_ms": 0,
+              "total_ms": 0,
+              "load_ms": 0
+            }
+          },
+          "candidates": {
+            "attempts": [
+              {
+                "file": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/design_01/unit/attempt_00/round_00/calls.jsonl",
+                "index": 0,
+                "kind": "writer",
+                "function": "charge",
+                "fill": "filled",
+                "syntax": "filled",
+                "identity": "fb65b66842d5c7c13b0f26c8405c1a5b4588f10c098629faf970194ec2833a40",
+                "repeated": false
+              },
+              {
+                "file": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/design_01/unit/attempt_00/round_00/calls.jsonl",
+                "index": 1,
+                "kind": "writer",
+                "function": "charge_impl",
+                "fill": "filled",
+                "syntax": "filled",
+                "identity": "fb65b66842d5c7c13b0f26c8405c1a5b4588f10c098629faf970194ec2833a40",
+                "repeated": false
+              },
+              {
+                "file": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/design_01/unit/attempt_00/round_01/calls.jsonl",
+                "index": 0,
+                "kind": "writer",
+                "function": "charge",
+                "fill": "bad_reply:repeated",
+                "syntax": "filled",
+                "identity": "fb65b66842d5c7c13b0f26c8405c1a5b4588f10c098629faf970194ec2833a40",
+                "repeated": true
+              },
+              {
+                "file": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/design_01/unit/attempt_00/round_02/calls.jsonl",
+                "index": 0,
+                "kind": "writer",
+                "function": "charge",
+                "fill": "bad_reply:repeated",
+                "syntax": "filled",
+                "identity": "fb65b66842d5c7c13b0f26c8405c1a5b4588f10c098629faf970194ec2833a40",
+                "repeated": true
+              }
+            ],
+            "distinct_json_replies": 2,
+            "distinct_valid_replies": 2,
+            "repeated_json_replies": 2,
+            "by_syntax": {
+              "filled": 4
+            },
+            "by_fill": {
+              "filled": 2,
+              "bad_reply:repeated": 2
+            }
+          },
+          "receiver": {
+            "recorded_calls": 1,
+            "with_telemetry": 1,
+            "prompt_tokens": 4798,
+            "output_tokens": 8,
+            "eval_ms": 318.5,
+            "total_ms": 10477.9,
+            "load_ms": 2456.7,
+            "missing": {
+              "prompt_tokens": 0,
+              "output_tokens": 0,
+              "eval_ms": 0,
+              "total_ms": 0,
+              "load_ms": 0
+            }
+          },
+          "inquiry": {
+            "selections": 4,
+            "episodes_by_status": {
+              "refused": 4
+            },
+            "operations": {
+              "construct": 4
+            },
+            "unique_facts": 0,
+            "fact_observations": {},
+            "unique_operation_source": 0,
+            "repeated_operation_source": 0,
+            "unique_scoped_experiments": 0,
+            "later_writer_exposures": [],
+            "hypotheses": 0,
+            "revisions": 0,
+            "wire": {
+              "recorded_calls": 4,
+              "with_telemetry": 4,
+              "prompt_tokens": 53984,
+              "output_tokens": 264,
+              "eval_ms": 12000.2,
+              "total_ms": 110865.0,
+              "load_ms": 4345.4,
+              "missing": {
+                "prompt_tokens": 0,
+                "output_tokens": 0,
+                "eval_ms": 0,
+                "total_ms": 0,
+                "load_ms": 0
+              }
+            }
+          },
+          "taste": {
+            "outcome": "not_run",
+            "reason": null,
+            "regions": [],
+            "wire": {
+              "recorded_calls": 0,
+              "with_telemetry": 0,
+              "prompt_tokens": 0,
+              "output_tokens": 0,
+              "eval_ms": 0,
+              "total_ms": 0,
+              "load_ms": 0,
+              "missing": {
+                "prompt_tokens": 0,
+                "output_tokens": 0,
+                "eval_ms": 0,
+                "total_ms": 0,
+                "load_ms": 0
+              }
+            }
+          },
+          "learning": {
+            "ledger_status": "valid",
+            "retained_rules": 0,
+            "plans": 4,
+            "mapped_constraints": 0,
+            "applied_rule_points": 0,
+            "checks": {
+              "no_constraints": 2
+            },
+            "productive_candidate_eliminations": []
+          },
+          "repair": {
+            "rounds": [
+              {
+                "function": "charge",
+                "ending": "audit:fix_failing_test",
+                "evidence": "31b265d8c402f287a0a86608e08dbfb32987ddb5be2a99af916ed56810378086",
+                "decision": "code_wrong",
+                "step": "reissue",
+                "by": "receiver"
+              },
+              {
+                "function": "charge",
+                "ending": "bad_reply:repeated",
+                "evidence": "17419f1520cf4ef28c222b777cbaaec1125c0b51ee3796f034f9427672f68e58",
+                "decision": "code_wrong",
+                "step": "reissue",
+                "by": "ending"
+              }
+            ],
+            "steps": {
+              "reissue": 2
+            }
+          },
+          "measured_scope": "Product artifacts partition operations; process.wire is the authoritative generation-call census. Neither novelty nor exposure alone establishes useful contrast or causal improvement."
+        }
+      },
+      "unit": {
+        "code": "design:unresolved",
+        "outcome": "unresolved",
+        "decisions": [
+          {
+            "action": "stop",
+            "code": "design:unresolved",
+            "evidence": [
+              {
+                "function": "charge",
+                "why": "ceiling",
+                "handback": {
+                  "function": "charge",
+                  "ending": "bad_reply:repeated",
+                  "decision": null,
+                  "doctor": null,
+                  "receivers": [
+                    "admission"
+                  ],
+                  "decisions": [
+                    "contract_wrong",
+                    "code_wrong",
+                    "machine_wrong"
+                  ],
+                  "evidence": {
+                    "qualname": "charge",
+                    "weight": 381,
+                    "ignored": [],
+                    "write_budget": {
+                      "score": 2536,
+                      "parts": {
+                        "json": 381,
+                        "tests": 2155,
+                        "below": 0,
+                        "intents": 0
+                      },
+                      "form": "holes:expr",
+                      "prompt_chars": 24743,
+                      "thinking": false,
+                      "num_predict": 8500,
+                      "prompt_tokens_estimate": 10169,
+                      "needed": 18669,
+                      "source": "measured",
+                      "rows": 2
+                    },
+                    "context": {
+                      "prompt_bytes": 25084,
+                      "reply_tokens": 8500,
+                      "minimum": 16384,
+                      "maximum": 262144,
+                      "num_ctx": 65536
+                    },
+                    "telemetry": {
+                      "prompt_tokens": 8709,
+                      "output_tokens": 165,
+                      "eval_ms": 5642.8,
+                      "total_ms": 20300.5,
+                      "load_ms": 28.5,
+                      "done_reason": "stop",
+                      "api": "ollama"
+                    },
+                    "reply": "{\n \"holes\": {\n  \"result\": {\n   \"_type\": \"BinOp\",\n   \"left\": {\n    \"_type\": \"Call\",\n    \"func\": {\n     \"_type\": \"Name\",\n     \"id\": \"len\",\n     \"ctx\": \"Load\"\n    },\n    \"args\": [\n     {\n      \"_type\": \"Name\",\n      \"id\": \"text\",\n      \"ctx\": \"Load\"\n     }\n    ],\n    \"keywords\": []\n   },\n   \"op\": \"Mult\",\n   \"right\": {\n    \"_type\": \"Name\",\n    \"id\": \"int\",\n    \"ctx\": \"Load\"\n   }\n  }\n }\n}",
+                    "fill": "bad_reply:repeated"
+                  }
+                },
+                "contract_entry": {
+                  "function": "charge",
+                  "doc": {
+                    "prose": "Return three times the length of text.",
+                    "operations": [
+                      {
+                        "category": "BOUNDARY",
+                        "what": "r1: Return three times the length of text"
+                      },
+                      {
+                        "category": "ARITHMETIC",
+                        "what": "r1: Return three times the length of text"
+                      },
+                      {
+                        "category": "SWAP",
+                        "what": "r1: Return three times the length of text"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "what": "the result"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "what": "the result"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "what": "the result"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "what": "the result"
+                      }
+                    ]
+                  },
+                  "intent_test": {
+                    "source": "# Intent tests derived by uroboros.harness.teaching from the confirmed premises of charge (restatement sha256 8914a92b6030dc350d498320021c64979cc38a7cc98369cb44617e7c122df6d1).\n# Never written: they are regenerated from the premises, and every expected value is the premises' own, computed in the sandbox.\n\n\ndef test_charge_premise_r1_defines():\n    \"From the confirmed premise r1 (defines: the value it defines at points from the premises' constants). The brief: Return three times the length of text\"\n\n    def exact(got, expected):\n        if type(got) is not type(expected):\n            return False\n        if isinstance(got, (list, tuple)):\n            return len(got) == len(expected) and all(exact(a, b) for a, b in zip(got, expected))\n        if isinstance(got, dict):\n            return got.keys() == expected.keys() and all(exact(got[k], expected[k]) for k in got)\n        if isinstance(got, (set, frozenset)):\n            return {(type(x), x) for x in got} == {(type(y), y) for y in expected}\n        return got == expected\n\n    assert exact(charge(' '), 3)\n    assert exact(charge('aa'), 6)\n    assert exact(charge('b\u00e9b'), 9)\n    assert exact(charge('ab \u00e9'), 12)\n    assert exact(charge('   ba'), 15)\n    assert exact(charge(' bb\u00e9  '), 18)\n    assert exact(charge('\u00e9a b\u00e9\u00e9aa'), 24)\n    assert exact(charge('  a\u00e9\u00e9  '), 21)\n    assert exact(charge('b\u00e9b a bab'), 27)\n    assert exact(charge('a'), 3)\n    assert exact(charge('ab'), 6)\n    assert exact(charge('\u00e9a\u00e9'), 9)\n    assert exact(charge(' b  '), 12)\n    assert exact(charge(' b\u00e9bb'), 15)\n    assert exact(charge(' \u00e9ba\u00e9 '), 18)\n    assert exact(charge('  a bb a'), 24)\n    assert exact(charge('\u00e9 b\u00e9\u00e9ab'), 21)\n    assert exact(charge('b'), 3)\n    assert exact(charge(' a'), 6)\n    assert exact(charge('a\u00e9a'), 9)\n    assert exact(charge(' a\u00e9b'), 12)\n    assert exact(charge('a\u00e9 \u00e9\u00e9'), 15)\n    assert exact(charge('abb  a'), 18)\n    assert exact(charge(' bb\u00e9 a a'), 24)\n    assert exact(charge('  abaaa'), 21)\n    assert exact(charge('a\u00e9  b b  '), 27)\n    assert exact(charge('\u00e9'), 3)\n    assert exact(charge('ba'), 6)\n    assert exact(charge(' \u00e9b'), 9)\n    assert exact(charge(' b \u00e9'), 12)\n    assert exact(charge('a  ba'), 15)\n    assert exact(charge('abb\u00e9  '), 18)\n    assert exact(charge('b  a ab\u00e9'), 24)\n    assert exact(charge(' a b \u00e9ba '), 27)\n    assert exact(charge('\u00e9a'), 6)\n    assert exact(charge('a\u00e9b'), 9)\n    assert exact(charge('bb \u00e9'), 12)\n    assert exact(charge('b  ba'), 15)\n    assert exact(charge('bbb\u00e9  '), 18)\n    assert exact(charge('\u00e9 a \u00e9\u00e9 a'), 24)\n    assert exact(charge('baba\u00e9b\u00e9'), 21)\n    assert exact(charge('a '), 6)\n    assert exact(charge('\u00e9\u00e9b'), 9)\n    assert exact(charge('\u00e9b \u00e9'), 12)\n    assert exact(charge('\u00e9  ba'), 15)\n    assert exact(charge('\u00e9bb\u00e9  '), 18)\n    assert exact(charge('b\u00e9 b a\u00e9a'), 24)\n    assert exact(charge(' \u00e9\u00e9a ba'), 21)\n    assert exact(charge('a\u00e9'), 6)\n    assert exact(charge('b b'), 9)\n    assert exact(charge('  aba'), 15)\n    assert exact(charge(' bb   '), 18)\n    assert exact(charge('a\u00e9b abb '), 24)\n    assert exact(charge(' ab ab\u00e9'), 21)\n    assert exact(charge('b '), 6)\n    assert exact(charge('bab'), 9)\n    assert exact(charge('abb\u00e9'), 12)\n    assert exact(charge('  bba'), 15)\n    assert exact(charge(' bba  '), 18)\n    assert exact(charge('  ba\u00e9 b\u00e9'), 24)\n    assert exact(charge('bab  aa'), 21)\n    assert exact(charge('b\u00e9'), 6)\n    assert exact(charge('bbb'), 9)\n    assert exact(charge('ab\u00e9\u00e9'), 12)\n    assert exact(charge('  \u00e9ba'), 15)\n    assert exact(charge(' bbb  '), 18)\n    assert exact(charge('a baa\u00e9a\u00e9'), 24)\n    assert exact(charge('bb'), 6)\n    assert exact(charge('b\u00e9 '), 9)\n    assert exact(charge('ab  '), 12)\n    assert exact(charge('   b '), 15)\n    assert exact(charge(' bb\u00e9 a'), 18)\n    assert exact(charge(' \u00e9\u00e9 aba\u00e9'), 24)\n    assert exact(charge('ba  b b'), 21)\n    assert exact(charge(' b'), 6)\n    assert exact(charge('b\u00e9a'), 9)\n    assert exact(charge('ab a'), 12)\n    assert exact(charge('   bb'), 15)\n    assert exact(charge(' bb\u00e9 b'), 18)\n    assert exact(charge('\u00e9a\u00e9 bba '), 24)\n    assert exact(charge('bb \u00e9ba '), 21)\n    assert exact(charge(' \u00e9'), 6)\n    assert exact(charge('b\u00e9\u00e9'), 9)\n    assert exact(charge('   b\u00e9'), 15)\n    assert exact(charge(' bb\u00e9 \u00e9'), 18)\n    assert exact(charge('  bba \u00e9 '), 24)\n    assert exact(charge('aababbb'), 21)\n    assert exact(charge('  '), 6)\n    assert exact(charge(' a\u00e9'), 9)\n    assert exact(charge('bb  '), 12)\n    assert exact(charge('ab\u00e9bb'), 15)\n    assert exact(charge('a\u00e9ba\u00e9 '), 18)\n    assert exact(charge('\u00e9ba\u00e9\u00e9 b '), 24)\n    assert exact(charge('\u00e9 '), 6)\n    assert exact(charge('aa\u00e9'), 9)\n    assert exact(charge('\u00e9b  '), 12)\n    assert exact(charge('bb\u00e9bb'), 15)\n    assert exact(charge('b\u00e9ba\u00e9 '), 18)\n    assert exact(charge('\u00e9\u00e9'), 6)\n    assert exact(charge('ba\u00e9'), 9)\n    assert exact(charge('\u00e9b\u00e9bb'), 15)\n    assert exact(charge('\u00e9\u00e9ba\u00e9 '), 18)\n    assert exact(charge('\u00e9b'), 6)\n    assert exact(charge('\u00e9 \u00e9'), 9)\n    assert exact(charge(' bb '), 12)\n    assert exact(charge(' b bb'), 15)\n    assert exact(charge(' \u00e9b \u00e9 '), 18)\n    assert exact(charge('\u00e9b\u00e9'), 9)\n    assert exact(charge(' b\u00e9 '), 12)\n    assert exact(charge(' babb'), 15)\n    assert exact(charge(' \u00e9bb\u00e9 '), 18)\n    assert exact(charge('\u00e9\u00e9\u00e9'), 9)\n    assert exact(charge(' b a'), 12)\n    assert exact(charge(' bbbb'), 15)\n    assert exact(charge(' \u00e9b\u00e9\u00e9 '), 18)\n    assert exact(charge('\u00e9a '), 9)\n    assert exact(charge(' b b'), 12)\n    assert exact(charge(' \u00e9ba\u00e9a'), 18)\n    assert exact(charge('\u00e9aa'), 9)\n    assert exact(charge('\u00e9 \u00e9b'), 12)\n    assert exact(charge(' b\u00e9ba'), 15)\n    assert exact(charge(' \u00e9ba\u00e9b'), 18)\n    assert exact(charge('\u00e9ab'), 9)\n    assert exact(charge('\u00e9 \u00e9 '), 12)\n    assert exact(charge(' b\u00e9b\u00e9'), 15)\n    assert exact(charge(' \u00e9ba\u00e9\u00e9'), 18)\n    assert exact(charge('bb\u00e9'), 9)\n    assert exact(charge('ba\u00e9\u00e9'), 12)\n    assert exact(charge('ab a\u00e9'), 15)\n    assert exact(charge('\u00e9 ab b'), 18)\n    assert exact(charge('a a'), 9)\n    assert exact(charge('\u00e9b a'), 12)\n    assert exact(charge('aa \u00e9b'), 15)\n    assert exact(charge('\u00e9\u00e9 '), 9)\n    assert exact(charge('a b '), 12)\n    assert exact(charge(' aba '), 15)\n    assert exact(charge('\u00e9bba a'), 18)\n    assert exact(charge('bba'), 9)\n    assert exact(charge(' \u00e9 b'), 12)\n    assert exact(charge('\u00e9b  b'), 15)\n    assert exact(charge('aa \u00e9 a'), 18)\n    assert exact(charge('a  '), 9)\n    assert exact(charge(' \u00e9ba'), 12)\n    assert exact(charge('a b b'), 15)\n    assert exact(charge(' ab \u00e9a'), 18)\n    assert exact(charge('abb'), 9)\n    assert exact(charge('\u00e9bbb'), 12)\n    assert exact(charge('a  b\u00e9'), 15)\n    assert exact(charge(' ab \u00e9b'), 18)\n    assert exact(charge('  \u00e9'), 9)\n    assert exact(charge(' baa\u00e9a\u00e9a a\u00e9bbbaa'), 48)\n    assert exact(charge(' baa\u00e9a\u00e9a aba\u00e9'), 39)\n    assert exact(charge(' baa\u00e9a\u00e9a  b\u00e9b '), 42)\n    assert exact(charge(' baa\u00e9a\u00e9a \u00e9a aaa'), 45)\n    assert exact(charge('a\u00e9bbbaaaba\u00e9'), 33)\n    assert exact(charge('a\u00e9bbbaa b\u00e9b '), 36)\n    assert exact(charge('aba\u00e9aba\u00e9'), 24)\n    assert exact(charge('aba\u00e9\u00e9a aaa'), 30)\n    assert exact(charge(' baa\u00e9a\u00e9a  baa\u00e9a\u00e9a a\u00e9bbbaa'), 75)\n    assert exact(charge(' baa\u00e9a\u00e9a  baa\u00e9a\u00e9a ab b'), 66)\n    assert exact(charge(' baa\u00e9a\u00e9a a\u00e9bbbaaaba\u00e9'), 60)\n    assert exact(charge(' baa\u00e9a\u00e9a bbbbb\u00e9aa\u00e9bbbaa'), 69)\n    assert exact(charge(' baa\u00e9a\u00e9a ab baba\u00e9'), 51)\n    assert exact(charge('a\u00e9bbbaabbbbb\u00e9aa\u00e9bbbaa'), 63)\n    assert exact(charge(''), 0)\n    assert exact(charge(' baa\u00e9a\u00e9a '), 27)\n    assert exact(charge('ab b'), 12)\n    assert exact(charge(' b\u00e9b '), 15)\n    assert exact(charge('\u00e9a aaa'), 18)\n    assert exact(charge(' baa\u00e9a\u00e9a  baa\u00e9a\u00e9a '), 54)\n    assert exact(charge(' baa\u00e9a\u00e9a ab b'), 39)\n    assert exact(charge('a\u00e9bbbaaa\u00e9bbbaa'), 42)\n    assert exact(charge('\u00e9a aaa baa\u00e9a\u00e9a '), 45)\n    assert exact(charge('a\u00e9bbbaaab b'), 33)\n    assert exact(charge('bbbbb\u00e9a b\u00e9b '), 36)\n    assert exact(charge('aba\u00e9ab b'), 24)\n    assert exact(charge('ab b\u00e9a aaa'), 30)\n    assert exact(charge(' baa\u00e9a\u00e9a aba\u00e9 baa\u00e9a\u00e9a '), 66)\n    assert exact(charge(' baa\u00e9a\u00e9a aba\u00e9bbbbb\u00e9a'), 60)\n    assert exact(charge('a\u00e9bbbaa baa\u00e9a\u00e9a a\u00e9bbbaa'), 69)\n    assert exact(charge('aba\u00e9 baa\u00e9a\u00e9a aba\u00e9'), 51)\n    assert exact(charge('bbbbb\u00e9aa\u00e9bbbaabbbbb\u00e9a'), 63)\n    assert exact(charge('aba\u00e9 b\u00e9b '), 27)\n    assert exact(charge('a\u00e9bbbaa'), 21)\n    assert exact(charge(' ba '), 12)\n    assert exact(charge('a\u00e9bbbaaa\u00e9bbbaaaba\u00e9'), 54)\n    assert exact(charge('a\u00e9bbbaa baa\u00e9a\u00e9a '), 48)\n    assert exact(charge(' baa\u00e9a\u00e9a  ba '), 39)\n    assert exact(charge('a\u00e9bbbaabbbbb\u00e9a'), 42)\n    assert exact(charge('a\u00e9bbbaaaba\u00e9ab b'), 45)\n    assert exact(charge('a\u00e9bbbaa ba '), 33)\n    assert exact(charge(' b\u00e9b a\u00e9bbbaa'), 36)\n    assert exact(charge('aba\u00e9 ba '), 24)\n    assert exact(charge(' ba \u00e9a aaa'), 30)\n    assert exact(charge('a\u00e9bbbaaaba\u00e9 baa\u00e9a\u00e9a '), 60)\n    assert exact(charge('bbbbb\u00e9aa\u00e9bbbaa baa\u00e9a\u00e9a '), 69)\n    assert exact(charge('ab b baa\u00e9a\u00e9a aba\u00e9'), 51)\n    assert exact(charge('ab b b\u00e9b '), 27)\n    assert exact(charge('\u00e9ba\u00e9'), 12)\n    assert exact(charge('a\u00e9bbbaaab bbbbbb\u00e9a'), 54)\n    assert exact(charge('bbbbb\u00e9a baa\u00e9a\u00e9a '), 48)\n    assert exact(charge(' baa\u00e9a\u00e9a \u00e9ba\u00e9'), 39)\n    assert exact(charge('bbbbb\u00e9aa\u00e9bbbaa'), 42)\n    assert exact(charge('aba\u00e9aba\u00e9a\u00e9bbbaa'), 45)\n    assert exact(charge('a\u00e9bbbaa\u00e9ba\u00e9'), 33)\n    assert exact(charge(' b\u00e9b bbbbb\u00e9a'), 36)\n    assert exact(charge('aba\u00e9\u00e9ba\u00e9'), 24)\n    assert exact(charge(' b\u00e9b  b\u00e9b '), 30)\n    assert exact(charge('bbbbb\u00e9a baa\u00e9a\u00e9a aba\u00e9'), 60)\n    assert exact(charge('ab bab b baa\u00e9a\u00e9a '), 51)\n    assert exact(charge(' ba  b\u00e9b '), 27)\n    assert exact(charge('bbbbb\u00e9a'), 21)\n    assert exact(charge('aba\u00e9'), 12)\n    assert exact(charge('aba\u00e9a\u00e9bbbaabbbbb\u00e9a'), 54)\n    assert exact(charge(' baa\u00e9a\u00e9a bbbbb\u00e9a'), 48)\n    assert exact(charge('a\u00e9bbbaa\u00e9a aaa'), 39)\n    assert exact(charge('bbbbb\u00e9abbbbb\u00e9a'), 42)\n    assert exact(charge('aba\u00e9bbbbb\u00e9aaba\u00e9'), 45)\n    assert exact(charge('aba\u00e9a\u00e9bbbaa'), 33)\n    assert exact(charge('\u00e9a aaa\u00e9a aaa'), 36)\n",
+                    "covers": [
+                      {
+                        "category": "BOUNDARY",
+                        "subject": "r1: Return three times the length of text",
+                        "operator": "Eq",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 214 more"
+                      },
+                      {
+                        "category": "ARITHMETIC",
+                        "subject": "r1: Return three times the length of text",
+                        "operator": "Mult",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 214 more"
+                      },
+                      {
+                        "category": "SWAP",
+                        "subject": "r1: Return three times the length of text",
+                        "operator": "Call",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 214 more"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "subject": "the result",
+                        "operator": "none",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 214 more"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "subject": "the result",
+                        "operator": "const",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 18 more"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "subject": "the result",
+                        "operator": "id",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 214 more"
+                      },
+                      {
+                        "category": "OUTPUT",
+                        "subject": "the result",
+                        "operator": "\u00b11",
+                        "range": "charge(' '); charge('aa'); charge('b\u00e9b'); charge('ab \u00e9'); charge('   ba'); charge(' bb\u00e9  '), and 214 more"
+                      }
+                    ]
+                  },
+                  "objects": [],
+                  "signature": null,
+                  "code": null,
+                  "ast_template": {
+                    "signature": {
+                      "args": {
+                        "args": [
+                          {
+                            "arg": "text",
+                            "annotation": {
+                              "_type": "Name",
+                              "id": "str",
+                              "ctx": "Load"
+                            }
+                          }
+                        ]
+                      },
+                      "returns": {
+                        "_type": "Name",
+                        "id": "int",
+                        "ctx": "Load"
+                      },
+                      "decorator_list": []
+                    },
+                    "code": [
+                      {
+                        "_type": "Return",
+                        "value": {
+                          "$slot": "result"
+                        }
+                      }
+                    ],
+                    "choices": {},
+                    "holes": {
+                      "result": "expr"
+                    }
+                  },
+                  "premises": {
+                    "status": "known",
+                    "inputs": {
+                      "text": "str"
+                    },
+                    "rules": [],
+                    "relations": [
+                      {
+                        "id": "r1",
+                        "when": [],
+                        "holds": "result == 3 * len(text)",
+                        "clause": "Return three times the length of text"
+                      }
+                    ],
+                    "authored": {
+                      "kind": "model",
+                      "model": "qwen3.5:4b",
+                      "call": "project_behavior_revision:dade852c3e4441488be3dbd3566fc8b4"
+                    },
+                    "confirmation": {
+                      "by": "independent local comparison with approved project callable",
+                      "restatement": "8914a92b6030dc350d498320021c64979cc38a7cc98369cb44617e7c122df6d1",
+                      "confirmer": {
+                        "kind": "model",
+                        "model": "qwen3.5:4b",
+                        "call": "build_confirm:50ed4df66bdd47b99da39c5566b9b489"
+                      }
+                    }
+                  },
+                  "functions": []
+                },
+                "round": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/design_01/unit/attempt_00/round_02",
+                "observations": {},
+                "receivers": [
+                  "admission"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "parent": null,
+      "assembly": null,
+      "integration": null
+    }
+  ],
+  "restored": {
+    "outcome": "unresolved",
+    "code": "design:unresolved",
+    "restored": true,
+    "checkpoint": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-13/project/project.json"
+  },
+  "restoration": {
+    "historical_result": true,
+    "checkpoint_unchanged": true,
+    "network": "denied",
+    "first_sha256": "9082817e684635b64cbda57bca6e0319f14aed1bbc0498bf1a049ba22147aeac",
+    "restored_sha256": "9082817e684635b64cbda57bca6e0319f14aed1bbc0498bf1a049ba22147aeac"
+  },
+  "basis_stable": true,
+  "finished": "2026-11-19T04:44:30.827636+00:00"
+}

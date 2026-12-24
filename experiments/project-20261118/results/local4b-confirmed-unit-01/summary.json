@@ -1,0 +1,31 @@
+{
+  "format": "uroboros.confirmed-unit-result/1",
+  "source_revision": "d5ae3a64555cc5a7901e4fd150b2115b490db334",
+  "model_calls": 8,
+  "tokens_and_server_nanoseconds": {
+    "prompt_eval_count": 81767,
+    "eval_count": 594,
+    "total_duration": 296995072042
+  },
+  "reused_inquiry_wires": [
+    "process/wire/call_0004.json",
+    "process/wire/call_0007.json"
+  ],
+  "reused_tokens_and_server_nanoseconds": {
+    "prompt_eval_count": 34590,
+    "eval_count": 134,
+    "total_duration": 29507405208
+  },
+  "line_outcome": "done",
+  "checked_source_sha256": "2d39f403351c97564a523cf52349b1a039844b5f3e86f9bb976d183cc0dbb7a9",
+  "retained_rules": 0,
+  "fresh_project": "unmeasured",
+  "checkpoint_restore": "unmeasured",
+  "process_wall_seconds": 441.0632425409276,
+  "supplemental": {
+    "assembly": "written",
+    "integration": "project:integration_checked",
+    "independent_checks_passed": 25,
+    "model_calls": 0
+  }
+}

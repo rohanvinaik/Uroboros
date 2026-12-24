@@ -1,0 +1,29 @@
+{
+  "status": "ready_for_parent_execution",
+  "scope": "Cross-run only CODEX_TOOL_CALL_ID value-change exception. Both actual hashes recorded; original snapshots and within-run full environment comparison unchanged. No live calls.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -B -m pytest .detective/completion-drafts/retained-followup/test_retained.py -p no:cacheprovider --tb=short",
+      "exit": 0,
+      "result": "27 passed in 0.25s"
+    },
+    {
+      "command": "ruff check .detective/completion-drafts/retained-followup",
+      "exit": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "ty check .detective/completion-drafts/retained-followup",
+      "exit": 0,
+      "result": "All checks passed!"
+    }
+  ],
+  "files": {
+    "run_retained.py": "1c802c76ab34f7591a7142cd5d13e6a20e3b309e18cf9fe667101a28034f91c9",
+    "PLAN.md": "3c462243a3377afee50a6d15c29f15a16e71aee47a392af4a8831a84bf1d483f",
+    "test_retained.py": "24a6034e645deec71b1272ca94a10f0f68a93a52dc7b5a434af6ef04b8f451db",
+    "seed.learning.json": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "preparation.json": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce",
+    "compared-basis.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966"
+  }
+}

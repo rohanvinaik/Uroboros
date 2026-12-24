@@ -1,0 +1,818 @@
+{
+  "scope": "Deterministic functional replay of one archived failed candidate at exactly three retained input points. No new generation, live-model benefit, performance result, or general capability claim.",
+  "candidate_identity": "83ed6c98789d4ba3e4e0c377fa4d6b955773706e",
+  "source_modules": {
+    "uroboros/__init__.py": {
+      "sha256": "a614346687d7f162d6ff53a91cf562315e4a80a8b9d4e55e2a5ddca3e5fb8206",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/__init__.py": {
+      "sha256": "c625343482c30f5315ddfb2716ef439e4e02fde7184429655526026e75eecf00",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/archetypes.py": {
+      "sha256": "384f142b197e2cc00b1bfa91d806a5d7d5b19bfaa423d19d333e59ea097db1de",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/brief.py": {
+      "sha256": "9250238fc8831b3658871092314f2e85d5bd82790350a3787555bf5a212596e4",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/budget.py": {
+      "sha256": "61aa384fb46157119f7aefed1804ab75fd561df3b246adc5ac950fd4c98b6bcd",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/cassette.py": {
+      "sha256": "1bcef5d69f8adf4521efeada554143d612b5041e146af197056f0b9424065332",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/contract.py": {
+      "sha256": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/daemon.py": {
+      "sha256": "448ef04641b4a5bf608e7050663ede004a125d9af001a8ade45f77cc2896ab03",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/decisions.py": {
+      "sha256": "03a63fc7e562ce3bce5fb5f15c859142783f2b498eaebe19f211741ae9ed3c5c",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/design.py": {
+      "sha256": "f3f77cb0ef088a7663e45382c5969fa1f763353f468514c1724b8a17b9ad0e19",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/detective.py": {
+      "sha256": "c2e9cca8518a0f539531d5f7f81a69b15a5028b26c9e1cca3349af96951ba082",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/entail.py": {
+      "sha256": "0c85743ef24b155f86d9bf006dbe45b4c3273de22c29d8af25794c41311c0197",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/inquiry.py": {
+      "sha256": "21720462269d5451e2e54cd40b0957baeb43ac06e48edcb3eb9e540c81eaaab0",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/learning.py": {
+      "sha256": "ce58ebc6ebbb9b56db201097ea250bc094ed98820265e94dba6e7b6b98bd30fd",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/local_calls.py": {
+      "sha256": "cd9eab5c6d6bc0c737219eb779fdcb83585bad8ad0d36845d33d86a27977e0dc",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/model.py": {
+      "sha256": "e37e193e6afc8a33c79f6e74ceb852c56707970a4a0b89285727651b469be905",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/premises.py": {
+      "sha256": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/repair.py": {
+      "sha256": "8e0fb9da9395f8110bdfa7505ac1579c1aa68c570a2001166554bfa0e6cc0339",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/run.py": {
+      "sha256": "1133935c86b6089f0eb072b7fab33e4fb188c105bc156bba269ed01251157243",
+      "matches_candidate_blob": true
+    },
+    "uroboros/harness/schema.py": {
+      "sha256": "54ae2d50ebbb1aca60e38feaca0316575212109524caad4f19d6c2cd84c728b6",
+      "matches_candidate_blob": true
+    }
+  },
+  "script_sha256": "cb576785cd3510174128f596d0f6f1f3ae915845c4a8a6111ee57da7970a2d06",
+  "inputs": {
+    "parent": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/original.json",
+      "sha256": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4",
+      "bytes": 9174
+    },
+    "saved": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/contract.json",
+      "sha256": "7f91353494cc1c6cdb39ccec12e5602f9d4c301e2329574c929e5e9c25b22e75",
+      "bytes": 18975
+    },
+    "journal": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "sha256": "5521ca13f90980835437c9739665a94b52fc90fb957b7c38df9ab5c056459075",
+      "bytes": 34560
+    },
+    "proposal": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/proposal_00.json",
+      "sha256": "9a7478b480e047354e877a258e295abe59688f0de4db5a41263ab039c4602a1c",
+      "bytes": 72797
+    },
+    "seed": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/learning-memory.json",
+      "sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+      "bytes": 44228
+    }
+  },
+  "original_bytes_unchanged": true,
+  "runtime": {
+    "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+    "executable": "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+    "platform": "darwin",
+    "inquiry_policy": "bounded-experiments/6",
+    "inquiry_worker_sha256": "59d5802b706b83ebe375dcd171464686e6717c150e14d1595c56afe16ab3fa5c"
+  },
+  "selection": {
+    "shape": "scan_merge",
+    "params": {
+      "items": "values",
+      "fields": 2
+    }
+  },
+  "revision": {
+    "kind": "catalogue_construction",
+    "standing": "proposed",
+    "target": "run_length_encode",
+    "basis": "912d2d8437e8c957738983ace1448869e9bb80825e65ab4f969ec12e49af9e82",
+    "from": "cb66cefcf101cba2819f80c3458425d7ca325b54e294e112d30bc733799c7784",
+    "to": "d67d52e1209802e90e5558e3eb1f47f60311372458f9785092b0afdc63dfa43d",
+    "selection": {
+      "shape": "scan_merge",
+      "params": {
+        "items": "values",
+        "fields": 2
+      }
+    },
+    "id": "19d51098cf106db3f1ba392c60903d9bbf4f2cd6b70c27beb709433b38648e58"
+  },
+  "transformation": {
+    "kind": "injective_compiler_owned_ast_name_mapping",
+    "mapping": {
+      "_design_fields_0": "design_fields_0",
+      "_design_fields_1": "design_fields_1"
+    },
+    "changed_reply_nodes": [
+      {
+        "path": [
+          "holes",
+          "invalid",
+          "left",
+          "id"
+        ],
+        "from": "_design_fields_0",
+        "to": "design_fields_0"
+      },
+      {
+        "path": [
+          "holes",
+          "invalid",
+          "comparators",
+          0,
+          "id"
+        ],
+        "from": "_design_fields_1",
+        "to": "design_fields_1"
+      },
+      {
+        "path": [
+          "holes",
+          "empty",
+          "left",
+          "id"
+        ],
+        "from": "_design_fields_0",
+        "to": "design_fields_0"
+      },
+      {
+        "path": [
+          "holes",
+          "joins",
+          "left",
+          "id"
+        ],
+        "from": "_design_fields_0",
+        "to": "design_fields_0"
+      },
+      {
+        "path": [
+          "holes",
+          "extended",
+          "elts",
+          0,
+          "id"
+        ],
+        "from": "_design_fields_0",
+        "to": "design_fields_0"
+      },
+      {
+        "path": [
+          "holes",
+          "extended",
+          "elts",
+          1,
+          "right",
+          "id"
+        ],
+        "from": "_design_fields_1",
+        "to": "design_fields_1"
+      },
+      {
+        "path": [
+          "holes",
+          "fresh",
+          "elts",
+          0,
+          "id"
+        ],
+        "from": "_design_fields_0",
+        "to": "design_fields_0"
+      },
+      {
+        "path": [
+          "holes",
+          "fresh",
+          "elts",
+          1,
+          "id"
+        ],
+        "from": "_design_fields_1",
+        "to": "design_fields_1"
+      }
+    ],
+    "inverse_restores_exact_reply": true,
+    "template_diff_is_only_mapping": true,
+    "filled_body_diff_is_only_mapping": true,
+    "signature_and_confirmed_parent_authority_unchanged": true
+  },
+  "captured_reply_utf8_sha256": "32500e247ba983447520e0e44de07dbb6ceeb8af8e313d3fff60d4833ababc82",
+  "old_reply": {
+    "holes": {
+      "invalid": {
+        "_type": "Compare",
+        "left": {
+          "_type": "Name",
+          "id": "_design_fields_0",
+          "ctx": "Load"
+        },
+        "ops": [
+          "Eq"
+        ],
+        "comparators": [
+          {
+            "_type": "Name",
+            "id": "_design_fields_1",
+            "ctx": "Load"
+          }
+        ]
+      },
+      "empty": {
+        "_type": "Compare",
+        "left": {
+          "_type": "Name",
+          "id": "_design_fields_0",
+          "ctx": "Load"
+        },
+        "ops": [
+          "Eq"
+        ],
+        "comparators": [
+          {
+            "_type": "Constant",
+            "value": 1
+          }
+        ]
+      },
+      "joins": {
+        "_type": "Compare",
+        "left": {
+          "_type": "Name",
+          "id": "_design_fields_0",
+          "ctx": "Load"
+        },
+        "ops": [
+          "Eq"
+        ],
+        "comparators": [
+          {
+            "_type": "Subscript",
+            "value": {
+              "_type": "Name",
+              "id": "merged",
+              "ctx": "Load"
+            },
+            "slice": {
+              "_type": "Constant",
+              "value": -1
+            },
+            "ctx": "Load"
+          }
+        ]
+      },
+      "extended": {
+        "_type": "Tuple",
+        "ctx": "Load",
+        "elts": [
+          {
+            "_type": "Name",
+            "id": "_design_fields_0",
+            "ctx": "Load"
+          },
+          {
+            "_type": "BinOp",
+            "left": {
+              "_type": "Subscript",
+              "value": {
+                "_type": "Name",
+                "id": "merged",
+                "ctx": "Load"
+              },
+              "slice": {
+                "_type": "Constant",
+                "value": -1
+              },
+              "ctx": "Load"
+            },
+            "op": "Add",
+            "right": {
+              "_type": "Name",
+              "id": "_design_fields_1",
+              "ctx": "Load"
+            }
+          }
+        ]
+      },
+      "fresh": {
+        "_type": "Tuple",
+        "ctx": "Load",
+        "elts": [
+          {
+            "_type": "Name",
+            "id": "_design_fields_0",
+            "ctx": "Load"
+          },
+          {
+            "_type": "Name",
+            "id": "_design_fields_1",
+            "ctx": "Load"
+          }
+        ]
+      }
+    }
+  },
+  "renamed_reply": {
+    "holes": {
+      "invalid": {
+        "_type": "Compare",
+        "left": {
+          "_type": "Name",
+          "id": "design_fields_0",
+          "ctx": "Load"
+        },
+        "ops": [
+          "Eq"
+        ],
+        "comparators": [
+          {
+            "_type": "Name",
+            "id": "design_fields_1",
+            "ctx": "Load"
+          }
+        ]
+      },
+      "empty": {
+        "_type": "Compare",
+        "left": {
+          "_type": "Name",
+          "id": "design_fields_0",
+          "ctx": "Load"
+        },
+        "ops": [
+          "Eq"
+        ],
+        "comparators": [
+          {
+            "_type": "Constant",
+            "value": 1
+          }
+        ]
+      },
+      "joins": {
+        "_type": "Compare",
+        "left": {
+          "_type": "Name",
+          "id": "design_fields_0",
+          "ctx": "Load"
+        },
+        "ops": [
+          "Eq"
+        ],
+        "comparators": [
+          {
+            "_type": "Subscript",
+            "value": {
+              "_type": "Name",
+              "id": "merged",
+              "ctx": "Load"
+            },
+            "slice": {
+              "_type": "Constant",
+              "value": -1
+            },
+            "ctx": "Load"
+          }
+        ]
+      },
+      "extended": {
+        "_type": "Tuple",
+        "ctx": "Load",
+        "elts": [
+          {
+            "_type": "Name",
+            "id": "design_fields_0",
+            "ctx": "Load"
+          },
+          {
+            "_type": "BinOp",
+            "left": {
+              "_type": "Subscript",
+              "value": {
+                "_type": "Name",
+                "id": "merged",
+                "ctx": "Load"
+              },
+              "slice": {
+                "_type": "Constant",
+                "value": -1
+              },
+              "ctx": "Load"
+            },
+            "op": "Add",
+            "right": {
+              "_type": "Name",
+              "id": "design_fields_1",
+              "ctx": "Load"
+            }
+          }
+        ]
+      },
+      "fresh": {
+        "_type": "Tuple",
+        "ctx": "Load",
+        "elts": [
+          {
+            "_type": "Name",
+            "id": "design_fields_0",
+            "ctx": "Load"
+          },
+          {
+            "_type": "Name",
+            "id": "design_fields_1",
+            "ctx": "Load"
+          }
+        ]
+      }
+    }
+  },
+  "renamed_function_source": "def run_length_encode(values: list) -> list:\n    for design_fields_0, design_fields_1 in values:\n        if design_fields_0 == design_fields_1:\n            raise ValueError((design_fields_0, design_fields_1))\n    merged = []\n    for design_fields_0, design_fields_1 in sorted(values):\n        if design_fields_0 == 1:\n            continue\n        if merged and design_fields_0 == merged[-1]:\n            merged[-1] = (design_fields_0, merged[-1] + design_fields_1)\n        else:\n            merged.append((design_fields_0, design_fields_1))\n    return merged",
+  "renamed_function_sha256": "0c24ef8bf622e09a8bf92cc95e8b24b3144df25f426c63d19147f571e0d7569e",
+  "seed_rule_ids": [
+    "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+    "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+    "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+  ],
+  "calls": [
+    "run_length_encode(values=[4, 4, 7, 4])",
+    "run_length_encode(values=[5, 6, 5, 6])",
+    "run_length_encode(values=[1])"
+  ],
+  "saved_original_check": {
+    "status": "unresolved",
+    "candidate_key": "{\"holes\":{\"empty\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Constant\",\"value\":1}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"extended\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}},\"op\":\"Add\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}}]},\"fresh\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}]},\"invalid\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"joins\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]}}}",
+    "applicable_rules": [
+      {
+        "rule": "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+        "call": "run_length_encode(values=[4, 4, 7, 4])"
+      },
+      {
+        "rule": "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+        "call": "run_length_encode(values=[5, 6, 5, 6])"
+      },
+      {
+        "rule": "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e",
+        "call": "run_length_encode(values=[1])"
+      }
+    ],
+    "checks": [
+      {
+        "rules": [
+          "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7"
+        ],
+        "call": "run_length_encode(values=[4, 4, 7, 4])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      {
+        "rules": [
+          "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db"
+        ],
+        "call": "run_length_encode(values=[5, 6, 5, 6])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      {
+        "rules": [
+          "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+        ],
+        "call": "run_length_encode(values=[1])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      }
+    ],
+    "residuals": [
+      {
+        "code": "learning:unobserved:inquiry:private_name"
+      },
+      {
+        "code": "learning:unobserved:inquiry:private_name"
+      },
+      {
+        "code": "learning:unobserved:inquiry:private_name"
+      }
+    ]
+  },
+  "current_check_without_renaming": {
+    "check": {
+      "status": "unresolved",
+      "candidate_key": "{\"holes\":{\"empty\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Constant\",\"value\":1}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"extended\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}},\"op\":\"Add\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}}]},\"fresh\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}]},\"invalid\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"joins\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]}}}",
+      "applicable_rules": [
+        {
+          "rule": "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+          "call": "run_length_encode(values=[4, 4, 7, 4])"
+        },
+        {
+          "rule": "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+          "call": "run_length_encode(values=[5, 6, 5, 6])"
+        },
+        {
+          "rule": "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e",
+          "call": "run_length_encode(values=[1])"
+        }
+      ],
+      "checks": [
+        {
+          "rules": [
+            "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7"
+          ],
+          "call": "run_length_encode(values=[4, 4, 7, 4])",
+          "status": "unresolved",
+          "record": null,
+          "judgment": null,
+          "check": "learning:unobserved:inquiry:private_name"
+        },
+        {
+          "rules": [
+            "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db"
+          ],
+          "call": "run_length_encode(values=[5, 6, 5, 6])",
+          "status": "unresolved",
+          "record": null,
+          "judgment": null,
+          "check": "learning:unobserved:inquiry:private_name"
+        },
+        {
+          "rules": [
+            "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+          ],
+          "call": "run_length_encode(values=[1])",
+          "status": "unresolved",
+          "record": null,
+          "judgment": null,
+          "check": "learning:unobserved:inquiry:private_name"
+        }
+      ],
+      "residuals": [
+        {
+          "code": "learning:unobserved:inquiry:private_name"
+        },
+        {
+          "code": "learning:unobserved:inquiry:private_name"
+        },
+        {
+          "code": "learning:unobserved:inquiry:private_name"
+        }
+      ]
+    },
+    "actual_observations": [
+      {
+        "call": "run_length_encode(values=[4, 4, 7, 4])",
+        "result": {
+          "status": "unresolved",
+          "code": "learning:unobserved:inquiry:private_name",
+          "observation": {
+            "status": "refused",
+            "code": "inquiry:private_name"
+          }
+        }
+      },
+      {
+        "call": "run_length_encode(values=[5, 6, 5, 6])",
+        "result": {
+          "status": "unresolved",
+          "code": "learning:unobserved:inquiry:private_name",
+          "observation": {
+            "status": "refused",
+            "code": "inquiry:private_name"
+          }
+        }
+      },
+      {
+        "call": "run_length_encode(values=[1])",
+        "result": {
+          "status": "unresolved",
+          "code": "learning:unobserved:inquiry:private_name",
+          "observation": {
+            "status": "refused",
+            "code": "inquiry:private_name"
+          }
+        }
+      }
+    ]
+  },
+  "current_check_after_renaming": {
+    "check": {
+      "status": "contradicts",
+      "candidate_key": "{\"holes\":{\"empty\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Constant\",\"value\":1}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_0\"},\"ops\":[\"Eq\"]},\"extended\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_0\"},{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}},\"op\":\"Add\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_1\"}}]},\"fresh\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_0\"},{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_1\"}]},\"invalid\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_1\"}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_0\"},\"ops\":[\"Eq\"]},\"joins\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"design_fields_0\"},\"ops\":[\"Eq\"]}}}",
+      "applicable_rules": [
+        {
+          "rule": "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+          "call": "run_length_encode(values=[4, 4, 7, 4])"
+        },
+        {
+          "rule": "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+          "call": "run_length_encode(values=[5, 6, 5, 6])"
+        },
+        {
+          "rule": "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e",
+          "call": "run_length_encode(values=[1])"
+        }
+      ],
+      "checks": [
+        {
+          "rules": [
+            "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7"
+          ],
+          "call": "run_length_encode(values=[4, 4, 7, 4])",
+          "status": "contradicts",
+          "record": {
+            "id": "observation:a36ec1266eaa16fa358f0103001d93da3a5b04cb31d160f9dc2f66ebc4d862f7",
+            "call": "run_length_encode(values=[4, 4, 7, 4])",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "judgment": {
+            "verdict": "contradicts:relation:returns",
+            "expected": "!=raises:TypeError",
+            "clause": "Outside its refusals, it returns.",
+            "by": [
+              "returns"
+            ]
+          },
+          "check": "checked"
+        },
+        {
+          "rules": [
+            "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db"
+          ],
+          "call": "run_length_encode(values=[5, 6, 5, 6])",
+          "status": "contradicts",
+          "record": {
+            "id": "observation:b1cc875e2f8a27ca8f4f97dc9db79fe61f0a6c41a23e7a0f9c3a96c850fdf387",
+            "call": "run_length_encode(values=[5, 6, 5, 6])",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "judgment": {
+            "verdict": "contradicts:relation:returns",
+            "expected": "!=raises:TypeError",
+            "clause": "Outside its refusals, it returns.",
+            "by": [
+              "returns"
+            ]
+          },
+          "check": "checked"
+        },
+        {
+          "rules": [
+            "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+          ],
+          "call": "run_length_encode(values=[1])",
+          "status": "contradicts",
+          "record": {
+            "id": "observation:125608abcd2aab2967bb544c48dc51c2b69991dd8cd7421ffa2180f5d986d389",
+            "call": "run_length_encode(values=[1])",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "judgment": {
+            "verdict": "contradicts:relation:returns",
+            "expected": "!=raises:TypeError",
+            "clause": "Outside its refusals, it returns.",
+            "by": [
+              "returns"
+            ]
+          },
+          "check": "checked"
+        }
+      ],
+      "residuals": []
+    },
+    "actual_observations": [
+      {
+        "call": "run_length_encode(values=[4, 4, 7, 4])",
+        "result": {
+          "status": "observed",
+          "record": {
+            "id": "observation:a36ec1266eaa16fa358f0103001d93da3a5b04cb31d160f9dc2f66ebc4d862f7",
+            "call": "run_length_encode(values=[4, 4, 7, 4])",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "observation": {
+            "status": "raised",
+            "exception": {
+              "type": "TypeError",
+              "message": "cannot unpack non-iterable int object"
+            }
+          }
+        }
+      },
+      {
+        "call": "run_length_encode(values=[5, 6, 5, 6])",
+        "result": {
+          "status": "observed",
+          "record": {
+            "id": "observation:b1cc875e2f8a27ca8f4f97dc9db79fe61f0a6c41a23e7a0f9c3a96c850fdf387",
+            "call": "run_length_encode(values=[5, 6, 5, 6])",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "observation": {
+            "status": "raised",
+            "exception": {
+              "type": "TypeError",
+              "message": "cannot unpack non-iterable int object"
+            }
+          }
+        }
+      },
+      {
+        "call": "run_length_encode(values=[1])",
+        "result": {
+          "status": "observed",
+          "record": {
+            "id": "observation:125608abcd2aab2967bb544c48dc51c2b69991dd8cd7421ffa2180f5d986d389",
+            "call": "run_length_encode(values=[1])",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "observation": {
+            "status": "raised",
+            "exception": {
+              "type": "TypeError",
+              "message": "cannot unpack non-iterable int object"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "experiments": [
+    {
+      "call": "run_length_encode(values=[4, 4, 7, 4])",
+      "source": "def run_length_encode(values: list) -> list:\n    for design_fields_0, design_fields_1 in values:\n        if design_fields_0 == design_fields_1:\n            raise ValueError((design_fields_0, design_fields_1))\n    merged = []\n    for design_fields_0, design_fields_1 in sorted(values):\n        if design_fields_0 == 1:\n            continue\n        if merged and design_fields_0 == merged[-1]:\n            merged[-1] = (design_fields_0, merged[-1] + design_fields_1)\n        else:\n            merged.append((design_fields_0, design_fields_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+      "sha256": "0136049d1b08bf24d689f2b626016085a21e52acd81171f95555ff5a943d2f9f",
+      "execution_policy": "admitted"
+    },
+    {
+      "call": "run_length_encode(values=[5, 6, 5, 6])",
+      "source": "def run_length_encode(values: list) -> list:\n    for design_fields_0, design_fields_1 in values:\n        if design_fields_0 == design_fields_1:\n            raise ValueError((design_fields_0, design_fields_1))\n    merged = []\n    for design_fields_0, design_fields_1 in sorted(values):\n        if design_fields_0 == 1:\n            continue\n        if merged and design_fields_0 == merged[-1]:\n            merged[-1] = (design_fields_0, merged[-1] + design_fields_1)\n        else:\n            merged.append((design_fields_0, design_fields_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+      "sha256": "17fa5e4ea2efd3a495bbd14757a368007754432094a628f30f234d061493ca2d",
+      "execution_policy": "admitted"
+    },
+    {
+      "call": "run_length_encode(values=[1])",
+      "source": "def run_length_encode(values: list) -> list:\n    for design_fields_0, design_fields_1 in values:\n        if design_fields_0 == design_fields_1:\n            raise ValueError((design_fields_0, design_fields_1))\n    merged = []\n    for design_fields_0, design_fields_1 in sorted(values):\n        if design_fields_0 == 1:\n            continue\n        if merged and design_fields_0 == merged[-1]:\n            merged[-1] = (design_fields_0, merged[-1] + design_fields_1)\n        else:\n            merged.append((design_fields_0, design_fields_1))\n    return merged\nresult = run_length_encode(values=[1])",
+      "sha256": "284b92c6506b6810dcc41112e220532e7e9c0e57135d1517b25a9f46f298c266",
+      "execution_policy": "admitted"
+    }
+  ]
+}

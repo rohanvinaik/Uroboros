@@ -1,0 +1,118 @@
+{
+  "outcome": "checked",
+  "code": "project:integration_checked",
+  "intent": {
+    "exit": 0,
+    "stdout": "============================= test session starts ==============================\nplatform darwin -- Python 3.14.7, pytest-9.1.1, pluggy-1.6.0\nrootdir: /private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/uroboros-project-integration-grgd5cm3\ncollected 2 items\n\nobligations/test_contract.py ..                                          [100%]\n\n============================== 2 passed in 0.13s ===============================\n",
+    "stderr": ""
+  },
+  "command": {
+    "exit": 2,
+    "stdout": "",
+    "stderr": "expected one argument\n"
+  },
+  "examples": {
+    "outcome": "ready",
+    "code": "project:examples_ready",
+    "digest": "8914a92b6030dc350d498320021c64979cc38a7cc98369cb44617e7c122df6d1",
+    "qualname": "charge",
+    "cases": [
+      {
+        "argument": " ",
+        "kind": "returns",
+        "value": 3
+      },
+      {
+        "argument": "aa",
+        "kind": "returns",
+        "value": 6
+      },
+      {
+        "argument": "b\u00e9b",
+        "kind": "returns",
+        "value": 9
+      }
+    ],
+    "origins": [
+      {
+        "argument": " ",
+        "premises": [
+          "r1"
+        ]
+      },
+      {
+        "argument": "aa",
+        "premises": [
+          "r1"
+        ]
+      },
+      {
+        "argument": "b\u00e9b",
+        "premises": [
+          "r1"
+        ]
+      }
+    ],
+    "omissions": {
+      "selection_budget": 217
+    },
+    "refusal_evidence": "none_usable",
+    "return_type": "int"
+  },
+  "observations": [
+    {
+      "case": {
+        "argument": " ",
+        "kind": "returns",
+        "value": 3
+      },
+      "api": {
+        "exit": 0,
+        "stdout": "{\"kind\": \"returns\", \"value\": 3, \"type\": \"int\", \"annotation_matches\": true}\n",
+        "stderr": ""
+      },
+      "command": {
+        "exit": 0,
+        "stdout": "3\n",
+        "stderr": ""
+      },
+      "passed": true
+    },
+    {
+      "case": {
+        "argument": "aa",
+        "kind": "returns",
+        "value": 6
+      },
+      "api": {
+        "exit": 0,
+        "stdout": "{\"kind\": \"returns\", \"value\": 6, \"type\": \"int\", \"annotation_matches\": true}\n",
+        "stderr": ""
+      },
+      "command": {
+        "exit": 0,
+        "stdout": "6\n",
+        "stderr": ""
+      },
+      "passed": true
+    },
+    {
+      "case": {
+        "argument": "b\u00e9b",
+        "kind": "returns",
+        "value": 9
+      },
+      "api": {
+        "exit": 0,
+        "stdout": "{\"kind\": \"returns\", \"value\": 9, \"type\": \"int\", \"annotation_matches\": true}\n",
+        "stderr": ""
+      },
+      "command": {
+        "exit": 0,
+        "stdout": "9\n",
+        "stderr": ""
+      },
+      "passed": true
+    }
+  ]
+}

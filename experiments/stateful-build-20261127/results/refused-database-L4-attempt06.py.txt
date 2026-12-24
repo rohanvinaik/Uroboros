@@ -1,0 +1,222 @@
+from in_memory_db import InMemoryDB
+import math
+from copy import deepcopy
+
+class InMemoryDBImpl(InMemoryDB):
+
+    def __init__(self):
+        self.records = {}
+        self.backups = []
+
+    def set(self, key: str, field: str, value: str) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = (value, math.inf)
+
+    def get(self, key: str, field: str) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        _, expiration = self.records[key][field]
+        if expiration == math.inf:
+            return self.records[key][field][0]
+        return None
+
+    def delete(self, key: str, field: str) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def scan(self, key: str) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            value, _ = self.records[key][field]
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix(self, key: str, prefix: str) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            value, _ = self.records[key][field]
+            result.append(f'{field}({value})')
+        return result
+
+    def set_at(self, key: str, field: str, value: str, timestamp: int) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = (value, math.inf)
+
+    def set_at_with_ttl(self, key: str, field: str, value: str, timestamp: int, ttl: int) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        expiration = timestamp + ttl
+        self.records[key][field] = (value, expiration)
+
+    def delete_at(self, key: str, field: str, timestamp: int) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        _, expiration = self.records[key][field]
+        if expiration <= timestamp:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def get_at(self, key: str, field: str, timestamp: int) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        _, expiration = self.records[key][field]
+        if expiration <= timestamp:
+            return None
+        return self.records[key][field][0]
+
+    def scan_at(self, key: str, timestamp: int) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            value, expiration = self.records[key][field]
+            if expiration <= timestamp:
+                continue
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix_at(self, key: str, prefix: str, timestamp: int) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            value, expiration = self.records[key][field]
+            if expiration <= timestamp:
+                continue
+            result.append(f'{field}({value})')
+        return result
+
+    def backup(self, timestamp: int) -> int:
+        count = 0
+        # Create a snapshot of the current state at this timestamp
+        # We need to capture which fields are still valid at 'timestamp'
+        snapshot_records = {}
+        for key in self.records:
+            valid_fields = {}
+            is_valid_record = False
+            for field, (value, expiration) in self.records[key].items():
+                if expiration > timestamp:
+                    valid_fields[field] = value
+                    is_valid_record = True
+            if is_valid_record:
+                snapshot_records[key] = valid_fields
+        
+        # Store the snapshot with the timestamp and the state of records at that moment
+        # The state stored should be the fields that were valid at 'timestamp'
+        # However, to support restore correctly, we need to know the original TTLs or initial timestamps?
+        # Actually, the problem says: "remaining ttl is the difference between their initial ttl and their current lifespan"
+        # And for restore: "a field restored with remaining ttl equal to r is available during [timestamp, timestamp + r)"
+        # This implies we need to store the 'remaining ttl' at the time of backup.
+        
+        # Let's re-read carefully: 
+        # "backup ... should save the database state at the specified timestamp, including the remaining ttl for all records and fields."
+        # "Remaining ttl is the difference between their initial ttl and their current lifespan"
+        # So if a field was set at T0 with TTL 100, and now it's T (backup time), 
+        # remaining_ttl = 100 - (T - T0).
+        
+        # To implement this, we need to store the initial timestamp and original TTL? 
+        # Or just the current remaining TTL? 
+        # The note says "including the remaining ttl". So we can just store the remaining TTL value directly.
+        # But wait, if we only store remaining TTL, how do we know what it was before? 
+        # Actually, for restore logic: "a field restored with remaining ttl equal to r is available during [timestamp, timestamp + r)".
+        # This suggests that when restoring, we just take the 'remaining ttl' value from the backup and apply it relative to the new current time.
+        
+        # So the backup state should be: { key: { field: (value, remaining_ttl_at_backup_time) } }
+        # But wait, if a field had no TTL (math.inf), its remaining TTL is math.inf.
+        
+        # Let's construct the snapshot based on what is valid at 'timestamp'.
+        # We store the fields that are valid at 'timestamp', along with their remaining TTLs calculated at 'timestamp'.
+        
+        backup_data = {}
+        for key in self.records:
+            if not self._is_record_non_empty_at(key, timestamp):
+                continue
+            record_state = {}
+            for field, (value, expiration) in self.records[key].items():
+                if expiration > timestamp:
+                    # Calculate remaining TTL at this backup timestamp
+                    # If expiration is math.inf, remaining is math.inf
+                    # Otherwise, remaining = expiration - timestamp
+                    if expiration == math.inf:
+                        remaining_ttl = math.inf
+                    else:
+                        remaining_ttl = expiration - timestamp
+                    record_state[field] = (value, remaining_ttl)
+            backup_data[key] = record_state
+        
+        self.backups.append((timestamp, backup_data))
+        
+        # Count non-empty non-expired records at this timestamp
+        for key in self.records:
+            if not self._is_record_non_empty_at(key, timestamp):
+                continue
+            count += 1
+            
+        return count
+
+    def _is_record_non_empty_at(self, key: str, timestamp: int) -> bool:
+        for field in self.records[key]:
+            value, expiration = self.records[key][field]
+            if expiration > timestamp:
+                return True
+        return False
+
+    def restore(self, timestamp: int, timestamp_to_restore: int) -> None:
+        # Find the latest backup <= timestamp_to_restore
+        latest_backup_ts = 0
+        latest_backup_data = None
+        
+        for backup_ts, backup_state in self.backups:
+            if backup_ts <= timestamp_to_restore and backup_ts > latest_backup_ts:
+                latest_backup_ts = backup_ts
+                latest_backup_data = (backup_ts, backup_state)
+        
+        if not latest_backup_data:
+            return
+            
+        backup_ts, backup_state = latest_backup_data
+        
+        # Restore the records from the backup state
+        self.records = {k: dict(v) for k, v in backup_state.items()}
+        
+        # Recalculate expiration times based on the current timestamp (timestamp of this operation)
+        # "Expiration times for restored records and fields should be recalculated accordingly."
+        # "a field restored with remaining ttl equal to r is available during [timestamp, timestamp + r)"
+        # Fields that had no TTL at backup never expire.
+        
+        for key in self.records:
+            for field, (value, remaining_ttl_at_backup) in self.records[key].items():
+                if remaining_ttl_at_backup == math.inf:
+                    new_expiration = math.inf
+                else:
+                    # The field is available during [timestamp, timestamp + r)
+                    # So expiration is timestamp + r
+                    new_expiration = timestamp + remaining_ttl_at_backup
+                
+                self.records[key][field] = (value, new_expiration)
+

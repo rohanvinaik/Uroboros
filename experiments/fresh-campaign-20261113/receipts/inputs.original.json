@@ -1,0 +1,52 @@
+{
+  "purpose": "Fresh harder campaign preparation: prose build attempts and separately root-authored controlled coding forms.",
+  "model_inputs": {
+    "run_length_encode": {
+      "original": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/run_length_encode.txt",
+      "framed": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/run_length_encode.json",
+      "module": "run_length_encode.py",
+      "original_sha256": "e8f7335a31326fb187e1321a0df42ac18eabe6eda291c55281489efa6af39932",
+      "framed_sha256": "db1d4fe6ec5f51cbcca1f3f351f087bcdb8d01165016eff9ae7122d321c4d3db"
+    },
+    "split_escaped": {
+      "original": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/split_escaped.txt",
+      "framed": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/split_escaped.json",
+      "module": "split_escaped.py",
+      "original_sha256": "ed4c906c472db19acd1531d250fda9fe1b7ca05619d49840286dbb538244364b",
+      "framed_sha256": "31d9678e24468e7b21d9bc0393dcbe07a2f52dfe9648348a174079e96354b9a8"
+    },
+    "uncovered_spans": {
+      "original": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/uncovered_spans.txt",
+      "framed": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/uncovered_spans.json",
+      "module": "uncovered_spans.py",
+      "original_sha256": "42cdffb45fb18e0ead477e6bf923bfa8b665e8fce6e31aa78c68de6c3036ae91",
+      "framed_sha256": "b014805632b40a34a07df9cbf25494d792ba2bc6d253942e0579e3055a787060"
+    }
+  },
+  "held_out": {
+    "run_length_encode": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/run_length_encode.py",
+    "split_escaped": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/split_escaped.py",
+    "uncovered_spans": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/uncovered_spans.py"
+  },
+  "separation": "Only briefs/*.txt, briefs/*.json and explicitly selected forms/*.form.json are model inputs. Acceptance scripts, expected values, feasibility probes and self-check artifacts are held out. Forms fix intent and interfaces but contain no algorithm body or answer alternatives.",
+  "controlled_model_inputs": {
+    "run_length_encode": {
+      "form": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/forms/run_length_encode.form.json",
+      "form_sha256": "672acd6f327e687c5d0c8e2871c8d14a5ffdf5714b3310899d903579e60f10d3"
+    },
+    "split_escaped": {
+      "form": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/forms/split_escaped.form.json",
+      "form_sha256": "1031266e064040382ed1bb233071b5e9cbf14a4858792473b3298f6c4650249f"
+    },
+    "uncovered_spans": {
+      "form": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/forms/uncovered_spans.form.json",
+      "form_sha256": "85780dbe90c17e5d2677930e8616a7baff41770f144f32cafb4a86f64415e69e"
+    }
+  },
+  "held_out_sha256": {
+    "run_length_encode": "58bddd45d7eb2edae192698693085f5904abb75916af8617a6773970036c173a",
+    "split_escaped": "d3383692eabeab8d27454bd5378375b544f1fb9c9a0dbc4253bd7353552c0bf8",
+    "uncovered_spans": "ca0d54c6302863edb4985fb79eaabef796b12785b004e21c3af6a89ad59c564a"
+  },
+  "held_out_driver_sha256": "b84e4122e901f27e1474c3a4264410f8456dcc8c237ff6f8155a755a58576681"
+}

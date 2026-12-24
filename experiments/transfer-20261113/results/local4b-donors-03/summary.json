@@ -1,0 +1,1312 @@
+{
+ "format": "uroboros.donor-probe-summary/1",
+ "status": "completed",
+ "implementation": "689268ee673f0eb0aecaf3f538ba4bc9c77b502a",
+ "readiness": {
+  "status": "unready",
+  "residuals": [
+   {
+    "family": "escapes",
+    "code": "donor_probe:seed_shortage"
+   },
+   {
+    "family": "escapes",
+    "task": "field_count",
+    "arm": "relevant",
+    "code": "donor_probe:mapped_point_shortage"
+   },
+   {
+    "family": "escapes",
+    "task": "field_count",
+    "arm": "sham",
+    "code": "donor_probe:mapped_point_shortage"
+   },
+   {
+    "family": "escapes",
+    "task": "field_lengths",
+    "arm": "relevant",
+    "code": "donor_probe:mapped_point_shortage"
+   },
+   {
+    "family": "escapes",
+    "task": "field_lengths",
+    "arm": "sham",
+    "code": "donor_probe:mapped_point_shortage"
+   }
+  ]
+ },
+ "confirmations": {
+  "run_length_encode": "confirmed",
+  "merge_intervals": "confirmed",
+  "split_escaped": "confirmed",
+  "list_length": "confirmed",
+  "character_count": "confirmed"
+ },
+ "stages": [
+  {
+   "name": "confirm-run_length_encode",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "confirm-merge_intervals",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "confirm-split_escaped",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "confirm-list_length",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "confirm-character_count",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "donor-run_length_encode",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "accept-run_length_encode",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "donor-merge_intervals",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "accept-merge_intervals",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "donor-split_escaped",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "accept-split_escaped",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "donor-list_length",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "accept-list_length",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "donor-character_count",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "accept-character_count",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "seed-runs-relevant",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "seed-runs-sham",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "seed-intervals-relevant",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "seed-intervals-sham",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "seed-escapes-relevant",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  },
+  {
+   "name": "seed-escapes-sham",
+   "status": "completed",
+   "comparison": {
+    "status": "matched",
+    "changed": [],
+    "environment": {
+     "status": "matched",
+     "configuration_changed": [],
+     "volatile_changed": []
+    }
+   }
+  }
+ ],
+ "donors": {
+  "run_length_encode": {
+   "selection": "selected",
+   "code": "followup:delivery_checked",
+   "admission": "checked",
+   "acceptance": "passed",
+   "cases": {
+    "checked": 669,
+    "passed": 669,
+    "failed": 0
+   },
+   "module_sha256": "30b7c37410f8752b9f1c70ff61e67a8e56f7e8066d206cc6e607037a33e528b9",
+   "wire": {
+    "calls": 4,
+    "writer_calls": 1,
+    "by_status": {
+     "returned": 4
+    },
+    "all_call_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 10742,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 1707,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 34925867000,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 52449445083,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 4328933417,
+      "measured_calls": 4,
+      "missing_calls": 0
+     }
+    },
+    "writer_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 938,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 1139,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 22437606000,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 24961548916,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 1346089208,
+      "measured_calls": 1,
+      "missing_calls": 0
+     }
+    },
+    "temperature_violations": [],
+    "records": [
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0000.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0000.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 30557,
+      "message_content_utf8_bytes": 2839,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0001.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0001.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 15234,
+      "message_content_utf8_bytes": 10697,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0002.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0002.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 24356,
+      "message_content_utf8_bytes": 18891,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0003.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/run_length_encode/process/wire/call_0003.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 1495,
+      "message_content_utf8_bytes": 940,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     }
+    ],
+    "scope": "Captured requests and explicit learning constraints. Canonical JSON bytes are not HTTP wire-byte counts. Missing structured context is not evidence of no model exposure."
+   },
+   "measurement": {
+    "status": "condition_matched",
+    "code": "transfer:recorded_condition",
+    "violations": []
+   }
+  },
+  "merge_intervals": {
+   "selection": "unavailable",
+   "code": "followup:no_delivered_project",
+   "admission": null,
+   "acceptance": "no_code",
+   "cases": null,
+   "module_sha256": null,
+   "wire": {
+    "calls": 17,
+    "writer_calls": 6,
+    "by_status": {
+     "returned": 17
+    },
+    "all_call_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 125721,
+      "measured_calls": 17,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 12931,
+      "measured_calls": 17,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 351361727000,
+      "measured_calls": 17,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 526820723085,
+      "measured_calls": 17,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 14770679128,
+      "measured_calls": 17,
+      "missing_calls": 0
+     }
+    },
+    "writer_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 51521,
+      "measured_calls": 6,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 10465,
+      "measured_calls": 6,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 282628338000,
+      "measured_calls": 6,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 356096406916,
+      "measured_calls": 6,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 3599844791,
+      "measured_calls": 6,
+      "missing_calls": 0
+     }
+    },
+    "temperature_violations": [],
+    "records": [
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0000.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0000.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 30732,
+      "message_content_utf8_bytes": 2969,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0001.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0001.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 30732,
+      "message_content_utf8_bytes": 2969,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0002.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0002.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 13518,
+      "message_content_utf8_bytes": 9384,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0003.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0003.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 22465,
+      "message_content_utf8_bytes": 17443,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0004.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0004.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 4851,
+      "message_content_utf8_bytes": 4196,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0005.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0005.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 29866,
+      "message_content_utf8_bytes": 24385,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0006.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0006.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 44792,
+      "message_content_utf8_bytes": 38115,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0007.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0007.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 83397,
+      "message_content_utf8_bytes": 51398,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0008.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0008.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 27336,
+      "message_content_utf8_bytes": 19935,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0009.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0009.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 24209,
+      "message_content_utf8_bytes": 8619,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0010.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0010.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 5181,
+      "message_content_utf8_bytes": 4523,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0011.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0011.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 19614,
+      "message_content_utf8_bytes": 14562,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0012.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0012.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 31846,
+      "message_content_utf8_bytes": 25795,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0013.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0013.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 48747,
+      "message_content_utf8_bytes": 31116,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0014.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0014.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 34181,
+      "message_content_utf8_bytes": 27445,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0015.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0015.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 42550,
+      "message_content_utf8_bytes": 35043,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0016.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/merge_intervals/process/wire/call_0016.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 75125,
+      "message_content_utf8_bytes": 54170,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     }
+    ],
+    "scope": "Captured requests and explicit learning constraints. Canonical JSON bytes are not HTTP wire-byte counts. Missing structured context is not evidence of no model exposure."
+   },
+   "measurement": {
+    "status": "condition_matched",
+    "code": "transfer:recorded_condition",
+    "violations": []
+   }
+  },
+  "split_escaped": {
+   "selection": "unavailable",
+   "code": "followup:no_delivered_project",
+   "admission": null,
+   "acceptance": "no_code",
+   "cases": null,
+   "module_sha256": null,
+   "wire": {
+    "calls": 4,
+    "writer_calls": 2,
+    "by_status": {
+     "returned": 4
+    },
+    "all_call_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 13526,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 6992,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 181665484000,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 201283929749,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 3287877958,
+      "measured_calls": 4,
+      "missing_calls": 0
+     }
+    },
+    "writer_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 2044,
+      "measured_calls": 2,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 6144,
+      "measured_calls": 2,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 160932876000,
+      "measured_calls": 2,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 163974881208,
+      "measured_calls": 2,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 1674823083,
+      "measured_calls": 2,
+      "missing_calls": 0
+     }
+    },
+    "temperature_violations": [],
+    "records": [
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0000.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0000.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 31132,
+      "message_content_utf8_bytes": 3384,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0001.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0001.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 31132,
+      "message_content_utf8_bytes": 3384,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0002.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0002.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 13161,
+      "message_content_utf8_bytes": 8963,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0003.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/split_escaped/process/wire/call_0003.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 36583,
+      "message_content_utf8_bytes": 30704,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     }
+    ],
+    "scope": "Captured requests and explicit learning constraints. Canonical JSON bytes are not HTTP wire-byte counts. Missing structured context is not evidence of no model exposure."
+   },
+   "measurement": {
+    "status": "condition_matched",
+    "code": "transfer:recorded_condition",
+    "violations": []
+   }
+  },
+  "list_length": {
+   "selection": "selected",
+   "code": "followup:delivery_checked",
+   "admission": "checked",
+   "acceptance": "passed",
+   "cases": {
+    "checked": 1428,
+    "passed": 1428,
+    "failed": 0
+   },
+   "module_sha256": "74453a8dfdc9ee9bf0d760fa74c0744741c0dee38da9582c723e4b3abc92c991",
+   "wire": {
+    "calls": 4,
+    "writer_calls": 1,
+    "by_status": {
+     "returned": 4
+    },
+    "all_call_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 9054,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 257,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 6027142000,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 19842588292,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 2728704167,
+      "measured_calls": 4,
+      "missing_calls": 0
+     }
+    },
+    "writer_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 811,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 69,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 1823330000,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 4207916458,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 1360557375,
+      "measured_calls": 1,
+      "missing_calls": 0
+     }
+    },
+    "temperature_violations": [],
+    "records": [
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0000.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0000.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 30049,
+      "message_content_utf8_bytes": 2348,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0001.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0001.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 4230,
+      "message_content_utf8_bytes": 3583,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0002.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0002.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 12206,
+      "message_content_utf8_bytes": 8020,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0003.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/list_length/process/wire/call_0003.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 19044,
+      "message_content_utf8_bytes": 14010,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     }
+    ],
+    "scope": "Captured requests and explicit learning constraints. Canonical JSON bytes are not HTTP wire-byte counts. Missing structured context is not evidence of no model exposure."
+   },
+   "measurement": {
+    "status": "condition_matched",
+    "code": "transfer:recorded_condition",
+    "violations": []
+   }
+  },
+  "character_count": {
+   "selection": "selected",
+   "code": "followup:delivery_checked",
+   "admission": "checked",
+   "acceptance": "passed",
+   "cases": {
+    "checked": 600,
+    "passed": 600,
+    "failed": 0
+   },
+   "module_sha256": "59ba51b16b5f97467aa45d550d895da8027b9c5b306d1c7e2a38f8f5737bbc7f",
+   "wire": {
+    "calls": 4,
+    "writer_calls": 1,
+    "by_status": {
+     "returned": 4
+    },
+    "all_call_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 8967,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 353,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 7461674000,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 21182227582,
+      "measured_calls": 4,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 2712977083,
+      "measured_calls": 4,
+      "missing_calls": 0
+     }
+    },
+    "writer_counters": {
+     "prompt_tokens": {
+      "status": "measured",
+      "sum": 764,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "output_tokens": {
+      "status": "measured",
+      "sum": 127,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "eval_ns": {
+      "status": "measured",
+      "sum": 2458845000,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "total_ns": {
+      "status": "measured",
+      "sum": 4738677125,
+      "measured_calls": 1,
+      "missing_calls": 0
+     },
+     "load_ns": {
+      "status": "measured",
+      "sum": 1327878750,
+      "measured_calls": 1,
+      "missing_calls": 0
+     }
+    },
+    "temperature_violations": [],
+    "records": [
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0000.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0000.json",
+      "status": "returned",
+      "writer": true,
+      "request_canonical_json_bytes": 30059,
+      "message_content_utf8_bytes": 2375,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0001.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0001.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 4394,
+      "message_content_utf8_bytes": 3730,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0002.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0002.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 12315,
+      "message_content_utf8_bytes": 8110,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     },
+     {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0003.json",
+      "wire_event_id": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-donors/local4b-donors-03/donors/character_count/process/wire/call_0003.json",
+      "status": "returned",
+      "writer": false,
+      "request_canonical_json_bytes": 19388,
+      "message_content_utf8_bytes": 14335,
+      "learning_contexts": [],
+      "learning_context_canonical_json_bytes": 0,
+      "explicit_constraint_calls": [],
+      "mapped_seed_calls_explicitly_present": [],
+      "temperature": 0
+     }
+    ],
+    "scope": "Captured requests and explicit learning constraints. Canonical JSON bytes are not HTTP wire-byte counts. Missing structured context is not evidence of no model exposure."
+   },
+   "measurement": {
+    "status": "condition_matched",
+    "code": "transfer:recorded_condition",
+    "violations": []
+   }
+  }
+ },
+ "seeds": {
+  "runs": {
+   "status": "matched",
+   "matched_rules": 3,
+   "available": {
+    "relevant": 3,
+    "sham": 3
+   },
+   "shortage_from_declared_three": {
+    "relevant": 0,
+    "sham": 0
+   },
+   "mapped_calls": {
+    "run_lengths": {
+     "empty": [],
+     "relevant": [
+      "run_lengths(values=[4, 4, 7, 4])",
+      "run_lengths(values=[5, 6, 5, 6])",
+      "run_lengths(values=[1])"
+     ],
+     "sham": [
+      "run_lengths(values=[2, 3, 8, 9])",
+      "run_lengths(values=[0, 2, 4, 8])",
+      "run_lengths(values=[0])"
+     ]
+    },
+    "consecutive_run_count": {
+     "empty": [],
+     "relevant": [
+      "consecutive_run_count(values=[4, 4, 7, 4])",
+      "consecutive_run_count(values=[5, 6, 5, 6])",
+      "consecutive_run_count(values=[1])"
+     ],
+     "sham": [
+      "consecutive_run_count(values=[2, 3, 8, 9])",
+      "consecutive_run_count(values=[0, 2, 4, 8])",
+      "consecutive_run_count(values=[0])"
+     ]
+    }
+   },
+   "mapping_standing": "proposed recipient frame; no recipient behavior observed"
+  },
+  "intervals": {
+   "status": "matched",
+   "matched_rules": 3,
+   "available": {
+    "relevant": 3,
+    "sham": 3
+   },
+   "shortage_from_declared_three": {
+    "relevant": 0,
+    "sham": 0
+   },
+   "mapped_calls": {
+    "uncovered_intervals": {
+     "empty": [],
+     "relevant": [
+      "uncovered_intervals(intervals=[(1, 4), (3, 7), (7, 9)])",
+      "uncovered_intervals(intervals=[(0, 0), (4, 4)])",
+      "uncovered_intervals(intervals=[(0, 2), (5, 12)])"
+     ],
+     "sham": [
+      "uncovered_intervals(intervals=[(1, 2), (4, 5), (8, 9)])",
+      "uncovered_intervals(intervals=[(1, 2), (6, 7)])",
+      "uncovered_intervals(intervals=[(1, 3), (6, 10)])"
+     ]
+    },
+    "covered_length": {
+     "empty": [],
+     "relevant": [
+      "covered_length(intervals=[(1, 4), (3, 7), (7, 9)])",
+      "covered_length(intervals=[(0, 0), (4, 4)])",
+      "covered_length(intervals=[(0, 2), (5, 12)])"
+     ],
+     "sham": [
+      "covered_length(intervals=[(1, 2), (4, 5), (8, 9)])",
+      "covered_length(intervals=[(1, 2), (6, 7)])",
+      "covered_length(intervals=[(1, 3), (6, 10)])"
+     ]
+    }
+   },
+   "mapping_standing": "proposed recipient frame; no recipient behavior observed"
+  },
+  "escapes": {
+   "status": "not_exposed",
+   "matched_rules": 0,
+   "available": {
+    "relevant": 0,
+    "sham": 3
+   },
+   "shortage_from_declared_three": {
+    "relevant": 3,
+    "sham": 0
+   },
+   "mapped_calls": {
+    "field_count": {
+     "empty": [],
+     "relevant": [],
+     "sham": []
+    },
+    "field_lengths": {
+     "empty": [],
+     "relevant": [],
+     "sham": []
+    }
+   },
+   "mapping_standing": "proposed recipient frame; no recipient behavior observed"
+  }
+ }
+}

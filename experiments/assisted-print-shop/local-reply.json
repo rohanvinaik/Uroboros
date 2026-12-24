@@ -1,0 +1,144 @@
+{
+  "outcome": "admitted",
+  "reason": "admitted",
+  "value": {
+    "result": "(postcards + 16) // 17"
+  },
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "operator_source_choice:8d3d59e260da4eb1ad785b059cc21b8f"
+  },
+  "request": {
+    "cassette": "operator_source_choice",
+    "verdict": "ok",
+    "invocation": "ok",
+    "missing_evidence": [],
+    "missing_vocabulary": [],
+    "api": "ollama",
+    "endpoint": "http://localhost:11434",
+    "ignored_options": [],
+    "payload": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.\nYou are filling the return expression of sheets(postcards) in Python. Give one Python expression in result. Use the parameter postcards. No imports."
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 16384,
+        "num_predict": 2048
+      },
+      "format": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "result"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      "think": false,
+      "keep_alive": "5m"
+    },
+    "slots": [
+      {
+        "name": "answer",
+        "kind": "form",
+        "role": "value",
+        "vocabulary": [],
+        "allow_abstain": false,
+        "max_items": 1,
+        "params": [],
+        "description": "",
+        "shape": {},
+        "pattern": "",
+        "max_chars": 0,
+        "form": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "context": {
+      "prompt_bytes": 430,
+      "reply_tokens": 2048,
+      "minimum": 16384,
+      "maximum": 262144,
+      "num_ctx": 16384
+    }
+  },
+  "records": {
+    "cassette": "operator_source_choice",
+    "category": "correctness",
+    "seat": "typed_hole",
+    "status": "admitted",
+    "reason": "admitted",
+    "warrant": "The caller checks the returned selection against its explicit contract.",
+    "discharge": "downstream",
+    "model": "qwen3.5:4b",
+    "api": "ollama",
+    "endpoint": "http://localhost:11434",
+    "values": {
+      "answer": {
+        "result": "(postcards + 16) // 17"
+      }
+    },
+    "proposals": {},
+    "rendered": [],
+    "abstained_slots": [],
+    "hand_back": "",
+    "records": [
+      {
+        "pass_index": 0,
+        "content": "{\n  \"answer\":\n  \t{\n    \"result\": \"(postcards + 16) // 17\"\n  }\n}",
+        "telemetry": {
+          "prompt_tokens": 100,
+          "output_tokens": 35,
+          "eval_ms": 851.1,
+          "total_ms": 2685.9,
+          "load_ms": 1632.7,
+          "done_reason": "stop",
+          "api": "ollama",
+          "context": {
+            "prompt_bytes": 430,
+            "reply_tokens": 2048,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 16384
+          }
+        },
+        "admission": "admitted",
+        "move": "accept",
+        "error": ""
+      }
+    ]
+  }
+}

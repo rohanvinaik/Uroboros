@@ -1,0 +1,5 @@
+Build a local Python command called ink_load. The ink load is the square of the length of the supplied Python string. The empty string has load zero.
+
+Expose the pure function measure(text: str) -> int from the importable module ink_load. Every string returns the exact integer ink load. The function prints nothing. Keep reusable computation in a separate Python module and call it from the public function. Deliver two or three flat Python application modules with only standard-library dependencies.
+
+From the project directory, python -m ink_load with exactly one valid argument prints the decimal result followed by a newline, leaves standard error empty and exits zero. For any other argument count, exit two, leave standard output empty and write exactly "expected one argument" followed by a newline to standard error.

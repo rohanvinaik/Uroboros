@@ -1,0 +1,327 @@
+{
+  "format": "uroboros.parser-design-inquiry/1",
+  "status": "completed",
+  "order": [
+    "inquiry",
+    "decision_only"
+  ],
+  "arms": {
+    "inquiry": {
+      "parser_decisions": [
+        {
+          "seat": "admitted",
+          "selection": {
+            "outcome": "redesign",
+            "reason": "The original brief describes a command-line tool (`python -m span_width`) with specific exit codes, error messages, and argument handling. The requested function `parse_span` is defined as a pure function that raises `ValueError` on malformed input. These are fundamentally different behaviors: one is an imperative CLI script with side effects (printing to stderr, exiting), and the other is a declarative utility function designed for reuse and testing. Implementing the CLI behavior inside a pure function violates the 'pure' obligation stated in the brief. Therefore, a redesign of the project's "
+          },
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_behavior_revision:4fb7342dcb454bee88d4da38cbdb661e"
+          }
+        }
+      ],
+      "inquiries": [],
+      "feedback_in_followup": false,
+      "observed_int": false,
+      "observed_value_error": false,
+      "later_calls": [
+        {
+          "operation": "project_translation",
+          "function": null,
+          "seat": "admitted"
+        },
+        {
+          "operation": "project_translation_review",
+          "function": null,
+          "seat": "admitted"
+        }
+      ],
+      "stage": "draft",
+      "code": "project:semantic_residual",
+      "residuals": [
+        {
+          "code": "semantics:reference_unresolved",
+          "detail": {
+            "span": "the integer result",
+            "why": "reference_unresolved"
+          },
+          "function": "measure"
+        },
+        {
+          "code": "semantics:unread",
+          "detail": {
+            "span": "for any malformed input or reversed span",
+            "why": "unread"
+          },
+          "function": "measure"
+        },
+        {
+          "code": "semantics:outcome_not_literal",
+          "detail": {
+            "span": "(start, stop)",
+            "why": "outcome_not_literal"
+          },
+          "function": "parse_span"
+        },
+        {
+          "code": "semantics:unread",
+          "detail": {
+            "span": "on any failure",
+            "why": "unread"
+          },
+          "function": "parse_span"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Checks if the text contains exactly one colon and splits into two non-empty parts",
+            "why": "no_outcome"
+          },
+          "function": "validate_format"
+        },
+        {
+          "code": "semantics:subject_unread",
+          "detail": {
+            "span": "format is incorrect",
+            "why": "subject_unread"
+          },
+          "function": "validate_format"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Converts the start and stop strings to integers",
+            "why": "no_outcome"
+          },
+          "function": "parse_positions"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Validates that both are valid ASCII decimal numbers with 1-3 digits (allowing leading zeros)",
+            "why": "no_outcome"
+          },
+          "function": "parse_positions"
+        },
+        {
+          "code": "semantics:subject_unread",
+          "detail": {
+            "span": "conversion fails",
+            "why": "subject_unread"
+          },
+          "function": "parse_positions"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Verifies that start <= stop",
+            "why": "no_outcome"
+          },
+          "function": "check_order"
+        },
+        {
+          "code": "semantics:reference_unresolved",
+          "detail": {
+            "span": "the count",
+            "why": "reference_unresolved"
+          },
+          "function": "split_count"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Used internally to verify exactly two parts exist",
+            "why": "no_outcome"
+          },
+          "function": "split_count"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Extracts the component at a specific zero-based index from a list",
+            "why": "no_outcome"
+          },
+          "function": "component"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Used to retrieve start and stop strings",
+            "why": "no_outcome"
+          },
+          "function": "component"
+        },
+        {
+          "code": "semantics:no_outcome",
+          "detail": {
+            "span": "Validates that text consists of 1 to max_digits ASCII decimal digits (including leading zeros)",
+            "why": "no_outcome"
+          },
+          "function": "ascii_decimal"
+        },
+        {
+          "code": "semantics:reference_unresolved",
+          "detail": {
+            "span": "the length",
+            "why": "reference_unresolved"
+          },
+          "function": "ascii_decimal"
+        },
+        {
+          "code": "semantics:complement_of_unread",
+          "detail": {
+            "span": "raises ValueError otherwise",
+            "why": "complement_of_unread"
+          },
+          "function": "ascii_decimal"
+        }
+      ],
+      "contract_ready": false,
+      "wire_calls": 3,
+      "transport_faults": 0,
+      "tokens_by_call": [
+        {
+          "prompt_eval_count": 1156,
+          "eval_count": 145
+        },
+        {
+          "prompt_eval_count": 3193,
+          "eval_count": 927
+        },
+        {
+          "prompt_eval_count": 1505,
+          "eval_count": 107
+        }
+      ]
+    },
+    "decision_only": {
+      "parser_decisions": [
+        {
+          "seat": "admitted",
+          "selection": {
+            "outcome": "redesign",
+            "reason": "The original brief describes a command-line tool (`python -m span_width`) with specific input validation, error handling (exits and stderr messages), and a pure function interface. The provided `function` definition lists a set of generic helper functions (`validate_format`, `parse_positions`, `check_order`, etc.) but fails to define the core logic required to implement the command's behavior as described in the brief. Specifically, there is no definition for the main entry point that orchestrates these helpers, handles the argument parsing (splitting by colon), validates the format strictly ("
+          },
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_behavior_revision:27b82c749c9241e2bdd9e21f36ffba21"
+          }
+        }
+      ],
+      "inquiries": [],
+      "feedback_in_followup": false,
+      "observed_int": false,
+      "observed_value_error": false,
+      "later_calls": [
+        {
+          "operation": "project_translation",
+          "function": null,
+          "seat": "admitted"
+        }
+      ],
+      "stage": "draft",
+      "code": "project:semantic_residual",
+      "residuals": [
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "parse_span"
+            }
+          },
+          "function": "measure"
+        },
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "component"
+            }
+          },
+          "function": "validate_format"
+        },
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "component"
+            }
+          },
+          "function": "parse_span"
+        },
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "component"
+            }
+          },
+          "function": "split_count"
+        },
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "ascii_decimal"
+            }
+          },
+          "function": "component"
+        },
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "component"
+            }
+          },
+          "function": "ascii_decimal"
+        }
+      ],
+      "contract_ready": false,
+      "wire_calls": 2,
+      "transport_faults": 0,
+      "tokens_by_call": [
+        {
+          "prompt_eval_count": 1047,
+          "eval_count": 140
+        },
+        {
+          "prompt_eval_count": 3195,
+          "eval_count": 1207
+        }
+      ]
+    }
+  },
+  "archive_sha256": "bca0f718598b5ad1440bf23a5fd69017b57a159a788e447ce0274182dc5584d1",
+  "delivery": "unmeasured",
+  "model_calls": 5,
+  "scope": "Two sealed prior designs, then current production translation. Every fresh selection and follow-up is chosen by the local model.",
+  "request_sha256": {
+    "inquiry": "f20764bcbe7b51cf78b7a81ab6352ddb18c2d45a2a395028f711e610db8a6fd9",
+    "decision_only": "92d2f7094f405c0ce8a777be0c5feffada66e54612a0a05daf2f9e9f0e32b219"
+  },
+  "historical_decision": {
+    "outcome": "redesign",
+    "reason": "The original specification requires a pure function `measure` that raises `ValueError` on malformed input or reversed spans, while the CLI interface handles all error cases by printing to stderr and exiting with code 2. The provided `parse_span` function signature (`text: str -> int`) cannot express the requirement to raise an exception for invalid inputs (like non-numeric characters, missing colons, or reversed spans) without changing its return type or behavior. To satisfy the 'redesign' choice while keeping the module ownership and command interface separate, a new internal structure is not"
+  }
+}

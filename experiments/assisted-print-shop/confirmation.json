@@ -1,0 +1,13 @@
+[
+ {
+  "function": "sheets",
+  "outcome": "confirmed",
+  "identity": {
+   "kind": "model",
+   "model": "qwen3.5:4b",
+   "call": "build_confirm:9a1e2bfc4de6498d9af822d00edb7868"
+  },
+  "restatement": "sheets(postcards)\n  postcards is an integer.\n  These premises speak only where postcards >= 0. Outside it nothing is decided: a call there is recorded, never asked.\n  Relation cover: always, this holds: 17 * result >= postcards. The brief: \"The pulled sheets must fit the whole order.\"\n  Relation minimal: always, this holds: 17 * (result - 1) < postcards. The brief: \"Even one extra postcard means starting another sheet; pull only the sheets needed.\"\n  Outside its refusals, it returns.\n  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).\n",
+  "reason": "The restatement fully captures the supplied intent. It correctly identifies the domain constraint (postcards >= 0) and encodes the two core rules: the coverage condition (17 * result >= postcards) and the minimality condition (17 * (result - 1) < postcards). The handling of empty orders (where an empty order needs no paper, implying a result of 0 is valid for 0 postcards) is consistent with the mathematical formulation provided. No obligations are added, omitted, or contradicted."
+ }
+]

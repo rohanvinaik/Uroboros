@@ -1,0 +1,1075 @@
+{
+  "format": 1,
+  "corpus_sha256": "cc586e966fc8d12248a2047e9c8ec13f45e4c55a34bcbcd8cb796b51bb2764b5",
+  "instrument_sha256": "d808785b0b39d1e79d3aea9c7d3dd44c67705dbffc8efaa97dd01329b177782b",
+  "engines": {
+    "resolved": {
+      "pythonpath": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/engine-basis-28/Detective:/Users/rohanvinaik/tools/Uroboros/.detective/landing/engine-basis-28/Wesker",
+      "python": "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+      "state": "ok"
+    },
+    "sources": {
+      "/Users/rohanvinaik/tools/Uroboros/.detective/landing/engine-basis-28/Detective": {
+        "head": "54bfc22b4672ecef10004f7b53d7a63b270f445e",
+        "files": {
+          "Detective/__init__.py": "21c1f818f94a79e6bfb8471ca57adfef2e35426857c0671d75c27d6355ed34cc",
+          "Detective/__main__.py": "17f0364a7e03c754eee83ea099b6f4852de9248de096bb714b6eceb283140200",
+          "Detective/_contain.py": "e918e82350ceebb9fa93b067006f16aca7295ea376d396ef21f710fa274eb565",
+          "Detective/absorption.py": "5aa9fe2ac6615d1571e5b5301ba4c336f2c14bebe04ad3530a90f1ae0312b6bf",
+          "Detective/array_inputs.py": "fdca17d6233086efe16ebaf10363e64d03706fdff14dde4c6d7cc1009d46c40d",
+          "Detective/atomic_store.py": "bc730200b2650fc24925da71ea2f06ab6a0f471d669274ded054ca7e25bf6d09",
+          "Detective/audit.py": "7c1dc005f34347f80916ca77dd009e33359b2bc52bfba7c13fe64b33e5457b73",
+          "Detective/binding.py": "970b9f743d8493e7a3aa601afa5d4e4428e445f529e7768a8df29f4b5162ea58",
+          "Detective/budget.py": "5329ff191e2346c079a5212ec348d7e292617799858262f24ab0f44a066ec69b",
+          "Detective/call_sites.py": "f3dceb669dc5db5adc056763e244015ce1c88cba50323671cdef8fa854af61d5",
+          "Detective/capabilities.py": "3a582cfa5eb50b7ed5f6738da60e74dd337ec5bc528255617f0e5baf62a0eaf9",
+          "Detective/capture.py": "5a23e1ef2218e9e4bfbb6e545cc9326faacd68ffc39047079bff15142da17877",
+          "Detective/censor.py": "dd1e54fc2e85065f9a51947ef941bc06cfee0bb0b2b6c1e3f726a137c3765b79",
+          "Detective/certificates.py": "599712447b14a2e87cdc27912d7c7bff7534babe1944d4a8745261d5b72b0947",
+          "Detective/certify.py": "417a89e1987f594d67eed012627f6bc5ff6431734e64a333a637eb3e73f69ee7",
+          "Detective/cli.py": "5f18dfaf0afab1a281aea30ff41c13c1d736dc7404c523d19c1bf560fd24b713",
+          "Detective/cognitive_complexity.py": "39c7927864804a4b3b7f1467590618e935b52a5d55e86914855aede40f406f54",
+          "Detective/consumption.py": "dc7ce1a1d430a73742bbc5c7550f710721428b0bb5cf618cab4654657789ec76",
+          "Detective/controller.py": "096df2424896bfd3fd01d4aad2e1f4e4b67b696399bb6efa5585b90f8af2b79d",
+          "Detective/converge.py": "bd7a21bbe42c32e451ba290ad5e9f2321c55f149b9941b2d2556cd8b0351f208",
+          "Detective/decompose.py": "f806f000144c9ccab20b52c4eb9a1bafe7ecfd249b578c829e0581cbbcf39d36",
+          "Detective/decompose_apply.py": "5183d209b66496213cba28426a34f4ca8f23af9be0cc8bd16ed76349be1bee14",
+          "Detective/distinction.py": "929b014225c112ce410a2ca989a67f5bc770554dfbfb2565b4267fe67502be7b",
+          "Detective/doctor.py": "662969a41001641b184a551f70643f206a42f50e703c7c69894814c5e6aa1781",
+          "Detective/emission.py": "61f5ed0966b63ca2362e5797c7275272cc45fa3150d2ef0cbcf1b57a0096116c",
+          "Detective/engine.py": "d2bbb297095c08837fea67b960a202a331273984e5aa6f4e51bf122bcf67a12f",
+          "Detective/equivalence.py": "fef334ec3cd2ed6e4af5e0c576a107b459ffdcaa8ee440ecf7ec1387876621ca",
+          "Detective/equivalents.py": "2bcd06000db2f14d892abaa3a6f160ab09405048a2b7e06d51734adee685fc88",
+          "Detective/extract.py": "da6b96d57aefcda5f2a34798af625be0269f3bec1102205708157e16f6570918",
+          "Detective/faults.py": "cc1261dbdd78c2eb230fe22adb9c17abfbf4dd07ee2ad725a1d74f95e6024e1d",
+          "Detective/field_consumption.py": "907c63183d6bf10bff9c37489a1d71ca75dcc8b2966246b0be25c682d3a3e571",
+          "Detective/judgments.py": "af6078f2ec27fc972920ee3aa6dae4c399f34367c735715c037091bb98aca87e",
+          "Detective/kappa.py": "0191dbcd6c12b1ff847bd75c89eb70ab0816da98d6734ac68c7885572f526c02",
+          "Detective/ledger.py": "2ca26b853f359fa487676de97dda5d486446e3b622ea244d744d1a5efb1e58e1",
+          "Detective/line_flags.py": "ced630dfcd7ae41a498ee8879da586918b35d4abbc21b084e411b7765c79e116",
+          "Detective/minimize.py": "c79faf7f75b3ddf7b93bea5706ba1b3c8b6e0c8ef2b226c1e8a8743cfe38a3f9",
+          "Detective/module_identity.py": "f92e66a4370384c60c162d35eeb8e99c825e5db2ba98b2fe50c5eda511a7e85c",
+          "Detective/norms.py": "8695faea4410da9efc45f0d1b916d09f9552aeda853e7fa90d053c269dc9e705",
+          "Detective/parsimony.py": "c47e353117e9625b714d9b736a078178da793eeca497eded3bab348d716ee20d",
+          "Detective/parsimony_map.py": "72fe4fefd368df5a774a731dae105386561084f1d0e11ec9d6201d9ed658cd4b",
+          "Detective/pins.py": "97993098250c283e520166a17498cc26daf88e32d124aefb394e06bbfa319e64",
+          "Detective/plan.py": "b4f1d6f55df703f622c27b240c393a5efe55d094de1ab5fb96f590b18ca9f875",
+          "Detective/plugins.py": "fb197abc7c6be6226b279ce814ae037af2587b78ee5736ee76b2b4449f5993da",
+          "Detective/process_state.py": "5d8aad0b00be6ee0185853efc3605bb6a035ae971a07da398c439370aac8a9b5",
+          "Detective/promotion_ledger.py": "cfa5013fb21e3a7b8f29b9b1ccf76e8853f648584394ecd96010a45757329564",
+          "Detective/purity.py": "776142878b8133620a9677c4721b3d5db9f900915e940b15395a90b51d80ab7f",
+          "Detective/reachability.py": "44ec395026f46cf7594e424de12f1e438d34f263b04ee8bc125e265238fd4285",
+          "Detective/regime.py": "5d7ceaed3d2b56fe369b34847329c396dfc21419a7a894bd435b45821c4ab8d0",
+          "Detective/rewrite.py": "8623bdc0f6cc780e073b41572885bb8607dbf51bf50c8fbfb094d01f89f55ccc",
+          "Detective/samples.py": "3afb84401708c2bd6b9ad72c472f594eb85ac8ab68196aa4292fc17b47bd00d4",
+          "Detective/scope.py": "1e611536013dc1b31d5160b79c323db4664d11678470d77316176aa14085b452",
+          "Detective/suite_edit.py": "0a6e27a1ca6f38c90d9517f923034331b3442fda3d78df725b3d0008a51c3705",
+          "Detective/survey.py": "a829fdf79c2e07bc1679b2db6402cf98af5544687cea44044f682765ffc09c7b",
+          "Detective/synthesis/__init__.py": "67d6a206acb87ab91c8134186c9c9ea97565d35913c8c87a505d40a1bb5bd926",
+          "Detective/synthesis/characterization.py": "49037fd22e8ce7cfa56fc62a504272816688d5f8a2ebf9a24badb1490aa01ed2",
+          "Detective/synthesis/oracle_light.py": "6df1ecbaec507b88cc5175d7b3d98f180ab76ddcb57839b40a2d131539efabd7",
+          "Detective/synthesis/typed_synthesis.py": "f0e4e81463adb83f7daec95537ee5da0635a88a0d8f79614b3ba46145e1f5263",
+          "Detective/synthesis/writer.py": "9a9e12cbd0bb5d0b3324cd2063feb06bccbd244c56a2140c7b7e469ceeb1044c",
+          "Detective/templates.py": "db9f07e15dc5201cca003b1c386f4801146010398b6760610d35743649192f9d",
+          "Detective/trial_journal.py": "f92685c4c88a56ab54028da7263d61eda0276b019603c520bce0c2288bf29046",
+          "Detective/validity.py": "464cb186f060f172910bd21c4825edbe14219f45ca0c607c38565cd80a68afee",
+          "Detective/verdict_cache.py": "d1d53bd7654727b578357a93fa18f0a76c30d64c576e10be995095e1538b5549"
+        }
+      },
+      "/Users/rohanvinaik/tools/Uroboros/.detective/landing/engine-basis-28/Wesker": {
+        "head": "40756f4a83a413fbba2f7c462107c489c8b27d3f",
+        "files": {
+          "Wesker/__init__.py": "719eeaca92771fec1982061d12d49f05a065cd82ef6f349c485879b97b1d2cb7",
+          "Wesker/__main__.py": "ef3c7604b9398bcbf7e4ebb25da0d492e3f164d455e0455ef330360aa84b657f",
+          "Wesker/_isolated_worker.py": "c21281e83043aedaa4ee54d5233b034b3cafad8564d997ed5e26166701575eb0",
+          "Wesker/action.py": "9847873b652e6ab2b3da19aff53e2891edccca27611e9fa23e60f0651c7dfad2",
+          "Wesker/canonical_ast.py": "681a516fdb4723ee67bc8e862253e97393550ca1dd4cbf23edb0612e56ebddc9",
+          "Wesker/caught_exceptions.py": "8591d7c1e594eb20ffec5e0567256cb28102711b68535dbc78d96fb2865afe5d",
+          "Wesker/ci.py": "8e0e532dcf528c35095c67bed53409eaa0b376c042b53c81729e7831f5e8c52b",
+          "Wesker/cli.py": "f422109129b02f3acc61a016858760d2cb273f8bbf4702c09f4262060ba7cff1",
+          "Wesker/codomain.py": "33a0b442896675017710bc0687e908cbdd4605750e15897b1915eeaa8b5c2e93",
+          "Wesker/engine.py": "fdbea7dd92a899ad3bbf04178bc6a19f1a009cae8a50651361057a65da48b5ea",
+          "Wesker/filter.py": "ebf58176b0f3a592b5dfbf4d75e2225f3c4f0dd67e0ec0a639aee8059d1de089",
+          "Wesker/interrupt.py": "41744389e7a102176b315ae94c0d2e4d2da626dfcccd641376926dad0820760f",
+          "Wesker/isolation.py": "285ff520405a627e31a38ef10c4cb189f998f2d802f65c5ee3eac429750b03c2",
+          "Wesker/kill_ledger.py": "9eb595521e472ff10fe03e685fada53c9dfd6e1d0d7d1267b9962368d9fc4355",
+          "Wesker/line_coverage.py": "ca9be88d0383b3fc25b958b364625afa3d1973594cfcf8f005e71a7dc6d7c78b",
+          "Wesker/memory_guard.py": "c5ff4f1056eda8687b218cc9a213bc931f26a39926e7d2d1ceebcdceb6497160",
+          "Wesker/metrics.py": "25589d2d14176228b163d400da5faf118ca376986b7b22cd9240271733f6b7d2",
+          "Wesker/monitoring.py": "b365e9b0296c3928f329df7ac4e9964f557fbd2903469466f011e9185c5ab572",
+          "Wesker/mu_minus.py": "aec8f48ae617ba4c7d89cc3d1523a4f855922569f0ccbf9be1644e719ec3c71a",
+          "Wesker/mutant_ids.py": "4cc511f9494e020f4bc7c7052117829ba68f5908e64fd7741b816bc5265766ec",
+          "Wesker/policy.py": "6d058f89453247fb70b5d47e8c31c2fdd6972b86be26320b5133a8c53e95eed2",
+          "Wesker/pytest_discovery.py": "d85f78663c64309fa6c2536e921dc48ec4cd8fa39871a82dbd641f3ffd4accae",
+          "Wesker/pytest_runner.py": "92c2a0e882a68f9f378c4e74f412bc33bdd84576d00392b2b20d4c7ccd06de68",
+          "Wesker/sarif.py": "354cae65c50518819246a01b8b7bed5ba3cb13aaa763f9f48e3978e865cfe49f",
+          "Wesker/self_profile.py": "24a84982a05aa84036b9fa419d54e4f00429ca3ce856dbb90da8b7ee4c5e4eb4",
+          "Wesker/session_manifest.py": "08a38baa95301810807789c95dc6a1af3298a43d7c9ebe8ffeebff8e8d0e2bb3",
+          "Wesker/shards.py": "79a80283437dbdcee8d324907c776a3c54a68a22b2379f8de78432e4fbc0b297",
+          "Wesker/site_census.py": "de7e134ac15ac9678baabfb1a0e34b9e15aa7790b68b9d0e366c689e1b1d2077",
+          "Wesker/site_ids.py": "aeef09f236cd900788705ffc96e1507c7144804a215fd3788246bff07628adae",
+          "Wesker/subsumption.py": "a5b9cbb28aa890cebf4d7f2e0b3f8b28ae9e03be78603e2354d00b4648618202",
+          "Wesker/swap_plan.py": "3cb9964ed1c0e18f3620644cb9977be1118c2d82f97283911ac9ebfbbf08f872",
+          "Wesker/tce.py": "2e992d2c062ec0af8fb28ab1f4704b4f6f125bf90d6b4662df1923ef24b1c0dd",
+          "Wesker/trace_cache.py": "dfce1121356efd1cc4772d5d4f5a45dcf168a52da8e5928380c6a9b5f0f16215",
+          "Wesker/trace_evidence.py": "9c103c21546fc5cb13b652b323f1d7cc2a7971319cb50f24f6292157b005868d",
+          "Wesker/verification_manifest.py": "8d6ead2ef835d8ac79b87a22e8ecc8028a8241e586c55bafee7bf88187c30030",
+          "Wesker/write_authority.py": "7da013a474a9a0d0b5effa40e29d6a0bb36e4247b59d02cf0e2138c9d11c144e"
+        }
+      }
+    }
+  },
+  "engines_stable": true,
+  "package": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/19-inquiry-progress-evidence/Uroboros",
+  "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+  "source_files": {
+    "uroboros/__init__.py": "a614346687d7f162d6ff53a91cf562315e4a80a8b9d4e55e2a5ddca3e5fb8206",
+    "uroboros/harness/__init__.py": "c625343482c30f5315ddfb2716ef439e4e02fde7184429655526026e75eecf00",
+    "uroboros/harness/budget.py": "61aa384fb46157119f7aefed1804ab75fd561df3b246adc5ac950fd4c98b6bcd",
+    "uroboros/harness/cassette.py": "1bcef5d69f8adf4521efeada554143d612b5041e146af197056f0b9424065332",
+    "uroboros/harness/contract.py": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e",
+    "uroboros/harness/daemon.py": "448ef04641b4a5bf608e7050663ede004a125d9af001a8ade45f77cc2896ab03",
+    "uroboros/harness/decisions.py": "03a63fc7e562ce3bce5fb5f15c859142783f2b498eaebe19f211741ae9ed3c5c",
+    "uroboros/harness/detective.py": "c2e9cca8518a0f539531d5f7f81a69b15a5028b26c9e1cca3349af96951ba082",
+    "uroboros/harness/entail.py": "0c85743ef24b155f86d9bf006dbe45b4c3273de22c29d8af25794c41311c0197",
+    "uroboros/harness/inquiry.py": "21720462269d5451e2e54cd40b0957baeb43ac06e48edcb3eb9e540c81eaaab0",
+    "uroboros/harness/learning.py": "ce58ebc6ebbb9b56db201097ea250bc094ed98820265e94dba6e7b6b98bd30fd",
+    "uroboros/harness/local_calls.py": "cd9eab5c6d6bc0c737219eb779fdcb83585bad8ad0d36845d33d86a27977e0dc",
+    "uroboros/harness/model.py": "e37e193e6afc8a33c79f6e74ceb852c56707970a4a0b89285727651b469be905",
+    "uroboros/harness/premises.py": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462",
+    "uroboros/harness/repair.py": "8e0fb9da9395f8110bdfa7505ac1579c1aa68c570a2001166554bfa0e6cc0339",
+    "uroboros/harness/run.py": "1133935c86b6089f0eb072b7fab33e4fb188c105bc156bba269ed01251157243",
+    "uroboros/harness/schema.py": "54ae2d50ebbb1aca60e38feaca0316575212109524caad4f19d6c2cd84c728b6"
+  },
+  "implementation_files": {
+    "uroboros/__init__.py": "a614346687d7f162d6ff53a91cf562315e4a80a8b9d4e55e2a5ddca3e5fb8206",
+    "uroboros/__main__.py": "80bb3bd9416a40fbd07f52ba30c021069f1c51fd7cb6f96cd90916d7072b10af",
+    "uroboros/cycle.py": "e33c5d653ff429ccbb4b1439cc1e5124880cf146c1e861cc949c6dccc5493867",
+    "uroboros/drive.py": "d9480c527bbd2ff542d7a35e0ea55bb105a19652f7a846e77e62429fc5b6a51e",
+    "uroboros/harness/__init__.py": "c625343482c30f5315ddfb2716ef439e4e02fde7184429655526026e75eecf00",
+    "uroboros/harness/admission.py": "fbf6454b44242ce3e946ff99174fa0ec0c2c7459583c166d4d9c1da65e9adad7",
+    "uroboros/harness/answer.py": "44e76dd1ba38b21feba6ea5f4e1dbce78a30409a8e1650093c92bfaa692840e3",
+    "uroboros/harness/archetypes.py": "384f142b197e2cc00b1bfa91d806a5d7d5b19bfaa423d19d333e59ea097db1de",
+    "uroboros/harness/authoring.py": "e42bf04403b9e5ddf108b165b2efb007ddcce304c2eabaf74fa45a290923392d",
+    "uroboros/harness/brief.py": "9250238fc8831b3658871092314f2e85d5bd82790350a3787555bf5a212596e4",
+    "uroboros/harness/budget.py": "61aa384fb46157119f7aefed1804ab75fd561df3b246adc5ac950fd4c98b6bcd",
+    "uroboros/harness/build.py": "269501e987afe8731894b40a12564088d361ddca83abad30e46e94b633959bbd",
+    "uroboros/harness/cassette.py": "1bcef5d69f8adf4521efeada554143d612b5041e146af197056f0b9424065332",
+    "uroboros/harness/cli.py": "449cda3e04db96a0f7409a8ffbcf63d73e1168013b5fc2da09c7553eb072c0f7",
+    "uroboros/harness/confirmation.py": "ab5e52b1fd21eed87b125e382692dff552a103f22619354d07733c7bc5005834",
+    "uroboros/harness/constraints.py": "5631a52ad0307c3ab217900dfe5872576d1e10c8870037ca216f54afd38ab9eb",
+    "uroboros/harness/contract.py": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e",
+    "uroboros/harness/daemon.py": "448ef04641b4a5bf608e7050663ede004a125d9af001a8ade45f77cc2896ab03",
+    "uroboros/harness/decisions.py": "03a63fc7e562ce3bce5fb5f15c859142783f2b498eaebe19f211741ae9ed3c5c",
+    "uroboros/harness/design.py": "f3f77cb0ef088a7663e45382c5969fa1f763353f468514c1724b8a17b9ad0e19",
+    "uroboros/harness/detective.py": "c2e9cca8518a0f539531d5f7f81a69b15a5028b26c9e1cca3349af96951ba082",
+    "uroboros/harness/entail.py": "0c85743ef24b155f86d9bf006dbe45b4c3273de22c29d8af25794c41311c0197",
+    "uroboros/harness/harvest.py": "243721427abe39b234cd4f46f08a178dd6ca4e3a2b05045141b0101913e55482",
+    "uroboros/harness/inquiry.py": "21720462269d5451e2e54cd40b0957baeb43ac06e48edcb3eb9e540c81eaaab0",
+    "uroboros/harness/inquiry_candidate.py": "630c0355af6847c69faa33ad357a00ef6ce01f7e6a6dca43fd8505bbbc3afaa6",
+    "uroboros/harness/junction.py": "0333426917eb13c4c71b1565122068fa3b4c646a3f20657462ea029efb5ad76b",
+    "uroboros/harness/learning.py": "ce58ebc6ebbb9b56db201097ea250bc094ed98820265e94dba6e7b6b98bd30fd",
+    "uroboros/harness/learning_inquiry.py": "44fda98bb1dda7966be9155df5c57929c86b92aafd586abec25da0d4c732d4c5",
+    "uroboros/harness/learning_project.py": "637bfee16136c1d174d3b8049be3a109ee9727aa1bb53402581139540a619d8c",
+    "uroboros/harness/learning_questions.py": "ab60d7e1304590d12dc85080153347cc4f98ec730aa85ccf6c267643a4270801",
+    "uroboros/harness/line.py": "40a2d5bbecd4a15381fdc53a1e590a0e1fe143b1659d74dba4916aa2869ffd37",
+    "uroboros/harness/local_calls.py": "cd9eab5c6d6bc0c737219eb779fdcb83585bad8ad0d36845d33d86a27977e0dc",
+    "uroboros/harness/model.py": "e37e193e6afc8a33c79f6e74ceb852c56707970a4a0b89285727651b469be905",
+    "uroboros/harness/observations.py": "3a512c028130add324b7da8ab7d872c1d02533c7d69891e4e4236547eead6ae9",
+    "uroboros/harness/premises.py": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462",
+    "uroboros/harness/project.py": "d675f2eb580ffa350d82d010887a67444f6a45aa619d1aee8af1095d68ee3da2",
+    "uroboros/harness/repair.py": "8e0fb9da9395f8110bdfa7505ac1579c1aa68c570a2001166554bfa0e6cc0339",
+    "uroboros/harness/run.py": "1133935c86b6089f0eb072b7fab33e4fb188c105bc156bba269ed01251157243",
+    "uroboros/harness/schema.py": "54ae2d50ebbb1aca60e38feaca0316575212109524caad4f19d6c2cd84c728b6",
+    "uroboros/harness/sigma.py": "1e89bcab2fe171f75f63d971968ff13cd199bbbba715192143b20596a111457f",
+    "uroboros/harness/taste.py": "2cc2338533cea125a20fc89253253718bcafb1f97371c290d2fa625db53e75ea",
+    "uroboros/harness/taste_run.py": "f8d4a815e0bfc5e2e6ad1687750d504ca9c9f3ef13d13ce96f14f26ba34597e2",
+    "uroboros/harness/teaching.py": "673bb441ba1b659cb93784c7d0d5391189399c229c6b894149750d08c0a12116",
+    "uroboros/launch.py": "1e447e783d8d9738fbae0dcc6640551b802e15a6152d1e35568369bbe118e23c",
+    "uroboros/nextstep.py": "a369845b2d91ae8d6176bee9ced58f37c34971cce0c3793920760e208e1bfd33",
+    "uroboros/preflight.py": "de6c97341192f129e3545e39c35d4fcba7a8235df06120d8ea06a358332f35a4",
+    "uroboros/semantics/__init__.py": "ca0b2888b1673e86bef4e4babc3710336a4fb656aaf0a9204968dc0d511e165f",
+    "uroboros/semantics/basis.py": "ac6f67e49979fb1b76024c725ece3b44a9dd828797ba53b8a0f2b9d86060a0c2",
+    "uroboros/semantics/claims.py": "eb04bf8714dd0e463e5b7b247101f4fd609946e3006be37389d9cc101f3347be",
+    "uroboros/semantics/emit.py": "a9459b509e390ac1a1f2091dcb05b04c232104523ff6ec7e941d27ea8f904d80",
+    "uroboros/semantics/lexicon.py": "7080910f7977eba3598feddb44c00a3df1ce40ab865c6072895742fbf06f4086",
+    "uroboros/semantics/operators.py": "ac863117c2567a9df0bb0a1ba9a416de3105807865c6877e259675f2b8fe6ca4",
+    "uroboros/semantics/parse.py": "5c17532f7c8786e4c0d55f45d2e4f45648434022c08683247dccd5908dd6a866",
+    "uroboros/semantics/predicates.py": "b1789737194d81bccae7851850186e28a17f4c24e839913391a15f5ba5e07bb4",
+    "uroboros/semantics/read.py": "c7699c05a94533f41fd9a6e04be7e7bf7a3b85dea4a66bacb0a2f7fc4057051e",
+    "uroboros/semantics/tokens.py": "69db8ffb5d536245d83a9adf02e690c514608eeb73012a540d0a41c0ec243060",
+    "uroboros/synth.py": "a0674d447c1d04a85ad5b7a3c1cd682dc27c9a6c2589794394b205b2b57254e9"
+  },
+  "implementation_stable": true,
+  "inquiry_policy": "bounded-experiments/6",
+  "represented": false,
+  "model_calls": 0,
+  "records": [
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "7eafabc9e30173c718db47dab52ca5aa196b98304d014ce9f2116c4ac62275cb",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      }
+    },
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "7eafabc9e30173c718db47dab52ca5aa196b98304d014ce9f2116c4ac62275cb",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      }
+    },
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry-feedback/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      }
+    },
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry-feedback/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "f2153b86478c22fa5d048cfa0a7f1fe0cdd399abb6e92ea8378f5660444186e4",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:call_not_allowed"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_02/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:call_not_allowed"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_02/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:call_not_allowed"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "e0e80ca69fca1579ff4fdcffec56b0f7200a9b342ce708aa2c4ed20a10ee6ea4",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "dc9f4657685608bac0596c9321b7e9e51e1dee835f6bbfaeb72b3e801820fd98",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "bd22cdd636412be80b355ea54500b7cd7d560b0af10494f138b40cc6e29c511d",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "8e6352fc253099fb4f552573d024493e6198c4bf57a769c8116afa17948121dc",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:syntax_not_allowed:JoinedStr"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:syntax_not_allowed:JoinedStr"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "c7d1602f5358a2bd51122f39c5c2e21ce2cfb935e4818245369f5f4d20b5c732",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d3cc3ca4653a0e71e78f2e0a8cded5219db1fa4952558cde79a6a69931380e64",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "e6d5b4f5d76f2e527c1c6a561290bead8d25d8f1623a18d80da1c3676fb3655a",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "e6d5b4f5d76f2e527c1c6a561290bead8d25d8f1623a18d80da1c3676fb3655a",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "9e3ec61768ac703ae3a1511d4d8ebadae5b57579425ef0aa0f40051ca68dcb8d",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "320abb48c1bdea378ef790bb5d2d744e251859ccb6c40c6bae10c4babbce5559",
+      "original": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      },
+      "result": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_02/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_02/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 0,
+      "kind": "learning",
+      "experiment": "7defdc3de40063667e47f90f40ec17ca74c22bba9e2874cbd97f5d08c7a397bb",
+      "original": {
+        "rules": [
+          "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7"
+        ],
+        "call": "run_length_encode(values=[4, 4, 7, 4])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      "result": {
+        "status": "unresolved",
+        "code": "learning:unobserved:inquiry:private_name",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry:private_name"
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 1,
+      "kind": "learning",
+      "experiment": "e6250d7eed8f11e60c0c9a8656683adfcbc2bb8b8054ad27c3e850eb6b991233",
+      "original": {
+        "rules": [
+          "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db"
+        ],
+        "call": "run_length_encode(values=[5, 6, 5, 6])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      "result": {
+        "status": "unresolved",
+        "code": "learning:unobserved:inquiry:private_name",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry:private_name"
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 2,
+      "kind": "learning",
+      "experiment": "2d1f164b4cb85685d6f5b516dd0afc4e17ed2f3dd961a1390302498461f4cf42",
+      "original": {
+        "rules": [
+          "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+        ],
+        "call": "run_length_encode(values=[1])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      "result": {
+        "status": "unresolved",
+        "code": "learning:unobserved:inquiry:private_name",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry:private_name"
+        }
+      }
+    }
+  ],
+  "by_kind_status": {
+    "inquiry:unresolved": 3,
+    "inquiry:returned": 9,
+    "inquiry:refused": 8,
+    "learning:unresolved": 3
+  }
+}

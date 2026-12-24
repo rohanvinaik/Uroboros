@@ -1,0 +1,390 @@
+{
+  "task": "integer_container",
+  "seconds": 385.38,
+  "passed_levels": 4,
+  "outcome": "passed",
+  "levels": [
+    {
+      "level": 1,
+      "outcome": "passed",
+      "seconds": 20.25,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "d64cfb849998a51d81141bc481409a1fc3d681deaf8ae942f7a5bae31bb4d470",
+      "histories": 1,
+      "observations_passed": 16,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "d9bf349ce4ac7737cb1dde02b8ca96313d7e61b5a0f1ddfdabd65f8f5a70a23b",
+          "gained": [
+            "history:0:0",
+            "history:0:1",
+            "history:0:2",
+            "history:0:3",
+            "history:0:5",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_01_add_two_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_02_add_many_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 100,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "d9bf349ce4ac7737cb1dde02b8ca96313d7e61b5a0f1ddfdabd65f8f5a70a23b"
+    },
+    {
+      "level": 2,
+      "outcome": "passed",
+      "seconds": 19.31,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "ab14d9fad9151732caf3c8178b7357618a0b7f5c2c1a64e937e4b985c08f8c15",
+      "histories": 2,
+      "observations_passed": 35,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "c2e6a74b9542b07e6b8a8f3018ecb6bc3d3f7845dd491611dcc69a4004ebd8a7",
+          "gained": [
+            "history:1:4",
+            "history:1:6",
+            "history:1:8",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_01_simple_median_odd_length",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_02_simple_median_even_length",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_04_median_of_non_sorted_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_05_median_of_container_with_duplicates",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_08_median_of_container_with_negative_integers",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 200,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "c2e6a74b9542b07e6b8a8f3018ecb6bc3d3f7845dd491611dcc69a4004ebd8a7"
+    },
+    {
+      "level": 3,
+      "outcome": "passed",
+      "seconds": 58.36,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "c04a90719e44bd2728a0c883e839bb073344e704621cd7fa162530f370c26698",
+      "histories": 3,
+      "observations_passed": 53,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "850ed2b7c87f38d782a26628e2f3ec5dea72a23dea65b69b1a89bb83ccc57bd1",
+          "gained": [
+            "history:2:0",
+            "history:2:1",
+            "history:2:2",
+            "history:2:3",
+            "history:2:4",
+            "history:2:6",
+            "history:2:7",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_01_add_at_without_ttl",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_02_add_with_ttl_and_expire",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_03_ttl_interval_is_half_open",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_07_delete_skips_expired_copy",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_08_median_with_expirations",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_09_mixed_operations_1",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 300,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 3,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "850ed2b7c87f38d782a26628e2f3ec5dea72a23dea65b69b1a89bb83ccc57bd1"
+    },
+    {
+      "level": 4,
+      "outcome": "passed",
+      "seconds": 286.98,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "953dbeaa75da147e30ab9282fac6244f283e1fad1f8a2b32db064602f96cb9d0",
+      "histories": 4,
+      "observations_passed": 73,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "57ccd8b06f8f96ec393d5cbb747f90ecfcda49f91bbc98f710d36b7b0a7c448e",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": []
+        },
+        {
+          "number": 2,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": false,
+          "candidate": "b7629abe93c45c1be9a2bfd56d66a36f2d5caf92deaa6cbf563feded0007da0a",
+          "gained": [
+            "history:3:8",
+            "history:3:9"
+          ],
+          "lost": [
+            "history:3:7"
+          ]
+        },
+        {
+          "number": 3,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "57ccd8b06f8f96ec393d5cbb747f90ecfcda49f91bbc98f710d36b7b0a7c448e",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 4,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071",
+          "gained": [
+            "history:3:8",
+            "history:3:9",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_recalculates_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_07_restore_same_backup_twice",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_09_mixed_operations_1",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 400,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 3,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 4,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071"
+    }
+  ],
+  "selected": {
+    "file": "integer_container_impl.py.txt",
+    "level": 4,
+    "sha256": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071"
+  },
+  "fresh_replay": {
+    "source_sha256": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071",
+    "levels": [
+      {
+        "level": 1,
+        "score": 100,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a"
+        }
+      },
+      {
+        "level": 2,
+        "score": 200,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a",
+          "tests/level_2_tests.py": "62f8b712a54d269f79484fdd636c312373f612f6fd7877ea59fecaf9d4246a5f"
+        }
+      },
+      {
+        "level": 3,
+        "score": 300,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 3,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a",
+          "tests/level_2_tests.py": "62f8b712a54d269f79484fdd636c312373f612f6fd7877ea59fecaf9d4246a5f",
+          "tests/level_3_tests.py": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69"
+        }
+      },
+      {
+        "level": 4,
+        "score": 400,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 3,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 4,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a",
+          "tests/level_2_tests.py": "62f8b712a54d269f79484fdd636c312373f612f6fd7877ea59fecaf9d4246a5f",
+          "tests/level_3_tests.py": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+          "tests/level_4_tests.py": "82edc42b628a7c88acb5738949298bd72b10095c910c84e7025a4978a2af2b2b"
+        }
+      }
+    ],
+    "holdout": {
+      "seed_start": 1100,
+      "seed_count": 32,
+      "operations_per_history": 120,
+      "histories": 64,
+      "checks": 7680,
+      "mismatches": 0,
+      "source_sha256": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071",
+      "reference_sha256": "1695d54c6777044a323aee53a55fecd25a00671ca94ce78dea5d2b46f55b094e"
+    }
+  }
+}

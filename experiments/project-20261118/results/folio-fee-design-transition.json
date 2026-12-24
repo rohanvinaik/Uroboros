@@ -1,0 +1,294 @@
+{
+  "format": "uroboros-project-design-transition-v1",
+  "run_id": "folio-fee-checked-design-revision-01",
+  "standing": "checked_controller_replay_with_matching_live_scoped_decision",
+  "provenance": {
+    "model_transport": "scripted for process replay; no local network inference",
+    "test": "tests/test_project_checked_transition.py",
+    "scripted_line": "initial decomposition handback and final selected Python fill",
+    "actual_controller_checks": [
+      "compiled public premises and comparison with confirmed parent",
+      "question computed from checked call and changed dependency",
+      "scoped reply schema, reconstruction, fresh review/confirmation protocol",
+      "retained point application, module assembly, integration, and checkpoint restoration"
+    ],
+    "provider_decision": {
+      "standing": "matches_checked_scoped_reply",
+      "method": "sent the captured prompt and reply schema with scoped answer withheld",
+      "copied_prompt": "provider-prompt.md",
+      "provider_response": "provider-response.json",
+      "provider_usage": "provider-metadata.json",
+      "native_request": "project/design_02/calls.json",
+      "native_call_index": 0,
+      "request_comparison": "same prompt and schema apart from the run-specific retained rule ID",
+      "retained_rule_ids": {
+        "provider_request": "rule:b0c00d9d7aba45e7e8667894afe5c1f581dd54992eccba97e5ab21ad3d248101",
+        "final_replay": "rule:83f96ce8eea8f381d3cc0fea107d1112e29a99e956537e20467d211dd8955a0e"
+      }
+    },
+    "git_head": "ec6822c89f6771d6e25019fd1bca0547f8749509",
+    "tree": "working tree",
+    "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+    "restore": "new interpreter, model transport disabled, required observation sandbox active",
+    "production_sources": {
+      "uroboros/harness/module_project.py": "32e6b958a20e99c21fbf7864584e8a05569875a214c01c23fbdfd78becb61d9e",
+      "uroboros/harness/project_design_learning.py": "40e1703f0c9c31d1bace78e9a646ccbedae1349fd68be946d5ce2269cf8f8634",
+      "uroboros/harness/project_translation.py": "e9320f0f4e3678428fe32f7b8a61ca3971c4b161225ec0c5821cf7258cfe84b8"
+    },
+    "coding_calls": [
+      {
+        "model": "claude-sonnet-5-5",
+        "usage": {
+          "input_tokens": 11124,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 27533,
+          "output_tokens_details": {
+            "thinking_tokens": 23112
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "note": "Write scoped design-transition controller code",
+        "stop_reason": "end_turn"
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "usage": {
+          "input_tokens": 2974,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 4416,
+          "output_tokens_details": {
+            "thinking_tokens": 2678
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "note": "Write fresh project integration test against exact fixtures",
+        "stop_reason": "end_turn"
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "usage": {
+          "input_tokens": 1016,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 1083,
+          "output_tokens_details": {
+            "thinking_tokens": 672
+          },
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "note": "Write the typed restore-observer refusal",
+        "stop_reason": "end_turn"
+      }
+    ]
+  },
+  "design_attempts": [
+    {
+      "ordinal": 0,
+      "code": "design:budget",
+      "layout": {
+        "fee": "folio_fee",
+        "width": "width_logic"
+      }
+    },
+    {
+      "ordinal": 1,
+      "code": "project:design_contradicts_parent",
+      "layout": {
+        "fee": "folio_fee",
+        "width": "folio_width"
+      }
+    },
+    {
+      "ordinal": 2,
+      "code": "project:checked",
+      "layout": {
+        "fee": "folio_fee",
+        "width": "folio_width"
+      }
+    }
+  ],
+  "observed_transition": {
+    "changed_dependency": "width",
+    "input": "fee(' ')",
+    "observed": {
+      "parent": {
+        "returns": "5"
+      },
+      "candidate": {
+        "returns": "10"
+      }
+    },
+    "judgment": {
+      "verdict": "contradicts:relation:r1",
+      "expected": "5",
+      "clause": "Return (width(text) times 5)",
+      "by": [
+        "r1"
+      ]
+    },
+    "retained_rule": "rule:83f96ce8eea8f381d3cc0fea107d1112e29a99e956537e20467d211dd8955a0e",
+    "next_operation": "project_checked_design_revision",
+    "later_comparison": {
+      "code": "project:design_no_distinction",
+      "questions_used": 0,
+      "question_budget": 0,
+      "parent": "37f7b65e0bb3de7d6cf2c950c9091a25d52d172c970715d0e63c20193c1c1478",
+      "candidate": "c7d9bb5ed9e9424a7ca99c319a1aa043dbdc054f7b7499af1566a8bffad99874",
+      "callers": [
+        {
+          "function": "fee",
+          "status": "unchanged",
+          "changed_dependencies": []
+        },
+        {
+          "function": "width",
+          "status": "unchanged",
+          "changed_dependencies": []
+        }
+      ],
+      "points": [
+        {
+          "index": 0,
+          "argument": " ",
+          "origin": "retained",
+          "parent": {
+            "status": "observed",
+            "outcome": {
+              "returns": "5"
+            },
+            "premise": "r1"
+          },
+          "candidate": {
+            "status": "observed",
+            "outcome": {
+              "returns": "5"
+            },
+            "premise": "r1"
+          },
+          "alternatives": {
+            "candidate": {
+              "status": "observed",
+              "outcome": {
+                "returns": "5"
+              },
+              "premise": "r1"
+            }
+          },
+          "status": "same_outcome"
+        }
+      ],
+      "witness": null,
+      "retained_rule": null,
+      "questions": [],
+      "family": {
+        "authority": "37f7b65e0bb3de7d6cf2c950c9091a25d52d172c970715d0e63c20193c1c1478",
+        "start": {
+          "candidate": "c7d9bb5ed9e9424a7ca99c319a1aa043dbdc054f7b7499af1566a8bffad99874"
+        },
+        "unavailable": {
+          "design_01": {
+            "code": "project:design_contradicts_parent",
+            "proposal": "9d471c24085e3c695b2eda5d277f824582f5728e8e5c33866dff25c980e6d7eb"
+          }
+        },
+        "ruled_out": {},
+        "after": [
+          "candidate"
+        ],
+        "tested": {
+          "candidate": 1
+        }
+      },
+      "available_points": 1
+    }
+  },
+  "acceptance": [
+    {
+      "args": [
+        "héllo😀"
+      ],
+      "stdout": "30\n",
+      "stderr": "",
+      "returncode": 0
+    },
+    {
+      "args": [
+        ""
+      ],
+      "stdout": "0\n",
+      "stderr": "",
+      "returncode": 0
+    },
+    {
+      "args": [],
+      "stdout": "",
+      "stderr": "expected one folio\n",
+      "returncode": 2
+    },
+    {
+      "args": [
+        "a",
+        "b"
+      ],
+      "stdout": "",
+      "stderr": "expected one folio\n",
+      "returncode": 2
+    }
+  ],
+  "artifact": {
+    "path": "folio-fee-design-transition-corpus-v1.tar.gz",
+    "sha256": "ad87631d00cc64c69bf87270d40909c33142bf732b7b018206a1606431a5204a",
+    "bundle_record_sha256": "2ab015df33a92c9ab00e2cee4992534ea5c11a85d712da9c705a10c3de9d719e",
+    "verified_after_extraction": true
+  },
+  "restore": {
+    "model_transport_disabled": {
+      "exit": 0,
+      "restored": true,
+      "code": "project:checked",
+      "checkpoint_unchanged": true,
+      "checkpoint_sha256": "30b089315c95a27c7802d119a2814d6d2a533541463332ee9a3aa97472b1fe06"
+    },
+    "nested_observer_sandbox_refused": {
+      "exit": 2,
+      "restored": false,
+      "code": "project:design_restore_observer_unavailable",
+      "checkpoint_unchanged": true,
+      "checkpoint_sha256": "30b089315c95a27c7802d119a2814d6d2a533541463332ee9a3aa97472b1fe06"
+    }
+  },
+  "targeted_gate": {
+    "disposition": "passed",
+    "tests": 105
+  },
+  "repository_gate": {
+    "invocation": "PYTEST_ADDOPTS=-x scripts/ci_local.sh",
+    "status": "failed",
+    "stage": "fast suite",
+    "passed_before_first_failure": 1893,
+    "first_failure": "tests/test_junction_boundary.py::test_recorded_boundary_is_observed_then_refuted_by_the_existing_premises",
+    "cause": "Detective ExecutableProperty requires confidence, absent from the existing fixture",
+    "log_sha256": "5da09c77ca30071c3c406f813eb9925af9d1a20517ce47e6b894e8e1920eb2ae",
+    "log": ".detective/campaigns/project-state-aware-transition/ci_local_final.log"
+  }
+}

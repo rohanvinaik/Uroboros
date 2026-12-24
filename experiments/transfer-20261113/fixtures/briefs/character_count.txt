@@ -1,0 +1,3 @@
+Implement character_count(text: str) -> int.
+
+Input is any Python string. Return its length in Python string characters as an exact int, not bool. Commas and backslashes are ordinary characters and have no escape meaning.

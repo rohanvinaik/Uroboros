@@ -1,0 +1,32 @@
+{
+ "format": "uroboros.acceptance-boundaries/1",
+ "status": "focused_checks_passed",
+ "model_calls": 0,
+ "before": {
+  "passed": 5,
+  "failed": 17,
+  "skipped": 0
+ },
+ "after": {
+  "passed": 63,
+  "failed": 0,
+  "skipped": 0
+ },
+ "changed_outcomes": 17,
+ "files": {
+  "after.json": "decbc3199482573b71f619fc7a2fa055c479540944de3ea679e4f26a43dc0917",
+  "after.log": "e362f47ed75e5624cf29be67ea8186a2c49579279e1f7bc48556145465995a40",
+  "before-final.json": "62086fbb06af80cde8a5fb2780518782957f5a4b1ab62558d43a1941fe38f7fe",
+  "before-final.log": "ebd52a8a4bfcaa143896a41b27d01be613be72ecd3a7548822fe4bc50fd64eff",
+  "before.json": "c3d4ae078d82331a33e5e986906558cb6b058646e4ff3a9183fa6b62311e8b0a",
+  "before.log": "c9b8b4bda76e1a8a5b369ece51165f76527f3dc96a4e49df0c9ee6395e54c7ca",
+  "comparison.json": "ef667261b556fe6c252bdeca654a18056f2c13e14802bd31619ea1b4d757b954",
+  "manifest-refresh.json": "dbe7a8ee10603971f31c6516b96c1f9a44fa10fa69f0a34ec9f343e398fa549b"
+ },
+ "archive_sha256": "61ab36153dac8b6aee5c179631ab3f1f242e4ce1f6c27746683d3dfe8bd3abae",
+ "source": {
+  "experiments/transfer-20261113/fixtures/acceptance/acceptance.py": "2991781393583421a937720da86cd7f5a3113d3492f5b3edb4608beb5ceb9c33",
+  "experiments/transfer-20261113/test_fixtures.py": "09c6b21e539276d9c3f1647604a990b0f6f59cf75ad848ff039c67a7f9f9ade3",
+  "experiments/transfer-20261113/fixtures/manifest.json": "446bab7a958a38804f9f374598bba3927ec0d1f47d010334942d1538d67813e7"
+ }
+}

@@ -1,0 +1,3 @@
+Implement run_length_encode(values: list) -> list.
+
+The input is a list of exact integers, excluding bool. Return one (value, count) tuple for every maximal consecutive run, in input order. Counts are positive exact integers. Separated equal values remain separate. Empty input returns []. Do not modify the input.

@@ -1,0 +1,30 @@
+{
+ "source_revision": "339f5da7366ea57b45a5e4ce76b60533083cf0bd",
+ "evidence_sha256": "aeed99df9e7a050ff4f445b7420ec75eed98205ea356eada20756b529a4691bb",
+ "files": {
+  "basis-after.json": "32fb4b8e53f4b4cdcb0dd3c74dca668e74bfbd7ee1d67567f87418802e7c1a14",
+  "basis-before.json": "32fb4b8e53f4b4cdcb0dd3c74dca668e74bfbd7ee1d67567f87418802e7c1a14",
+  "campaign.json": "6abc4648725be8fa8dff1a4df7e60a638e229b4636dd6198cf341df179cd2f1f",
+  "first.checkpoint.json": "5cb370e30734fd770eb74d0c098b1d3a2ef1a2e1b66369f09d181a7b7be3fda3",
+  "first.process.json": "7f27bf02286a46b30c29ae2eb21f6a1284c896cfdf1085dfa5baf3461ede8333",
+  "first.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "first.stdout": "7a576a8443e6bd161ca37e9f43c28dbb375460caa75c5bb2217dae58030d6f70",
+  "project/.controller.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "project/brief.txt": "68dbf6a8bf43ebd50dfb29530a0bd5396eaa0ca7d6128e1bf5ddcf9331878ae6",
+  "project/design_00/calls.json": "e198c952bbe339baf38b7e1e50c20508339c59d37eb14f6cde9d92e7d2adbab7",
+  "project/design_00/report.json": "1856752741d432646a2bc8bd38f4b9656554a5f3ad5c29bffa50aef8853b2406",
+  "project/design_01/behavior.json": "079a1caf8dd48728b15b64ea9e77348952b9c031c1b3841b547bfd42953e4361",
+  "project/design_01/calls.json": "73be821b3cacfb38810acb77f81f15e7394860712947d88a32fba5bf0a7d61ed",
+  "project/design_01/report.json": "4a087a877cd09607c83afe7e51cea0daed226004ffbff24b76067c124765c3b5",
+  "project/design_02/behavior-inquiries.json": "e48ee4aeee24e0c5382633393eafe9385cb8a3ba9705b78a1bb4dced0ce2983e",
+  "project/design_02/behavior-objections.json": "86011801d06325bd92f267a60bbf03bf17651a9db400af9f8ea6a05a021cfe67",
+  "project/design_02/behavior.json": "cb0f13ee0da2562176336b2f4e4552ea407ebb75aa381f35f02ebc5a16c89b8b",
+  "project/design_02/calls.json": "0341186c621f235f226defbdd30128276dfbee125ea6026bd88925e21272a482",
+  "project/design_02/report.json": "49cb7ba63c2e399e202a15ac0d64f7a2964b357d86cb29ee0e44ad0c6541a81b",
+  "project/project.json": "5cb370e30734fd770eb74d0c098b1d3a2ef1a2e1b66369f09d181a7b7be3fda3",
+  "restored.checkpoint.json": "5cb370e30734fd770eb74d0c098b1d3a2ef1a2e1b66369f09d181a7b7be3fda3",
+  "restored.process.json": "1fb178e01705c0a007bd6893b41f28f94ec121b6190d880505bd35372ee49a70",
+  "restored.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "restored.stdout": "c6851846ee9223a935b30998a0ba8fff659c295e2fdd0a65d9c8599baec2594b"
+ }
+}

@@ -1,0 +1,65 @@
+{
+  "tests": {
+    "command": [
+      "/Users/rohanvinaik/Projects/SquishOS/ops/agents/bin/owned-run",
+      "--label",
+      "followup-final-tests",
+      "--",
+      ".venv/bin/python",
+      "-m",
+      "pytest",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/test_followup.py",
+      "--basetemp",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/test-temp"
+    ],
+    "exit_code": 0,
+    "stdout": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/tests.stdout.txt",
+    "stderr": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/tests.stderr.txt"
+  },
+  "ruff": {
+    "command": [
+      "/Users/rohanvinaik/Projects/SquishOS/ops/agents/bin/owned-run",
+      "--label",
+      "followup-final-lint",
+      "--",
+      "ruff",
+      "check",
+      "--no-cache",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/run_followup.py",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/test_followup.py",
+      "experiments/fresh-campaign-20261113"
+    ],
+    "exit_code": 0,
+    "stdout": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/ruff.stdout.txt",
+    "stderr": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/ruff.stderr.txt"
+  },
+  "package-verify": {
+    "command": [
+      "/Users/rohanvinaik/Projects/SquishOS/ops/agents/bin/owned-run",
+      "--label",
+      "followup-package-verify",
+      "--",
+      ".venv/bin/python",
+      "-B",
+      "experiments/fresh-campaign-20261113/replay.py",
+      "verify"
+    ],
+    "exit_code": 0,
+    "stdout": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/package-verify.stdout.txt",
+    "stderr": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/package-verify.stderr.txt"
+  },
+  "package": {
+    "files": 25,
+    "hashed_files": 24,
+    "byte_identical_checked": 18,
+    "manifest_sha256": "4ec145732ee7a238d6e153d7e243d4f3a08014bf210323d8d5f0bc1564fe96bc"
+  },
+  "draft": {
+    "PLAN.md": "c47f3b50646f79f6621488177746fd0a0c2b469eca4f5b7b43463c70021bc373",
+    "run_followup.py": "3bfd3920182cb037e4445c383b9e659e5e1ac045a9c73fbcc55aa2be2dd42a38",
+    "test_followup.py": "6226b9e2a5eef38f40c3b19160644cf5759e8b431506b0f010b8fa8d97d61309"
+  },
+  "live_generations": 0,
+  "Detective_measurements": 0,
+  "acceptance_executions": 0
+}

@@ -1,0 +1,106 @@
+{
+  "scope": "Exact-tree campaign launch gates; historical receipts, not a gate of the subsequent compiler bridge fix. Harness type checks are advisory and report exit 1.",
+  "archive": {
+    "file": "launch-gates.tar.gz",
+    "bytes": 91724,
+    "sha256": "3b42c5cf9447d58d76185547f7f19c6c8052acccee3c677527b3990ebc793712"
+  },
+  "members": {
+    "candidates/29-transfer-measurement.json": {
+      "bytes": 9635,
+      "sha256": "a896149187a8a9b17cbf30f46d2e1337b2fc5cab5dce3ef3c1757b680080e8d2"
+    },
+    "candidates/30-acceptance-boundaries.json": {
+      "bytes": 1023,
+      "sha256": "0777b05183733ef97c241525e53817fad5cc320de38f87ea2d3059e00771bb86"
+    },
+    "gates/29-transfer-measurement/diff-check.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gates/29-transfer-measurement/engines.json": {
+      "bytes": 20767,
+      "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+    },
+    "gates/29-transfer-measurement/gate.log": {
+      "bytes": 5520,
+      "sha256": "f2ce5ed242d6ba32adaca30f93b6345dfd402a928330fe432de15d390c55959e"
+    },
+    "gates/29-transfer-measurement/import-origin.log": {
+      "bytes": 115,
+      "sha256": "d32302dc32ada73e5002d96a8a20ddfbba2b411a17475b5763be8bcefa558e0e"
+    },
+    "gates/29-transfer-measurement/measurement-engines.json": {
+      "bytes": 20806,
+      "sha256": "b9cf6c0294ad9ee877b169eb7a90f6ab430b29f980ac52273f793c40e92ff193"
+    },
+    "gates/29-transfer-measurement/measurement-tests.log": {
+      "bytes": 1015,
+      "sha256": "d8c497d9f52cac598dfe9d01f4e48e81391f9d1763e03bb59b7260d72c38e0d1"
+    },
+    "gates/29-transfer-measurement/measurement-types.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "gates/29-transfer-measurement/receipt.json": {
+      "bytes": 2802,
+      "sha256": "de36fe855ad1aa08a2b66a92f7ea6b18abb9b4d99a965c0eb105b9494988a1c6"
+    },
+    "gates/29-transfer-measurement/ruff.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "gates/29-transfer-measurement/source.json": {
+      "bytes": 76218,
+      "sha256": "f0a471d64ecbd9cae692af49d959bc58509842b3d0d4201433acf3400bf6fb39"
+    },
+    "gates/29-transfer-measurement/types.log": {
+      "bytes": 89617,
+      "sha256": "1b09bd5daeace3efee3c30ac555fc0b53e02d777303b9521d4f1039929eb1f08"
+    },
+    "gates/30-acceptance-boundaries/diff-check.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gates/30-acceptance-boundaries/engines.json": {
+      "bytes": 20767,
+      "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+    },
+    "gates/30-acceptance-boundaries/gate.log": {
+      "bytes": 5530,
+      "sha256": "252ce14ec196074fb4c49ebb94872d3e75501f86e352a398292342d97f08f3f6"
+    },
+    "gates/30-acceptance-boundaries/import-origin.log": {
+      "bytes": 116,
+      "sha256": "4c572a72f70c1f0fa49750aaa5fcbb470965c987656124566b1766893d2003bd"
+    },
+    "gates/30-acceptance-boundaries/measurement-engines.json": {
+      "bytes": 20806,
+      "sha256": "b9cf6c0294ad9ee877b169eb7a90f6ab430b29f980ac52273f793c40e92ff193"
+    },
+    "gates/30-acceptance-boundaries/measurement-tests.log": {
+      "bytes": 1016,
+      "sha256": "af8be7f5ad06016a5b38ff136be4715d0866ce70e730080c251705e9f53601e6"
+    },
+    "gates/30-acceptance-boundaries/measurement-types.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "gates/30-acceptance-boundaries/receipt.json": {
+      "bytes": 2188,
+      "sha256": "742b01880d9e5887e898ac83306328ae0aae9aa5d1f6441d974e1c47031da21b"
+    },
+    "gates/30-acceptance-boundaries/ruff.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "gates/30-acceptance-boundaries/source.json": {
+      "bytes": 76496,
+      "sha256": "f7aed682604662ab997e9992ce1438f80dcb4e37d36b98e0fd3cd10141efbe6d"
+    },
+    "gates/30-acceptance-boundaries/types.log": {
+      "bytes": 89617,
+      "sha256": "1b09bd5daeace3efee3c30ac555fc0b53e02d777303b9521d4f1039929eb1f08"
+    }
+  }
+}

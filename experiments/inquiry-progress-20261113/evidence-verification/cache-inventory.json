@@ -1,0 +1,41 @@
+{
+  "local4b-inquiry-progress-01": {
+    "original_root": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-01",
+    "cache_paths": [],
+    "symlinks": [],
+    "file_count": 25
+  },
+  "local4b-inquiry-progress-02": {
+    "original_root": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-02",
+    "cache_paths": [],
+    "symlinks": [],
+    "file_count": 25
+  },
+  "local4b-inquiry-progress-03": {
+    "original_root": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-03",
+    "cache_paths": [
+      "01-run_length_encode-inquiry-2/project/attempt_00/round_01/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/round_01/__pycache__/run_length_encode.cpython-314.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/round_01/tests/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/round_01/tests/__pycache__/test_run_length_encode.cpython-314-pytest-9.1.1.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/round_01/tests/detective/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/round_01/tests/detective/__pycache__/test_run_length_encode_run_length_encode_f10fa24a55_synth.cpython-314-pytest-9.1.1.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/baseline/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/baseline/__pycache__/run_length_encode.cpython-314.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/baseline/tests/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/baseline/tests/__pycache__/test_run_length_encode.cpython-314-pytest-9.1.1.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/baseline/tests/detective/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/baseline/tests/detective/__pycache__/test_run_length_encode_run_length_encode_f10fa24a55_synth.cpython-314-pytest-9.1.1.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/region_000/preservation/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/region_000/preservation/__pycache__/run_length_encode.cpython-314.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/region_000/preservation/tests/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/region_000/preservation/tests/__pycache__/test_run_length_encode.cpython-314-pytest-9.1.1.pyc",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/region_000/preservation/tests/detective/__pycache__",
+      "01-run_length_encode-inquiry-2/project/attempt_00/taste/region_000/preservation/tests/detective/__pycache__/test_run_length_encode_run_length_encode_f10fa24a55_synth.cpython-314-pytest-9.1.1.pyc"
+    ],
+    "symlinks": [],
+    "file_count": 200,
+    "bytecode_files": 9,
+    "controller_lock_files": 2
+  }
+}

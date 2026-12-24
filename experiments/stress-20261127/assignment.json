@@ -1,0 +1,84 @@
+{
+  "format": "stress-campaign-assignment/1",
+  "campaign_id": "stress-20261127",
+  "model_profile": "qwen3.5-4b",
+  "project": {
+    "run_id": "stress-20261127:convoy-toll",
+    "project_id": "uroboros-stress-20261127",
+    "family_id": "convoy-toll-records",
+    "split": "evaluation",
+    "why": "A family no earlier mechanism was built against. The brief's behaviour was checked to be expressible in the typed register (size, component, split_count, ascii_decimal, integer, product) before the freeze; nothing was tuned to it.",
+    "brief": "convoy_toll.txt",
+    "brief_sha256": "c1c3c67d65fcc8aced1c61402b8f4f6bd642bc574f4d1f74541d97a405aa3395",
+    "organization": "convoy_toll.organization.json",
+    "organization_sha256": "6966563697597a73748e8d24db45de165735288521f199e3692ab37991945933",
+    "grader": "accept_convoy_toll.py",
+    "grader_sha256": "195601685549881bb16518b0f80f9733399b94e55eca796045b5256706f66457",
+    "reference_sha256": {
+      "convoy_toll.py": "6bac5d95e22b5c0f8e5a3e81edc1c6d5752a5edeff79c03c6acb6ad12bda87ee",
+      "toll_record.py": "d679cd44b25fb521f6eb4ebee69f5c93947e3b49617aefb3733266cc319b4f12"
+    },
+    "options": [
+      "--design-budget",
+      "2",
+      "--ceiling",
+      "2",
+      "--inquiry-budget",
+      "2",
+      "--learning-budget",
+      "2"
+    ],
+    "taste": "off (measured separately)",
+    "placement": "disposable git target on main"
+  },
+  "sittings": [
+    {
+      "task": "integer_container",
+      "family_id": "integer_container",
+      "split": "development",
+      "why": "Earlier sittings of this task shaped writer and observer mechanisms, so it cannot be held out. It measures progressive construction through the installed build, not generalization."
+    },
+    {
+      "task": "in_memory_database",
+      "family_id": "in_memory_database",
+      "split": "development",
+      "why": "Earlier sittings of this task shaped writer and observer mechanisms, so it cannot be held out. It measures progressive construction through the installed build, not generalization."
+    }
+  ],
+  "sittings_label": "stress-20261127:practice",
+  "instruments": {
+    "campaign.py": "8698284383a5b511339020e5e8979d719db04413469120e8fcd5a3f156918112",
+    "handoff_sittings.py": "9449093a1caab0988adc0a99beaa2e7660d91949824b5a74fb3cd858b79d60b1"
+  },
+  "outcomes": {
+    "project": [
+      "delivered_restored_accepted",
+      "delivered_acceptance_failed",
+      "restore_mismatch",
+      "restored_acceptance_failed",
+      "unresolved:<code>",
+      "refused:<code>",
+      "instrument_error",
+      "basis_changed"
+    ],
+    "placement": [
+      "project:admitted",
+      "<refusal code>",
+      "not_reached"
+    ],
+    "sitting": [
+      "delivered_all_levels",
+      "holdout_mismatch",
+      "stopped_at_L<n>:<outcome>",
+      "no_level_started"
+    ]
+  },
+  "falsifiers": [
+    "grader passes any named mutant or fails the reference (test_accept_convoy_toll.py)",
+    "public inputs contain a reference, grader or held-out name (test_campaign.py)",
+    "restored checkpoint bytes or historical result differ from the first run -> restore_mismatch",
+    "a bundle fails record_run verify, or a grade is attached to bytes other than those it graded",
+    "instrument, source or model digest changes between first and last observation -> basis_changed"
+  ],
+  "frozen_at": "2026-11-28T00:29:37.151359+00:00"
+}

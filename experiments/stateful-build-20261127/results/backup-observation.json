@@ -1,0 +1,439 @@
+{
+  "standing": "exploratory candidate observed on subsequent receiver instrument without inference",
+  "live_origin": "first sitting / in_memory_database / Level 4 / attempt 5",
+  "source_sha256": "7e4a9d8ce1c779230bfd3d500010a118e40c6a221459b56defe09aac4c57d7d9",
+  "observations_sha256": "71e51f672a4d3d709f04f9f4fe2e9538cae919af55d9bc40d3a13f7d7b54564f",
+  "history": [
+    {
+      "id": "history:3:0",
+      "step": {
+        "method": "set_at_with_ttl",
+        "args": [
+          "A",
+          "B",
+          "C",
+          1,
+          10
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 92,
+          "text": "set_at_with_ttl(\"A\", \"B\", \"C\", 1, 10)   | returns None; database state: {\"A\": {\"B\": \"C\"}} where {\"B\": \"C\"} is available during [1, 11)"
+        },
+        "expect": {
+          "return": null
+        }
+      },
+      "prefix_length": 1,
+      "observed": {
+        "return": null
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+          "_db"
+        ],
+        "equal": [
+          "_backups"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:1",
+      "step": {
+        "method": "backup",
+        "args": [
+          3
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 93,
+          "text": "backup(3)                               | returns 1; saved: {\"B\": \"C\"} with remaining ttl 8"
+        },
+        "expect": {
+          "return": 1
+        }
+      },
+      "prefix_length": 2,
+      "observed": {
+        "return": 1
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:2",
+      "step": {
+        "method": "set_at_with_ttl",
+        "args": [
+          "A",
+          "D",
+          "E",
+          4,
+          10
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 94,
+          "text": "set_at_with_ttl(\"A\", \"D\", \"E\", 4, 10)   | returns None; database state: {\"A\": {\"B\": \"C\", \"D\": \"E\"}} where {\"D\": \"E\"} is available during [4, 14)"
+        },
+        "expect": {
+          "return": null
+        }
+      },
+      "prefix_length": 3,
+      "observed": {
+        "return": null
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+          "_db"
+        ],
+        "equal": [
+          "_backups"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:3",
+      "step": {
+        "method": "backup",
+        "args": [
+          5
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 95,
+          "text": "backup(5)                               | returns 1; saved: {\"B\": \"C\"} with remaining ttl 6 and {\"D\": \"E\"} with remaining ttl 9"
+        },
+        "expect": {
+          "return": 1
+        }
+      },
+      "prefix_length": 4,
+      "observed": {
+        "return": 1
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:4",
+      "step": {
+        "method": "delete_at",
+        "args": [
+          "A",
+          "B",
+          8
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 96,
+          "text": "delete_at(\"A\", \"B\", 8)                  | returns True; database state: {\"A\": {\"D\": \"E\"}}"
+        },
+        "expect": {
+          "return": true
+        }
+      },
+      "prefix_length": 5,
+      "observed": {
+        "return": true
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+          "_db"
+        ],
+        "equal": [
+          "_backups"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:5",
+      "step": {
+        "method": "backup",
+        "args": [
+          9
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 97,
+          "text": "backup(9)                               | returns 1; saved: {\"D\": \"E\"} with remaining ttl 5"
+        },
+        "expect": {
+          "return": 1
+        }
+      },
+      "prefix_length": 6,
+      "observed": {
+        "return": 1
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:6",
+      "step": {
+        "method": "restore",
+        "args": [
+          10,
+          7
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 98,
+          "text": "restore(10, 7)                          | returns None; restored the backup made at 5; {\"B\": \"C\"} is now available during [10, 16) and {\"D\": \"E\"} during [10, 19)"
+        },
+        "expect": {
+          "return": null
+        }
+      },
+      "prefix_length": 7,
+      "observed": {
+        "return": null
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:7",
+      "step": {
+        "method": "backup",
+        "args": [
+          11
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 99,
+          "text": "backup(11)                              | returns 1; saved: {\"B\": \"C\"} with remaining ttl 5 and {\"D\": \"E\"} with remaining ttl 8"
+        },
+        "expect": {
+          "return": 1
+        }
+      },
+      "prefix_length": 8,
+      "observed": {
+        "return": 1
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:8",
+      "step": {
+        "method": "scan_at",
+        "args": [
+          "A",
+          15
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 100,
+          "text": "scan_at(\"A\", 15)                        | returns [\"B(C)\", \"D(E)\"]"
+        },
+        "expect": {
+          "return": [
+            "B(C)",
+            "D(E)"
+          ]
+        }
+      },
+      "prefix_length": 9,
+      "observed": {
+        "return": []
+      },
+      "status": "contradicted",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:3:9",
+      "step": {
+        "method": "scan_at",
+        "args": [
+          "A",
+          16
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 101,
+          "text": "scan_at(\"A\", 16)                        | returns [\"D(E)\"]; {\"B\": \"C\"} expired at timestamp 16"
+        },
+        "expect": {
+          "return": [
+            "D(E)"
+          ]
+        }
+      },
+      "prefix_length": 10,
+      "observed": {
+        "return": []
+      },
+      "status": "contradicted",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "_backups",
+          "_db"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    }
+  ]
+}

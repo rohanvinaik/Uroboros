@@ -1,0 +1,237 @@
+{
+  "model_calls": 0,
+  "instrument_sha256": "9b088124e135eaba971598b0d214d1a611d67b1b811aebb6ccfb7a2deec58b7e",
+  "input_hashes": {
+    "acquisition/runs/relevant/memory.json": "0f08e77513d54e048ece677c80f38c9bc8b03a347348539ed8a727027eb0e43e",
+    "acquisition/runs/sham/memory.json": "229b96db4a0cc01ccc9c152ce261344adb32e76f46c2e2974b9382d751c10ddd",
+    "acquisition/intervals/relevant/memory.json": "140f570e1c01269dcf0cc6e081cd0441b3c9dc46b556894541d16f04ecfe444a",
+    "acquisition/intervals/sham/memory.json": "a45063f57503ef975df11d8b754b8aa38f30dca8851778e76d249b2c4ef9cb09",
+    "acquisition/escapes/relevant/memory.json": "30a6c1597dccb4c43f31c821945a6b083cf8080bcce4fe3eaa9ba48bd567c9f0",
+    "acquisition/escapes/sham/memory.json": "8618a48e3f4c79feb41c208182685094de8ec7a782a9d51101808e61accfd4c1"
+  },
+  "recipient_contract_hashes": {
+    "run_lengths": "40eb112e690942f1ce5373b1bd02c9eaf7b14c2a73fea9644add8fc1a1aeb3d3",
+    "consecutive_run_count": "bc218cc3d218f586da95a3ff8efa2769e062f3b43554ce655092b27106db22c8",
+    "uncovered_intervals": "ac25a62b0b53e639ae72280a23a1f0409c4cfd7ca86491c010988a3524d9a498",
+    "covered_length": "6e1c2075f32c571a72e2d046d41f097bce95acd1e534ca63b5331a9f39e67661",
+    "field_count": "dcd9eb8544e95f5a12e6726f5a999372ddb71ad48b40aff0bae8051a118704e7",
+    "field_lengths": "3b8e1825b1c3ea3569abf9f2f99459c5c50694e272d71854cc06400254194ecf"
+  },
+  "result": {
+    "status": "unready",
+    "code": "donor_readiness:unready",
+    "scope": "validated_source_ledgers_and_coarse_recipient_frame_mapping",
+    "requirements": {
+      "families": 3,
+      "recipients": 6,
+      "rules_per_arm": 3,
+      "calls_per_recipient_arm": 3
+    },
+    "families": {
+      "runs": {
+        "arms": {
+          "relevant": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:ffd1d89b5c9d5a4e9eb367c48c28e3d1e69040baf86a9e7726a226bbd2b2a883",
+              "rule:39cc5bc36572cfead6c56d3d0671729e2aed15aea38a268b3c1e593cd97ce6d5",
+              "rule:a6d8e31cda9e0369e7a62246b8a98cad9c8aade5d533a41395cde39b439c20cc"
+            ]
+          },
+          "sham": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:3bae5390a08b0cb39b08ce14e4a18d4fd23afb7d99c6dfb636f8f4701db19ff7",
+              "rule:5532662ec901e7b06d3e7dcb9e96ed2e9ca062afa4516bd72ad3e3eaad1a26a0",
+              "rule:de9f2319a93ce4c3c647a93b31cff6b9da99c72be4398c9eb642a8e7f5d3a98d"
+            ]
+          }
+        },
+        "recipients": {
+          "run_lengths": {
+            "relevant": {
+              "calls": [
+                "run_lengths(values=[4, 4, 7, 4])",
+                "run_lengths(values=[5, 6, 5, 6])",
+                "run_lengths(values=[1])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "run_lengths(values=[2, 3, 8, 9])",
+                "run_lengths(values=[0, 2, 4, 8])",
+                "run_lengths(values=[0])"
+              ],
+              "distinct_calls": 3
+            }
+          },
+          "consecutive_run_count": {
+            "relevant": {
+              "calls": [
+                "consecutive_run_count(values=[4, 4, 7, 4])",
+                "consecutive_run_count(values=[5, 6, 5, 6])",
+                "consecutive_run_count(values=[1])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "consecutive_run_count(values=[2, 3, 8, 9])",
+                "consecutive_run_count(values=[0, 2, 4, 8])",
+                "consecutive_run_count(values=[0])"
+              ],
+              "distinct_calls": 3
+            }
+          }
+        }
+      },
+      "intervals": {
+        "arms": {
+          "relevant": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:f37fc7c6e5c9f14b2bb71d1d243acf6a9a0b49dc21e92e22c42b4d8aa1434380",
+              "rule:8fdd7585daa36ef37dc56dabd98667fd5f4b7217880da71d1beefcdb7695ce3e",
+              "rule:702d137d17ac96d6cefb6df454d0bc2dbf0cbb891f8de869c8aa8fac22c34288"
+            ]
+          },
+          "sham": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:7aa9182979c9a93f4a028844ce7a9ad8a8de68c0797c8fe91d7c5f509dcd5935",
+              "rule:31a4b0417640e9b2d150c7592536d1195237775f6e238640a7ee7b14c1f3f849",
+              "rule:41a545f54573bad11cd1ec4f70436e53400e7ed2cd0621f9828e8d3d3d74ab58"
+            ]
+          }
+        },
+        "recipients": {
+          "uncovered_intervals": {
+            "relevant": {
+              "calls": [
+                "uncovered_intervals(intervals=[(1, 4), (3, 7), (7, 9)])",
+                "uncovered_intervals(intervals=[(0, 0), (4, 4)])",
+                "uncovered_intervals(intervals=[(0, 2), (5, 12)])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "uncovered_intervals(intervals=[(1, 2), (4, 5), (8, 9)])",
+                "uncovered_intervals(intervals=[(1, 2), (6, 7)])",
+                "uncovered_intervals(intervals=[(1, 3), (6, 10)])"
+              ],
+              "distinct_calls": 3
+            }
+          },
+          "covered_length": {
+            "relevant": {
+              "calls": [
+                "covered_length(intervals=[(1, 4), (3, 7), (7, 9)])",
+                "covered_length(intervals=[(0, 0), (4, 4)])",
+                "covered_length(intervals=[(0, 2), (5, 12)])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "covered_length(intervals=[(1, 2), (4, 5), (8, 9)])",
+                "covered_length(intervals=[(1, 2), (6, 7)])",
+                "covered_length(intervals=[(1, 3), (6, 10)])"
+              ],
+              "distinct_calls": 3
+            }
+          }
+        }
+      },
+      "escapes": {
+        "arms": {
+          "relevant": {
+            "rule_count": 0,
+            "distinct_points": 0,
+            "rule_ids": []
+          },
+          "sham": {
+            "rule_count": 0,
+            "distinct_points": 0,
+            "rule_ids": []
+          }
+        },
+        "recipients": {
+          "field_count": {
+            "relevant": {
+              "calls": [],
+              "distinct_calls": 0
+            },
+            "sham": {
+              "calls": [],
+              "distinct_calls": 0
+            }
+          },
+          "field_lengths": {
+            "relevant": {
+              "calls": [],
+              "distinct_calls": 0
+            },
+            "sham": {
+              "calls": [],
+              "distinct_calls": 0
+            }
+          }
+        }
+      }
+    },
+    "residuals": [
+      {
+        "code": "donor_readiness:seed_empty",
+        "family": "escapes",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:seed_empty",
+        "family": "escapes",
+        "arm": "sham",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_count",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_count",
+        "arm": "sham",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_lengths",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_lengths",
+        "arm": "sham",
+        "count": 0,
+        "required": 3
+      }
+    ]
+  }
+}

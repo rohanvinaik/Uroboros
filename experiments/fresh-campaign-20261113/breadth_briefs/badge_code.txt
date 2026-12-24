@@ -1,0 +1,5 @@
+Build a local Python command called badge_code. A badge consists of the uppercase ASCII letter A or B and exactly two ASCII decimal digits. Leading zeroes are valid. The result for an A badge is the number represented by its digits. The result for a B badge is that number plus 100.
+
+Expose the pure function decode(text: str) -> int from the importable module badge_code. A valid string returns the exact integer badge code. Every malformed string raises ValueError. The function prints nothing. Keep reusable computation in a separate Python module and call it from the public function. Deliver two or three flat Python application modules with only standard-library dependencies.
+
+From the project directory, python -m badge_code with exactly one valid argument prints the decimal result followed by a newline, leaves standard error empty and exits zero. For malformed input or any other argument count, exit two, leave standard output empty and write exactly "invalid badge" followed by a newline to standard error.

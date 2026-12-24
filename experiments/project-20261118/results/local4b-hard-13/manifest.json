@@ -1,0 +1,28 @@
+{
+ "source_revision": "30cf95f2b1eab2fc8fb9e4c3622df658ecd64cb0",
+ "evidence_sha256": "bca0f718598b5ad1440bf23a5fd69017b57a159a788e447ce0274182dc5584d1",
+ "files": {
+  "basis-after.json": "42df17fdc4117a4a4ebc2e85dee0cb39089e8bc8342258f5f6171e8c91b4ad38",
+  "basis-before.json": "42df17fdc4117a4a4ebc2e85dee0cb39089e8bc8342258f5f6171e8c91b4ad38",
+  "campaign.json": "83f0a9b7d9471f5c5275558600c0a35d91e63350a9dec72f1e66788ad565435e",
+  "first.checkpoint.json": "026f3df5876ad4c134e30f0ba047a314f82c1dd7d2b18c92b35b2cfb17572999",
+  "first.process.json": "604af0b81a2673a39ddce992e081754e5a6bf786357b95eda029ede02f53d960",
+  "first.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "first.stdout": "45dc0351f68d82ddcc5279908d01db0bc168a74257ae9ca893fbd54a3ca2ace8",
+  "project/.controller.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "project/brief.txt": "68dbf6a8bf43ebd50dfb29530a0bd5396eaa0ca7d6128e1bf5ddcf9331878ae6",
+  "project/design_00/calls.json": "90f3a9c24610e06cc813fcfab6608a7498f3ab34d9867117e15e67bd709c79b1",
+  "project/design_00/report.json": "4a7092ff7dad9037ff81ff77259f6d51b55d21422eb408837d51c7fcb725de10",
+  "project/design_01/behavior.json": "079a1caf8dd48728b15b64ea9e77348952b9c031c1b3841b547bfd42953e4361",
+  "project/design_01/calls.json": "bbe3fdc70a8b4b40317e4b710a242faa532f8aa12e9e4fcbc0522e08102ebe37",
+  "project/design_01/report.json": "c4d5df88671397b5995ea49d703bf9ca1f14ded1135320a90f5d175e555c6d49",
+  "project/design_02/calls.json": "e416f28f031b21309082f8da9b6973be6646ff3846bafebbd86ced76b22b94ed",
+  "project/design_02/draft.json": "59c9bd62437cc97388526ca82a4a71195af95ca20bf38e465b948ac84363bed7",
+  "project/design_02/report.json": "c6b723d4060b234594e561d4dec211e1456a98509bb31e0f9e305dde436a05bf",
+  "project/project.json": "026f3df5876ad4c134e30f0ba047a314f82c1dd7d2b18c92b35b2cfb17572999",
+  "restored.checkpoint.json": "026f3df5876ad4c134e30f0ba047a314f82c1dd7d2b18c92b35b2cfb17572999",
+  "restored.process.json": "541e6fe06ffe604256e3712dd1055e668956e2373f480ad82ee48fb84edfc13a",
+  "restored.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "restored.stdout": "06430e03c96ee817c8a935d68fc46bcd43969bee747d6c53bf42a1aaebd35e42"
+ }
+}

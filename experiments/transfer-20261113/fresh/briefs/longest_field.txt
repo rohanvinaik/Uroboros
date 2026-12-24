@@ -1,0 +1,3 @@
+Implement longest_field(text: str) -> int.
+
+Input may be any Python string. Split conceptually at unescaped commas. A backslash escapes only a comma or another backslash; discard the escape backslash and keep the escaped character. Preserve empty fields, spaces, Unicode and all other characters. Empty text has one empty field. Raise ValueError for any other escape or a trailing backslash. Return the length of the longest decoded field, measured in Python string characters as an exact int.

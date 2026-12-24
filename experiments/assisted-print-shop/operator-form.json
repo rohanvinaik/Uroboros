@@ -1,0 +1,124 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "press.py",
+  "doc": "Count the whole sheets needed for a postcard order.",
+  "objects": [],
+  "imports": [],
+  "test_imports": [
+    "from press import sheets"
+  ],
+  "body": [
+    {
+      "function": "sheets",
+      "doc": {
+        "prose": "We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.",
+        "operations": [
+          {
+            "category": "ARITHMETIC",
+            "what": "number of whole sheets consumed"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_sheets():\n    assert sheets(0) == 0\n    assert sheets(1) == 1\n    assert sheets(17) == 1\n    assert sheets(18) == 2\n    assert sheets(51) == 3\n",
+        "covers": [
+          {
+            "category": "ARITHMETIC",
+            "subject": "sheets",
+            "range": "empty, partial, full and overflow"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "sheets",
+            "operator": "const",
+            "range": "different orders require different quantities"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "postcards"
+              }
+            ]
+          }
+        },
+        "code": [
+          {
+            "_type": "Return",
+            "value": {
+              "$slot": "result"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "result": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "BinOp",
+            "Constant",
+            "UnaryOp",
+            "IfExp",
+            "Compare"
+          ],
+          "operator": [
+            "Add",
+            "Sub",
+            "Mult",
+            "FloorDiv",
+            "Mod"
+          ],
+          "expr_context": [
+            "Load"
+          ],
+          "unaryop": [
+            "USub"
+          ],
+          "cmpop": [
+            "Eq",
+            "Gt",
+            "Lt"
+          ]
+        }
+      },
+      "domain": "postcards >= 0",
+      "premises": {
+        "status": "proposed",
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "print-shop-operator-01"
+        },
+        "inputs": {
+          "postcards": "int"
+        },
+        "rules": [],
+        "relations": [
+          {
+            "id": "cover",
+            "when": [],
+            "holds": "17 * result >= postcards",
+            "clause": "The pulled sheets must fit the whole order."
+          },
+          {
+            "id": "minimal",
+            "when": [],
+            "holds": "17 * (result - 1) < postcards",
+            "clause": "Even one extra postcard means starting another sheet; pull only the sheets needed."
+          }
+        ]
+      }
+    }
+  ]
+}

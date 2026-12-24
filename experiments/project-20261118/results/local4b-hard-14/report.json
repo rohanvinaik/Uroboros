@@ -1,0 +1,93 @@
+{
+  "format": "uroboros.stage20-campaign/1",
+  "started": "2026-11-19T06:13:52.757049+00:00",
+  "outcome": "unresolved_restored",
+  "acceptance": {
+    "first": {
+      "outcome": "unmeasured"
+    },
+    "restored": {
+      "outcome": "unmeasured"
+    }
+  },
+  "cost_scope": "Translation call records and per-attempt line telemetry only. Missing or partial counters do not measure total generation cost.",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "source_sha256": "900cb81ce9b4ed4f575f660834375315079fb71785d25fcd475397eda8d72506",
+  "command": [
+    "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/129-parser-design-probe/Uroboros/.venv/bin/uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "project",
+    "--from-brief",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/129-parser-design-probe/Uroboros/experiments/project-20261118/brief.txt",
+    "--out",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-hard-14/project",
+    "--design-budget",
+    "2",
+    "--ceiling",
+    "2",
+    "--inquiry-budget",
+    "2",
+    "--learning-budget",
+    "2"
+  ],
+  "first": {
+    "outcome": "unresolved",
+    "code": "project:proposal_unavailable",
+    "restored": false,
+    "checkpoint": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-hard-14/project/project.json"
+  },
+  "designs": [
+    {
+      "design": "design_00",
+      "decision": "project:proposal_unavailable",
+      "outcome": "unresolved",
+      "stage": "proposal",
+      "translation_calls": [
+        {
+          "operation": "project_translation",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation:5ef6d73dab1b415ab6ff326b84fe0d19"
+          },
+          "outcome": "failed",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "context": {
+                  "prompt_bytes": 5076,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "line": {},
+      "unit": null,
+      "parent": null,
+      "assembly": null,
+      "integration": null
+    }
+  ],
+  "restored": {
+    "outcome": "unresolved",
+    "code": "project:proposal_unavailable",
+    "restored": true,
+    "checkpoint": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-hard-14/project/project.json"
+  },
+  "restoration": {
+    "historical_result": true,
+    "checkpoint_unchanged": true,
+    "network": "denied",
+    "first_sha256": "b8158439c13704b7d532fbd24b1a15cb090ade3b1f49a73dade0fc60f2f0da9a",
+    "restored_sha256": "b8158439c13704b7d532fbd24b1a15cb090ade3b1f49a73dade0fc60f2f0da9a"
+  },
+  "basis_stable": true,
+  "finished": "2026-11-19T06:16:56.155519+00:00"
+}

@@ -1,0 +1,64 @@
+{
+  "standing": "retrospective controlled replay on the frozen level-four public obligations",
+  "archive_build": "integer_container/L4/build/",
+  "brief_sha256": "2f5a76103ae27b097b92423460f372f77e326d1e0158f5de7a5e9b97a78e203c",
+  "contract_sha256": "51998409c89b13c7271acd09b07301ffccd67c90cc3a729fa5d1300453b35ea7",
+  "observer_sha256": {
+    "interface_observer.py": "f37baa97497d986bc0a3a2571f9af41dfd4f42933cab335e71d66ed6958782bc",
+    "receiver_changes.py": "34d1e791a7afdf61cd235f9de5d2bac3ad6553059882871dc5fd5c8f6e78bb64"
+  },
+  "obligations": 73,
+  "original_endpoint_rows_match_after_relocating_tracebacks": true,
+  "cells": [
+    {
+      "delete_at_from": 3,
+      "restore_from": 3,
+      "source_sha256": "eebace7c9712992f202e248951deca5ccd6bd1aa47e7232134bef9b9e5597884",
+      "passed": 68,
+      "gained_vs_attempt_03": [],
+      "lost_vs_attempt_03": []
+    },
+    {
+      "delete_at_from": 3,
+      "restore_from": 5,
+      "source_sha256": "cc6191f51d6bd2d28ac74aebaf0b307e89b0c16dc2cfc8018c6eb32fbeda5187",
+      "passed": 73,
+      "gained_vs_attempt_03": [
+        "history:3:7",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_recalculates_ttl",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_07_restore_same_backup_twice",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_09_mixed_operations_1",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_10_mixed_operations_2"
+      ],
+      "lost_vs_attempt_03": []
+    },
+    {
+      "delete_at_from": 5,
+      "restore_from": 3,
+      "source_sha256": "387f2261ab98b4457e388ea5f3f055c91429368bdfc263d9c9f3fb61fbb0dc9a",
+      "passed": 66,
+      "gained_vs_attempt_03": [],
+      "lost_vs_attempt_03": [
+        "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+        "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy"
+      ]
+    },
+    {
+      "delete_at_from": 5,
+      "restore_from": 5,
+      "source_sha256": "5f7f12e86c2db5eda7882b0955377b5f734c1f6ce39ce432ee4b8db8f6c597ca",
+      "passed": 71,
+      "gained_vs_attempt_03": [
+        "history:3:7",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_recalculates_ttl",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_07_restore_same_backup_twice",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_09_mixed_operations_1",
+        "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_10_mixed_operations_2"
+      ],
+      "lost_vs_attempt_03": [
+        "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+        "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy"
+      ]
+    }
+  ]
+}

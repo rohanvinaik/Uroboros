@@ -1,0 +1,60 @@
+{
+ "source_revision": "bed2cffbe09ec16536f73126a1d93f13344e1496",
+ "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+ "evidence_sha256": "63008584dbba0a9663a6ff64881a172c07e4ed44d59867e1322e01e2d698102c",
+ "files": {
+  "basis-after.json": "c66e2092be19af3c3fe66fb0c0f74228bd67edeb22c5efbfb05e08e8b8d12d22",
+  "basis-before.json": "c66e2092be19af3c3fe66fb0c0f74228bd67edeb22c5efbfb05e08e8b8d12d22",
+  "first-live.request.json": "503cb2ec062acc9fe00b63012d2fc7c2ea8748debb1647774e896b14adf03995",
+  "historical-trial.json": "04d67621acfbd0ad88586c10aae224206b405e9ddb2b46faea54a942630425fc",
+  "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+  "offline-prefix/behavior-inquiries.json": "e8473eb8f0d0e3e0618bd082d9ebb367136acf693ed7c280e6583a6f794800d5",
+  "offline-prefix/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "offline-prefix/calls.json": "7cb28481ef6f9358ccdf8cb38c0e20e8f49934e7eeaa9875783722af5eb95d9c",
+  "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+  "probe.json": "d4b94a802a647ad4376fc892537ef467ee27d1ef2a88925be2f1bdf91a9abab3",
+  "translation/behavior-inquiries.json": "d0bd1d9fdec7ac6ca5a39949b7c5ccb964655eb8312045adba60c3cd4a27130f",
+  "translation/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "translation/calls.json": "bace82cbd73ac5e829b8537d090257c9d42c80080192cab10efb39ef93686ca0",
+  "translation/report.json": "39577d69145ba1f3fce19e6b40e896782387476fafab0fb97b8bee31bb34150a",
+  "wire/call_0000.json": "871f058112817a4c151c8118f8a3b97ea472353edb2f74681e9930f5311ab5ff",
+  "wire/call_0001.json": "2682e5ae03cc70aa83812d76a0b1d48bf7f2d2bc2cb255f2e01396e8d413f5fc",
+  "wire/call_0002.json": "cf2e3ae04c2e84da82280efb8a2c5be70a4346accb2e6813a23aca63b3862bb5",
+  "wire/call_0003.json": "10f46b216dd0cdf740d028ece0b67b00c933128b529f0401450197644e15c846",
+  "wire/capture.json": "2f66850d135390581236db30bf3670c14edf3b4f0a5382f618d523980519ebe6"
+ },
+ "status": "completed",
+ "model_calls": 4,
+ "trial_archive_sha256": "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081",
+ "refused_definition_sha256": "6fad7fa3fdc7eb070ce7e267a4e4cc4ae04d296ee3d256b0fee63046ba40b90d",
+ "retry_outcome": "experiment",
+ "final_construction": {
+  "operation": "project_behavior_formula",
+  "seat": "admitted",
+  "selection": {
+   "outcome": "express",
+   "refuse_when": [
+    "not ascii_decimal(text, 1)",
+    "ascii_decimal(text, 2)",
+    "ascii_decimal(text, 3)",
+    "split_count(text, ':', 2) != 2",
+    "component(text, ':', 0) > component(text, ':', 1)"
+   ],
+   "result": "ascii_decimal(component(text, ':', 1)) - ascii_decimal(component(text, ':', 0))"
+  },
+  "identity": {
+   "kind": "model",
+   "model": "qwen3.5:4b",
+   "call": "project_behavior_formula:c147f077a7634ec2b47cd14d0a14f554"
+  }
+ },
+ "withdrawal": {
+  "initial": "redesign",
+  "evidence_route": "python_without_runtime_observation",
+  "final_scoped_choice": "express",
+  "disposition": "changed_to_replacement"
+ },
+ "translation": "project:semantic_residual",
+ "delivery": "unmeasured",
+ "request_sha256": "b411b6d4d26b9d7b0007ce29a4e869984670ef68cdcea4564fafda5416022f48"
+}

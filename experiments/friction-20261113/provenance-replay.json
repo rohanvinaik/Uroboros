@@ -1,0 +1,400 @@
+{
+  "format": "uroboros.stage23.provenance-replay/1",
+  "status": "completed",
+  "scope": "Exact historical same-brief candidate and original three-rule seed; current working observer and current destination premises. No contract/reply alpha edit, no algorithm edit, no model generation, no Detective verdict, no timing or live-benefit claim.",
+  "script": {
+    "path": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-schema-backend/replay_provenance.py",
+    "sha256": "38f91f15eccf6d0e8db1c02fe5fa11ecccfb175ab7f94c6e64c462cc3f08f393"
+  },
+  "source": {
+    "head": "41d09b8773f1dbb33b046d6ba0fd09e03eb832ef",
+    "working_module_sha256": {
+      "uroboros/harness/contract.py": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e",
+      "uroboros/harness/design.py": "c82e04a8f4760399b1686f766da99889fa0499a100a1be51d24058eada93e3ec",
+      "uroboros/harness/inquiry.py": "21720462269d5451e2e54cd40b0957baeb43ac06e48edcb3eb9e540c81eaaab0",
+      "uroboros/harness/learning.py": "72cb5fb71006cf45971426860e5ebd02f886b3b8096f682ff9c47b8d64b7d4e8",
+      "uroboros/harness/learning_inquiry.py": "0b963991183f4f5429470034d74ccd395101dbb8e639e10f16b768d6fc055c25",
+      "uroboros/harness/observer_bindings.py": "3ea396cc5009b45c278c7785a141fbd9f2770966fe9afa3fb9d59aa2f668c7f5",
+      "uroboros/harness/premises.py": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462"
+    },
+    "stable_during_replay": true,
+    "head_is_not_working_tree_identity": true
+  },
+  "inputs": {
+    "contract": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/contract.json",
+      "sha256": "7f91353494cc1c6cdb39ccec12e5602f9d4c301e2329574c929e5e9c25b22e75",
+      "bytes": 18975
+    },
+    "calls": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "sha256": "5521ca13f90980835437c9739665a94b52fc90fb957b7c38df9ab5c056459075",
+      "bytes": 34560
+    },
+    "seed": {
+      "path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/learning-memory.json",
+      "sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+      "bytes": 44228
+    }
+  },
+  "writer_reply": {
+    "row": 0,
+    "field": "reply",
+    "raw_sha256": "32500e247ba983447520e0e44de07dbb6ceeb8af8e313d3fff60d4833ababc82",
+    "candidate_key": "{\"holes\":{\"empty\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Constant\",\"value\":1}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"extended\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}},\"op\":\"Add\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}}]},\"fresh\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}]},\"invalid\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"joins\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]}}}"
+  },
+  "seed_rules": [
+    "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+    "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+    "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+  ],
+  "points": [
+    "run_length_encode(values=[4, 4, 7, 4])",
+    "run_length_encode(values=[5, 6, 5, 6])",
+    "run_length_encode(values=[1])"
+  ],
+  "observations": [
+    {
+      "call": "run_length_encode(values=[4, 4, 7, 4])",
+      "result": {
+        "status": "observed",
+        "record": {
+          "id": "observation:a36ec1266eaa16fa358f0103001d93da3a5b04cb31d160f9dc2f66ebc4d862f7",
+          "call": "run_length_encode(values=[4, 4, 7, 4])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "748703a73d65702498a86638a4be32bae19bef9205fac221aad18a77a155d426",
+            "rendered_sha256": "23be863017874d1235c3d9b5a42683bd6bf30ba8a719f1eabc7338496b1a57dc",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "call": "run_length_encode(values=[5, 6, 5, 6])",
+      "result": {
+        "status": "observed",
+        "record": {
+          "id": "observation:b1cc875e2f8a27ca8f4f97dc9db79fe61f0a6c41a23e7a0f9c3a96c850fdf387",
+          "call": "run_length_encode(values=[5, 6, 5, 6])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "1a504258c59ac1eb1326e4ce8e2d7b811b1c51b8fdf93b30a2f6d2d8e05675e9",
+            "rendered_sha256": "f5de4f98788c33fe8022348f5ae69966531ddc377c075434b6410c5ea59bb8e2",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "call": "run_length_encode(values=[1])",
+      "result": {
+        "status": "observed",
+        "record": {
+          "id": "observation:125608abcd2aab2967bb544c48dc51c2b69991dd8cd7421ffa2180f5d986d389",
+          "call": "run_length_encode(values=[1])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[1])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[1])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "7404455e852187b1f6adb7a58f0be3c17ddfc8e3c4ef00f2cb412a06590e0dc8",
+            "rendered_sha256": "0d687f3e7ef27fcdfde0c40ea072296fb43567fba3861d947c8bff0993c6a5b3",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "check": {
+    "status": "contradicts",
+    "candidate_key": "{\"holes\":{\"empty\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Constant\",\"value\":1}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"extended\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}},\"op\":\"Add\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}}]},\"fresh\":{\"_type\":\"Tuple\",\"ctx\":\"Load\",\"elts\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}]},\"invalid\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_1\"}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]},\"joins\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Subscript\",\"ctx\":\"Load\",\"slice\":{\"_type\":\"Constant\",\"value\":-1},\"value\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"merged\"}}],\"left\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"_design_fields_0\"},\"ops\":[\"Eq\"]}}}",
+    "applicable_rules": [
+      {
+        "rule": "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+        "call": "run_length_encode(values=[4, 4, 7, 4])"
+      },
+      {
+        "rule": "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+        "call": "run_length_encode(values=[5, 6, 5, 6])"
+      },
+      {
+        "rule": "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e",
+        "call": "run_length_encode(values=[1])"
+      }
+    ],
+    "checks": [
+      {
+        "rules": [
+          "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7"
+        ],
+        "call": "run_length_encode(values=[4, 4, 7, 4])",
+        "status": "contradicts",
+        "record": {
+          "id": "observation:a36ec1266eaa16fa358f0103001d93da3a5b04cb31d160f9dc2f66ebc4d862f7",
+          "call": "run_length_encode(values=[4, 4, 7, 4])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "judgment": {
+          "verdict": "contradicts:relation:returns",
+          "expected": "!=raises:TypeError",
+          "clause": "Outside its refusals, it returns.",
+          "by": [
+            "returns"
+          ]
+        },
+        "check": "checked",
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "748703a73d65702498a86638a4be32bae19bef9205fac221aad18a77a155d426",
+            "rendered_sha256": "23be863017874d1235c3d9b5a42683bd6bf30ba8a719f1eabc7338496b1a57dc",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "rules": [
+          "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db"
+        ],
+        "call": "run_length_encode(values=[5, 6, 5, 6])",
+        "status": "contradicts",
+        "record": {
+          "id": "observation:b1cc875e2f8a27ca8f4f97dc9db79fe61f0a6c41a23e7a0f9c3a96c850fdf387",
+          "call": "run_length_encode(values=[5, 6, 5, 6])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "judgment": {
+          "verdict": "contradicts:relation:returns",
+          "expected": "!=raises:TypeError",
+          "clause": "Outside its refusals, it returns.",
+          "by": [
+            "returns"
+          ]
+        },
+        "check": "checked",
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "1a504258c59ac1eb1326e4ce8e2d7b811b1c51b8fdf93b30a2f6d2d8e05675e9",
+            "rendered_sha256": "f5de4f98788c33fe8022348f5ae69966531ddc377c075434b6410c5ea59bb8e2",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "rules": [
+          "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+        ],
+        "call": "run_length_encode(values=[1])",
+        "status": "contradicts",
+        "record": {
+          "id": "observation:125608abcd2aab2967bb544c48dc51c2b69991dd8cd7421ffa2180f5d986d389",
+          "call": "run_length_encode(values=[1])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "judgment": {
+          "verdict": "contradicts:relation:returns",
+          "expected": "!=raises:TypeError",
+          "clause": "Outside its refusals, it returns.",
+          "by": [
+            "returns"
+          ]
+        },
+        "check": "checked",
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[1])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[1])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "7404455e852187b1f6adb7a58f0be3c17ddfc8e3c4ef00f2cb412a06590e0dc8",
+            "rendered_sha256": "0d687f3e7ef27fcdfde0c40ea072296fb43567fba3861d947c8bff0993c6a5b3",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "residuals": []
+  },
+  "assertions": {
+    "input_bytes_unchanged": true,
+    "parsed_inputs_unchanged": true,
+    "manual_alpha_edits": 0,
+    "live_model_call_attempts": [],
+    "actual_observations": 3,
+    "destination_contradictions": 3,
+    "unknown_or_unobserved": 0
+  }
+}

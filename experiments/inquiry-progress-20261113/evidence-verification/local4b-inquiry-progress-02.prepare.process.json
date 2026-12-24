@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+    "-B",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/archive_run.py",
+    "prepare",
+    "--source",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-02",
+    "--out",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/evidence/local4b-inquiry-progress-02",
+    "--receipt",
+    "progress.json",
+    "--status",
+    "drifted",
+    "--tracked-root",
+    "experiments/inquiry-progress-20261113/evidence/local4b-inquiry-progress-02",
+    "--context-manifest",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/manifest.json"
+  ],
+  "cwd": "/Users/rohanvinaik/tools/Uroboros",
+  "exit": 0,
+  "stdout": "evidence-verification/local4b-inquiry-progress-02.prepare.stdout.json",
+  "stderr": "evidence-verification/local4b-inquiry-progress-02.prepare.stderr.txt"
+}

@@ -1,0 +1,8 @@
+{
+  "status": "verified",
+  "immutable_files": 26,
+  "original_package_files": 25,
+  "original_manifest_pins": 23,
+  "original_files_compared": 25,
+  "scope": "static bytes and receipt consistency only; no model, product or generated-code execution"
+}

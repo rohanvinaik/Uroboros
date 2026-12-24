@@ -1,0 +1,67 @@
+{
+ "stage": "16-public-design-locals-r2",
+ "commit": "6b1e54c3914d061b4910e7f86e991797eaaae6c1",
+ "tree": "69f9c8d9813d54eba7cb93448a83b521da66a3de",
+ "started_utc": "2026-11-13T05:11:19.792750+00:00",
+ "outcome": "passed",
+ "checks": [
+  {
+   "argv": [
+    "uvx",
+    "ruff",
+    "check",
+    "tests/test_design.py",
+    "tests/test_design_learning.py",
+    "uroboros/harness/design.py"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "ruff.log"
+  },
+  {
+   "argv": [
+    "bash",
+    "scripts/ci_local.sh"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "gate.log"
+  },
+  {
+   "argv": [
+    "uv",
+    "run",
+    "--no-sync",
+    "python",
+    "-c",
+    "import pathlib,uroboros; assert pathlib.Path(uroboros.__file__).resolve().parent == pathlib.Path.cwd()/'uroboros'; print(uroboros.__file__)"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "import-origin.log"
+  },
+  {
+   "argv": [
+    "uvx",
+    "ty",
+    "check",
+    "uroboros/harness"
+   ],
+   "exit": 1,
+   "required": false,
+   "log": "types.log"
+  },
+  {
+   "argv": [
+    "git",
+    "diff",
+    "--check"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "diff-check.log"
+  }
+ ],
+ "source_unchanged": true,
+ "finished_utc": "2026-11-13T05:18:02.673935+00:00"
+}

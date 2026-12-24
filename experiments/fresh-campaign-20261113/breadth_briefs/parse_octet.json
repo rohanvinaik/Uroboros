@@ -1,0 +1,13 @@
+{
+  "path": "parse_octet.py",
+  "doc": "Implement parse_octet(text: str) -> int. The input is a string. A valid value contains one to three ASCII decimal digits and represents an integer from 0 through 255 inclusive. Leading zeroes are valid. Return the exact integer represented by the digits. Raise ValueError for all other strings. Raise TypeError for an input whose type is not exactly str.",
+  "functions": [
+    {
+      "name": "parse_octet",
+      "prose": "The input is a string. A valid value contains one to three ASCII decimal digits and represents an integer from 0 through 255 inclusive. Leading zeroes are valid. Return the exact integer represented by the digits. Raise ValueError for all other strings. Raise TypeError for an input whose type is not exactly str.",
+      "inputs": {
+        "text": "str"
+      }
+    }
+  ]
+}

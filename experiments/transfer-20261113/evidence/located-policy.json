@@ -1,0 +1,100 @@
+{
+  "format": "uroboros.located-policy-evidence/1",
+  "archive": "located-policy.tar.gz",
+  "archive_sha256": "11aa415fbdbf9262ba768d3c83180170fb08e28a9ecb30cafe0235d4cb1e2797",
+  "counts": {
+    "records": 30,
+    "same": 30,
+    "changed": 0,
+    "unmeasured": 0,
+    "unique_sources": 12
+  },
+  "live_model_calls": 0,
+  "candidate_runtime_calls": 0,
+  "files": {
+    ".detective/transfer-donors/local4b-donors-01/donors/character_count/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 70941,
+      "sha256": "86d7126191d5b9b88546cac9885b0d2c1853b0e797831e57c9f028e8091a9b2d"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/list_length/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 68484,
+      "sha256": "32d2fd946fc28b1b7db63012fb568d2eb08432d627bcb8c79d5041aa2b1962eb"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/merge_intervals/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 112946,
+      "sha256": "304dfb97e262ad741d7a0102dbd14ac52ebc783a2a9cd033829e974200ba0d47"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/merge_intervals/project/attempt_00/inquiry_02/inquiry.json": {
+      "bytes": 141985,
+      "sha256": "44c1b19684a6256f9e49f2f6c7f675da4bfeaf783d32f67c7325cbea69861718"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/merge_intervals/project/attempt_01/inquiry_01/inquiry.json": {
+      "bytes": 112496,
+      "sha256": "b86dae1ab8152150868b38d7fe0f6ee68609b7c28154775df654c97ae7d610f3"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/merge_intervals/project/attempt_01/inquiry_02/inquiry.json": {
+      "bytes": 166640,
+      "sha256": "0fe332c11176aa6fb9e3780892bd823dd36e59650f79533d8ea09080ed04a1ea"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/run_length_encode/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 101381,
+      "sha256": "01a506aa16e3f2f5270525ddb86f5c1521801ca3ccdc8996e9dc2683c7d4c810"
+    },
+    ".detective/transfer-donors/local4b-donors-01/donors/split_escaped/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 122795,
+      "sha256": "05ff61b63b2d1681a677a467f803bc5dbfd3405efa6fd05aa00f6be45487f716"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/character_count/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 73343,
+      "sha256": "c614efe3c58fc49a38a8ea538f90367c34cc4c2f0671b9aa261f6a3529c8afe1"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/list_length/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 70920,
+      "sha256": "b2fbf3dcf29e26805e9ae0cc1de17607c60138f7e0c69539ba150e3fc1c763d0"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/merge_intervals/project/attempt_00/inquiry_02/inquiry.json": {
+      "bytes": 116352,
+      "sha256": "f57928d99a6cc6c2a51d276d246f6e2850e53a0d63c193326bc71fa5c812f8e6"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/merge_intervals/project/attempt_01/inquiry_01/inquiry.json": {
+      "bytes": 114765,
+      "sha256": "099e2de3eb9a7eab77ee1e8ef8293c844991be114f421f8c65db73839e2cd75c"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/merge_intervals/project/attempt_01/inquiry_02/inquiry.json": {
+      "bytes": 168972,
+      "sha256": "a1274988063d288018be7b73eaf5eadb1fd2c731fbfb67913c1cd9d1c33062d0"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/run_length_encode/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 104314,
+      "sha256": "0bb7bf1c3246f705cc017ae8f52e3b467e07bf80b5b28f738c8a69094284a479"
+    },
+    ".detective/transfer-donors/local4b-donors-02/donors/split_escaped/project/attempt_00/inquiry_02/inquiry.json": {
+      "bytes": 132412,
+      "sha256": "3441a1bd0aa8abf2a2340e44cb1c2ff8323a124b13759dcf9d3ad1008d196bf1"
+    },
+    ".detective/inquiry-policy-diagnostics/parity.json": {
+      "bytes": 72238,
+      "sha256": "a167fbf96854169f9c0e7ae2515693f73ea642e0ad0becd444f6bb40fc4aa7be"
+    },
+    ".detective/inquiry-policy-diagnostics/compare.py": {
+      "bytes": 3804,
+      "sha256": "93556a914f4431c458ea1cbebb8a00856c369fd0a0c3f4176a371c1c0a78b625"
+    },
+    ".detective/inquiry-policy-diagnostics/before-inquiry.py": {
+      "bytes": 60605,
+      "sha256": "51b9d0972c535467bad312c5e705bfee2c7393562c063047621d8ce661efa3c8"
+    },
+    "uroboros/harness/inquiry.py": {
+      "bytes": 64308,
+      "sha256": "73b4b478c49d6c5748b3ce184424588a44fa1c0c708bdc5e75347c7ef4b56934"
+    },
+    "uroboros/harness/inquiry_candidate.py": {
+      "bytes": 18415,
+      "sha256": "2fce413fcab0cea00df81889f61e10e879a633ac54be4c247a160ec437f373b1"
+    },
+    "tests/test_inquiry_diagnostics.py": {
+      "bytes": 9121,
+      "sha256": "96d0de20f5d85d4bf6293e09f986b9b5cc4350fc81bc2e21f4352c8919b178fe"
+    }
+  }
+}

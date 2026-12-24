@@ -1,0 +1,1 @@
+Write a function named offset with one integer parameter x. The result is x plus 7.

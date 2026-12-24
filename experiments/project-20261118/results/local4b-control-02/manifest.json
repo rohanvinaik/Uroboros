@@ -1,0 +1,26 @@
+{
+ "source_revision": "3aae43a16c704c4832290d5b6f19fc0297651c93",
+ "evidence_sha256": "0890782bea8019950591b009b76cf9df097964a451ebae372c2966ff136076c8",
+ "files": {
+  "basis-after.json": "520382dea896b5f3695e03b5dd170b335de50b67e75bcbde51cbc5605c3ea3cf",
+  "basis-before.json": "520382dea896b5f3695e03b5dd170b335de50b67e75bcbde51cbc5605c3ea3cf",
+  "campaign.json": "04258a0705b64b232b6911d40dfeeb618a6a5a72cd69daaac3f64bbdd84fa190",
+  "first.checkpoint.json": "f14cde59ea7f0a9f6055b7df0b16760467788fb4c0e6dee60e5c5b2db2b0ac03",
+  "first.process.json": "f4adca08c1763eb3242e66269043dfd7f8b0006e4e8448a02e42784b821a4011",
+  "first.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "first.stdout": "ea79e32b7d0e02ba18f79784bb4048708c83a73cd51efcbd33b60916194bdb9e",
+  "project/.controller.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "project/brief.txt": "af5f61be666c14a2964fd352eb7c5c032565647bfd5f853c2785a42dd7e015d8",
+  "project/design_00/calls.json": "b9686df316afa05badb7268089f54f9779ddd725d472f2b0359be3c251c87db5",
+  "project/design_00/report.json": "e74b99de203f2fe1ce5b77fbab2550c1c76ba8b4e78f1389b267c72e7ffa00a9",
+  "project/design_01/calls.json": "bc44b4afb15eaecc8d00e90b67066e5996f651b7dac47a5fa1fc5ef2da0c8ded",
+  "project/design_01/report.json": "cf975201a7891a569f95c6d3ec22af2ab62e9246d7c6225acc7a01314cb8ef6e",
+  "project/design_02/calls.json": "8449c8c9c9b1af2efba2897cea1c22c31f2f12836b673c3e71a856a7435d8a4d",
+  "project/design_02/report.json": "675b76dcc893d9a8fead14ce31505ef4c9ea35ae9a87f5bb1e965ee292b33ee6",
+  "project/project.json": "f14cde59ea7f0a9f6055b7df0b16760467788fb4c0e6dee60e5c5b2db2b0ac03",
+  "restored.checkpoint.json": "f14cde59ea7f0a9f6055b7df0b16760467788fb4c0e6dee60e5c5b2db2b0ac03",
+  "restored.process.json": "3fc83461b4253617aa759f4e6e281ae2a138bf0049e077c1292ea9fae7939bf6",
+  "restored.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "restored.stdout": "96c40693781922637b8536cb7e5e2ac3d9884afca58505a6d3a2504d4e3daedb"
+ }
+}

@@ -1,0 +1,236 @@
+{
+  "status": "verified",
+  "scope": "Recorded unchanged sources, fresh bounded runtime/destination-premise checks, scripted selections only; no live model benefit or delivery claim.",
+  "inputs": {
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-02/recipients/15-field_lengths-sham/project/attempt_00/inquiry_01/inquiry.json": "c94a43982a2386ff769163b7a10d312c5849c421278b741c1a9bf602f22a5150",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-02/recipients/15-field_lengths-sham/project/attempt_00/round_00/contract.json": "05e03f0bdfd0eced431d003a4a9254f964636b68c15a13a5b120c4c082958b85",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-02/recipients/15-field_lengths-sham/project/learning-original.json": "4d49cebed3fd39b8e8a2f5a0feb7ab7bbdaf7e2407c681db2f1e9ccf5ba5640d",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-02/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/inquiry.json": "f4b88e29cb722a020b0f15b4cb9b420623f8dcbcb81583381280c02dba6815f0",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-02/recipients/17-field_lengths-relevant/project/attempt_00/round_00/contract.json": "05e03f0bdfd0eced431d003a4a9254f964636b68c15a13a5b120c4c082958b85",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-02/recipients/17-field_lengths-relevant/project/learning-original.json": "f4c357d456c8786d17acf4ab77cd2aa46c2fdaa9b5c13317a7b515a884973f78"
+  },
+  "sources": {
+    "uroboros/harness/inquiry.py": "345bb56ee8ba1df0f372f329a54da32adc9556d7cb3bddca2dce1f2a8196aec3",
+    "uroboros/harness/inquiry_learning.py": "291d2a8f03fb86426ddf75726aee9a667859e20cabbae2e86fae1a6e6b6a3c05",
+    "uroboros/harness/line.py": "747afaf49e97febe435be1a2456abf6514e04f79cb3cce8c1bf15e241bb6385c",
+    "uroboros/harness/learning.py": "72cb5fb71006cf45971426860e5ebd02f886b3b8096f682ff9c47b8d64b7d4e8",
+    "uroboros/harness/inquiry_candidate.py": "6536c6fb748cd250b6b58501ba8180e2f34685a64c015c9fd32badbafa9e21e0",
+    "uroboros/harness/premises.py": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462"
+  },
+  "cases": [
+    {
+      "arm": "sham",
+      "source_sha256": [
+        "36a744c67a5406417b2233c752f3b7a3b8b09b37f44c19a735f64cccdece2daf",
+        "36a744c67a5406417b2233c752f3b7a3b8b09b37f44c19a735f64cccdece2daf"
+      ],
+      "recorded_revision_mapping": [
+        {
+          "field": "revision_of",
+          "old": "hypothesis:1ab8741dd6dafb816d62455c98a2e4de206f71549a2bfd618314f9028aec7fef",
+          "new": "hypothesis:e02b338a6eb270da1abab57d5a1a6e649526b3b9f8375456a8a5fb9d98e4a18d"
+        }
+      ],
+      "model_calls": 0,
+      "scripted_wire_calls": 2,
+      "budget": 2,
+      "runtime_checks": 3,
+      "candidate_checks": 1,
+      "point_statuses": [
+        "contradicts",
+        "contradicts",
+        "contradicts"
+      ],
+      "status": "budget_exhausted",
+      "residuals": [
+        "inquiry:budget_exhausted",
+        "inquiry:learning_candidates_rejected"
+      ],
+      "feedback": {
+        "standing": "fresh_destination_checks",
+        "contract_digest": "267c890bb6793c9d21428369614b64f1245eddf0d56ff3cc359236649a1bde35",
+        "ledger_digest": "200939e1f3309ad1e04c58ced044479317bc9658bba9d37d3b9fe12c70e0ea1c",
+        "counterexamples": [
+          {
+            "candidate_sha256": "0d99ae3a48ed5c36f28ef7d682c1c6ee49e952d48103c7d3ae3251d887f13ca8",
+            "source": "def field_lengths(text: str) -> list:\n    result = []\n    i = 0\n    n = len(text)\n    while i < n:\n        if text[i] == ',':\n            result.append(0)\n            i += 1\n        elif text[i] == '\\\\':\n            if i + 1 >= n or text[i + 1] not in (',', '\\\\'):\n                raise ValueError('Invalid escape')\n            i += 2\n        else:\n            result.append(1)\n            i += 1\n    return result",
+            "provenance": {
+              "basis": "6b64985483b65379ead7c10ca51dfd76e9b39336405f7cf79d8df48f896cb037",
+              "experiment": "0bb3e5224d6abf78d127e67271244bf89632894d6f55c92a24c3c1d109277704",
+              "origin": {
+                "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-learning-revision/replay-03/sham/inquiry.json",
+                "episode": 0
+              },
+              "operation": "compile",
+              "observation_status": "compiled",
+              "local_names": {
+                "result": "a"
+              }
+            },
+            "points": [
+              {
+                "input": "field_lengths(text='abcdefg')",
+                "observed": {
+                  "returns": "[1, 1, 1, 1, 1, 1, 1]"
+                },
+                "expected": "[7]",
+                "deciding_premise": {
+                  "verdict": "contradicts:relation:definition",
+                  "expected": "[7]",
+                  "clause": "The result is exactly the stated mathematical value.",
+                  "by": [
+                    "definition"
+                  ]
+                },
+                "rules": [
+                  "rule:7dfbca4df8b2ce41b879ae09ea76459b5031b04a9fbfe2cb609e3b2b5cd4758d"
+                ]
+              },
+              {
+                "input": "field_lengths(text='hijklmn')",
+                "observed": {
+                  "returns": "[1, 1, 1, 1, 1, 1, 1]"
+                },
+                "expected": "[7]",
+                "deciding_premise": {
+                  "verdict": "contradicts:relation:definition",
+                  "expected": "[7]",
+                  "clause": "The result is exactly the stated mathematical value.",
+                  "by": [
+                    "definition"
+                  ]
+                },
+                "rules": [
+                  "rule:604ec921d6044f9e5f90c3a9ae2ca38484189ca9053ebc55811d9006e42834c0"
+                ]
+              },
+              {
+                "input": "field_lengths(text='xyz')",
+                "observed": {
+                  "returns": "[1, 1, 1]"
+                },
+                "expected": "[3]",
+                "deciding_premise": {
+                  "verdict": "contradicts:relation:definition",
+                  "expected": "[3]",
+                  "clause": "The result is exactly the stated mathematical value.",
+                  "by": [
+                    "definition"
+                  ]
+                },
+                "rules": [
+                  "rule:66f854388dc13d9f542743dcf9853561597b12b4abd2d31f8e9520b2255fa51a"
+                ]
+              }
+            ],
+            "omitted_points": 0
+          }
+        ],
+        "omitted_candidates": 0,
+        "unresolved": [],
+        "guidance": "Each listed counterexample is a fresh observation of the displayed candidate on an exact input, judged by this contract's confirmed premises. Revise rejected source using its observed result and deciding premise within the unchanged intent and remaining selections. An empty list establishes no correctness. Compilation remains syntax evidence; unknown checks reject nothing."
+      },
+      "report": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-learning-revision/replay-03/sham/inquiry.json",
+      "next_request": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-learning-revision/replay-03/sham/next-request.json",
+      "next_request_sha256": "f04d2f64c51e80e746e1d0e5b4108fa4293a8f569f1325da0232b51ed6486fb2"
+    },
+    {
+      "arm": "relevant",
+      "source_sha256": [
+        "36a744c67a5406417b2233c752f3b7a3b8b09b37f44c19a735f64cccdece2daf",
+        "36a744c67a5406417b2233c752f3b7a3b8b09b37f44c19a735f64cccdece2daf"
+      ],
+      "recorded_revision_mapping": [
+        {
+          "field": "revision_of",
+          "old": "hypothesis:7bfa538deaec1302f46bd16bdfe18234f451640ef031875c39efe9b627206134",
+          "new": "hypothesis:01fe51751933db512901af3b641c26eb39ef0dd888c8ad7dfb78fe1b2333d25a"
+        }
+      ],
+      "model_calls": 0,
+      "scripted_wire_calls": 2,
+      "budget": 2,
+      "runtime_checks": 3,
+      "candidate_checks": 1,
+      "point_statuses": [
+        "contradicts",
+        "contradicts",
+        "compatible"
+      ],
+      "status": "budget_exhausted",
+      "residuals": [
+        "inquiry:budget_exhausted",
+        "inquiry:learning_candidates_rejected"
+      ],
+      "feedback": {
+        "standing": "fresh_destination_checks",
+        "contract_digest": "267c890bb6793c9d21428369614b64f1245eddf0d56ff3cc359236649a1bde35",
+        "ledger_digest": "1cd762d6effa5981d04009a8bf4e82ecad139fc56e74d4a57710e4e64b176dc6",
+        "counterexamples": [
+          {
+            "candidate_sha256": "0d99ae3a48ed5c36f28ef7d682c1c6ee49e952d48103c7d3ae3251d887f13ca8",
+            "source": "def field_lengths(text: str) -> list:\n    result = []\n    i = 0\n    n = len(text)\n    while i < n:\n        if text[i] == ',':\n            result.append(0)\n            i += 1\n        elif text[i] == '\\\\':\n            if i + 1 >= n or text[i + 1] not in (',', '\\\\'):\n                raise ValueError('Invalid escape')\n            i += 2\n        else:\n            result.append(1)\n            i += 1\n    return result",
+            "provenance": {
+              "basis": "6b64985483b65379ead7c10ca51dfd76e9b39336405f7cf79d8df48f896cb037",
+              "experiment": "0bb3e5224d6abf78d127e67271244bf89632894d6f55c92a24c3c1d109277704",
+              "origin": {
+                "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-learning-revision/replay-03/relevant/inquiry.json",
+                "episode": 0
+              },
+              "operation": "compile",
+              "observation_status": "compiled",
+              "local_names": {
+                "result": "a"
+              }
+            },
+            "points": [
+              {
+                "input": "field_lengths(text='a\\\\,b,c')",
+                "observed": {
+                  "returns": "[1, 1, 0, 1]"
+                },
+                "expected": "[3, 1]",
+                "deciding_premise": {
+                  "verdict": "contradicts:relation:definition",
+                  "expected": "[3, 1]",
+                  "clause": "The result is exactly the stated mathematical value.",
+                  "by": [
+                    "definition"
+                  ]
+                },
+                "rules": [
+                  "rule:15deaaecfa1c14b46fe55aca69dbd2f682ccf380f0e942bc4da05702d01b8f96"
+                ]
+              },
+              {
+                "input": "field_lengths(text='x\\\\\\\\y,')",
+                "observed": {
+                  "returns": "[1, 1, 0]"
+                },
+                "expected": "[3, 0]",
+                "deciding_premise": {
+                  "verdict": "contradicts:relation:definition",
+                  "expected": "[3, 0]",
+                  "clause": "The result is exactly the stated mathematical value.",
+                  "by": [
+                    "definition"
+                  ]
+                },
+                "rules": [
+                  "rule:0e9b08e8ad66e72ae3464434f3b2739ac2079f9122fe58956e50b7b0679d0409"
+                ]
+              }
+            ],
+            "omitted_points": 0
+          }
+        ],
+        "omitted_candidates": 0,
+        "unresolved": [],
+        "guidance": "Each listed counterexample is a fresh observation of the displayed candidate on an exact input, judged by this contract's confirmed premises. Revise rejected source using its observed result and deciding premise within the unchanged intent and remaining selections. An empty list establishes no correctness. Compilation remains syntax evidence; unknown checks reject nothing."
+      },
+      "report": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-learning-revision/replay-03/relevant/inquiry.json",
+      "next_request": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-learning-revision/replay-03/relevant/next-request.json",
+      "next_request_sha256": "1bddd3ead55209c1a3cf654a809fce783e95d6630834352f2005b8bd1495e15c"
+    }
+  ]
+}

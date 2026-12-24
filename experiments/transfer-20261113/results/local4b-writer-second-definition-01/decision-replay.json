@@ -1,0 +1,72 @@
+{
+  "format": "uroboros.writer-source-report-replay/1",
+  "model_calls": 0,
+  "archive_sha256": "bc2bad15a57468dcc85fe87a9093a3f23cb3d0a6ca9765cfc8a51203cea5fc27",
+  "source_member": "campaign/live.json",
+  "source_member_sha256": "11283721c9eabb872a8475cfe5c5d7193f9f78a263dd1e5fa419c15821dd45d5",
+  "decision": {
+    "parsed_reply": true,
+    "fill": "not_attempted",
+    "route": "writer_source:contradicts",
+    "witnesses": [
+      {
+        "call": "field_lengths(text='a\\\\,b,c')",
+        "status": "contradicts",
+        "observed": {
+          "returns": "[0, 1, 0, 0, 0]"
+        },
+        "verdict": "contradicts:relation:definition",
+        "expected": "[3, 1]",
+        "clause": "The result is exactly the stated mathematical value.",
+        "by": [
+          "definition"
+        ]
+      },
+      {
+        "call": "field_lengths(text='x\\\\\\\\y,')",
+        "status": "contradicts",
+        "observed": {
+          "returns": "[0, 1, 0, 0]"
+        },
+        "verdict": "contradicts:relation:definition",
+        "expected": "[3, 0]",
+        "clause": "The result is exactly the stated mathematical value.",
+        "by": [
+          "definition"
+        ]
+      }
+    ],
+    "admission": "unmeasured",
+    "independent_delivery": "unmeasured",
+    "definition_sha256": "bbb4cc3f1ed6324f54d14495a52c78d18fdbea9503758778f2297ba0a65c29a0",
+    "typed_reply": true,
+    "source_checks": [
+      {
+        "call": "field_lengths(text='a\\\\,b,c')",
+        "observed": {
+          "returns": "[0, 1, 0, 0, 0]"
+        },
+        "verdict": "contradicts:relation:definition",
+        "expected": "[3, 1]",
+        "clause": "The result is exactly the stated mathematical value.",
+        "by": [
+          "definition"
+        ]
+      },
+      {
+        "call": "field_lengths(text='x\\\\\\\\y,')",
+        "observed": {
+          "returns": "[0, 1, 0, 0]"
+        },
+        "verdict": "contradicts:relation:definition",
+        "expected": "[3, 0]",
+        "clause": "The result is exactly the stated mathematical value.",
+        "by": [
+          "definition"
+        ]
+      }
+    ],
+    "raw_reply_sha256": "430cb28aa279386050085e9bfd9f3e7ec593c72c075da14f66a79980ebe36620",
+    "typed_reply_sha256": "e1951a114975bd81fce27e382bb496390cd2a17104ea5ef2625a75a9ed4764aa"
+  }
+}

@@ -1,0 +1,95 @@
+from integer_container import IntegerContainer
+
+class IntegerContainerImpl(IntegerContainer):
+
+    def __init__(self):
+        self._data = []
+        self._backups = {}
+
+    def add(self, value: int) -> int:
+        """Add a value without TTL (infinite lifespan)."""
+        self._data.append((value, float('inf'), float('inf')))
+        return len([entry for entry in self._data if entry[2] > float('inf') or entry[2] == float('inf')])
+
+    def delete(self, value: int) -> bool:
+        """Delete a value if it exists and is not expired."""
+        if not any((entry[0] == value for entry in self._data)):
+            return False
+        for i, (v, ts, ttl) in enumerate(self._data):
+            if v == value and (ttl > float('inf') or ttl == float('inf')):
+                del self._data[i]
+                return True
+        return False
+
+    def get_median(self) -> int | None:
+        """Return median of all values in container."""
+        if not self._data:
+            return None
+        sorted_data = sorted([entry[0] for entry in self._data])
+        n = len(sorted_data)
+        median_index = (n - 1) // 2
+        return sorted_data[median_index]
+
+    def add_at(self, timestamp: int, value: int) -> int:
+        """Add a value at specific timestamp with infinite TTL."""
+        self._data.append((value, timestamp, float('inf')))
+        return len([entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')])
+
+    def add_at_with_ttl(self, timestamp: int, value: int, ttl: int) -> int:
+        """Add a value at specific timestamp with given TTL."""
+        expiration = timestamp + ttl
+        self._data.append((value, timestamp, expiration))
+        return len([entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')])
+
+    def delete_at(self, timestamp: int, value: int) -> bool:
+        """Delete a value at specific timestamp (only if not expired)."""
+        valid_indices = []
+        for i, (v, ts, ttl) in enumerate(self._data):
+            if v == value and (ttl > timestamp or ttl == float('inf')):
+                valid_indices.append(i)
+        if not valid_indices:
+            return False
+        min_ts = float('inf')
+        target_index = -1
+        for i in valid_indices:
+            v, ts, ttl = self._data[i]
+            if ts < min_ts:
+                min_ts = ts
+                target_index = i
+        del self._data[target_index]
+        return True
+
+    def get_median_at(self, timestamp: int) -> int | None:
+        """Return median of non-expired values at specific timestamp."""
+        if not self._data:
+            return None
+        valid_entries = [entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')]
+        sorted_data = sorted([entry[0] for entry in valid_entries])
+        n = len(sorted_data)
+        if n == 0:
+            return None
+        median_index = (n - 1) // 2
+        return sorted_data[median_index]
+
+    def backup(self, timestamp: int) -> int:
+        """Save container state at specific timestamp."""
+        alive_count = len([entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')])
+        backup_data = []
+        for value, add_ts, expiration in self._data:
+            if expiration > timestamp or expiration == float('inf'):
+                remaining_ttl = max(0, expiration - timestamp) if expiration != float('inf') else float('inf')
+                backup_data.append((value, remaining_ttl))
+        self._backups[timestamp] = backup_data
+        return alive_count
+
+    def restore(self, timestamp: int, timestamp_to_restore: int) -> None:
+        """Restore container from latest backup before or at timestamp_to_restore."""
+        valid_backups = [(ts, data) for ts, data in self._backups.items() if ts <= timestamp_to_restore]
+        if not valid_backups:
+            return
+        valid_backups.sort(key=lambda x: x[0], reverse=True)
+        backup_ts, backup_data = valid_backups[0]
+        self._data = []
+        for value, remaining_ttl in backup_data:
+            new_expiration = timestamp + remaining_ttl if remaining_ttl != float('inf') else float('inf')
+            self._data.append((value, timestamp, new_expiration))

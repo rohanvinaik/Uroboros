@@ -1,0 +1,775 @@
+{
+  "standing": "offline_projection_no_writer_call",
+  "bundle_sha256": "0bbb8000f664c8246f44e058d4d0e70ef382bbc0acb1418b0e4710cbdbde1bf0",
+  "records": [
+    {
+      "task": "in_memory_database",
+      "level": 4,
+      "attempt": 1,
+      "source": "in_memory_database/L4/build/attempt_01/candidate/in_memory_db_impl.py",
+      "observations": "in_memory_database/L4/build/attempt_01/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "d29ee4b05aab41570a7a89cf6f3438c4fbc9ed9f17d61ac97cedda4a7713e8f8",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_fields_without_ttl",
+        "file": "level_4_tests.py",
+        "line": 61,
+        "prefix": [
+          {
+            "method": "set_at",
+            "line": 54,
+            "call": "self.db.set_at('A', 'B', 'C', 1)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "set_at",
+            "line": 55,
+            "call": "self.db.set_at('A', 'D', 'E', 2)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "backup",
+            "line": 56,
+            "call": "self.db.backup(3)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "delete_at",
+            "line": 57,
+            "call": "self.db.delete_at('A', 'B', 4)",
+            "assertion": "assertTrue",
+            "predicate": "is truthy"
+          },
+          {
+            "method": "set_at",
+            "line": 58,
+            "call": "self.db.set_at('A', 'D', 'F', 5)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "set_at",
+            "line": 59,
+            "call": "self.db.set_at('X', 'Y', 'Z', 6)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "restore",
+            "line": 60,
+            "call": "self.db.restore(7, 3)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "scan_at",
+            "line": 61,
+            "call": "self.db.scan_at('A', 8)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to ['B(C)', 'D(E)']"
+          }
+        ],
+        "reported_failure": "Lists differ: ['D(F)'] != ['B(C)', 'D(E)']",
+        "test_sha256": "67414278eb1cd5945f5ca40f3a17936035c6ab5e6d03de2993b91b823b3bd9d2",
+        "editable_methods": [
+          "set_at",
+          "scan_at",
+          "restore",
+          "delete_at",
+          "backup"
+        ],
+        "writer_hint": "At level_4_tests.py:61, the supplied test checks whether self.db.scan_at('A', 8) compares equal to ['B(C)', 'D(E)']. Python reported Lists differ: ['D(F)'] != ['B(C)', 'D(E)']. Previous calls in this test: set_at, set_at, backup, delete_at, set_at, set_at, restore. Inspect set_at, scan_at, restore, delete_at. Bodies unchanged by the last edit: set_at, scan_at, delete_at.",
+        "prior_source_sha256": "249dc94b682caefbfd48e460bb35297587ec587974916983f9078e96b317ba10",
+        "unchanged_method_bodies": [
+          "set_at",
+          "scan_at",
+          "delete_at"
+        ]
+      }
+    },
+    {
+      "task": "in_memory_database",
+      "level": 4,
+      "attempt": 3,
+      "source": "in_memory_database/L4/build/attempt_03/candidate/in_memory_db_impl.py",
+      "observations": "in_memory_database/L4/build/attempt_03/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "d29ee4b05aab41570a7a89cf6f3438c4fbc9ed9f17d61ac97cedda4a7713e8f8",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_fields_without_ttl",
+        "file": "level_4_tests.py",
+        "line": 61,
+        "prefix": [
+          {
+            "method": "set_at",
+            "line": 54,
+            "call": "self.db.set_at('A', 'B', 'C', 1)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "set_at",
+            "line": 55,
+            "call": "self.db.set_at('A', 'D', 'E', 2)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "backup",
+            "line": 56,
+            "call": "self.db.backup(3)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "delete_at",
+            "line": 57,
+            "call": "self.db.delete_at('A', 'B', 4)",
+            "assertion": "assertTrue",
+            "predicate": "is truthy"
+          },
+          {
+            "method": "set_at",
+            "line": 58,
+            "call": "self.db.set_at('A', 'D', 'F', 5)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "set_at",
+            "line": 59,
+            "call": "self.db.set_at('X', 'Y', 'Z', 6)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "restore",
+            "line": 60,
+            "call": "self.db.restore(7, 3)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "scan_at",
+            "line": 61,
+            "call": "self.db.scan_at('A', 8)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to ['B(C)', 'D(E)']"
+          }
+        ],
+        "reported_failure": "Lists differ: ['D(F)'] != ['B(C)', 'D(E)']",
+        "test_sha256": "67414278eb1cd5945f5ca40f3a17936035c6ab5e6d03de2993b91b823b3bd9d2",
+        "editable_methods": [
+          "set_at",
+          "scan_at",
+          "restore",
+          "delete_at",
+          "backup"
+        ],
+        "writer_hint": "At level_4_tests.py:61, the supplied test checks whether self.db.scan_at('A', 8) compares equal to ['B(C)', 'D(E)']. Python reported Lists differ: ['D(F)'] != ['B(C)', 'D(E)']. Previous calls in this test: set_at, set_at, backup, delete_at, set_at, set_at, restore. Inspect set_at, scan_at, restore, delete_at. Bodies unchanged by the last edit: set_at, scan_at, restore, delete_at.",
+        "prior_source_sha256": "d29ee4b05aab41570a7a89cf6f3438c4fbc9ed9f17d61ac97cedda4a7713e8f8",
+        "unchanged_method_bodies": [
+          "set_at",
+          "scan_at",
+          "restore",
+          "delete_at",
+          "backup"
+        ]
+      }
+    },
+    {
+      "task": "in_memory_database",
+      "level": 4,
+      "attempt": 4,
+      "source": "in_memory_database/L4/build/attempt_04/candidate/in_memory_db_impl.py",
+      "observations": "in_memory_database/L4/build/attempt_04/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "3ba41c6b06bfda372fc50bc0ad26f3b3e1746fd182a14d54b7bda64298c486ad",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_restore_same_backup_twice",
+        "file": "level_4_tests.py",
+        "line": 107,
+        "prefix": [
+          {
+            "method": "set_at_with_ttl",
+            "line": 102,
+            "call": "self.db.set_at_with_ttl('A', 'B', 'C', 1, 5)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "backup",
+            "line": 103,
+            "call": "self.db.backup(2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "restore",
+            "line": 104,
+            "call": "self.db.restore(10, 2)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "delete_at",
+            "line": 105,
+            "call": "self.db.delete_at('A', 'B', 11)",
+            "assertion": "assertTrue",
+            "predicate": "is truthy"
+          },
+          {
+            "method": "restore",
+            "line": 106,
+            "call": "self.db.restore(20, 3)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "get_at",
+            "line": 107,
+            "call": "self.db.get_at('A', 'B', 23)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 'C'"
+          }
+        ],
+        "reported_failure": "None != 'C'",
+        "test_sha256": "67414278eb1cd5945f5ca40f3a17936035c6ab5e6d03de2993b91b823b3bd9d2",
+        "editable_methods": [
+          "restore",
+          "get_at",
+          "delete_at",
+          "backup",
+          "set_at_with_ttl"
+        ],
+        "writer_hint": "At level_4_tests.py:107, the supplied test checks whether self.db.get_at('A', 'B', 23) compares equal to 'C'. Python reported None != 'C'. Previous calls in this test: set_at_with_ttl, backup, restore, delete_at, restore. Inspect restore, get_at, delete_at, backup. Bodies unchanged by the last edit: restore, get_at, delete_at, set_at_with_ttl.",
+        "prior_source_sha256": "d29ee4b05aab41570a7a89cf6f3438c4fbc9ed9f17d61ac97cedda4a7713e8f8",
+        "unchanged_method_bodies": [
+          "restore",
+          "get_at",
+          "delete_at",
+          "set_at_with_ttl"
+        ]
+      }
+    },
+    {
+      "task": "in_memory_database",
+      "level": 4,
+      "attempt": 5,
+      "source": "in_memory_database/L4/build/attempt_05/candidate/in_memory_db_impl.py",
+      "observations": "in_memory_database/L4/build/attempt_05/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "3ba41c6b06bfda372fc50bc0ad26f3b3e1746fd182a14d54b7bda64298c486ad",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_restore_same_backup_twice",
+        "file": "level_4_tests.py",
+        "line": 107,
+        "prefix": [
+          {
+            "method": "set_at_with_ttl",
+            "line": 102,
+            "call": "self.db.set_at_with_ttl('A', 'B', 'C', 1, 5)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "backup",
+            "line": 103,
+            "call": "self.db.backup(2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "restore",
+            "line": 104,
+            "call": "self.db.restore(10, 2)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "delete_at",
+            "line": 105,
+            "call": "self.db.delete_at('A', 'B', 11)",
+            "assertion": "assertTrue",
+            "predicate": "is truthy"
+          },
+          {
+            "method": "restore",
+            "line": 106,
+            "call": "self.db.restore(20, 3)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "get_at",
+            "line": 107,
+            "call": "self.db.get_at('A', 'B', 23)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 'C'"
+          }
+        ],
+        "reported_failure": "None != 'C'",
+        "test_sha256": "67414278eb1cd5945f5ca40f3a17936035c6ab5e6d03de2993b91b823b3bd9d2",
+        "editable_methods": [
+          "restore",
+          "get_at",
+          "delete_at",
+          "backup",
+          "set_at_with_ttl"
+        ],
+        "writer_hint": "At level_4_tests.py:107, the supplied test checks whether self.db.get_at('A', 'B', 23) compares equal to 'C'. Python reported None != 'C'. Previous calls in this test: set_at_with_ttl, backup, restore, delete_at, restore. Inspect restore, get_at, delete_at, backup. Bodies unchanged by the last edit: restore, get_at, delete_at, backup.",
+        "prior_source_sha256": "3ba41c6b06bfda372fc50bc0ad26f3b3e1746fd182a14d54b7bda64298c486ad",
+        "unchanged_method_bodies": [
+          "restore",
+          "get_at",
+          "delete_at",
+          "backup",
+          "set_at_with_ttl"
+        ]
+      }
+    },
+    {
+      "task": "in_memory_database",
+      "level": 4,
+      "attempt": 7,
+      "source": "in_memory_database/L4/build/attempt_07/candidate/in_memory_db_impl.py",
+      "observations": "in_memory_database/L4/build/attempt_07/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "3ba41c6b06bfda372fc50bc0ad26f3b3e1746fd182a14d54b7bda64298c486ad",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_restore_same_backup_twice",
+        "file": "level_4_tests.py",
+        "line": 107,
+        "prefix": [
+          {
+            "method": "set_at_with_ttl",
+            "line": 102,
+            "call": "self.db.set_at_with_ttl('A', 'B', 'C', 1, 5)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "backup",
+            "line": 103,
+            "call": "self.db.backup(2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "restore",
+            "line": 104,
+            "call": "self.db.restore(10, 2)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "delete_at",
+            "line": 105,
+            "call": "self.db.delete_at('A', 'B', 11)",
+            "assertion": "assertTrue",
+            "predicate": "is truthy"
+          },
+          {
+            "method": "restore",
+            "line": 106,
+            "call": "self.db.restore(20, 3)",
+            "assertion": "assertIsNone",
+            "predicate": "is None"
+          },
+          {
+            "method": "get_at",
+            "line": 107,
+            "call": "self.db.get_at('A', 'B', 23)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 'C'"
+          }
+        ],
+        "reported_failure": "None != 'C'",
+        "test_sha256": "67414278eb1cd5945f5ca40f3a17936035c6ab5e6d03de2993b91b823b3bd9d2",
+        "editable_methods": [
+          "restore",
+          "get_at",
+          "delete_at",
+          "backup",
+          "set_at_with_ttl"
+        ],
+        "writer_hint": "At level_4_tests.py:107, the supplied test checks whether self.db.get_at('A', 'B', 23) compares equal to 'C'. Python reported None != 'C'. Previous calls in this test: set_at_with_ttl, backup, restore, delete_at, restore. Inspect restore, get_at, delete_at, backup. Bodies unchanged by the last edit: restore, get_at, delete_at, backup.",
+        "prior_source_sha256": "3ba41c6b06bfda372fc50bc0ad26f3b3e1746fd182a14d54b7bda64298c486ad",
+        "unchanged_method_bodies": [
+          "restore",
+          "get_at",
+          "delete_at",
+          "backup",
+          "set_at_with_ttl"
+        ]
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 1,
+      "source": "integer_container/L3/build/attempt_01/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_01/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at.",
+        "prior_source_sha256": "46a779fc340e914fd980871fcea49228374448600c963006c97498fc8389cb4d",
+        "unchanged_method_bodies": []
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 3,
+      "source": "integer_container/L3/build/attempt_03/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_03/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at. Bodies unchanged by the last edit: add_at_with_ttl, add_at.",
+        "prior_source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "unchanged_method_bodies": [
+          "add_at_with_ttl",
+          "add_at"
+        ]
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 4,
+      "source": "integer_container/L3/build/attempt_04/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_04/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at. Bodies unchanged by the last edit: add_at_with_ttl, add_at.",
+        "prior_source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "unchanged_method_bodies": [
+          "add_at_with_ttl",
+          "add_at"
+        ]
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 5,
+      "source": "integer_container/L3/build/attempt_05/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_05/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at. Bodies unchanged by the last edit: add_at_with_ttl, add_at.",
+        "prior_source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "unchanged_method_bodies": [
+          "add_at_with_ttl",
+          "add_at"
+        ]
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 6,
+      "source": "integer_container/L3/build/attempt_06/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_06/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at. Bodies unchanged by the last edit: add_at_with_ttl, add_at.",
+        "prior_source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "unchanged_method_bodies": [
+          "add_at_with_ttl",
+          "add_at"
+        ]
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 7,
+      "source": "integer_container/L3/build/attempt_07/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_07/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "da37a620d055616860f67f3d2cab16ea2766ae95bc01c1692f70b48416b71f80",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at. Bodies unchanged by the last edit: add_at_with_ttl, add_at.",
+        "prior_source_sha256": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+        "unchanged_method_bodies": [
+          "add_at_with_ttl",
+          "add_at"
+        ]
+      }
+    },
+    {
+      "task": "integer_container",
+      "level": 3,
+      "attempt": 8,
+      "source": "integer_container/L3/build/attempt_08/candidate/integer_container_impl.py",
+      "observations": "integer_container/L3/build/attempt_08/candidate/observations.json",
+      "projection": {
+        "standing": "advisory",
+        "code": "test_guidance:supplied_assertion",
+        "source_sha256": "da37a620d055616860f67f3d2cab16ea2766ae95bc01c1692f70b48416b71f80",
+        "scope": "supplied_unittest_failure_and_lexical_prefix",
+        "test_id": "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+        "file": "level_3_tests.py",
+        "line": 50,
+        "prefix": [
+          {
+            "method": "add_at_with_ttl",
+            "line": 48,
+            "call": "self.container.add_at_with_ttl(1, 5, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 1"
+          },
+          {
+            "method": "add_at_with_ttl",
+            "line": 49,
+            "call": "self.container.add_at_with_ttl(2, 6, 2)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          },
+          {
+            "method": "add_at",
+            "line": 50,
+            "call": "self.container.add_at(3, 7)",
+            "assertion": "assertEqual",
+            "predicate": "compares equal to 2"
+          }
+        ],
+        "reported_failure": "3 != 2",
+        "test_sha256": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69",
+        "editable_methods": [
+          "add_at_with_ttl",
+          "add_at"
+        ],
+        "writer_hint": "At level_3_tests.py:50, the supplied test checks whether self.container.add_at(3, 7) compares equal to 2. Python reported 3 != 2. Previous calls in this test: add_at_with_ttl, add_at_with_ttl. Inspect add_at_with_ttl, add_at. Bodies unchanged by the last edit: add_at_with_ttl, add_at.",
+        "prior_source_sha256": "da37a620d055616860f67f3d2cab16ea2766ae95bc01c1692f70b48416b71f80",
+        "unchanged_method_bodies": [
+          "add_at_with_ttl",
+          "add_at"
+        ]
+      }
+    }
+  ]
+}

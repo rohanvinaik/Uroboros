@@ -1,0 +1,472 @@
+"""Script the model wire and selected line receipts through the public project CLI.
+
+Semantic compilation, premise confirmation, the unit controller, module assembly,
+sandboxed integration and checkpoint reads are real. The line fixture supplies
+checked admission as input to the composition tests. No model capability or new
+mutation certificate follows from a successful fixture.
+"""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests.test_build import AGREE, MODEL
+from tests.test_project import _line_result, _write
+from uroboros.harness import contract, detective, line, model, module_project, premises
+
+BRIEF = (
+    "Count the characters in text with width. Return that count plus one with measure. "
+    "Export measure in the measure_cmd command. Print the result for one argument. "
+    "For any other arity write bad argument to stderr and exit 9."
+)
+ABSTAIN = {"outcome": "abstain", "reason": "The requested project interface could not be represented."}
+
+
+def proposal(*, width="Return the length of text.", measure="Return width(text) plus 1.", cli_module="measure_cmd"):
+    return {
+        "outcome": "proposed",
+        "public": {"name": "measure", "parameter": "text", "return_type": "int", "implementation_module": "measure_logic", "prose": measure},
+        "helpers": [
+            {"name": "width", "implementation_module": "width_logic", "inputs": [{"name": "text", "type": "str"}], "prose": width},
+        ],
+        "command": {"module": cli_module, "error_text": "bad argument", "error_exit": 9},
+    }
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch, capsys):
+    """Every CLI call consumes the same bounded response queue; excess calls fail."""
+    source = tmp_path / "brief.txt"
+    source.write_text(BRIEF)
+    root = tmp_path / "project"
+    responses = []
+    requests = []
+
+    def send(_endpoint, payload, _timeout, _api):
+        requests.append(payload)
+        assert responses, "The controller requested an unbudgeted or restored reply"
+        response = responses.pop(0)
+        if isinstance(response, BaseException):
+            raise response
+        return json.dumps({"answer": response}), {"scripted": True}
+
+    monkeypatch.setattr(model, "chat", send)
+
+    def invoke(*options, budget=1):
+        status = contract.main(["--model", MODEL, "project", str(source), "--from-brief",
+                                "--out", str(root), "--design-budget", str(budget), *options])
+        return status, json.loads(capsys.readouterr().out)
+
+    return source, root, responses, requests, invoke
+
+
+def scripted_selection(monkeypatch, *, selected_expression="len(text)", measure_expression="width(text) + 1", decompose_first=False):
+    """Script an optional design handback and two candidate snapshots with a selected source."""
+    calls = []
+
+    def run(source, out, *_args, **_opts):
+        calls.append(source)
+        if decompose_first and len(calls) == 1:
+            result = _line_result(source, out, "escalated")
+            result["escalated"] = [{"function": "measure", "why": "decompose"}]
+            _write(out / "line.json", result)
+            return result
+        result = _line_result(source, out)
+        original = json.loads(source.read_text())
+        for directory, expression in ((Path(result["played"]), "len(text) + 100"), (out / "taste", selected_expression)):
+            unit = original
+            for name in contract.call_order(original):
+                body = expression if name.endswith(".width") else measure_expression
+                status, cell = contract.json_from_ast(ast.parse(body, mode="eval").body)
+                assert status == "ok"
+                status, unit = contract.fill(unit, name, {"holes": {"result": cell}})
+                assert status == "filled", status
+            status, source_text = contract.render_module(unit)
+            assert status == "ok"
+            _write(directory / "contract.json", unit)
+            (directory / unit["path"]).write_text(source_text)
+        selected = str(out / "taste")
+        result.update(selected=selected, taste={"selected": selected, "admission": {"outcome": "checked"}})
+        _write(out / "line.json", result)
+        return result
+
+    monkeypatch.setattr(line, "execute_line", run)
+    return calls
+
+
+def read_report(root, index):
+    return json.loads((root / f"design_{index:02d}" / "report.json").read_text())
+
+
+def test_revised_translation_uses_selected_source_integrates_and_restores(world, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Selected-module integration requires Detective's sandbox")
+    source, root, responses, requests, invoke = world
+    source.write_text(BRIEF + " Expose measure(text: str) -> int from the importable module measure_cmd.")
+    line_calls = scripted_selection(monkeypatch)
+    width_revision = {"outcome": "replace", "return_type": "int", "behavior": {"kind": "expression", "steps": [
+        {"kind": "parameter", "name": "text"}, {"kind": "length"},
+    ]}}
+    responses.extend([proposal(width="Return the fanciness of text."), AGREE, width_revision, AGREE, AGREE, AGREE])
+    seal = module_project._seal
+
+    def interrupt_after_first(*args):
+        seal(*args)
+        if args[2].name == "design_00":
+            raise KeyboardInterrupt
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(module_project, "_seal", interrupt_after_first)
+        with pytest.raises(KeyboardInterrupt):
+            invoke("--taste", "--source-expressions")
+    assert len(requests) == 2
+    status, first = invoke("--taste", "--source-expressions", "--resume")
+    assert status == 0 and first["code"] == "project:checked", first
+    assert len(requests) == 6 and len(line_calls) == 1 and not responses
+    rejected = read_report(root, 0)
+    assert rejected["code"] == "project:semantic_residual"
+    assert rejected["translation"]["residuals"] and rejected["translation"]["stage"] == "draft"
+    assert not (root / "design_00" / "unit").exists()
+    report = read_report(root, 1)
+    child = json.loads((root / "design_01/unit/project.json").read_text())
+    assert child["basis"]["options"]["source_expressions"] is True
+    term = report["translation"]
+    assert term["interface_reading"]["status"] == "identified"
+    assert term["interface_reading"]["return_type"] == term["cli"]["return_type"] == "int"
+    assert [x["operation"] for x in term["calls"]] == [
+        "project_behavior_revision", "project_translation_review", "build_confirm", "build_confirm",
+    ]
+    assert len({c["identity"]["call"] for c in term["calls"]}) == 4
+    assert "the fanciness of text" in json.dumps(term["calls"][0]["request"])
+    assert BRIEF in json.dumps(term["calls"][1]["request"])
+    unit = json.loads((root / "design_01" / "contract.json").read_text())
+    assert contract.call_order(unit) == ["measure.width", "measure"]
+    assert all(premises.state(unit, q) == "known" for q in contract.call_order(unit))
+    assert premises.authoring_gate(unit) == []
+    assert report["selected_unit"].endswith("/taste")
+    delivered = Path(first["delivery"])
+    assert set(report["assembly"]["files"]) == {"measure_logic.py", "width_logic.py", "measure_cmd.py"}
+    assert report["assembly"]["files"] == {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in delivered.iterdir()}
+    owners = report["assembly"]["owners"]
+    assert {name: row["owner"] for name, row in owners.items()} == {
+        "measure": "measure_logic.py::measure", "measure.width": "width_logic.py::width",
+    }
+    assert all(row["source_sha256"] == report["assembly"]["files"][row["owner"].split("::")[0]] for row in owners.values())
+    assert "100" not in (delivered / "width_logic.py").read_text()
+    assert report["integration"]["code"] == "project:integration_checked"
+    assert report["integration"]["intent"]["exit"] == 0
+    assert report["integration"]["command"] == {"exit": 9, "stdout": "", "stderr": "bad argument\n"}
+    examples = report["integration"]["examples"]
+    observations = report["integration"]["observations"]
+    assert examples["code"] == "project:examples_ready" and observations
+    assert [row["case"] for row in observations] == examples["cases"]
+    for row in observations:
+        case = row["case"]
+        assert case["kind"] == "returns" and case["value"] == len(case["argument"]) + 1
+        assert row["passed"] and row["api"]["exit"] == 0 and row["api"]["stderr"] == ""
+        assert json.loads(row["api"]["stdout"]) == {"kind": "returns", "value": case["value"], "type": "int",
+                                                   "annotation_matches": True}
+        assert row["command"] == {"exit": 0, "stdout": str(case["value"]) + "\n", "stderr": ""}
+    status, mismatch = invoke("--taste", "--resume")
+    assert status == 2 and mismatch["code"] == "project:checkpoint_basis_changed"
+    status, restored = invoke("--taste", "--source-expressions", "--resume")
+    assert status == 0 and restored == {**first, "restored": True}
+    assert len(requests) == 6 and len(line_calls) == 1
+    design = root / "design_01"
+    paths = (design / "report.json", design / "assembly.json", root / "project.json")
+    before = [path.read_bytes() for path in paths]
+    try:
+        owners["measure"]["owner"] = "measure_cmd.py::measure"
+        paths[0].write_text(json.dumps(report))
+        paths[1].write_text(json.dumps(report["assembly"]))
+        state = json.loads(before[2])
+        state["sealed"][1]["files"] = module_project._inventory(design)
+        paths[2].write_text(json.dumps(state))
+        status, refused = invoke("--taste", "--source-expressions", "--resume")
+        assert status == 2 and refused["code"] == "project:delivery_owner_changed"
+    finally:
+        for path, content in zip(paths, before, strict=True):
+            path.write_bytes(content)
+    (delivered / "measure_logic.py").write_text("changed after completion\n")
+    status, refusal = invoke("--taste", "--source-expressions", "--resume")
+    assert status == 2 and refusal["code"] == "project:checkpoint_evidence_changed"
+    assert len(requests) == 6 and len(line_calls) == 1
+
+
+def test_module_cycle_then_exact_repeat_spends_one_new_proposal_only(world, monkeypatch):
+    _, root, responses, requests, invoke = world
+    line_calls = scripted_selection(monkeypatch)
+    cycle = proposal(cli_module="width_logic")
+    responses.extend([cycle, AGREE, cycle])
+    status, first = invoke()
+    assert status == 1 and first["code"] == "project:repeated_translation"
+    assert read_report(root, 0)["code"] == "layout:module_cycle"
+    assert len(read_report(root, 1)["translation"]["calls"]) == 1
+    assert not line_calls and len(requests) == 3
+    status, restored = invoke("--resume")
+    assert status == 1 and restored == {**first, "restored": True}
+    assert not line_calls and len(requests) == 3
+
+
+@pytest.mark.parametrize("change", ["behavior", "behavior_without_questions", "interface", "return_type"])
+def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkeypatch, change):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Parent obligations require Detective's sandbox")
+    _, root, responses, requests, invoke = world
+    revised = proposal()
+    expression = "width(text) + 1"
+    if change in ("behavior", "behavior_without_questions"):
+        revised = proposal(measure="Return width(text) plus 2.")
+        expression = "width(text) + 2"
+    elif change == "return_type":
+        revised = proposal(measure="Return width(text).", width="Return text.")
+        revised["public"]["return_type"] = "str"
+    else:
+        revised["command"]["error_exit"] = 8
+    line_calls = scripted_selection(monkeypatch, measure_expression=expression, decompose_first=True)
+    responses.extend([proposal(), AGREE, AGREE, AGREE, revised, AGREE, AGREE, AGREE])
+    options = ("--taste", "--learning-budget", "0" if change == "behavior_without_questions" else "2")
+    status, receipt = invoke(*options)
+    initial = read_report(root, 0)
+    assert initial["translation"]["code"] == "project:ready"
+    assert initial["revisable"] and initial["code"] == "design:budget"
+    assert initial["unit"]["decisions"][-1]["action"] == "propose"
+    approved = json.loads((root / "design_00" / "contract.json").read_text())
+    assert premises.state(approved, "measure") == "known"
+    later = read_report(root, 1)
+    assert later["translation"]["calls"][1]["value"]["decision"] == "confirm"
+    original_hash = hashlib.sha256((root / "design_00" / "contract.json").read_bytes()).hexdigest()
+    assert later["parent"]["contract_sha256"] == original_hash
+    if change == "behavior":
+        assert len(line_calls) == 1
+        assert receipt["code"] == later["design_learning"]["code"] == "project:design_contradicts_parent"
+        assert not any(key in later for key in ("unit", "assembly", "integration"))
+    elif change == "behavior_without_questions":
+        assert len(line_calls) == 2
+        assert later["unit"]["outcome"] == "done" and later["assembly"]["outcome"] == "written"
+        assert receipt["code"] in {"project:parent_intent_failed", "project:parent_public_case_failed"}, receipt
+        checked = later["integration"]
+        assert checked["intent"]["exit"] == 0 and checked["code"] == receipt["code"]
+        if checked["code"] == "project:parent_intent_failed":
+            assert checked["parent_intent"]["exit"] == 1 and "AssertionError" in checked["parent_intent"]["stdout"]
+        else:
+            assert checked["parent_intent"]["exit"] == 0 and any(not case["passed"] for case in checked["parent_observations"])
+    else:
+        assert receipt["code"] == "project:parent_interface_changed", receipt
+        assert len(line_calls) == 1
+    assert status == 1 and receipt["outcome"] == "unresolved" and "delivery" not in receipt
+    counts = len(requests), len(line_calls)
+    status, restored = invoke(*options, "--resume")
+    assert status == 1 and restored == {**receipt, "restored": True}
+    assert (len(requests), len(line_calls)) == counts
+
+
+def test_checked_line_receipt_cannot_override_failed_module_integration(world, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Selected-module integration requires Detective's sandbox")
+    _, root, responses, requests, invoke = world
+    calls = scripted_selection(monkeypatch, selected_expression="len(text) + 1")
+    responses.extend([proposal(), AGREE, AGREE, AGREE])
+    status, first = invoke("--taste", budget=0)
+    assert status == 1 and first["code"] == "project:integration_intent_failed", first
+    report = read_report(root, 0)
+    assert report["unit"]["outcome"] == "done" and report["assembly"]["outcome"] == "written"
+    assert report["integration"]["intent"]["exit"] == 1 and "delivery" not in first
+    status, restored = invoke("--taste", "--resume", budget=0)
+    assert status == 1 and restored == {**first, "restored": True}
+    assert len(calls) == 1 and len(requests) == 4
+
+
+def test_abstention_and_basis_changes_consume_no_new_calls(world):
+    source, root, responses, requests, invoke = world
+    responses.append(ABSTAIN)
+    status, first = invoke()
+    assert status == 1 and first["code"] == "project:translation_abstained"
+    assert not (root / "design_01").exists()
+    status, restored = invoke("--resume")
+    assert status == 1 and restored == {**first, "restored": True}
+    for opts in (("--taste",), ("--inquiry-budget", "0")):
+        status, changed = invoke("--resume", *opts)
+        assert status == 2 and changed["code"] == "project:checkpoint_basis_changed"
+    source.write_text(BRIEF + " New request.")
+    status, changed = invoke("--resume")
+    assert status == 2 and changed["code"] == "project:checkpoint_basis_changed"
+    source.write_text(BRIEF)
+    (root / "design_00" / "report.json").write_text("{}")
+    status, changed = invoke("--resume")
+    assert status == 2 and changed["code"] == "project:checkpoint_evidence_changed"
+    assert len(requests) == 1 and not responses
+
+
+def test_review_dissent_reaches_next_translation_as_the_recorded_distinction(world):
+    _, root, responses, requests, invoke = world
+    counterexample = "A direct measure('abc') call should return 4. This proposal instead permits 3."
+    objection = {"surface": "python_call", "brief_quote": "Return that count plus one with measure.",
+                 "witness": {"function": "measure", "argument": "abc", "proposal_quote": "Return width(text)."},
+                 "expected": "4", "discrepancy": "3"}
+    responses.extend([proposal(measure="Return width(text)."),
+                      {"decision": "dissent", "reason": counterexample, "objection": objection}, ABSTAIN])
+    status, receipt = invoke()
+    assert status == 1 and receipt["code"] == "project:translation_abstained" and len(requests) == 3
+    first = read_report(root, 0)
+    assert first["code"] == "build:project_translation_review:dissent" and (root / "design_00" / "calls.json").is_file()
+    next_request = json.loads(requests[2]["messages"][0]["content"])
+    [previous] = next_request["previous_attempts"]
+    assert previous["residuals"] == first["translation"]["residuals"]
+    assert previous["residuals"][0]["detail"] == counterexample
+    assert previous["residuals"][0]["objection"] == objection
+    assert previous["identity"] == first["translation"]["identity"]
+
+
+def test_rehashed_success_without_selection_or_integration_is_inconsistent(world):
+    """Digest equality alone cannot supply the missing construction evidence."""
+    _, root, responses, requests, invoke = world
+    responses.append(ABSTAIN)
+    assert invoke(budget=0)[0] == 1
+    report = read_report(root, 0)
+    report.update(outcome="done", code="project:checked", delivery="delivery")
+    changed = _write(root / "design_00" / "report.json", report)
+    checkpoint = root / "project.json"
+    state = json.loads(checkpoint.read_text())
+    state["sealed"][0]["files"]["report.json"] = hashlib.sha256(changed.read_bytes()).hexdigest()
+    _write(checkpoint, state)
+    status, receipt = invoke("--resume", budget=0)
+    assert status == 2 and receipt["outcome"] == "refused" and "delivery" not in receipt, receipt
+    assert len(requests) == 1
+
+
+def test_installed_project_entry_refuses_an_empty_original_brief(tmp_path):
+    source = tmp_path / "empty.txt"
+    source.write_text(" \n")
+    out = tmp_path / "unopened"
+    executable = Path(sys.executable).parent / "uroboros"
+    run = subprocess.run([str(executable), "--model", MODEL, "project", "--from-brief",
+                          str(source), "--out", str(out)], capture_output=True, text=True, check=False)
+    assert run.returncode == 2 and json.loads(run.stdout)["code"] == "project:brief"
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("budget", [0, 1])
+def test_interrupted_proposal_spends_its_slot_and_preserves_partial_evidence(world, budget):
+    _, root, responses, requests, invoke = world
+    responses.append(KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        invoke(budget=budget)
+    state = json.loads((root / "project.json").read_text())
+    assert state["running"] == "design_00" and not state["sealed"]
+    marker = root / "design_00" / "partial.txt"
+    marker.write_text("partial, never admitted")
+    if budget:
+        responses.append(ABSTAIN)
+    status, result = invoke("--resume", budget=budget)
+    assert status == 1 and result["code"] == ("project:translation_abstained" if budget else "project:interrupted")
+    assert read_report(root, 0)["code"] == "project:interrupted"
+    assert marker.read_text() == "partial, never admitted"
+    assert len(requests) == 1 + budget and not responses
+    status, final = invoke("--resume", budget=budget)
+    assert status == 1 and final == {**result, "restored": True}
+    assert len(requests) == 1 + budget
+
+
+@pytest.mark.parametrize(("options", "exposed", "post_taste"), [
+    (("--taste", "--project-guidance", "off"), False, True),
+    (("--taste", "--project-guidance", "on"), True, True),
+    (("--project-guidance", "on"), True, False),
+    (("--taste",), True, True),
+])
+def test_project_guidance_is_independent_of_child_taste(world, monkeypatch, options, exposed, post_taste):
+    from uroboros.harness import project
+
+    _, root, responses, requests, invoke = world
+    children = []
+
+    def observe_child(*args, **kwargs):
+        children.append(kwargs)
+        return {"code": "design:unresolved", "outcome": "unresolved"}
+
+    monkeypatch.setattr(project, "run", observe_child)
+    responses.extend([proposal(), AGREE, AGREE, AGREE])
+    _, first = invoke(*options, budget=0)
+    assert first["code"] == "design:unresolved"
+    assert ["design_guidance" in json.loads(request["messages"][0]["content"]) for request in requests] == [
+        exposed, False, False, False,
+    ]
+    assert [child["taste"] for child in children] == [post_taste]
+    basis = json.loads((root / "project.json").read_bytes())["basis"]
+    assert basis["project_guidance"] is exposed and basis["options"]["taste"] is post_taste
+    assert invoke(*options, "--resume", budget=0)[1]["restored"]
+    changed = (("--taste",) if post_taste else ()) + ("--project-guidance", "off" if exposed else "on")
+    assert invoke(*changed, "--resume", budget=0)[1]["code"] == "project:checkpoint_basis_changed"
+    assert len(children) == 1 and not responses
+
+
+def test_contract_input_refuses_project_guidance_without_creating_a_checkpoint(tmp_path):
+    executable = Path(sys.executable).parent / "uroboros"
+    out = tmp_path / "unopened"
+    run = subprocess.run([str(executable), "project", "unused.json", "--out", str(out), "--project-guidance", "on"],
+                         capture_output=True, text=True, check=False)
+    assert run.returncode == 2 and json.loads(run.stdout)["code"] == "project:guidance_requires_brief"
+    assert not out.exists()
+
+
+@pytest.mark.parametrize(("budget", "initially_refused"), [(0, False), (1, False), (1, True), (2, True)])
+def test_project_cli_controls_design_inquiry_and_restores_its_observations(world, budget, initially_refused):
+    from tests.test_project_behavior_repair import BRIEF as repair_brief
+    from tests.test_project_behavior_repair import HELPER, LEGACY
+
+    source, root, responses, requests, invoke = world
+    source.write_text(repair_brief)
+    responses.extend([LEGACY, AGREE, HELPER])
+    valid = {"outcome": "experiment", "definition": "def total(label: str) -> int:\n    return len(label)", "calls": ["total('abc')"]}
+    if initially_refused:
+        responses.append({**valid, "definition": "def total(label: str) -> int:\n    return len(label.upper())"})
+    if budget and (not initially_refused or budget == 2):
+        responses.append(valid)
+    responses.append({"outcome": "abstain", "reason": "The remaining behavior is unsettled."})
+    options = ["--inquiry-budget", str(budget)]
+    _, first = invoke(*options)
+    assert first["code"] == "project:behavior_revision_abstained" and not responses
+    report = json.loads((root / "design_01/report.json").read_bytes())
+    receipt = report["translation"]["behavior_revision"]
+    assert receipt["inquiry_budget"] == budget
+    records = receipt.get("inquiries", [])
+    if initially_refused:
+        assert records[0]["observations"][0]["observation"] == {"status": "refused", "code": "inquiry:call_not_allowed"}
+    if budget == 2:
+        assert len(records) == 2 and records[1]["revision_of"] == records[0]["origin"]
+        assert receipt["refusal_revision"]["origin"] == records[0]["origin"]
+    else:
+        assert len(records) == budget and "refusal_revision" not in receipt
+    if budget and (not initially_refused or budget == 2):
+        assert records[-1]["observations"][0]["observation"] == {"status": "returned", "value": {"type": "int", "value": "3"}}
+    if not budget:
+        assert "inquiries" not in receipt and "python_experiment" not in json.loads(requests[-1]["messages"][0]["content"])
+    used = len(requests)
+    assert invoke(*options, "--resume")[1]["restored"] and len(requests) == used
+
+
+def test_project_cli_brings_an_actual_objection_back_to_the_model(world):
+    from tests.test_project_behavior_repair import BRIEF as repair_brief
+    from tests.test_project_behavior_repair import HELPER, LEGACY
+
+    source, root, responses, requests, invoke = world
+    source.write_text(repair_brief)
+    objection = {"outcome": "abstain", "reason": "The obligation seems undecided."}
+    responses.extend([LEGACY, AGREE, HELPER, objection, {"outcome": "uphold", "reason": "Intent remains open."}])
+    _, first = invoke("--inquiry-budget", "1")
+    assert first["code"] == "project:behavior_revision_abstained" and not responses
+    calls = json.loads((root / "design_01/calls.json").read_bytes())
+    initial, review = calls[-2:]
+    question = json.loads(requests[-1]["messages"][0]["content"])
+    assert review["operation"] == "project_behavior_objection" and initial["value"] == objection
+    assert question["objection"]["origin"] == initial["identity"] and question["objection"]["selection"] == objection
+    assert question["roles"]["target_role"] == "public_callable"
+    used = len(requests)
+    assert invoke("--inquiry-budget", "1", "--resume")[1]["restored"] and len(requests) == used

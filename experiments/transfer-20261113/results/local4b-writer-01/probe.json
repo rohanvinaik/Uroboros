@@ -1,0 +1,118 @@
+{
+  "format": "uroboros.writer-probe/1",
+  "status": "completed",
+  "scope": "Matched single-decision writer probe on construction-03 field_lengths call 0004.\n\nreplay --out DIR builds both production requests, verifies the entire record\npayload against the archive, and reobserves its two contradictions, offline.\nrun --out FRESH_DIR --expected-head SHA repeats that preflight and sends exactly\none request per arm, record first. Both use the archived model digest, temperature\nzero, a 131072-token window and a 2048-token reply limit. No retry or feedback\ncrosses arms. The order is fixed, so timings can include residency/cache effects.\nEach arm retains the actual transport request, response, wall time and reported\ncounters. A valid fresh fill is judged with the archived ledger and current\nproduction observer. Admission and independent delivery are outside this probe.\n",
+  "archive_sha256": "a85f188374cb60207fbdc887211c979b1fdf5b8aa721a3c69dcfecf1dd8b28db",
+  "historical_model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "historical_server": {
+    "version": "0.40.16"
+  },
+  "head": "034d15e8f00f884d26e450d70e42f523934979fb",
+  "arms": {
+    "record": {
+      "request_sha256": "b1c6d4326d570038806693bbcca9d95418e224c0c5dc21efdd17400cf01ed0e4",
+      "prompt_bytes": 90589,
+      "status": "evaluated",
+      "parsed_reply": false,
+      "fill": "not_attempted",
+      "route": "truncated",
+      "done_reason": "length",
+      "witnesses": [
+        {
+          "call": "field_lengths(text='a\\\\,b,c')",
+          "status": "not_observed"
+        },
+        {
+          "call": "field_lengths(text='x\\\\\\\\y,')",
+          "status": "not_observed"
+        }
+      ],
+      "wall_seconds": 159.22759087500162,
+      "cost": {
+        "prompt_tokens": {
+          "status": "measured",
+          "sum": 29147,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "output_tokens": {
+          "status": "measured",
+          "sum": 2048,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "eval_ns": {
+          "status": "measured",
+          "sum": 109686558000,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "total_ns": {
+          "status": "measured",
+          "sum": 159220435084,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "load_ns": {
+          "status": "measured",
+          "sum": 1839414959,
+          "measured_calls": 1,
+          "missing_calls": 0
+        }
+      }
+    },
+    "compact": {
+      "request_sha256": "4f6219c6ad2a283cbddc5c9c968a1caafcea593eac7768898f0760663c56effc",
+      "prompt_bytes": 6086,
+      "status": "evaluated",
+      "parsed_reply": false,
+      "fill": "not_attempted",
+      "route": "truncated",
+      "done_reason": "length",
+      "witnesses": [
+        {
+          "call": "field_lengths(text='a\\\\,b,c')",
+          "status": "not_observed"
+        },
+        {
+          "call": "field_lengths(text='x\\\\\\\\y,')",
+          "status": "not_observed"
+        }
+      ],
+      "wall_seconds": 69.84723412478343,
+      "cost": {
+        "prompt_tokens": {
+          "status": "measured",
+          "sum": 1996,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "output_tokens": {
+          "status": "measured",
+          "sum": 2048,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "eval_ns": {
+          "status": "measured",
+          "sum": 67171138999,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "total_ns": {
+          "status": "measured",
+          "sum": 69836548417,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "load_ns": {
+          "status": "measured",
+          "sum": 17356667,
+          "measured_calls": 1,
+          "missing_calls": 0
+        }
+      }
+    }
+  },
+  "model_calls_started": 2
+}

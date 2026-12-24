@@ -1,0 +1,214 @@
+"""Independent local authoring of finite state witnesses when prose has no worked examples.
+
+derive_from_prose(prose, signatures, model_key, chat=None) preserves the
+state_contract.derive record. For uncovered prose, one local call proposes
+source-cited concrete histories and a separate local call adjudicates the
+binding to intent. The structural compiler checks calls, literals, shared
+receiver ordering and consistency before the reviewer or writer sees them.
+A reviewer can dissent or abstain. Neither call sees a candidate implementation.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+
+from . import contract, local_calls, premises, state_contract
+
+
+class _CallFailed(Exception):
+    """A call-level outcome with its wire evidence retained in the receipt."""
+
+
+def _object(fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+_TEXT = {"type": "string", "minLength": 1, "maxLength": 1500}
+_LITERAL = {"type": "string", "minLength": 1, "maxLength": 500}
+_REVIEW = _object({"decision": {"enum": ["confirm", "dissent", "abstain"]}, "reason": _TEXT})
+
+
+def _form(signatures, lines):
+    step = _object(
+        {
+            "method": {"enum": [method for method in signatures if not method.startswith("_")]},
+            "args_json": _LITERAL,
+            "kwargs_json": _LITERAL,
+            "expectation": {
+                "anyOf": [
+                    _object({"return_json": _LITERAL}),
+                    _object({"raises": _TEXT}),
+                    _object({"unspecified": {"enum": [True]}}),
+                ]
+            },
+            "source_lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {"type": "integer", "minimum": 1, "maximum": len(lines)},
+            },
+        }
+    )
+    history = _object({"steps": {"type": "array", "minItems": 1, "maxItems": 16, "items": step}})
+    if "__init__" in signatures:
+        history["properties"]["construct"] = _object(
+            {
+                "args_json": _LITERAL,
+                "kwargs_json": _LITERAL,
+                "source_lines": step["properties"]["source_lines"],
+            }
+        )
+    return {
+        "anyOf": [
+            _object(
+                {
+                    "decision": {"enum": ["propose"]},
+                    "histories": {"type": "array", "minItems": 1, "maxItems": 8, "items": history},
+                }
+            ),
+            _object({"decision": {"enum": ["abstain"]}, "reason": _TEXT}),
+        ]
+    }
+
+
+def _call(calls, model_key, operation, prompt, form, chat):
+    try:
+        call = local_calls.ask(model_key, json.dumps(prompt, ensure_ascii=False), form, operation, chat=chat)
+    except Exception as error:  # noqa: BLE001 — preserve a transport fault separately from a declined premise.
+        call = {"outcome": "error", "reason": str(error), "exception": type(error).__name__}
+    calls.append({"operation": operation, **call})
+    if call["outcome"] != "admitted":
+        raise _CallFailed("call:" + call["outcome"], call.get("reason"))
+    identity = call.get("identity")
+    if not isinstance(identity, dict) or not contract._identity_ok(identity) or identity["kind"] != "model":
+        raise _CallFailed("identity", "Model call lacks a recorded identity")
+    return call
+
+
+def _literal(text):
+    """Use strict JSON; the standard decoder otherwise silently drops duplicate bindings."""
+
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("duplicate_key")
+        return result
+
+    return json.loads(text, object_pairs_hook=unique)
+
+
+def _source_clauses(proposed, lines):
+    refs = proposed["source_lines"]
+    if len(set(refs)) != len(refs) or not all(1 <= i <= len(lines) and lines[i - 1].strip() for i in refs):
+        raise ValueError("source_line")
+    return [{"line": i, "text": lines[i - 1]} for i in refs]
+
+
+def _arguments(proposed):
+    return {"args": _literal(proposed["args_json"]), "kwargs": _literal(proposed["kwargs_json"])}
+
+
+def _translate(histories, lines):
+    structured, sources = [], []
+    for history in histories:
+        steps, origins = [], []
+        for proposed in history["steps"]:
+            step = {"method": proposed["method"], **_arguments(proposed)}
+            expectation = proposed["expectation"]
+            if "return_json" in expectation:
+                step["expect"] = {"return": _literal(expectation["return_json"])}
+            elif "raises" in expectation:
+                step["expect"] = {"raises": expectation["raises"]}
+            steps.append(step)
+            origins.append(_source_clauses(proposed, lines))
+        entry = {"steps": steps}
+        construct_origins = None
+        if "construct" in history:
+            entry["construct"] = _arguments(history["construct"])
+            construct_origins = _source_clauses(history["construct"], lines)
+        structured.append(entry)
+        sources.append((origins, construct_origins))
+    return structured, sources
+
+
+def _refused(code, detail, calls):
+    return {"outcome": "refused", "code": "state_proposal:" + code, "detail": detail, "calls": calls, "histories": []}
+
+
+def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, chat=None) -> dict:
+    """Return a compiled, independently reviewed finite contract or the exact refusal standing."""
+    baseline = state_contract.derive(prose, signatures)
+    calls = []
+    if baseline["code"] != "state_contract:no_evidence":
+        return {**baseline, "calls": calls}
+    if model_key not in contract.MODELS:
+        return _refused("unknown_model", model_key, calls)
+    if not prose.strip():
+        return _refused("no_source", "No supplied requirements", calls)
+    lines = prose.splitlines()
+    proposal = {
+        "instructions": (
+            "Translate the supplied requirements into finite call histories for a fresh instance per history. "
+            "When the receiver requires constructor arguments, include construct and the source lines defining its initial state. "
+            "Choose concrete legal arguments. Every expected return or exception must follow from the cited source lines "
+            "after the preceding calls. Where the return is open use unspecified. Include outcomes after earlier calls "
+            "that distinguish receiver states. Do not invent effects, private fields or behavior. "
+            "Cite the original 1-based line numbers that settle each step. Use abstain when the words do not settle a history. "
+            "Encode positional arguments as a JSON array string and keyword arguments as a JSON object string. "
+            "Encode an exact returned value as a JSON value string; null and false are distinct."
+        ),
+        "supplied_lines": [{"line": i, "text": line} for i, line in enumerate(lines, 1)],
+        "declared_methods": signatures,
+    }
+    try:
+        author = _call(calls, model_key, "state_history_propose", proposal, _form(signatures, lines), chat)
+        if author["value"]["decision"] != "propose":
+            return _refused("author_abstained", author["value"]["reason"], calls)
+        histories, sources = _translate(author["value"]["histories"], lines)
+        result = state_contract.derive(prose, signatures, histories)
+        if result["outcome"] != "ready":
+            return {**result, "calls": calls}
+        for history, (origins, constructor) in zip(result["histories"][-len(sources) :], sources, strict=True):
+            if constructor is not None:
+                history["construct_source"] = {"kind": "proposed_from_prose", "clauses": constructor}
+            for step, clauses in zip(history["steps"], origins, strict=True):
+                step["source"] = {"kind": "proposed_from_prose", "clauses": clauses}
+        sheet = {
+            "instructions": (
+                "Independently compare these finite receiver histories with the supplied requirements. "
+                "Each history starts with a fresh instance and subsequent calls use that instance. "
+                "For every step check that its cited lines apply, its inputs are in the stated domain, "
+                "and its exact response or exception follows after the full preceding history. "
+                "Unspecified returns supply no value. Check that the histories exercise the stated "
+                "observable changes across calls. Dissent on invented or contradictory obligations or omissions of "
+                "stated behavior. Abstain when material interpretation remains unresolved. Judge only the "
+                "supplied specification and histories; this review confers no claim about an implementation."
+            ),
+            "supplied_intent": prose,
+            "declared_methods": signatures,
+            "histories": result["histories"],
+        }
+        reviewer = _call(calls, model_key, "state_history_review", sheet, _REVIEW, chat)
+        independence = premises.independence(author["identity"], reviewer["identity"])
+        if independence != "known":
+            return _refused("independence", independence, calls)
+        review = reviewer["value"]
+        if review["decision"] != "confirm":
+            return _refused("review_" + review["decision"], review["reason"], calls)
+        authority = hashlib.sha256(json.dumps(sheet, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
+        return {
+            **result,
+            "calls": calls,
+            "authority": {
+                "standing": "independent_model_confirmation",
+                "author": author["identity"],
+                "confirmer": reviewer["identity"],
+                "sheet_sha256": authority,
+                "reason": review["reason"],
+            },
+        }
+    except _CallFailed as error:
+        return _refused(*error.args, calls)
+    except (ValueError, TypeError, KeyError, RecursionError) as error:
+        return _refused("invalid_proposal", str(error), calls)

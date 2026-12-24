@@ -1,0 +1,261 @@
+{
+  "standing": "recorded_reply_under_changed_policy",
+  "disposition": {
+    "number": 2,
+    "candidate": "e7422129e4984c5752ff2cb1eab5469f6810ddbf8b1a4bca4f68b4e889027409",
+    "code": "interface:observed",
+    "selected": true,
+    "next_action": "retain_progress",
+    "gained": [
+      "history:2:2",
+      "history:2:5",
+      "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_02_set_with_ttl_and_expire",
+      "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_overwrite_resets_ttl"
+    ],
+    "lost": []
+  },
+  "executed_prefix": [
+    {
+      "id": "history:2:0",
+      "step": {
+        "method": "set_at",
+        "args": [
+          "A",
+          "B",
+          "C",
+          1
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 66,
+          "text": "set_at(\"A\", \"B\", \"C\", 1)                 | returns None; database state: {\"A\": {\"B\": \"C\"}}"
+        },
+        "expect": {
+          "return": null
+        }
+      },
+      "prefix_length": 1,
+      "observed": {
+        "return": null
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+          "records"
+        ],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:2:1",
+      "step": {
+        "method": "set_at_with_ttl",
+        "args": [
+          "X",
+          "Y",
+          "Z",
+          2,
+          15
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 67,
+          "text": "set_at_with_ttl(\"X\", \"Y\", \"Z\", 2, 15)    | returns None; database state: {\"A\": {\"B\": \"C\"}, \"X\": {\"Y\": \"Z\"}} where {\"Y\": \"Z\"} expires at timestamp 17"
+        },
+        "expect": {
+          "return": null
+        }
+      },
+      "prefix_length": 2,
+      "observed": {
+        "return": null
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+          "records"
+        ],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:2:2",
+      "step": {
+        "method": "get_at",
+        "args": [
+          "X",
+          "Y",
+          3
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 68,
+          "text": "get_at(\"X\", \"Y\", 3)                      | returns \"Z\""
+        },
+        "expect": {
+          "return": "Z"
+        }
+      },
+      "prefix_length": 3,
+      "observed": {
+        "return": "Z"
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "records"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:2:3",
+      "step": {
+        "method": "set_at_with_ttl",
+        "args": [
+          "A",
+          "D",
+          "E",
+          4,
+          10
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 69,
+          "text": "set_at_with_ttl(\"A\", \"D\", \"E\", 4, 10)    | returns None; database state: {\"A\": {\"B\": \"C\", \"D\": \"E\"}, \"X\": {\"Y\": \"Z\"}} where {\"D\": \"E\"} expires at timestamp 14"
+        },
+        "expect": {
+          "return": null
+        }
+      },
+      "prefix_length": 4,
+      "observed": {
+        "return": null
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+          "records"
+        ],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:2:4",
+      "step": {
+        "method": "scan_at",
+        "args": [
+          "A",
+          13
+        ],
+        "kwargs": {},
+        "source": {
+          "line": 70,
+          "text": "scan_at(\"A\", 13)                         | returns [\"B(C)\", \"D(E)\"]"
+        },
+        "expect": {
+          "return": [
+            "B(C)",
+            "D(E)"
+          ]
+        }
+      },
+      "prefix_length": 5,
+      "observed": {
+        "return": [
+          "D(E)"
+        ]
+      },
+      "status": "contradicted",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+          "records"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    }
+  ],
+  "remaining_contradictions": [
+    "history:2:4",
+    "history:2:10",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_01_set_at_and_get_at",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_03_delete_at",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_set_at_removes_ttl",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_scan_at_skips_expired_fields",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_07_scan_by_prefix_at",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_08_record_with_all_fields_expired",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_09_mixed_operations_1",
+    "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_10_mixed_operations_2"
+  ],
+  "recorded_requests_after_relocation": [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "original_replay_sha256": "82e7b83e87098f1ed5555491dcabd0c46dfb99c605ee2e080dd60e6428d7f1e1"
+}

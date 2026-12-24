@@ -1,0 +1,69 @@
+{
+  "format": "uroboros.parser-decision-replay/1",
+  "revision": "c3d7a2bb1e7e225bd50f94e4a49bb92c39edc1e0",
+  "arms": {
+    "inquiry": {
+      "translation_sha256": "dd35259e9ab172613fabe37a62e919e32b59bce7461bfff732f7bef015cff76d",
+      "parser_choices": [
+        {
+          "origin": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_behavior_revision:4fb7342dcb454bee88d4da38cbdb661e"
+          },
+          "seat": "admitted",
+          "disposition": "redesign",
+          "choice": {
+            "outcome": "redesign",
+            "reason": "The original brief describes a command-line tool (`python -m span_width`) with specific exit codes, error messages, and argument handling. The requested function `parse_span` is defined as a pure function that raises `ValueError` on malformed input. These are fundamentally different behaviors: one is an imperative CLI script with side effects (printing to stderr, exiting), and the other is a declarative utility function designed for reuse and testing. Implementing the CLI behavior inside a pure function violates the 'pure' obligation stated in the brief. Therefore, a redesign of the project's "
+          },
+          "readability": "unmeasured"
+        }
+      ],
+      "later_scoped_targets": [],
+      "whole_review": [
+        {
+          "seat": "admitted",
+          "selection": {
+            "decision": "confirm",
+            "reason": "The proposal fully satisfies all constraints in the original brief. The public interface `measure(text: str) -> int` matches exactly. The command-line behavior (exit codes, stdout/stderr content) is identical. The logic correctly handles leading zeros, 1-3 digit limits, and the half-open span calculation (inclusive start, exclusive stop). The modular structure separates logic from the CLI as required."
+          },
+          "origin": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation_review:6bbe40bcf3ec4b7c82815fbfe6153bfc"
+          }
+        }
+      ],
+      "stage": "draft",
+      "code": "project:semantic_residual",
+      "contract_ready": false
+    },
+    "decision_only": {
+      "translation_sha256": "bff3b9e27c313bca9d1a5d54b9fa3eec92deee66150ea046adcecc1f52f4ec73",
+      "parser_choices": [
+        {
+          "origin": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_behavior_revision:27b82c749c9241e2bdd9e21f36ffba21"
+          },
+          "seat": "admitted",
+          "disposition": "redesign",
+          "choice": {
+            "outcome": "redesign",
+            "reason": "The original brief describes a command-line tool (`python -m span_width`) with specific input validation, error handling (exits and stderr messages), and a pure function interface. The provided `function` definition lists a set of generic helper functions (`validate_format`, `parse_positions`, `check_order`, etc.) but fails to define the core logic required to implement the command's behavior as described in the brief. Specifically, there is no definition for the main entry point that orchestrates these helpers, handles the argument parsing (splitting by colon), validates the format strictly ("
+          },
+          "readability": "unmeasured"
+        }
+      ],
+      "later_scoped_targets": [],
+      "whole_review": [],
+      "stage": "draft",
+      "code": "project:semantic_residual",
+      "contract_ready": false
+    }
+  },
+  "delivery": "unmeasured",
+  "inference_calls_during_replay": 0
+}

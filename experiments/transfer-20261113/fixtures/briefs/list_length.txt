@@ -1,0 +1,3 @@
+Implement list_length(items: list) -> int.
+
+Input is any list. Return its number of elements as an exact int, not bool. Do not inspect element values or modify the input.

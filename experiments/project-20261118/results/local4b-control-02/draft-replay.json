@@ -1,0 +1,127 @@
+{
+ "format": "uroboros.project-draft-replay/1",
+ "source_revision": "3aae43a16c704c4832290d5b6f19fc0297651c93",
+ "scope": "Counterfactual replay of the sealed unmodified specs through authoring.draft. The live controller stopped earlier. No model calls. Each draft was replayed twice.",
+ "designs": [
+  {
+   "design": "design_00",
+   "observed_code": "layout:module_count",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:heading_bears",
+     "detail": {
+      "span": "The module stamp_rate exposes the pure function charge(text",
+      "why": "heading_bears"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "str) -> int",
+      "why": "no_outcome"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It calculates the cost as three times the length of the input string, returning zero for an empty string",
+      "why": "no_outcome"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "three times the length of text",
+      "why": "outcome_not_literal"
+     },
+     "function": "calculate_charge"
+    }
+   ]
+  },
+  {
+   "design": "design_01",
+   "observed_code": "build:project_translation_review:dissent",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:heading_bears",
+     "detail": {
+      "span": "The module stamp_rate exposes the pure function charge(text",
+      "why": "heading_bears"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "str) -> int",
+      "why": "no_outcome"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It calculates the cost as three times the length of the input string, returning zero for an empty string",
+      "why": "no_outcome"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "three times the length of text",
+      "why": "outcome_not_literal"
+     },
+     "function": "calculate_charge"
+    }
+   ]
+  },
+  {
+   "design": "design_02",
+   "observed_code": "build:project_translation_review:dissent",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:heading_bears",
+     "detail": {
+      "span": "The module stamp_rate exposes the pure function charge(text",
+      "why": "heading_bears"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "str) -> int",
+      "why": "no_outcome"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It calculates the cost as three times the length of the input string, returning zero for an empty string",
+      "why": "no_outcome"
+     },
+     "function": "charge"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "three times the length of text",
+      "why": "outcome_not_literal"
+     },
+     "function": "calculate_charge"
+    }
+   ]
+  }
+ ]
+}

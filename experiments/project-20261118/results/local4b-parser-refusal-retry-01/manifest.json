@@ -1,0 +1,37 @@
+{
+ "source_revision": "0e24e241f783e35b966ece5411034918d90be700",
+ "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+ "evidence_sha256": "73c5081500654a7a76739c31ffc4fe02684a213358869de08327a05584483f57",
+ "files": {
+  "basis-after.json": "d54e8f579b6b884872a8aaf2b3ac60e9ad56c87c9e5ff6a5e22a6c92e8b7c863",
+  "basis-before.json": "d54e8f579b6b884872a8aaf2b3ac60e9ad56c87c9e5ff6a5e22a6c92e8b7c863",
+  "first-live.request.json": "75f0cc8e585db6995755a9a1110e07122e73835bdc1d7c6a95bef5d43b1deb30",
+  "historical-trial.json": "04d67621acfbd0ad88586c10aae224206b405e9ddb2b46faea54a942630425fc",
+  "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+  "offline-prefix/behavior-inquiries.json": "310021bdc86c52d22d4167dcab9354587a2ede29c577f22b5e6333a90a9cb0cb",
+  "offline-prefix/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "offline-prefix/calls.json": "7cb28481ef6f9358ccdf8cb38c0e20e8f49934e7eeaa9875783722af5eb95d9c",
+  "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+  "probe.json": "d2f517155bf9a9f7277785c8c55ab7a9b37ff2c3a21d2ef93049a39d521fbc8e",
+  "translation/behavior-inquiries.json": "310021bdc86c52d22d4167dcab9354587a2ede29c577f22b5e6333a90a9cb0cb",
+  "translation/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "translation/calls.json": "5ffd618c313fb807eef192dbf33f1149aabec69933744a50fb50e356ebf270e0",
+  "translation/report.json": "7ebdfb8cde9e8925b1814d94ca41b4c91746ebf1fc88191df3904228cf597ab5",
+  "wire/call_0000.json": "e10a21a87809b9aab5a5c141535735cff03138f61127316154220c237775561d",
+  "wire/call_0001.json": "8f9cc2a72c8dd5714b4a2c0e157ebe9a474f17e6b41fd9ad4af98db102139e3b",
+  "wire/capture.json": "994d9873261dab76f97f817223a265ef5daf75c4ea386b52b33b0a697e812073"
+ },
+ "status": "incomplete_transport",
+ "model_calls": 2,
+ "trial_archive_sha256": "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081",
+ "refused_definition_sha256": "6fad7fa3fdc7eb070ce7e267a4e4cc4ae04d296ee3d256b0fee63046ba40b90d",
+ "withdrawal": {
+  "initial": "redesign",
+  "evidence_route": "no_new_runtime_observation",
+  "final_scoped_choice": "redesign",
+  "disposition": "redesign"
+ },
+ "translation": "project:proposal_unavailable",
+ "delivery": "unmeasured",
+ "request_sha256": "d1ea100732773b44c4fd87bd3e9f9708e944b03796533b65eb06ad12fa21f172"
+}

@@ -1,0 +1,22 @@
+{
+ "source_revision": "c3d7a2bb1e7e225bd50f94e4a49bb92c39edc1e0",
+ "evidence_sha256": "112953d8fd960ad3d507840e3d2503f15f7690b31033979ffb9bb1c943279eba",
+ "files": {
+  "basis-after.json": "48d077d17dd50dbac9778ddf6c58abd633563a5b90210170abec474cb2b97d7b",
+  "basis-before.json": "48d077d17dd50dbac9778ddf6c58abd633563a5b90210170abec474cb2b97d7b",
+  "campaign.json": "ee07dfead4b0c64184c06dad5dadd6c3d7ed55ef4e8a63c5f7d292f814d16991",
+  "first.checkpoint.json": "b8158439c13704b7d532fbd24b1a15cb090ade3b1f49a73dade0fc60f2f0da9a",
+  "first.process.json": "3d1c3b182ef3ec2609f05d206acb1ab8e4971575af1cb27d4862436bd09fa019",
+  "first.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "first.stdout": "3632ace07265be3a2301b340e052b0f7fb7a27b54a9f3b40f22cc3a522dc8b8c",
+  "project/.controller.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "project/brief.txt": "68dbf6a8bf43ebd50dfb29530a0bd5396eaa0ca7d6128e1bf5ddcf9331878ae6",
+  "project/design_00/calls.json": "e76673414ff9f339f69f951306af1bf0dc63bf9858bf79763220322dd36deb84",
+  "project/design_00/report.json": "f3baac308d192578ff38af4b112bd17a960d6d8786df28f27521660fef7e0d03",
+  "project/project.json": "b8158439c13704b7d532fbd24b1a15cb090ade3b1f49a73dade0fc60f2f0da9a",
+  "restored.checkpoint.json": "b8158439c13704b7d532fbd24b1a15cb090ade3b1f49a73dade0fc60f2f0da9a",
+  "restored.process.json": "fdbdd9d7f1a86ef33c4354238a6b16fb933ecd957e9e9ca7408e11aa1e1d3647",
+  "restored.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "restored.stdout": "6aaf2851e62ad3cdaa197e8760b082400c39d7697b4937b267afc42283b452c6"
+ }
+}

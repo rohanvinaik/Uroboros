@@ -1,0 +1,31 @@
+{
+  "format": "uroboros.writer-source-handoff-probe/1",
+  "arm": "syntax",
+  "representation": "definition",
+  "model_calls": 1,
+  "source_archive_sha256": "44955023fa693f37fa17494f4cf606df7e7fb135df9c7adc5284f13695108cfb",
+  "literal_archive_sha256": "b031b954f0b8d11245002dc17bab7c0a95d968be84bb3da540da6fc724e8f082",
+  "repair_archive_sha256": "a85f188374cb60207fbdc887211c979b1fdf5b8aa721a3c69dcfecf1dd8b28db",
+  "source_handoff": {
+    "code": "writer_source:execution_policy:inquiry:syntax_not_allowed:JoinedStr",
+    "basis": "95d32e4f1a48ef6a653f2ac693ad5bebce6bce0d7336c9b98c3225e9bbea02db",
+    "standing": "no_behavioral_judgment",
+    "source": {
+      "sha256": "da07554d7f1d464c167137399888cb93950ac5c5212dc6585e7a5419fd36bcb2",
+      "bytes": 542,
+      "definition": "def field_lengths(text: str) -> list:\n    acc = []\n    i = 0\n    n = len(text)\n    while i < n:\n        if text[i] == ',':\n            acc.append(0)\n            i += 1\n        elif text[i] == '\\\\':\n            j = i + 1\n            if j >= n:\n                raise ValueError('trailing backslash')\n            a = text[j]\n            if a not in ',\\\\':\n                raise ValueError(f'invalid escape {a!r}')\n            acc.append(len(text[i:j]))\n            i += 2\n        else:\n            acc.append(0)\n            i += 1\n    return acc",
+      "denied_syntax": {
+        "type": "JoinedStr",
+        "line": 15,
+        "column": 33,
+        "source": "f'invalid escape {a!r}'"
+      }
+    },
+    "record": {
+      "round": "play",
+      "file": "calls.jsonl",
+      "function": "field_lengths"
+    }
+  },
+  "status": "completed"
+}

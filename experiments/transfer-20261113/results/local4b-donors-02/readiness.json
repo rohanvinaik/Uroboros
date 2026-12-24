@@ -1,0 +1,239 @@
+{
+  "model_calls": 0,
+  "candidate_executions": 0,
+  "instrument_sha256": "9b088124e135eaba971598b0d214d1a611d67b1b811aebb6ccfb7a2deec58b7e",
+  "instrument_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/donor_readiness.py",
+  "archive_sha256": "cc0aa0bf704109eff68755f2fb74be53208b7f75170d1d4dbcaaf8889b3edf45",
+  "input_hashes": {
+    "acquisition/runs/relevant/memory.json": "51393d4dd7454ad185ede965b0cf7a92861fa234a0d3628b4e4319e9ea1c29fd",
+    "acquisition/runs/sham/memory.json": "71247db8f8e8fdba6787d36fbeeaa3670f52040d6cdf070f9972ebb265b185a9",
+    "acquisition/intervals/relevant/memory.json": "204a95a79d8e4e27d5887921a9f3095c16fdd84519713dc1913e3a13837ba957",
+    "acquisition/intervals/sham/memory.json": "65e7cc8b5b4c5a0bc098c68b3fd1a97f5d461e4da87a20197945bbf4a234b2db",
+    "acquisition/escapes/relevant/memory.json": "30a6c1597dccb4c43f31c821945a6b083cf8080bcce4fe3eaa9ba48bd567c9f0",
+    "acquisition/escapes/sham/memory.json": "8c18cf3a7bb1a5d96554b18093cd2960f0fb4ef65e1bf8bdc3306de3c1f55f11"
+  },
+  "recipient_contract_hashes": {
+    "run_lengths": "40eb112e690942f1ce5373b1bd02c9eaf7b14c2a73fea9644add8fc1a1aeb3d3",
+    "consecutive_run_count": "bc218cc3d218f586da95a3ff8efa2769e062f3b43554ce655092b27106db22c8",
+    "uncovered_intervals": "ac25a62b0b53e639ae72280a23a1f0409c4cfd7ca86491c010988a3524d9a498",
+    "covered_length": "6e1c2075f32c571a72e2d046d41f097bce95acd1e534ca63b5331a9f39e67661",
+    "field_count": "dcd9eb8544e95f5a12e6726f5a999372ddb71ad48b40aff0bae8051a118704e7",
+    "field_lengths": "3b8e1825b1c3ea3569abf9f2f99459c5c50694e272d71854cc06400254194ecf"
+  },
+  "recipient_sources": {
+    "run_lengths": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/fixtures/contracts/run_lengths.json",
+    "consecutive_run_count": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/fixtures/contracts/consecutive_run_count.json",
+    "uncovered_intervals": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/fixtures/contracts/uncovered_intervals.json",
+    "covered_length": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/fixtures/contracts/covered_length.json",
+    "field_count": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/fixtures/contracts/field_count.json",
+    "field_lengths": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/33-construction-feedback/Uroboros/experiments/transfer-20261113/fixtures/contracts/field_lengths.json"
+  },
+  "recipient_standing": "proposed frames; not recipient confirmations or behavior",
+  "input_scope": "acquired arms before matched-count truncation",
+  "result": {
+    "status": "unready",
+    "code": "donor_readiness:unready",
+    "scope": "validated_source_ledgers_and_coarse_recipient_frame_mapping",
+    "requirements": {
+      "families": 3,
+      "recipients": 6,
+      "rules_per_arm": 3,
+      "calls_per_recipient_arm": 3
+    },
+    "families": {
+      "runs": {
+        "arms": {
+          "relevant": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:638f4d7623807468de80009c368f5b4fdb5b4bea19019be3fbf7e68a6cc1efe2",
+              "rule:8b3b105a8c15e4a615c593c59787fe14417bdff2a753028c7c7a1e42c761ccbb",
+              "rule:e0415c9dbcd4b348761dee7898aa6802e0ef9e5f63a6c3b8fb6946c59ae090b8"
+            ]
+          },
+          "sham": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:4ef2c5f9699e1a726b65f38080132f5131749f4ed0ddcc003c4169a1da71521f",
+              "rule:6f8f4fda18cce2a184d8acb7af712b794f6617eda8d4633a1a8a59e94b7a4a31",
+              "rule:bce478c292651820aa64f1d408e77ebf028037c615e38d118f32be3181dbe745"
+            ]
+          }
+        },
+        "recipients": {
+          "run_lengths": {
+            "relevant": {
+              "calls": [
+                "run_lengths(values=[4, 4, 7, 4])",
+                "run_lengths(values=[5, 6, 5, 6])",
+                "run_lengths(values=[1])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "run_lengths(values=[2, 3, 8, 9])",
+                "run_lengths(values=[0, 2, 4, 8])",
+                "run_lengths(values=[0])"
+              ],
+              "distinct_calls": 3
+            }
+          },
+          "consecutive_run_count": {
+            "relevant": {
+              "calls": [
+                "consecutive_run_count(values=[4, 4, 7, 4])",
+                "consecutive_run_count(values=[5, 6, 5, 6])",
+                "consecutive_run_count(values=[1])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "consecutive_run_count(values=[2, 3, 8, 9])",
+                "consecutive_run_count(values=[0, 2, 4, 8])",
+                "consecutive_run_count(values=[0])"
+              ],
+              "distinct_calls": 3
+            }
+          }
+        }
+      },
+      "intervals": {
+        "arms": {
+          "relevant": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:3322bffb7d33ff4422ea05e9f0ae9a697f320330a5cc5874b109354d413f8961",
+              "rule:a66c5ba27d6930fe491c6dc835f00783a37be393b885cabb3ea27021097721dc",
+              "rule:fb2e6e76b25581a50bfb61056e1fd9d665d41698360ca48d34070ae644aaaf5e"
+            ]
+          },
+          "sham": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:b9d96fc1adc0cbf4dd3cde37b276604b4c88cc7b205028101b5573e721e7d318",
+              "rule:9174f8849372f54aa58b97ce92b6131359dc4a858120e34a0e1eee9cd6a28ddd",
+              "rule:3081acc3c54fac13588007d62b21399b8acf5ee630c0eb8d253fd7eca144d085"
+            ]
+          }
+        },
+        "recipients": {
+          "uncovered_intervals": {
+            "relevant": {
+              "calls": [
+                "uncovered_intervals(intervals=[(1, 4), (3, 7), (7, 9)])",
+                "uncovered_intervals(intervals=[(0, 0), (4, 4)])",
+                "uncovered_intervals(intervals=[(0, 2), (5, 12)])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "uncovered_intervals(intervals=[(1, 2), (4, 5), (8, 9)])",
+                "uncovered_intervals(intervals=[(1, 2), (6, 7)])",
+                "uncovered_intervals(intervals=[(1, 3), (6, 10)])"
+              ],
+              "distinct_calls": 3
+            }
+          },
+          "covered_length": {
+            "relevant": {
+              "calls": [
+                "covered_length(intervals=[(1, 4), (3, 7), (7, 9)])",
+                "covered_length(intervals=[(0, 0), (4, 4)])",
+                "covered_length(intervals=[(0, 2), (5, 12)])"
+              ],
+              "distinct_calls": 3
+            },
+            "sham": {
+              "calls": [
+                "covered_length(intervals=[(1, 2), (4, 5), (8, 9)])",
+                "covered_length(intervals=[(1, 2), (6, 7)])",
+                "covered_length(intervals=[(1, 3), (6, 10)])"
+              ],
+              "distinct_calls": 3
+            }
+          }
+        }
+      },
+      "escapes": {
+        "arms": {
+          "relevant": {
+            "rule_count": 0,
+            "distinct_points": 0,
+            "rule_ids": []
+          },
+          "sham": {
+            "rule_count": 3,
+            "distinct_points": 3,
+            "rule_ids": [
+              "rule:3ca0b5b5d3343c96a3427922fa0c071c86d748603b5179155c2a4e9fa2fab25a",
+              "rule:9ddb05b0faf4c3b22c569666eaf996b536b2f7a709552f108a7abf64b1ecdffa",
+              "rule:bf1da5327fbe1c2b375b681cc8a425a87e4efbe92f9ba8b52f12cc5609ad01bd"
+            ]
+          }
+        },
+        "recipients": {
+          "field_count": {
+            "relevant": {
+              "calls": [],
+              "distinct_calls": 0
+            },
+            "sham": {
+              "calls": [
+                "field_count(text='abcdefg')",
+                "field_count(text='hijklmn')",
+                "field_count(text='xyz')"
+              ],
+              "distinct_calls": 3
+            }
+          },
+          "field_lengths": {
+            "relevant": {
+              "calls": [],
+              "distinct_calls": 0
+            },
+            "sham": {
+              "calls": [
+                "field_lengths(text='abcdefg')",
+                "field_lengths(text='hijklmn')",
+                "field_lengths(text='xyz')"
+              ],
+              "distinct_calls": 3
+            }
+          }
+        }
+      }
+    },
+    "residuals": [
+      {
+        "code": "donor_readiness:seed_empty",
+        "family": "escapes",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_count",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_lengths",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      }
+    ]
+  }
+}

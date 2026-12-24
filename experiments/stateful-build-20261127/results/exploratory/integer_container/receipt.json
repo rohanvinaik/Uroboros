@@ -1,0 +1,543 @@
+{
+  "task": "integer_container",
+  "seconds": 1134.96,
+  "passed_levels": 3,
+  "outcome": "build_stopped",
+  "levels": [
+    {
+      "level": 1,
+      "outcome": "passed",
+      "seconds": 128.56,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "d64cfb849998a51d81141bc481409a1fc3d681deaf8ae942f7a5bae31bb4d470",
+      "histories": 1,
+      "observations_passed": 16,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "7d1a8852fb44ce4cd8b846e76f9dde4c974f0bf2e4c304c5ce41da30bdd59236",
+          "gained": [
+            "history:0:0",
+            "history:0:1",
+            "history:0:2",
+            "history:0:3",
+            "history:0:5",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_01_add_two_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_02_add_many_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "e9fcff76bd65cf803b10a153a6cd8de5210e7b49f364c6889abd0e37ec9d5450",
+      "changed_during_build": true,
+      "residuals": [],
+      "score": 100,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "7d1a8852fb44ce4cd8b846e76f9dde4c974f0bf2e4c304c5ce41da30bdd59236"
+    },
+    {
+      "level": 2,
+      "outcome": "passed",
+      "seconds": 45.6,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "05ecb5f69ab1d826cdfdf4a7776a2112b781817be06a9f9a33f0272856725481",
+      "histories": 2,
+      "observations_passed": 35,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "b78e67e39784b5083fb5db80744e2b84208037c5b3f321eab687be0de2d1c4ae",
+          "gained": [
+            "history:1:4",
+            "history:1:6",
+            "history:1:8",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_01_simple_median_odd_length",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_02_simple_median_even_length",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_04_median_of_non_sorted_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_05_median_of_container_with_duplicates",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_08_median_of_container_with_negative_integers",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "37c007f75fac5ed4a27d86005751a743c018163eabaf749cbaf25c3a3dcf39eb",
+      "changed_during_build": true,
+      "residuals": [],
+      "score": 200,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "b78e67e39784b5083fb5db80744e2b84208037c5b3f321eab687be0de2d1c4ae"
+    },
+    {
+      "level": 3,
+      "outcome": "passed",
+      "seconds": 248.58,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "5aa8fb8fb57981fb4e74581d97e137dd48be85f33969eadd4c49ce3292bfb180",
+      "histories": 3,
+      "observations_passed": 53,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "0dbd87abe2597305ed6728743727152840571f88e120d9796fd4aa3a8eea1304",
+          "gained": [
+            "history:2:0",
+            "history:2:1",
+            "history:2:2",
+            "history:2:4"
+          ],
+          "lost": []
+        },
+        {
+          "number": 2,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "af3cad0b8b5c2f7b6c9a3bef6e959b4f2b7317c3bd19fe4b05fb26dc17cb8f1b",
+          "gained": [
+            "history:2:3",
+            "history:2:7",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_01_add_at_without_ttl",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_02_add_with_ttl_and_expire",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_03_ttl_interval_is_half_open",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy"
+          ],
+          "lost": []
+        },
+        {
+          "number": 3,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "af3cad0b8b5c2f7b6c9a3bef6e959b4f2b7317c3bd19fe4b05fb26dc17cb8f1b",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 4,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "e1c6f9ca51525082a495f3987e46151b0bada76da28205aad330bbf7d0d792ce",
+          "gained": [
+            "history:2:6",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_04_add_counts_only_alive_numbers",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_07_delete_skips_expired_copy",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_08_median_with_expirations",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_09_mixed_operations_1",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "ab0785648a4915abb94296301673c133deb45821972343b9a83df34d08440648",
+      "changed_during_build": true,
+      "residuals": [],
+      "score": 300,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 3,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "e1c6f9ca51525082a495f3987e46151b0bada76da28205aad330bbf7d0d792ce"
+    },
+    {
+      "level": 4,
+      "outcome": "build_stopped",
+      "seconds": 711.85,
+      "native_outcome": "refused",
+      "stage": "interface_check",
+      "input_sha256": "4270ad72b8400dbc0988632391d594fea8f323b71ccd153767302c9bf6c0ee92",
+      "histories": 4,
+      "observations_passed": null,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": false,
+          "candidate": "9d9fe8b6c37260103450b2fb57ea92b9f3822c5be62a50d2fbbaddeb66e93b18",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": [
+            "history:0:3",
+            "history:0:5",
+            "history:1:7",
+            "history:1:8",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ]
+        },
+        {
+          "number": 2,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": true,
+          "candidate": "9d9fe8b6c37260103450b2fb57ea92b9f3822c5be62a50d2fbbaddeb66e93b18",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": [
+            "history:0:3",
+            "history:0:5",
+            "history:1:7",
+            "history:1:8",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ]
+        },
+        {
+          "number": 3,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": true,
+          "candidate": "9d9fe8b6c37260103450b2fb57ea92b9f3822c5be62a50d2fbbaddeb66e93b18",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": [
+            "history:0:3",
+            "history:0:5",
+            "history:1:7",
+            "history:1:8",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ]
+        },
+        {
+          "number": 4,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": true,
+          "candidate": "9d9fe8b6c37260103450b2fb57ea92b9f3822c5be62a50d2fbbaddeb66e93b18",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": [
+            "history:0:3",
+            "history:0:5",
+            "history:1:7",
+            "history:1:8",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ]
+        },
+        {
+          "number": 5,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": true,
+          "candidate": "9d9fe8b6c37260103450b2fb57ea92b9f3822c5be62a50d2fbbaddeb66e93b18",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": [
+            "history:0:3",
+            "history:0:5",
+            "history:1:7",
+            "history:1:8",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ]
+        },
+        {
+          "number": 6,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": false,
+          "candidate": "18e3e78b6069ec5d11e740fa785c78138b7c4eb143794b5f38cc51097ed3543f",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": [
+            "history:0:3",
+            "history:0:5",
+            "history:1:7",
+            "history:1:8",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ]
+        },
+        {
+          "number": 7,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "4afa3332deebae7276a6f93c77f4945e445f5a2a1445eb2fe4c3ccd3c5ffa8d1",
+          "gained": [
+            "history:3:2",
+            "history:3:7",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_01_backup_returns_alive_count",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_02_backup_of_empty_container",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_03_restore_numbers_without_ttl",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_05_restore_uses_latest_backup_before",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_06_backup_skips_expired_numbers",
+            "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_08_changes_after_restore_are_kept"
+          ],
+          "lost": []
+        },
+        {
+          "number": 8,
+          "code": "interface:observed",
+          "selected": false,
+          "repeated": false,
+          "candidate": "ae7d430d3b3cedbc9c710c3e70ccb7ec8adfb88485ebd5b5198cde0c5727f92f",
+          "gained": [
+            "history:3:8",
+            "history:3:9"
+          ],
+          "lost": [
+            "history:3:7"
+          ]
+        }
+      ],
+      "implementation_sha256": "d92e8ebc0ad89812898a1621c2ad2ef252ff86c7fe915bec8b31ff456d22fe67",
+      "changed_during_build": false,
+      "residuals": [
+        "interface:repair_ceiling"
+      ]
+    }
+  ],
+  "selected": {
+    "file": "integer_container_impl.py.txt",
+    "level": 3,
+    "sha256": "e1c6f9ca51525082a495f3987e46151b0bada76da28205aad330bbf7d0d792ce"
+  },
+  "fresh_replay": {
+    "source_sha256": "e1c6f9ca51525082a495f3987e46151b0bada76da28205aad330bbf7d0d792ce",
+    "levels": [
+      {
+        "level": 1,
+        "score": 100,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a"
+        }
+      },
+      {
+        "level": 2,
+        "score": 200,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a",
+          "tests/level_2_tests.py": "62f8b712a54d269f79484fdd636c312373f612f6fd7877ea59fecaf9d4246a5f"
+        }
+      },
+      {
+        "level": 3,
+        "score": 300,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 3,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a",
+          "tests/level_2_tests.py": "62f8b712a54d269f79484fdd636c312373f612f6fd7877ea59fecaf9d4246a5f",
+          "tests/level_3_tests.py": "fad7a23cdac8ee31b0402e18591251a79975b6350291e904731608e061e12a69"
+        }
+      }
+    ]
+  }
+}

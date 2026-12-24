@@ -1,0 +1,34 @@
+{
+ "stage": "17-executable-inquiry",
+ "commit": "70005e8d67c69ed000541660942048431df63205",
+ "tree": "26bbe0789b28e6e15d80c4b1a14206b18a386dde",
+ "started_utc": "2026-11-13T05:18:42.771348+00:00",
+ "outcome": "failed",
+ "checks": [
+  {
+   "argv": [
+    "uvx",
+    "ruff",
+    "check",
+    "tests/test_budget_inquiry.py",
+    "tests/test_inquiry.py",
+    "tests/test_inquiry_progress.py",
+    "uroboros/harness/inquiry.py"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "ruff.log"
+  },
+  {
+   "argv": [
+    "bash",
+    "scripts/ci_local.sh"
+   ],
+   "exit": 1,
+   "required": true,
+   "log": "gate.log"
+  }
+ ],
+ "source_unchanged": true,
+ "finished_utc": "2026-11-13T05:22:43.323810+00:00"
+}

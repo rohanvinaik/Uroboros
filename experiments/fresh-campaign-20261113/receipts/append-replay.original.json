@@ -1,0 +1,59 @@
+{
+  "kind": "exact_source_replay_not_new_model_run",
+  "original": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+  "source_sha256": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+  "prior_observation": {
+    "status": "refused",
+    "code": "inquiry:call_not_allowed"
+  },
+  "current_observation": {
+    "status": "returned",
+    "value": {
+      "type": "list",
+      "items": [
+        {
+          "type": "tuple",
+          "items": [
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "3"
+            }
+          ]
+        },
+        {
+          "type": "tuple",
+          "items": [
+            {
+              "type": "int",
+              "value": "7"
+            },
+            {
+              "type": "int",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "type": "tuple",
+          "items": [
+            {
+              "type": "int",
+              "value": "4"
+            },
+            {
+              "type": "int",
+              "value": "1"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "policy": "bounded-experiments/4",
+  "source_unchanged": true,
+  "model_calls": 0
+}

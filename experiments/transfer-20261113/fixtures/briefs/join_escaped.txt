@@ -1,0 +1,3 @@
+Implement join_escaped(fields: list) -> str.
+
+Input is a list of strings. Escape every comma and backslash within each field by prefixing one backslash, then join encoded fields with unescaped commas. Preserve every other character exactly. Empty list returns empty text. Do not modify the input.

@@ -1,0 +1,58 @@
+# Uroboros: operate a coding conversation
+
+Uroboros makes the engineering between a request and working Python an executable process. The person supplies intent. The contract records what behaviour that intent settles and leaves implementation choices open. The local writer proposes code. The line uses Python observations, confirmed premises and Detective’s mutation findings to decide what to retain, reopen, ask or deliver. [Project thesis](docs/THESIS.md) · [Worked repair](experiments/assisted-print-shop/README.md#how-the-local-writer-recovered-on-its-own)
+
+As the operator, preserve the original prose and use the entry point that matches what the person supplied. With a supported brief, let the local system propose and review the design. In an assisted run you may frame the request, author a proposed contract or supply technical declarations on the person’s behalf. Leave the open implementation to the writer. In the handoff, say which decisions the operator supplied, which the line made, what was checked and where the result landed. [Coding runbook](docs/CODING.md)
+
+## Run a brief
+
+For a stress campaign, assign the project family and evaluation split before running the brief. Use the capture command around the ordinary installed CLI. Keep the resulting bundle for successes, refusals and interrupted work. Verify it before deriving a learning example. Label fresh local inference, replay with archived replies, and scripted decisions explicitly. Record what reached the next decision and which source the observer checked. [Capture and verify a corpus run](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+
+1. **Keep the request.** Save the original prose as `brief.txt`. You choose a Python filename, function names and a fresh output directory unless the person specified them. Ask in ordinary words when a missing choice changes externally observable behavior. A person can describe inputs, results, boundaries or failures in their own words; the operator supplies JSON, types, commands and paths.
+2. **Check the runner.** From the Uroboros checkout, use `uv sync` with Detective and Wesker checked out beside it. Check `uv run uroboros --help` and that the local Ollama server has `qwen3.5:4b` available. The CLI profile is `qwen3.5-4b`. [Runner setup](docs/CODING.md#set-up-the-runner)
+3. **Choose the entry point.** Run the appropriate command below. Keep the output directory and the exact input. Read the returned record before trying another route.
+4. **Continue from the result.** Keep `RUN.invocations/` beside the native run directory. Each attempt to launch or resume has its own input and exit receipt. Let the line handle its bounded code retries. Handle a contract question, a user decision or a delivery fault according to the outcome table below.
+5. **Hand back the result.** Use the selected source or delivery path from the run, one example in the person's terms, and any unresolved requirement that affects use. For Git delivery report the commit from the successful admission receipt.
+
+| Input and requested output | Run from the checkout | Start reading here |
+|---|---|---|
+| Prose for one Python module | `uv run uroboros --model qwen3.5-4b build brief.txt --path module.py --out RUN` | `RUN/build.json` |
+| Prose and a supplied Python class with behavior across calls | `uv run uroboros --model qwen3.5-4b build brief.txt --interface base.py --starter impl.py --path impl.py --out RUN` | `RUN/receiver_contract.json` and `RUN/build.json` |
+| Framed brief after a framing refusal | `uv run uroboros --model qwen3.5-4b build brief.json --out NEW_RUN` | `NEW_RUN/build.json` |
+| Confirmed module contract | `uv run uroboros --model qwen3.5-4b line CONFIRMED.json --out RUN --inquiry-budget 2` | `RUN/line.json` |
+| Prose for a two- or three-module command taking one string argument | `uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out RUN` | `RUN/project.json` and the selected design's report |
+
+For the prose-project route, state the public module and callable, its single string parameter and return type, and the required command-line outputs and exit behavior. Supply those technical declarations from the conversation. The route delivers to its run directory. To restore it, repeat the same command with `--resume`, using the same input, output directory and options. Attach `--organization FILE` for authored module counts, ownership or required/forbidden imports. The checkpoint keeps those requirements. Optional `guidance` carries design preferences. Add `--taste` for the form pass. For requested project Git placement, supply `--target REPO` and report the commit only from a placement receipt. [Project controller](docs/PROJECT_CONTROLLER.md)
+
+For a single concrete class, use its own filename for `--interface` and `--path` and omit `--starter`. Include any supplied examples and pass each supplied unittest file with `--behavior-test`. A `checked_histories` receipt names the selected Python file and the finite evidence checked on it. Return that exact file and describe the observed behavior. A mixed edit may be rejected and one of its method bodies subsequently selected through an experiment. Follow the selected source digest in `build.json` even when it differs from the most recent writer reply. [Class build workflow](docs/CODING.md#build-an-implementation-of-a-supplied-class)
+
+## Hand the contract to the local writer
+
+- **Through `build`.** The free-text route asks a local call to propose the function declarations from the brief and uses a separate call to review that framing. A framed JSON brief supplies `path`, `doc` and `functions`, with a unique `name`, `prose` and `inputs` for each function. Uroboros derives proposed executable premises and the draft, asks a fresh local call to check the premise restatement against the supplied intent, and finalizes the intent tests and scaffold before running the line. Keep the original prose alongside any reframing. [Framed example](examples/packing.brief.json)
+- **Through an authored form.** If the reader cannot derive a contract, you can author the form yourself. Run `uv run uroboros schema` and follow the form example. Supply the module, declarations, dependencies, domain, source-linked premises and executable tests for required and forbidden behavior. Leave implementation cells open. Run `uv run uroboros seat FORM.json --out CONTRACT.json`, `uv run uroboros check CONTRACT.json` and `uv run uroboros premises CONTRACT.json`. Obtain independent confirmation from the person or a fresh model call using the neutral sheet and actual identity as documented, then run `line` on the confirmed file. A change in what the contract says requires a fresh confirmation. [Author the form](docs/CODING.md#author-the-form) · [Independent confirmation](docs/CONFIRMING.md)
+- **Inspect the actual handoff.** `uv run uroboros --model qwen3.5-4b request CONFIRMED.json QUALNAME` shows the initial payload for an open function. Use the qualified name from `check`. The writer sees the function's prose, intent tests, scoped declarations, available dependency source and scaffold, along with a reply schema for the open cells. The line sends it automatically, one function at a time. The confirmed premises remain the basis for witness judgments. `round_*/calls.jsonl` records the requests actually sent, including retry evidence and schema. [Exact handoff and retries](docs/CODING.md#inspect-the-writer-handoff)
+
+## Follow the outcome
+
+| What the run reports | Operator's next move |
+|---|---|
+| Framing or reader refusal | Read the refused declaration or span. Supply supported wording or an authored form and keep the original request for comparison. |
+| Code contradiction or failed test | Let the line run its bounded retries. It can reopen the failed function, reuse the rejection and add a premise-derived test when the witness is decidable. Read the last hand-back if it reaches its ceiling. |
+| Open intent question or conflicting premises | Resolve the specific user-visible distinction or revise the proposed contract. Use `uroboros answer` with the exact filled snapshot, `questions.json` and an attributed answers file when the line issued questions. Then rerun against the resulting contract. |
+| Instrument or delivery fault | Retain the candidate and the receipt. Address the reported tool, measurement, target gate or certificate fault before retrying that operation. |
+| Checked module | Use the source under `selected`, or use `uv run uroboros-admission admit PLAY --target REPO` for Git delivery. The target must be clean on `main`. You can also pass `--target REPO` to `build` or `line`. Require an `admitted` receipt with the commit before reporting Git delivery. |
+| Checked prose project | Return the reported delivery directory, its invocation and integration evidence. Include any independent acceptance result. If the person requested Git delivery, report the commit verified by the placement receipt or the specific placement refusal. |
+
+[Result and admission guide](docs/CODING.md#read-the-result-and-admit-it) · [Worked operator example](experiments/assisted-print-shop/README.md)
+
+## Change Uroboros
+
+Start with [the theory of the case and build specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification). Read [the architecture and build record](docs/ARCHITECTURE.md) and the relevant part of [the semantic design](docs/SEMANTICS.md) before changing the runner.
+
+Keep functions small and specify their dependencies. A contract can fix AST structure that intent already settles and leave typed subtrees for the local model. Enforce the reply schema during decoding and check the returned AST before rendering. Use intent tests for required and forbidden behavior. Preserve hand-backs and certificate qualifications. Follow Detective's typed decisions and verify changes through the actual command. Run the ordinary pytest suite and an installed-entry-point check when changing the package or runner.
+
+Work on `main` only, and keep everything in this repository. Gate a change with `scripts/ci_local.sh` on the exact tree being committed; when other work is in the tree, verify the commit as committed in an export. A build stage is planned in docs/ARCHITECTURE.md before it is built, with its pass brief, interfaces frozen in module docstrings, and an engineering packet at its end. Update the documentation in the same commit as the change it describes.
+
+Inspect symbol references before deleting code. Use Serena's reference search when available.
+
+The original input-only crawler is documented in [docs/LEGACY_CRAWLER.md](docs/LEGACY_CRAWLER.md).

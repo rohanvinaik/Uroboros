@@ -1,0 +1,91 @@
+{
+  "format": "uroboros.parser-scoped-construction/1",
+  "run_id": "d2acc7fa2f6c42968852ff4749011e24",
+  "archive_sha256": "a199a8cdd7e78ec021e89dd468897135968c42a4aa6533e0283c0523504b4197",
+  "status": "completed",
+  "model_calls": 1,
+  "scope": "One scoped decision conditioned on archived model and CPython evidence. Scores concern the selected helper's premises.",
+  "project_review": "unmeasured",
+  "admission": "unmeasured",
+  "delivery": "unmeasured",
+  "original_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_revision:5f22d230a65042d5a5c11b21893fd8fd"
+  },
+  "original_raw_sha256": "65b49f27e6d43ccf72f16ee7af8d78bd9da97614067b5623e80afc3df9e6fee3",
+  "request_sha256": "121d5f18e3503a77ca99caf00c6d6f8daa35c5ba927d9ec6baf615b3e4c5b244",
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_construction:f613b04541ff4a8a9d1902a5f6099a4d"
+  },
+  "selection_sha256": "edb0178534aaae225423a426e6fdcdd0f8685d161261ddfd71e277d938010e2b",
+  "cost": {
+    "prompt_eval_count": 2958,
+    "eval_count": 108
+  },
+  "wire_status": "returned",
+  "assessment": {
+    "disposition": "replace",
+    "readability": "reader_refused",
+    "case_status": "unmeasured",
+    "choice": {
+      "outcome": "replace",
+      "behavior": {
+        "kind": "prose",
+        "text": "The function `parse_span` must validate the input format and order before returning a result. It refuses with a ValueError if the text does not contain exactly one colon, or if the resulting start position is greater than the stop position. On success, it returns the difference between the stop and start positions as an integer."
+      }
+    },
+    "compiler": {
+      "proposal": {
+        "kind": "prose",
+        "text": "The function `parse_span` must validate the input format and order before returning a result. It refuses with a ValueError if the text does not contain exactly one colon, or if the resulting start position is greater than the stop position. On success, it returns the difference between the stop and start positions as an integer."
+      }
+    },
+    "prose": "The function `parse_span` must validate the input format and order before returning a result. It refuses with a ValueError if the text does not contain exactly one colon, or if the resulting start position is greater than the stop position. On success, it returns the difference between the stop and start positions as an integer.",
+    "residuals": [
+      {
+        "code": "semantics:modal",
+        "detail": {
+          "span": "The function `parse_span` must validate the input format and order before returning a result",
+          "why": "modal"
+        },
+        "function": "parse_span"
+      },
+      {
+        "code": "semantics:no_outcome",
+        "detail": {
+          "span": "It refuses with a ValueError if the text does not contain exactly one colon, or if the resulting start position is greater than the stop position",
+          "why": "no_outcome"
+        },
+        "function": "parse_span"
+      },
+      {
+        "code": "semantics:reference_unresolved",
+        "detail": {
+          "span": "the difference",
+          "why": "reference_unresolved"
+        },
+        "function": "parse_span"
+      }
+    ],
+    "reading": "8baa282abf75211238d911b5bea20a9e8260979931af1124ae66447aedb3d9c4",
+    "refused": [
+      {
+        "span": "The function `parse_span` must validate the input format and order before returning a result",
+        "why": "modal"
+      },
+      {
+        "span": "It refuses with a ValueError if the text does not contain exactly one colon, or if the resulting start position is greater than the stop position",
+        "why": "no_outcome"
+      },
+      {
+        "span": "the difference",
+        "why": "reference_unresolved"
+      }
+    ],
+    "non_bearing": [],
+    "unexpressed": []
+  }
+}

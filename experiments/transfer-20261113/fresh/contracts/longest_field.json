@@ -1,0 +1,147 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "longest_field.py",
+  "doc": "Input may be any Python string. Split conceptually at unescaped commas. A backslash escapes only a comma or another backslash; discard the escape backslash and keep the escaped character. Preserve empty fields, spaces, Unicode and all other characters. Empty text has one empty field. Raise ValueError for any other escape or a trailing backslash. Return the length of the longest decoded field, measured in Python string characters as an exact int.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from longest_field import longest_field"
+  ],
+  "body": [
+    {
+      "function": "longest_field",
+      "doc": {
+        "prose": "Input may be any Python string. Split conceptually at unescaped commas. A backslash escapes only a comma or another backslash; discard the escape backslash and keep the escaped character. Preserve empty fields, spaces, Unicode and all other characters. Empty text has one empty field. Raise ValueError for any other escape or a trailing backslash. Return the length of the longest decoded field, measured in Python string characters as an exact int.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+          },
+          {
+            "category": "OUTPUT",
+            "what": "Return the exact specified value, order and Python types."
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "Only the specified malformed escapes raise ValueError."
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_longest_field_required_examples():\n    assert longest_field('') == 0\n    assert longest_field('xxx,yyy,alphabet') == 8\n    assert longest_field(',z') == 1\n\ndef test_longest_field_types_and_preservation():\n    value = ',z'\n    before = ',z'\n    result = longest_field(value)\n    assert value == before\n    assert type(result) is int\n\ndef test_longest_field_refuses_malformed_escapes():\n    with pytest.raises(ValueError):\n        longest_field('\\\\f')\n    with pytest.raises(ValueError):\n        longest_field('z\\\\')\n",
+        "covers": [
+          {
+            "category": "BOUNDARY"
+          },
+          {
+            "category": "EXCEPTION"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "const"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "empty"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "drop"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "dup"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "perm"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "±1"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "raise"
+          }
+        ]
+      },
+      "objects": [],
+      "signature": null,
+      "code": null,
+      "domain": "isinstance(text, str)",
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "text",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "str",
+                  "ctx": "Load"
+                }
+              }
+            ]
+          },
+          "returns": {
+            "_type": "Name",
+            "id": "int",
+            "ctx": "Load"
+          },
+          "decorator_list": []
+        },
+        "code": {
+          "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+          "body": "body"
+        }
+      },
+      "premises": {
+        "status": "proposed",
+        "inputs": {
+          "text": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == (any(text[i] == '\\\\' and (i - len(text[:i].rstrip('\\\\'))) % 2 == 0 and (i + 1 == len(text) or text[i + 1] not in ',\\\\') for i in range(len(text))))",
+            "clause": "A backslash may escape only comma or backslash, and cannot trail the input."
+          },
+          {
+            "id": "exception_closed",
+            "when": [],
+            "holds": "raised is None or raised == 'ValueError'",
+            "clause": "Valid text returns; only the specified malformed escapes raise ValueError."
+          },
+          {
+            "id": "definition",
+            "when": [],
+            "holds": "result == max([stop - start - sum(1 for i in range(start, stop) if text[i] == '\\\\' and (i - len(text[:i].rstrip('\\\\'))) % 2 == 0) for start, stop in zip([0] + [i + 1 for i in range(len(text)) if text[i] == ',' and (i - len(text[:i].rstrip('\\\\'))) % 2 == 0], [i for i in range(len(text)) if text[i] == ',' and (i - len(text[:i].rstrip('\\\\'))) % 2 == 0] + [len(text)])])",
+            "clause": "The result is exactly the stated mathematical value."
+          },
+          {
+            "id": "shape",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, int) and not isinstance(result, bool))",
+            "clause": "Return the exact stated Python result types."
+          }
+        ],
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "transfer-20261113:Codex:fresh-benchmark-intent:longest_field"
+        }
+      },
+      "functions": []
+    }
+  ],
+  "detective": [
+    "regime",
+    "audit"
+  ]
+}

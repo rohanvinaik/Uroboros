@@ -1,0 +1,29 @@
+{
+  "path": "press.py",
+  "doc": "We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.\n",
+  "functions": [
+    {
+      "name": "sheets",
+      "prose": "We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.\n",
+      "inputs": {
+        "postcards": "int"
+      },
+      "returns": "int",
+      "operation": {
+        "kind": "least_sufficient_count",
+        "quantity": "postcards",
+        "capacity_per_unit": 17,
+        "clauses": {
+          "cover": "We print seventeen postcards on each sheet.",
+          "minimal": "Even one extra postcard means starting another sheet.",
+          "whole": "Tell me how many whole sheets to pull for an order."
+        }
+      }
+    }
+  ],
+  "authored": {
+    "kind": "model",
+    "model": "Codex",
+    "call": "stage24:postcard:operation-frame"
+  }
+}

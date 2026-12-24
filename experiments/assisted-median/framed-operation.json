@@ -1,0 +1,30 @@
+{
+  "path": "median.py",
+  "doc": "Write median.py with one public callable, lower_median(values: list[int]) -> int.\n\nThe argument is a list of built-in Python integers of arbitrary size. For a\nnonempty list, return the element at zero-based index (len(values) - 1) // 2\nin ascending order, counting duplicates separately. For odd lengths this is\nthe middle element. For even lengths this is the lower of the two middle\nelements. For an empty list, raise ValueError.\n\nReturn an exact built-in int. Leave the input list and its order unchanged.\nSorting a copy and selecting a ranked element without sorting are both\nallowed. The interface is the Python callable. Inputs other than lists of\nbuilt-in integers are outside the scope of this task.\n",
+  "functions": [
+    {
+      "name": "lower_median",
+      "prose": "Write median.py with one public callable, lower_median(values: list[int]) -> int.\n\nThe argument is a list of built-in Python integers of arbitrary size. For a\nnonempty list, return the element at zero-based index (len(values) - 1) // 2\nin ascending order, counting duplicates separately. For odd lengths this is\nthe middle element. For even lengths this is the lower of the two middle\nelements. For an empty list, raise ValueError.\n\nReturn an exact built-in int. Leave the input list and its order unchanged.\nSorting a copy and selecting a ranked element without sorting are both\nallowed. The interface is the Python callable. Inputs other than lists of\nbuilt-in integers are outside the scope of this task.\n",
+      "inputs": {
+        "values": "list"
+      },
+      "returns": "int",
+      "operation": {
+        "kind": "lower_median",
+        "collection": "values",
+        "clauses": {
+          "below": "For a nonempty list, return the element at zero-based index (len(values) - 1) // 2 in ascending order, counting duplicates separately.",
+          "at_or_below": "For even lengths this is the lower of the two middle elements.",
+          "kind": "Return an exact built-in int.",
+          "empty": "For an empty list, raise ValueError.",
+          "state": "Leave the input list and its order unchanged."
+        }
+      }
+    }
+  ],
+  "authored": {
+    "kind": "model",
+    "model": "Codex",
+    "call": "stage24:median:operation-frame"
+  }
+}

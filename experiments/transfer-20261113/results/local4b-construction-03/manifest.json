@@ -1,0 +1,1619 @@
+{
+ "format": "uroboros.construction-evidence/1",
+ "status": "verified",
+ "campaign_status": "completed",
+ "scope": [
+  "Three targeted historical recipient frames, not a matched transfer effect estimate.",
+  "No new candidate, model, engine or acceptance execution during this record projection.",
+  "Source changes after feedback establish a recorded sequence, not causal improvement.",
+  "revision_audit source_text_changed can include an execute call; followup_representations separates that from implementation text."
+ ],
+ "commit": "28c777964ece1307d7404ba7c7386396eb2f01c7",
+ "archive_sha256": "a85f188374cb60207fbdc887211c979b1fdf5b8aa721a3c69dcfecf1dd8b28db",
+ "files": {
+  "instrument/archive_construction.py": {
+   "bytes": 15717,
+   "sha256": "4b2fc5e21043f7f01045b446f0580c7b89aa1641083f3a80d4a3dced90722172"
+  },
+  "instrument/launch_construction.py": {
+   "bytes": 5821,
+   "sha256": "ff468a338709520de321de823a151e4fccade1fea56c44fd02608f9051ee87b0"
+  },
+  "instrument/summarize.py": {
+   "bytes": 31500,
+   "sha256": "8cfa6aee45622853447ce5c509cc4793e167808956792819c301c66914094f7a"
+  },
+  "instrument/revision_audit.py": {
+   "bytes": 16960,
+   "sha256": "d15d14e493bf34e024a702d3e7e333537c8c1272cc76c787cae81bcee76faeaf"
+  },
+  "instrument/replay_progress.py": {
+   "bytes": 7575,
+   "sha256": "87a7fa780f0c7cbfea3a0abb5f3d1029e8e04edc82b48eb6eb6d33943bcf68de"
+  },
+  "instrument/replay_repairs.py": {
+   "bytes": 6516,
+   "sha256": "92c904d6d7682b173759f3fc09c585a7233d7d421b69aca238d8016451e77a3d"
+  },
+  "instrument/native_probe.cpp": {
+   "bytes": 1922,
+   "sha256": "e9a1ae31c4f65e734a076f816aaf0d10336ff7abdf204d2c5e3d2fa43447e0d2"
+  },
+  "original-inputs/10-covered_length-relevant/confirmed.contract.json": {
+   "bytes": 5209,
+   "sha256": "b6a6791f1c4526681d5526963d30ef1a5b7a5bbf91bcebb071effe90377bac10"
+  },
+  "original-inputs/10-covered_length-relevant/seed.json": {
+   "bytes": 32953,
+   "sha256": "cfc7fcda1646d6f7e886b615373249603bb4ea65fe0961cf915dc8a7f0ee2666"
+  },
+  "original-inputs/13-field_count-sham/confirmed.contract.json": {
+   "bytes": 5807,
+   "sha256": "1cea2b2a6debcdcd935f60c5f72bd831d6660113406cd7f59664a48788f4aa81"
+  },
+  "original-inputs/13-field_count-sham/seed.json": {
+   "bytes": 22591,
+   "sha256": "23ce71856ec0c7f63698df5ca57bb510f33bdcd02d2b4f2ed611f54e620b69b1"
+  },
+  "original-inputs/17-field_lengths-relevant/confirmed.contract.json": {
+   "bytes": 6426,
+   "sha256": "600855a3a0320a75c79effbeac0d6c501aacc012c4cf1764518b53106bc0e598"
+  },
+  "original-inputs/17-field_lengths-relevant/seed.json": {
+   "bytes": 35482,
+   "sha256": "7fd83f633222f5d65b995737c924efb90259da03d14fba3ace831c2d3304dd16"
+  },
+  "campaign/campaign.json": {
+   "bytes": 2697509,
+   "sha256": "6f404743bf2680a563211417442f29f77c0615f1511eae220ff5299e36dc84e9"
+  },
+  "campaign/clearance.json": {
+   "bytes": 692,
+   "sha256": "2e90309e1164332cc37ad8082cf19e886b658772c839645f9328af79d7b70fd5"
+  },
+  "campaign/environment/baseline.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/environment/recipient-10.after.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/environment/recipient-10.before.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/environment/recipient-13.after.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/environment/recipient-13.before.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/environment/recipient-17.after.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/environment/recipient-17.before.json": {
+   "bytes": 593206,
+   "sha256": "be8028a47ce079efd84063f2d879296db0c492ab1aab40b50dcd8f5971b0788e"
+  },
+  "campaign/plan.json": {
+   "bytes": 544707,
+   "sha256": "e76a4c3c370f50d09e3875b0a9226b97e0396f54d6bb561d3cb1819a9bf81c1e"
+  },
+  "campaign/recipients/10-covered_length-relevant/confirmed.contract.json": {
+   "bytes": 5209,
+   "sha256": "b6a6791f1c4526681d5526963d30ef1a5b7a5bbf91bcebb071effe90377bac10"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "a87585495f8462b03a51ceae5a0c2964b7bae227d696bbc86c001a5f7cec3fb3"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/learning-checks/check_0000.json": {
+   "bytes": 7976,
+   "sha256": "829ff4468911c0087f989ffbc8f33903efacf7729a933c5fb5290c06ad7c5dc4"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/learning-checks/check_0001.json": {
+   "bytes": 7813,
+   "sha256": "7cd4bc7f5e5d1d2bffecacf1edf13f02839088d6b0a5c56b64bd4d85302c0ba3"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/process.json": {
+   "bytes": 2745,
+   "sha256": "2aa6a113c1217ad3a41f26d7cebc00c9b17f03d534616b369d407f9c5a9fb629"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/stdout.txt": {
+   "bytes": 530,
+   "sha256": "5fc58dc89f3eb71ce374c968f1ea9c4ba44e821c83f27f6ef6191b8425019424"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0000.json": {
+   "bytes": 92793,
+   "sha256": "0f89c3345942f1a42c9a1d3ac3f59f25a42a57f5eea0cc1f915dcf16138e6fcb"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0001.json": {
+   "bytes": 4027,
+   "sha256": "f62a03e4b0ed64417b896521561b02f9f7674c1a6a9e9c6bac4e80a67970b08a"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0002.json": {
+   "bytes": 27782,
+   "sha256": "a2cdf204ebd4d1d80c9e44aa531a4548d21f12078545f789c04814b8eaac4527"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0003.json": {
+   "bytes": 39367,
+   "sha256": "f20e4bb822cf91d1f2f2ed3743f04ee9ea767ffccee5e31dc3786421b6bc4484"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0004.json": {
+   "bytes": 121463,
+   "sha256": "92483ea71f965540c26778f8b9ddeb92d22f188d61a4f6ac751c7a96cde38f41"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0005.json": {
+   "bytes": 4037,
+   "sha256": "c09c8d565822f545410d63f96101959bc0613d8387964c75d042303ccc9a3b09"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0006.json": {
+   "bytes": 49498,
+   "sha256": "baa668c07139089bee2643e5ce4fd8d43a63f34af9cd8f050a685cb98b3958c5"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0007.json": {
+   "bytes": 66225,
+   "sha256": "8fd1fdd06ef3aaf18be048d1963035c757816b7cda69407bbcb699b0ac205b85"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0008.json": {
+   "bytes": 136225,
+   "sha256": "bed02c4c223021e22bd62c7278903cd9afcb8899aa1aa22a6ae25e9c20a641a2"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0009.json": {
+   "bytes": 59608,
+   "sha256": "2729db8a64d64b59ae2d350163163da5759d3ffcbee02244d2c8a2de19daafb3"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0010.json": {
+   "bytes": 26682,
+   "sha256": "8b2cb284b93052d407c42b8838fbf1cd53869b534413a7eefd522fc25abe716f"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0011.json": {
+   "bytes": 32737,
+   "sha256": "70791cd3baaaab42d8a7be232ca4e352aa75b813dd3b1fd2ebaa4b8a0abaadc1"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0012.json": {
+   "bytes": 43615,
+   "sha256": "15636c4344394066c86bf8439fc86e51dac2fb0da7eeacb97f51ccdb5be1f885"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0013.json": {
+   "bytes": 75881,
+   "sha256": "d930699b5d15954af436de1bf598b5406e7406ae27c16caf85a84cbb19425b01"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0014.json": {
+   "bytes": 43654,
+   "sha256": "e81579b234dd1b590be9ed79d372e737df3bd9abcaf50f70c28755812db45c2f"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0015.json": {
+   "bytes": 50933,
+   "sha256": "febaa741bb11705e49561a390d8b829c554b3d3e361b8b10128e300388d0f299"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0016.json": {
+   "bytes": 88556,
+   "sha256": "8b02509940ee74f39079adcc6b821f339933223833ec25ab6c30945fe1aec550"
+  },
+  "campaign/recipients/10-covered_length-relevant/process/wire/capture.json": {
+   "bytes": 289,
+   "sha256": "67997c5baeb56ff354b68864e6e8ae8a6759a619fc71ee59b7d64112aa43beb2"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/.controller.lock": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/controller-result.json": {
+   "bytes": 12985,
+   "sha256": "1d2a344e92d972cea1f0335083ad2433a4f586d9bd81d094fd7946fbcc11cad6"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_01/candidate.json": {
+   "bytes": 184,
+   "sha256": "fa7844b8c9382b71947c3caa1c3dc6d91c595be53fabed5e95893e63aeb6e4f5"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_01/inquiry.json": {
+   "bytes": 123742,
+   "sha256": "a7401fe0703b35ffcbca48d362255a2846ba0450bc6169c7eb044c5cb8d0a115"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_02/candidate.json": {
+   "bytes": 184,
+   "sha256": "fa7844b8c9382b71947c3caa1c3dc6d91c595be53fabed5e95893e63aeb6e4f5"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_02/inquiry.json": {
+   "bytes": 233218,
+   "sha256": "d375b3aeeb0842163c0cfe062f960a09b1e9f14b7203ee9b6293ef8bbbc82259"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/learning-events.json": {
+   "bytes": 2,
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/line.json": {
+   "bytes": 11795,
+   "sha256": "c9e7e217bba8a5442d50e019fb25614d49dd26389fd4fc304a8f0d99f638a319"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/receiver.jsonl": {
+   "bytes": 1740,
+   "sha256": "4a3eeb0049eb5f3cf91b7aef7f76aea43a72f1a02789aebbde6123f3884bc4fa"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/reissue_01.json": {
+   "bytes": 4513,
+   "sha256": "62a39414d5b1b1bda7f9ccd2401c62148f19cb7a6ff943274344ff36208006a3"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/reissue_02.json": {
+   "bytes": 4513,
+   "sha256": "62a39414d5b1b1bda7f9ccd2401c62148f19cb7a6ff943274344ff36208006a3"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/repair-memory.json": {
+   "bytes": 32300,
+   "sha256": "37355a729895005c65901a7d565653bb6c05c8baa61b4fc0542e120b4d94d0a4"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/calibration.jsonl": {
+   "bytes": 557,
+   "sha256": "a7284e0eedba834ece10cef4c10baca123946c2a4b4c321b64fdd4c7ce6e39e6"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/calls.jsonl": {
+   "bytes": 38922,
+   "sha256": "8fe8c5c2712519a738e3ac13702026e5192769eca8fcf13993a4a90ad0af9e05"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/contract.json": {
+   "bytes": 4513,
+   "sha256": "62a39414d5b1b1bda7f9ccd2401c62148f19cb7a6ff943274344ff36208006a3"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/handbacks.jsonl": {
+   "bytes": 39174,
+   "sha256": "5629a20e0e11ae046f82ae1f0e0606e16e8f4ae66b3a4a6c32fc195722256537"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/learning.json": {
+   "bytes": 1040,
+   "sha256": "334b3d1104ff1e023e491a1619e16f9902d2d7be2653fcba413ea4fe659fd5f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/play.json": {
+   "bytes": 1757,
+   "sha256": "74b343f1d05a6f62484ed5f46a8670d344d0ad9683165661d7d7826395e9c083"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/calibration.jsonl": {
+   "bytes": 559,
+   "sha256": "42c65e1118abde4dc6872cf4dd480b314d35d516be9ff4056f6d3bd772262008"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/calls.jsonl": {
+   "bytes": 66481,
+   "sha256": "de8cdf14868691bd70510fdd7613d67095cb1b58a3b04f2e3ff990010cc71476"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/contract.json": {
+   "bytes": 4513,
+   "sha256": "62a39414d5b1b1bda7f9ccd2401c62148f19cb7a6ff943274344ff36208006a3"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/handbacks.jsonl": {
+   "bytes": 66733,
+   "sha256": "2f7bf8f4fb8e4be4ab8c21007b3d602f6787efbcca5b8a5776962fb2e487f642"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/learning.json": {
+   "bytes": 6141,
+   "sha256": "4b9c67541c0165ecf352b5f9dfc377625836c3738c343cf21efa0c600715cd96"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/play.json": {
+   "bytes": 7066,
+   "sha256": "9b412f0782a6315a12e0c60eb89c57cf7f9fb3aaf43eb6f819d2258b66f9d5a0"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/calibration.jsonl": {
+   "bytes": 460,
+   "sha256": "460a95f49f52190960287690a344eb0759a9c7b5cf5658243d917e9fff2666d8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/calls.jsonl": {
+   "bytes": 81190,
+   "sha256": "95c164720f1e40b46eccc398f05143e1caeb0c2d602de69537bfa5369201d8fe"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/contract.json": {
+   "bytes": 4513,
+   "sha256": "62a39414d5b1b1bda7f9ccd2401c62148f19cb7a6ff943274344ff36208006a3"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/handbacks.jsonl": {
+   "bytes": 81392,
+   "sha256": "9f2f18eeb42927eee577fb95a6cd3e0c60ae7e54e0a32cad1f90ead4e7c0712b"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/learning.json": {
+   "bytes": 11443,
+   "sha256": "c0260f05b9e6ad11ac85d1fa5a0a83e36ee84414f449840bcbc8f76fd9cb2894"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/play.json": {
+   "bytes": 12525,
+   "sha256": "376c98906f4cbc6ea9169eada272002a94e6de7fff17a7b8a7ca95ef5fce0d69"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/sigma.json": {
+   "bytes": 264,
+   "sha256": "01185451002d353cbc216c3250091ec89f45be02f50b005c1c02ecb40b6143e9"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/controller-result.json": {
+   "bytes": 19568,
+   "sha256": "e11e9a0ffd3a98e20071fc1de7095b2031bfced006bffe1230c473a89b52990d"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_01/candidate.json": {
+   "bytes": 323,
+   "sha256": "fa43f1bf854a1ee3d78bc40a2171f352132ded4b7afb206ac1c88ce4f1f631b1"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_01/inquiry.json": {
+   "bytes": 147886,
+   "sha256": "f734e2711ab82a9d44be7326658785ff0e21bb757038728713babc565ba8cadd"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_02/candidate.json": {
+   "bytes": 323,
+   "sha256": "fa43f1bf854a1ee3d78bc40a2171f352132ded4b7afb206ac1c88ce4f1f631b1"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_02/inquiry.json": {
+   "bytes": 180635,
+   "sha256": "571a437e58bcc4123a389b3dda747c4319cab403c1e7d317015698da0ef3cd26"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/learning-events.json": {
+   "bytes": 326,
+   "sha256": "06ba0758ae4d7a5e43cf327e54478ecf1405db4da5941f5598efda9bd0285d0a"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/line.json": {
+   "bytes": 16277,
+   "sha256": "0d0bd4d028119982e867568894af17dac13b0b4bb1f4b4ed48ce4eb5a0a02788"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/reissue_01.json": {
+   "bytes": 6214,
+   "sha256": "a110cdfb2405519b73af4695f6fb52cc1ee1bb4e66917d3205ec749c60f3b93f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/reissue_02.json": {
+   "bytes": 6214,
+   "sha256": "a110cdfb2405519b73af4695f6fb52cc1ee1bb4e66917d3205ec749c60f3b93f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/repair-memory.json": {
+   "bytes": 111171,
+   "sha256": "d6fdea3ea0e69689dec8e40c9764d53d162e320b05b971e5f790bb1381c1cf4c"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/calibration.jsonl": {
+   "bytes": 461,
+   "sha256": "a64397425983f847f7491a852f0541145399ce54da12e8159956a3bde506a212"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/calls.jsonl": {
+   "bytes": 20511,
+   "sha256": "b5ca72c1c66614bfeaec7982570ba885301aab012ca99ef5b7a275456cd09c4a"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/contract.json": {
+   "bytes": 6214,
+   "sha256": "a110cdfb2405519b73af4695f6fb52cc1ee1bb4e66917d3205ec749c60f3b93f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/handbacks.jsonl": {
+   "bytes": 20715,
+   "sha256": "ca6c0b22297ddccfb7c35ed973eed4aa87abc5cd1af06792a87dd3bf95f5efb5"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/learning.json": {
+   "bytes": 7502,
+   "sha256": "be13b962f39d4baf35862233b577f09a1a9d8e54ab1d84365397087527b2b982"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/play.json": {
+   "bytes": 8322,
+   "sha256": "b6e6fea7a796a26aca08741f62b433b22fc622381a56c0aa128114383033f327"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/calibration.jsonl": {
+   "bytes": 460,
+   "sha256": "52c24fa0bc7fa1ed18b5eedb64456fbe4e76fe2254449b67486f47abaa314f25"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/calls.jsonl": {
+   "bytes": 64161,
+   "sha256": "f489d50da865e06fa16420ec90f52bb7e9a0574f7bb3239e92a04b294aa22a56"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/contract.json": {
+   "bytes": 6214,
+   "sha256": "a110cdfb2405519b73af4695f6fb52cc1ee1bb4e66917d3205ec749c60f3b93f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/handbacks.jsonl": {
+   "bytes": 64363,
+   "sha256": "eee58d8afd1bc6e4dc03c2430cfd5af1c093437a3d6d5ebed74a97bc700c3d4f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/learning.json": {
+   "bytes": 1592,
+   "sha256": "7044a062d84f87c94c13ff00001d534bcf6f781b7633ed1871b15edd4110962f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/play.json": {
+   "bytes": 2300,
+   "sha256": "03cdc88181d0978c443622263843a1553d74461dc8a15a478276da13297a24f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/calibration.jsonl": {
+   "bytes": 464,
+   "sha256": "02a555721e7dd0e85d75691cd4485690c9b6a00a03c82f6693c83c32212ebe68"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/calls.jsonl": {
+   "bytes": 82319,
+   "sha256": "b16d0039427a1f72953d98915b1f85e45edc93e1f510b71aa4db8172e45fadad"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/contract.json": {
+   "bytes": 6214,
+   "sha256": "a110cdfb2405519b73af4695f6fb52cc1ee1bb4e66917d3205ec749c60f3b93f"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/handbacks.jsonl": {
+   "bytes": 82523,
+   "sha256": "77291a50a483b7fb8f991cfcd87e5372b2fba44823006058e876248f3f7e9bf0"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/learning-memory.json": {
+   "bytes": 27942,
+   "sha256": "c736c95b00b4484519ee3418d988735c836911180c21d726d35335f74de9f7f8"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/learning.json": {
+   "bytes": 7944,
+   "sha256": "0ac06360d6c48aefa67f21692d4e005e848220cf956acbf9616dc3c537960cea"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/play.json": {
+   "bytes": 8806,
+   "sha256": "b748ca4f0da0f16ef32d1c4053b67aa88a89bf7a636a5df5eacc4fe8405b21a9"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/sigma.json": {
+   "bytes": 264,
+   "sha256": "01185451002d353cbc216c3250091ec89f45be02f50b005c1c02ecb40b6143e9"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/contract_00.json": {
+   "bytes": 5209,
+   "sha256": "b6a6791f1c4526681d5526963d30ef1a5b7a5bbf91bcebb071effe90377bac10"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/contract_01.json": {
+   "bytes": 7571,
+   "sha256": "025687e6687dfc511d23265d56afe1bf5fa4e9b344e7a3c7cdc4537922b1b39c"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/learning-original.json": {
+   "bytes": 32953,
+   "sha256": "cfc7fcda1646d6f7e886b615373249603bb4ea65fe0961cf915dc8a7f0ee2666"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/original.json": {
+   "bytes": 5209,
+   "sha256": "b6a6791f1c4526681d5526963d30ef1a5b7a5bbf91bcebb071effe90377bac10"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/project.json": {
+   "bytes": 105918,
+   "sha256": "c0353c17c1d865be10aff6a1c1c879ac3b786c3ff3202e5fdfbb6674f56a64a6"
+  },
+  "campaign/recipients/10-covered_length-relevant/project/proposal_00.json": {
+   "bytes": 124073,
+   "sha256": "f29dbaa88fa9e18ea795deb896cb235f790b9b95b1fe8b29726f34b498d2b12b"
+  },
+  "campaign/recipients/10-covered_length-relevant/seed.json": {
+   "bytes": 32953,
+   "sha256": "cfc7fcda1646d6f7e886b615373249603bb4ea65fe0961cf915dc8a7f0ee2666"
+  },
+  "campaign/recipients/13-field_count-sham/confirmed.contract.json": {
+   "bytes": 5807,
+   "sha256": "1cea2b2a6debcdcd935f60c5f72bd831d6660113406cd7f59664a48788f4aa81"
+  },
+  "campaign/recipients/13-field_count-sham/process/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "a87585495f8462b03a51ceae5a0c2964b7bae227d696bbc86c001a5f7cec3fb3"
+  },
+  "campaign/recipients/13-field_count-sham/process/learning-checks/check_0000.json": {
+   "bytes": 18772,
+   "sha256": "07ecfd1eb3fa52e9e4c306d1981ce6f651797474b9e51545335d4287c3331f06"
+  },
+  "campaign/recipients/13-field_count-sham/process/learning-checks/check_0001.json": {
+   "bytes": 18772,
+   "sha256": "07ecfd1eb3fa52e9e4c306d1981ce6f651797474b9e51545335d4287c3331f06"
+  },
+  "campaign/recipients/13-field_count-sham/process/process.json": {
+   "bytes": 2678,
+   "sha256": "3a8e4ab0f85398a0dc636b45e29a005fe65538d087fd02921075fa00676d3ac3"
+  },
+  "campaign/recipients/13-field_count-sham/process/stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/13-field_count-sham/process/stdout.txt": {
+   "bytes": 861,
+   "sha256": "88d0a8d0049c263d00f131a903ed33133274ce4458d4702576cc0828e8b2dd18"
+  },
+  "campaign/recipients/13-field_count-sham/process/wire/call_0000.json": {
+   "bytes": 87549,
+   "sha256": "ae5cbb654f5ad7bfde863aa54b11df650323aec2924dbb5a4781d2349e58c169"
+  },
+  "campaign/recipients/13-field_count-sham/process/wire/call_0001.json": {
+   "bytes": 4330,
+   "sha256": "7d87525d13d3cf0cc3a1c6401a97f459dd68eaf1e8b5add72569d2c24b90f267"
+  },
+  "campaign/recipients/13-field_count-sham/process/wire/call_0002.json": {
+   "bytes": 27075,
+   "sha256": "245a0c4f7bda7ee1fc01da6cf8e37ea946e8ceb314301108657789d668a3b853"
+  },
+  "campaign/recipients/13-field_count-sham/process/wire/call_0003.json": {
+   "bytes": 41565,
+   "sha256": "03682554243fb18a3818e07ff233aa28862812144aa2f2cea511d5398483b476"
+  },
+  "campaign/recipients/13-field_count-sham/process/wire/capture.json": {
+   "bytes": 288,
+   "sha256": "5a57a6af9ade757fc0248e6ce43539f190308e14305253882852df01b9e8b1b3"
+  },
+  "campaign/recipients/13-field_count-sham/project/.controller.lock": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/controller-result.json": {
+   "bytes": 19907,
+   "sha256": "d414aa0694468b3584eee71a31cfc087d44a66f381aa7c5258901776f4f7ed0c"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/inquiry_01/candidate.json": {
+   "bytes": 32408,
+   "sha256": "b7e7647465294e8d5e4bf844ba3ec62955a2891fdbab5ff61600887cab057251"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/inquiry_01/inquiry.json": {
+   "bytes": 149759,
+   "sha256": "445b9e6636d9190b3daa1c15799ec90b241801be236dae58620bf264a6aef503"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/learning-events.json": {
+   "bytes": 164,
+   "sha256": "5fb29283ef7dfd17d229f64c62405a1c0390ceebd3638e06329bee8ab65c4a75"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/learning-memory.json": {
+   "bytes": 18345,
+   "sha256": "099945b7854d8df4fbbddc1bb784ae747566968b2d52ebf1e2a5811b56c451f8"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/line.json": {
+   "bytes": 15185,
+   "sha256": "ca20c9c0e30a58b5d883c090d9858f530a5cbe985723602cf25778ea888b377d"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/receiver.jsonl": {
+   "bytes": 865,
+   "sha256": "ceb8783c6d570bb36ff76dc26ee7407833483c88441e5b606f9c51d30c0156a8"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/reissue_01.json": {
+   "bytes": 10725,
+   "sha256": "8d2d9ddcfe269b7868a4296603d6b029e951d41082e76e1949ab7b9b03bb843c"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/repair-memory.json": {
+   "bytes": 10807,
+   "sha256": "d749704f87156665eaab02080f1b825fdf6432971162845fdfcf3d966ef98fca"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/calibration.jsonl": {
+   "bytes": 536,
+   "sha256": "90d8a7751a21721526cc189af5079729412f7d8dd2ab5a2e8ec0e2991ba6c4f3"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/calls.jsonl": {
+   "bytes": 36408,
+   "sha256": "312b1ef5cb2adcfd6ae0e33dbd0290025425398bb79dc0826e5ab292336ade10"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/contract.json": {
+   "bytes": 5077,
+   "sha256": "1ce27d5e5c8fab718b476012964e75361495d03690ebb95bae57f1b12b9c5058"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/handbacks.jsonl": {
+   "bytes": 36648,
+   "sha256": "6cda935a6858656747f2ced42fb8f66b2474bfd7ab577155d16670876a43b773"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/learning-memory.json": {
+   "bytes": 18345,
+   "sha256": "099945b7854d8df4fbbddc1bb784ae747566968b2d52ebf1e2a5811b56c451f8"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/learning.json": {
+   "bytes": 944,
+   "sha256": "294d2e2f40a913406d0ec335f60bb6e900511060c66b7a44ab288c9603f4eb22"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/play.json": {
+   "bytes": 1635,
+   "sha256": "4f72102c415ae521d082e1c155f5f8194d6ffc293a8a7ce6470eacd52c0732d7"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/.detective/ledger.jsonl": {
+   "bytes": 3256,
+   "sha256": "3fc8fbb132bd25b55f2f56266c6d6a498c1bbe08ae5182493502b7289a970b76"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/.wesker/trace_cache.json": {
+   "bytes": 2076,
+   "sha256": "6bd7ce9b3daa3bd73a0286051305166bb2c0aa9cfaf369f4390c0f69a479d011"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/contract.json": {
+   "bytes": 10725,
+   "sha256": "8d2d9ddcfe269b7868a4296603d6b029e951d41082e76e1949ab7b9b03bb843c"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/field_count.py": {
+   "bytes": 1482,
+   "sha256": "3f3a34461639d019875465d124d76e5a8f00c5187d1fbb9fd28d245b80fdb129"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/handbacks.jsonl": {
+   "bytes": 2307,
+   "sha256": "80d2731daa51f4b48f1182bdebbd4d6f6bd95697e324ebfa54df5b6354137870"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/learning-memory.json": {
+   "bytes": 18345,
+   "sha256": "099945b7854d8df4fbbddc1bb784ae747566968b2d52ebf1e2a5811b56c451f8"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/learning.json": {
+   "bytes": 226,
+   "sha256": "6b43850cabaaa467e01f9ac90677f2d32e66bb3c7985cfc0306617b93134946e"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/play.json": {
+   "bytes": 6694,
+   "sha256": "747ab87e7fc78562f944273e61e18bd996472311f4f2e62a6a7c16a7da5c3d6a"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/possession.jsonl": {
+   "bytes": 1323,
+   "sha256": "023a55ef35d902d9074ec6c127ff81769f50e305a61e80fe085d881f1fa0aea6"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/pyproject.toml": {
+   "bytes": 98,
+   "sha256": "2212241f7cfe39e22c7e22e811915c64b24a4f91c839722ab221ea2fae617edb"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_00_regime.txt": {
+   "bytes": 1253,
+   "sha256": "35ec77fa7acbde640a1107967892a726f4135896e4979bc6aac77a6f585a2cc1"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_01_regime.txt": {
+   "bytes": 1613,
+   "sha256": "85f8f7f76c1733b95542f045290a95cc84ceffd52a7bbaa836e2ba743ae38ecd"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_02_audit.txt": {
+   "bytes": 8339,
+   "sha256": "b2f9fb3c4ebefb28e97e4421b2e56afa2d6dfdc721e6f99b0cd853af5d32c493"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_03_doctor.txt": {
+   "bytes": 2265,
+   "sha256": "3c2e3386eab4ff73ec95b0d019021cacb9c40ac8c88ca2b16efc8f397fd67a7b"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/tests/test_field_count.py": {
+   "bytes": 667,
+   "sha256": "51988905047475b56e4f48303d51b103f37d65f5e96f5b83750ebb7d14edcc14"
+  },
+  "campaign/recipients/13-field_count-sham/project/attempt_00/sigma.json": {
+   "bytes": 261,
+   "sha256": "b5326c0e8658461e68bb198564bca0e7cc296bfbfa346a8b7283e06e1b8b6860"
+  },
+  "campaign/recipients/13-field_count-sham/project/contract_00.json": {
+   "bytes": 5807,
+   "sha256": "1cea2b2a6debcdcd935f60c5f72bd831d6660113406cd7f59664a48788f4aa81"
+  },
+  "campaign/recipients/13-field_count-sham/project/learning-original.json": {
+   "bytes": 22591,
+   "sha256": "23ce71856ec0c7f63698df5ca57bb510f33bdcd02d2b4f2ed611f54e620b69b1"
+  },
+  "campaign/recipients/13-field_count-sham/project/original.json": {
+   "bytes": 5807,
+   "sha256": "1cea2b2a6debcdcd935f60c5f72bd831d6660113406cd7f59664a48788f4aa81"
+  },
+  "campaign/recipients/13-field_count-sham/project/project.json": {
+   "bytes": 77660,
+   "sha256": "57786bd6453f88f709d4aa44e4965b687ed9df959f0349721eeb22c394c53113"
+  },
+  "campaign/recipients/13-field_count-sham/seed.json": {
+   "bytes": 22591,
+   "sha256": "23ce71856ec0c7f63698df5ca57bb510f33bdcd02d2b4f2ed611f54e620b69b1"
+  },
+  "campaign/recipients/17-field_lengths-relevant/confirmed.contract.json": {
+   "bytes": 6426,
+   "sha256": "600855a3a0320a75c79effbeac0d6c501aacc012c4cf1764518b53106bc0e598"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/learning-checks/check_0000.json": {
+   "bytes": 30310,
+   "sha256": "cf48058db447ec703d2fa8ccd170023d725cb53f99730310d1545f1d8dfe3c9e"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/process.json": {
+   "bytes": 2766,
+   "sha256": "57a936f7ccc1be4cce0bfb1f7dc3dfd23b1fd9a901cce9bc73c27886b354b937"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/stdout.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0000.json": {
+   "bytes": 100750,
+   "sha256": "bad9a87534b0af5f38f32987aa4d04737d19d30c3a82e26c548442017c0bf04b"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0001.json": {
+   "bytes": 115917,
+   "sha256": "162a0f41cd65b7170c3e5514847a8d5a4c2d2e5d48bcadd9d15b4cb105688b54"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0002.json": {
+   "bytes": 27636,
+   "sha256": "4a23cd3cd8c8134da03d3d60aa24b5913a9b1dc44fe0879bc514ecd5d61fe317"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0003.json": {
+   "bytes": 98442,
+   "sha256": "cb9ba47ac5eca51806b92f6f16d4bd5830347657b5aa2f3e8c975bb006902740"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0004.json": {
+   "bytes": 200921,
+   "sha256": "b20c388b3f7dc3b7b7e05542c93f35d2b4dee4b3ed4a173f7dcb0ee1209668ac"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0005.json": {
+   "bytes": 185779,
+   "sha256": "bdfd3967e75846b64fbfd6583cd9d461d1d39b312ab60d02e262c30cd3d68483"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0006.json": {
+   "bytes": 201000,
+   "sha256": "bc5b5b2087c108c8ff2aedf9ce4b12665750301db8304429d2c516e57de40424"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0007.json": {
+   "bytes": 185708,
+   "sha256": "ad5ce67b9778f8715443118d9b1bbc8b883c3029ba326fd4d77c38c05e02e1d6"
+  },
+  "campaign/recipients/17-field_lengths-relevant/process/wire/capture.json": {
+   "bytes": 238,
+   "sha256": "f9796000aca7614222d89db384da4c79ae378e3ca5930ba6927b9f8cac920dc3"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/.controller.lock": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/candidate.json": {
+   "bytes": 34202,
+   "sha256": "67bbe87a472413d9082e2a865870e5dee3da7552f8cd9d762470eb2b09e96ca7"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/inquiry.json": {
+   "bytes": 349083,
+   "sha256": "da41f4d840ec6c02611fdc532cd00f6b0b2ab9f5468ca92c88c9737064aca802"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/learning-events.json": {
+   "bytes": 434,
+   "sha256": "2c0f78ec8d5f956e5c2e659590c3bdd44229eff54e83a679d94242f1f9f397e6"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/learning-memory.json": {
+   "bytes": 43002,
+   "sha256": "ae2d061ddf8a2af974d0ab43fb95574648131d3fd9669862d50163156dc06615"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/reissue_01.json": {
+   "bytes": 5696,
+   "sha256": "4b4fd0f12f32a78e109c8b6b4f308bcad8ef6fa4fd6db045e22481ed669924bc"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/repair-memory.json": {
+   "bytes": 24083,
+   "sha256": "fe7a00d9e8e0dceb0e7e6c2f3883a23a5b8fd8084d35ca5b1d7dedfa932262da"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/calibration.jsonl": {
+   "bytes": 888,
+   "sha256": "c77dedb17a268d24af18b0bc141fdcd55d1e6c4f26dd683674c6dfb80afff580"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/calls.jsonl": {
+   "bytes": 93861,
+   "sha256": "e00a187674a330cc18098e82bb3f982456ab62d652dba468272f43d8840f2d46"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/contract.json": {
+   "bytes": 5696,
+   "sha256": "4b4fd0f12f32a78e109c8b6b4f308bcad8ef6fa4fd6db045e22481ed669924bc"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/handbacks.jsonl": {
+   "bytes": 50926,
+   "sha256": "37aa755648d11376a3201bf1bf32907cc4f2d2483c8a14424651f00ede613bfe"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/learning-memory.json": {
+   "bytes": 30655,
+   "sha256": "0de7616fc4841100d9947fbdbdd00a5fa34b0e15632c1b685be7902a033b288c"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/learning.json": {
+   "bytes": 980,
+   "sha256": "f5faf5319d6d0f660beb7b46325151bd7268c7e95d5719009e3f35abff709be0"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/play.json": {
+   "bytes": 1638,
+   "sha256": "129ad2e64f8801ddefd792ac0fa6434db672c93293be3af2e0d8f86cb3e643f3"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/calibration.jsonl": {
+   "bytes": 883,
+   "sha256": "271ee8f9315bb89da4fd6193bb5172dc2485136ae5992248b2ca53cfe7732179"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/calls.jsonl": {
+   "bytes": 279574,
+   "sha256": "c2708498ffbbdc4fccf6f814f7b413952a501e7f6e26d488965ff78a5940dad1"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/contract.json": {
+   "bytes": 5696,
+   "sha256": "4b4fd0f12f32a78e109c8b6b4f308bcad8ef6fa4fd6db045e22481ed669924bc"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/handbacks.jsonl": {
+   "bytes": 136276,
+   "sha256": "194b1388906f970000b314f0af09f58182251ea72f35408c406e2e852444925f"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/learning-memory.json": {
+   "bytes": 43002,
+   "sha256": "ae2d061ddf8a2af974d0ab43fb95574648131d3fd9669862d50163156dc06615"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/learning.json": {
+   "bytes": 12375,
+   "sha256": "b647f3f64588b2fbafee0432ce935585fbfc713552b85fbe1d6ed0103fca480d"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/play.json": {
+   "bytes": 13515,
+   "sha256": "64e739a7fcdf137d3942a2ab82318791104ee0075bbd890a7a3fb576346cc890"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_02/contract.json": {
+   "bytes": 5696,
+   "sha256": "4b4fd0f12f32a78e109c8b6b4f308bcad8ef6fa4fd6db045e22481ed669924bc"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/sigma.json": {
+   "bytes": 263,
+   "sha256": "3103279cacb0c866c50794912ed428d662664ad3f8a6a4db8568bd0b29555b95"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/contract_00.json": {
+   "bytes": 6426,
+   "sha256": "600855a3a0320a75c79effbeac0d6c501aacc012c4cf1764518b53106bc0e598"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/learning-original.json": {
+   "bytes": 35482,
+   "sha256": "7fd83f633222f5d65b995737c924efb90259da03d14fba3ace831c2d3304dd16"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/original.json": {
+   "bytes": 6426,
+   "sha256": "600855a3a0320a75c79effbeac0d6c501aacc012c4cf1764518b53106bc0e598"
+  },
+  "campaign/recipients/17-field_lengths-relevant/project/project.json": {
+   "bytes": 8650,
+   "sha256": "d4619bfa0312834ab8cd8b196703d7b97d93c28f425a6c75c546e9318bdfb26a"
+  },
+  "campaign/recipients/17-field_lengths-relevant/seed.json": {
+   "bytes": 35482,
+   "sha256": "7fd83f633222f5d65b995737c924efb90259da03d14fba3ace831c2d3304dd16"
+  },
+  "launch/clearance.json": {
+   "bytes": 672,
+   "sha256": "0657bc421d598c303783f2fb1d9cf26da932a2594f8fc9cc59ee57225655f0e0"
+  },
+  "launch/live.log": {
+   "bytes": 152,
+   "sha256": "602bd0007345cabfc33c25faa79e3e2116beceffd07990d1425ff027fa7a47c6"
+  },
+  "launch/native/body-pruned.request.json": {
+   "bytes": 17721,
+   "sha256": "d0a75673c3331e6b750c6eb8e0fad1c6e909d7d91d2e444eeb844a658049db1d"
+  },
+  "launch/native/body-pruned.stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "launch/native/body-pruned.stdout.json": {
+   "bytes": 9623,
+   "sha256": "08711f8b458fce8da064f692922e505bb59011cce1e53dc3e0336d0962026f7b"
+  },
+  "launch/native/body.request.json": {
+   "bytes": 15145,
+   "sha256": "9eb4ead2630dae4347a0a88e5b541662eeff104591cd5c853bc495930d0c814f"
+  },
+  "launch/native/body.stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "launch/native/body.stdout.json": {
+   "bytes": 7470,
+   "sha256": "8305417d08cb11135e677897e4e982f152df2a8a6eef9d4de9947b15b87ada70"
+  },
+  "launch/native/correlated.request.json": {
+   "bytes": 29061,
+   "sha256": "59cd3cf17fd3cba3954b9711ff05bef730062c274bf4aec9c9b56dbf41d5c78b"
+  },
+  "launch/native/correlated.stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "launch/native/correlated.stdout.json": {
+   "bytes": 12028,
+   "sha256": "913e494a1b675e15564e8a4388929f4c58ac363c262a76d31d96d8f150fa9460"
+  },
+  "launch/native/receipt.json": {
+   "bytes": 11701,
+   "sha256": "a424b52fb6ba625b05b3a2eed7355b8b516366c79d6e08a4b79295e89752b3fc"
+  },
+  "launch/native.log": {
+   "bytes": 69,
+   "sha256": "ca9fd741609d6ce26d66dc8429c410508b1fb4798c7a07224d3426af9b9b0346"
+  },
+  "launch/plan.json": {
+   "bytes": 544707,
+   "sha256": "e76a4c3c370f50d09e3875b0a9226b97e0396f54d6bb561d3cb1819a9bf81c1e"
+  },
+  "launch/plan.log": {
+   "bytes": 160,
+   "sha256": "96838a88b4590fb04852b13f3015f9f05f5c1c853b9fc482f15201bbf16696fb"
+  },
+  "launch/progress/10-covered_length-relevant/inquiry.json": {
+   "bytes": 219032,
+   "sha256": "7ba24d1e27ed35399b3a7fcef4ea65f91a5eaf598537b1a321ea823dbf32a2a6"
+  },
+  "launch/progress/10-covered_length-relevant.native-output.json": {
+   "bytes": 31476,
+   "sha256": "5805bb758b58136ea71d544922aced72070c761734a74d67fc1289f39dec0752"
+  },
+  "launch/progress/10-covered_length-relevant.native-request.json": {
+   "bytes": 33570,
+   "sha256": "9784b09d01b2680017763955bbf8c6d227dfa2cadf0db6d19814394a3175aa52"
+  },
+  "launch/progress/10-covered_length-relevant.native-stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "launch/progress/10-covered_length-relevant.wire.json": {
+   "bytes": 86889,
+   "sha256": "aff88113befedc62c11b8231d95b93e4d6ff2a9e03fa7f75ffe88ed78343b2c8"
+  },
+  "launch/progress/13-field_count-sham/inquiry.json": {
+   "bytes": 368794,
+   "sha256": "34e3a9e0559ade4f1655964430637b719a4d105e3235de29c2deb6a73108c8db"
+  },
+  "launch/progress/13-field_count-sham.native-output.json": {
+   "bytes": 72489,
+   "sha256": "a73a4b234f5129842edc33a43576e702821501450799c712c8c2c56099085ba9"
+  },
+  "launch/progress/13-field_count-sham.native-request.json": {
+   "bytes": 75846,
+   "sha256": "f70af55eea09a4bf1e0907003f68d0b4a493bdb8874af4de00bdeb9da8c2cd66"
+  },
+  "launch/progress/13-field_count-sham.native-stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "launch/progress/13-field_count-sham.wire.json": {
+   "bytes": 166017,
+   "sha256": "d948388270708cfe3002bb73f635ab731d047c34db315086de9b904992e16426"
+  },
+  "launch/progress/17-field_lengths-relevant/inquiry.json": {
+   "bytes": 271671,
+   "sha256": "29de1c17bb7d677b0ff85ffff63941c2494752070e70d5dfdf1d1e5bf20d96c5"
+  },
+  "launch/progress/17-field_lengths-relevant.native-output.json": {
+   "bytes": 42703,
+   "sha256": "0592c5a812d5e224848170512e968254e697f6d721ecc9e751c46939e8478bf4"
+  },
+  "launch/progress/17-field_lengths-relevant.native-request.json": {
+   "bytes": 45448,
+   "sha256": "47812495ccd45740a022ce16e43a013a2ce46cf37684fe28fa480b7735cc1d32"
+  },
+  "launch/progress/17-field_lengths-relevant.native-stderr.txt": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "launch/progress/17-field_lengths-relevant.wire.json": {
+   "bytes": 100905,
+   "sha256": "3037b30a4faf33792c3349ad078593a5e81bdfc3afcf8f05cee97ea4001bfba4"
+  },
+  "launch/progress/replay.json": {
+   "bytes": 88726,
+   "sha256": "ce6cfc0fa5f562f5b062f8e1fda1cda681247a1548d037fa0d5c80a85fea4422"
+  },
+  "launch/progress.log": {
+   "bytes": 95,
+   "sha256": "ec9c2f52a78a6be6f56cde7c4f214cdccb4ea6a80e8c4957ba569fb7522f419b"
+  },
+  "launch/repairs/replay.json": {
+   "bytes": 68778,
+   "sha256": "da4fdd9259649dc17e6992038efa92466fc582115eefc0a395db933e65c0c7c2"
+  },
+  "launch/repairs/scaffold.json": {
+   "bytes": 9075,
+   "sha256": "433529c29bbd4defe22626d7f76b77cc02fa6dbe7f57f7519de536df9565f417"
+  },
+  "launch/repairs/set-candidate.json": {
+   "bytes": 15916,
+   "sha256": "467d6f75cf224046862673555acc8936e7283035b5e5beb7bc971bb9227502c2"
+  },
+  "launch/repairs/set-check.json": {
+   "bytes": 7396,
+   "sha256": "4a76281c466bd948e2399f60737ad89398db26e7dbb8771fd2ca5b3e4805fae7"
+  },
+  "launch/repairs/set-repair/inquiry.json": {
+   "bytes": 262114,
+   "sha256": "0423592e30b1dfffe3914ae76d6f9ede5a921e83472d9cea0390b3f860c37853"
+  },
+  "launch/repairs/set-requests.json": {
+   "bytes": 86261,
+   "sha256": "0bfa133750ae48357a2720dc0d90bd7c269285bc90e0bbc772630fed640d424d"
+  },
+  "launch/repairs.log": {
+   "bytes": 77,
+   "sha256": "02d8450ac5c71d8e4426b00218fe8482982907a04b843b6caca41226635a4661"
+  },
+  "launch/replay/10-covered_length/historical_order/inquiry/inquiry.json": {
+   "bytes": 226475,
+   "sha256": "738dc22beb7a8dde963484d80864a0160483feed39cc07ec7b879cb5435a1e40"
+  },
+  "launch/replay/10-covered_length/historical_order/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "33a932b302000d1abef7f33c19d7b0ab2f3c4450f2dbb511c976c0d789025acb"
+  },
+  "launch/replay/10-covered_length/historical_order/learning-checks/check_0000.json": {
+   "bytes": 15272,
+   "sha256": "3e434608df3db7b7d96877dc3815b3dfa7c198026ca0c27434cc1d9a5fe1e81f"
+  },
+  "launch/replay/10-covered_length/historical_order/scripted-requests.json": {
+   "bytes": 84548,
+   "sha256": "d4d1fdc47114a0d484969596c2bdf18d7211cd12d6a86827060f4ec3d16c3456"
+  },
+  "launch/replay/10-covered_length/reordered_second_first/inquiry/inquiry.json": {
+   "bytes": 290404,
+   "sha256": "4d73a3d19aa8d44dfa12f65247ce90940df94aa997e96bf035473d68cb8b5b5c"
+  },
+  "launch/replay/10-covered_length/reordered_second_first/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "33a932b302000d1abef7f33c19d7b0ab2f3c4450f2dbb511c976c0d789025acb"
+  },
+  "launch/replay/10-covered_length/reordered_second_first/learning-checks/check_0000.json": {
+   "bytes": 15272,
+   "sha256": "3e434608df3db7b7d96877dc3815b3dfa7c198026ca0c27434cc1d9a5fe1e81f"
+  },
+  "launch/replay/10-covered_length/reordered_second_first/scripted-requests.json": {
+   "bytes": 123842,
+   "sha256": "9071927f13079c3b9578113551d12b0f9017d3231463251db1439e2d77de5232"
+  },
+  "launch/replay/13-field_count/historical_order/inquiry/inquiry.json": {
+   "bytes": 393395,
+   "sha256": "983bd37cfd44b78e09135e772652b1eee1add1399646733ebc2932509e42871e"
+  },
+  "launch/replay/13-field_count/historical_order/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "33a932b302000d1abef7f33c19d7b0ab2f3c4450f2dbb511c976c0d789025acb"
+  },
+  "launch/replay/13-field_count/historical_order/learning-checks/check_0000.json": {
+   "bytes": 23452,
+   "sha256": "019c7480e06a631c1fef8a06e8dfb17456f059d6fa97cf3ce0c09e4f585b1a84"
+  },
+  "launch/replay/13-field_count/historical_order/scripted-requests.json": {
+   "bytes": 146968,
+   "sha256": "ebe34ac06f37d3d5d93a35a34de3f4e3de51a78b9a2c2bc908071142b023c831"
+  },
+  "launch/replay/13-field_count/reordered_second_first/inquiry/inquiry.json": {
+   "bytes": 562656,
+   "sha256": "b380f95f02d2e24383f4a6aec10180529c509a75a0cfbbf297997def7634c504"
+  },
+  "launch/replay/13-field_count/reordered_second_first/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "33a932b302000d1abef7f33c19d7b0ab2f3c4450f2dbb511c976c0d789025acb"
+  },
+  "launch/replay/13-field_count/reordered_second_first/learning-checks/check_0000.json": {
+   "bytes": 23452,
+   "sha256": "019c7480e06a631c1fef8a06e8dfb17456f059d6fa97cf3ce0c09e4f585b1a84"
+  },
+  "launch/replay/13-field_count/reordered_second_first/scripted-requests.json": {
+   "bytes": 243203,
+   "sha256": "bdaba0acb70d4c35c90fed41efffa2cbc90cf92dd6db898b3f6e0d1cf02c9bc8"
+  },
+  "launch/replay/17-field_lengths/historical_order/inquiry/inquiry.json": {
+   "bytes": 561273,
+   "sha256": "d0e44a398d44918bc67a44f4bce85dc9c586059fcf47bd48eddf0d07fdd07c5d"
+  },
+  "launch/replay/17-field_lengths/historical_order/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "33a932b302000d1abef7f33c19d7b0ab2f3c4450f2dbb511c976c0d789025acb"
+  },
+  "launch/replay/17-field_lengths/historical_order/learning-checks/check_0000.json": {
+   "bytes": 33915,
+   "sha256": "760117b2c5cd9913cdb6b4b231c76afa3cee7d83c2867c611af4c69344e5bec2"
+  },
+  "launch/replay/17-field_lengths/historical_order/scripted-requests.json": {
+   "bytes": 215607,
+   "sha256": "7d123bec173cbc809cc3e741e1f4f9fd57a3761e88307e1d49e35b2ce13378c8"
+  },
+  "launch/replay/17-field_lengths/reordered_second_first/inquiry/inquiry.json": {
+   "bytes": 634702,
+   "sha256": "538521b802f9031ffe32bb7e435c6464d8e3d09e708994148f7e8b1325a0515e"
+  },
+  "launch/replay/17-field_lengths/reordered_second_first/learning-checks/capture.json": {
+   "bytes": 143,
+   "sha256": "33a932b302000d1abef7f33c19d7b0ab2f3c4450f2dbb511c976c0d789025acb"
+  },
+  "launch/replay/17-field_lengths/reordered_second_first/learning-checks/check_0000.json": {
+   "bytes": 33915,
+   "sha256": "760117b2c5cd9913cdb6b4b231c76afa3cee7d83c2867c611af4c69344e5bec2"
+  },
+  "launch/replay/17-field_lengths/reordered_second_first/scripted-requests.json": {
+   "bytes": 265141,
+   "sha256": "dda5a4d8f57bef910d5c8f6dfa5dd95029ed393a072925dc3a51700f734663b9"
+  },
+  "launch/replay/replay.json": {
+   "bytes": 3186832,
+   "sha256": "af712058dd39ccd182d3cf44189b18e7dff5101dded5a36a07d0d6fedb5f610c"
+  },
+  "launch/replay.log": {
+   "bytes": 155,
+   "sha256": "3dbfed2f5c440af716ea2d65873970f2589367ab71466410b3307d2e2a24eda6"
+  },
+  "launch/state.json": {
+   "bytes": 10887,
+   "sha256": "3a4c6214d0b3ef2ceaaad63bc248868b191cc88361c6f2b0d7e09204ab7aacd0"
+  },
+  "gates/48r3-set-add/diff-check.log": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "gates/48r3-set-add/engines.json": {
+   "bytes": 20767,
+   "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+  },
+  "gates/48r3-set-add/gate.log": {
+   "bytes": 5890,
+   "sha256": "6468fa8287502d304edbfc9735cec7cab2816a42ad8322f59f12e264e58fe3d2"
+  },
+  "gates/48r3-set-add/import-origin.log": {
+   "bytes": 104,
+   "sha256": "ea20d6f4465150f5c07cffe4007702c3cb12d97e7e4b383653a9353bf1d61ba3"
+  },
+  "gates/48r3-set-add/measurement-engines.json": {
+   "bytes": 20806,
+   "sha256": "b9cf6c0294ad9ee877b169eb7a90f6ab430b29f980ac52273f793c40e92ff193"
+  },
+  "gates/48r3-set-add/measurement-tests.log": {
+   "bytes": 1404,
+   "sha256": "f6ee309bee034d043ec1adc3ba4cc739ba2144dc5d202b86f09020f380d19fd8"
+  },
+  "gates/48r3-set-add/measurement-types.log": {
+   "bytes": 19,
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "gates/48r3-set-add/receipt.json": {
+   "bytes": 2422,
+   "sha256": "f5f0f98300c9c75364d5244c5aa92103593735312aca510efed2b81b62bea4dc"
+  },
+  "gates/48r3-set-add/ruff.log": {
+   "bytes": 19,
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "gates/48r3-set-add/source.json": {
+   "bytes": 86359,
+   "sha256": "e42d9407cefc1140fa7c80028972b34f8f5ea8272c33b456c5c3691a6587cc73"
+  },
+  "gates/48r3-set-add/types.log": {
+   "bytes": 89492,
+   "sha256": "a0483e59299ce90224cd610e27e4cd9db94ddc38b58c96d550d0ff52fa5aac52"
+  },
+  "gates/49r2-scaffold-empty/diff-check.log": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "gates/49r2-scaffold-empty/engines.json": {
+   "bytes": 20767,
+   "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+  },
+  "gates/49r2-scaffold-empty/gate.log": {
+   "bytes": 6040,
+   "sha256": "48a88a97c1603c1743f0d4eff52939a84216ed49f7ba39525533c103eeb70149"
+  },
+  "gates/49r2-scaffold-empty/import-origin.log": {
+   "bytes": 111,
+   "sha256": "5d839380cf3e0f138a3a4e96cd55cbbda19a011370057c576521ff0447fb5f27"
+  },
+  "gates/49r2-scaffold-empty/measurement-engines.json": {
+   "bytes": 20806,
+   "sha256": "b9cf6c0294ad9ee877b169eb7a90f6ab430b29f980ac52273f793c40e92ff193"
+  },
+  "gates/49r2-scaffold-empty/measurement-tests.log": {
+   "bytes": 1411,
+   "sha256": "c2cdb671fcdfee80bd754210fe1d059f35831ba133ef88404b3e687bc4bbab6e"
+  },
+  "gates/49r2-scaffold-empty/measurement-types.log": {
+   "bytes": 19,
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "gates/49r2-scaffold-empty/receipt.json": {
+   "bytes": 2456,
+   "sha256": "d845b20daaf6cb550e928eb0de7592baf73f8eb2aa569323a91b9c5663545677"
+  },
+  "gates/49r2-scaffold-empty/ruff.log": {
+   "bytes": 19,
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "gates/49r2-scaffold-empty/source.json": {
+   "bytes": 86572,
+   "sha256": "9d87ece1495dc607ed6929e52f9316726c143d75a8d3a16a9e87a84d261c44de"
+  },
+  "gates/49r2-scaffold-empty/types.log": {
+   "bytes": 89492,
+   "sha256": "a0483e59299ce90224cd610e27e4cd9db94ddc38b58c96d550d0ff52fa5aac52"
+  },
+  "gates/50r2-learning-repair/diff-check.log": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "gates/50r2-learning-repair/engines.json": {
+   "bytes": 20767,
+   "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+  },
+  "gates/50r2-learning-repair/gate.log": {
+   "bytes": 6050,
+   "sha256": "f297fa97494059acbe65e25080adaa1e731023388eeca7d33d03e13172504723"
+  },
+  "gates/50r2-learning-repair/import-origin.log": {
+   "bytes": 112,
+   "sha256": "0735c9f948ed702d03fafdc25ac6079c55ec7aaafa256aaac49ccfea14e373f1"
+  },
+  "gates/50r2-learning-repair/measurement-engines.json": {
+   "bytes": 20806,
+   "sha256": "b9cf6c0294ad9ee877b169eb7a90f6ab430b29f980ac52273f793c40e92ff193"
+  },
+  "gates/50r2-learning-repair/measurement-tests.log": {
+   "bytes": 1412,
+   "sha256": "eabcc5ef8e34f5124d6491841ab9c5b5bdfa9f9722e153ef7d77e4ad667fc1c3"
+  },
+  "gates/50r2-learning-repair/measurement-types.log": {
+   "bytes": 19,
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "gates/50r2-learning-repair/receipt.json": {
+   "bytes": 2352,
+   "sha256": "90efd60558576b75f5a4bc5c1b86839549192c560f30b9f2469ed62cbd465a0d"
+  },
+  "gates/50r2-learning-repair/ruff.log": {
+   "bytes": 19,
+   "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "gates/50r2-learning-repair/source.json": {
+   "bytes": 86572,
+   "sha256": "c2b79b8880279746fd4cbc0a71e089f26305aaa9bc1e9aee925d59dcb743bc72"
+  },
+  "gates/50r2-learning-repair/types.log": {
+   "bytes": 89492,
+   "sha256": "a0483e59299ce90224cd610e27e4cd9db94ddc38b58c96d550d0ff52fa5aac52"
+  },
+  "report.json": {
+   "bytes": 249039,
+   "sha256": "a20e0a49dd4ca1a54f1590ee035b2747fd98abe46c33585d690e9aa0c8d54097"
+  }
+ },
+ "sources": {
+  "instrument/archive_construction.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/archive_construction.py",
+  "instrument/launch_construction.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/launch_construction.py",
+  "instrument/summarize.py": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/50r2-learning-repair/Uroboros/experiments/transfer-20261113/summarize.py",
+  "instrument/revision_audit.py": "/Users/rohanvinaik/tools/Uroboros/.detective/learning-revision-audit/audit.py",
+  "instrument/replay_progress.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-06/replay_progress.py",
+  "instrument/replay_repairs.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/replay_repairs.py",
+  "instrument/native_probe.cpp": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-schema-backend/probe.cpp",
+  "original-inputs/10-covered_length-relevant/confirmed.contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/recipients/10-covered_length-relevant/confirmed.contract.json",
+  "original-inputs/10-covered_length-relevant/seed.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/recipients/10-covered_length-relevant/seed.json",
+  "original-inputs/13-field_count-sham/confirmed.contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/recipients/13-field_count-sham/confirmed.contract.json",
+  "original-inputs/13-field_count-sham/seed.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/recipients/13-field_count-sham/seed.json",
+  "original-inputs/17-field_lengths-relevant/confirmed.contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/recipients/17-field_lengths-relevant/confirmed.contract.json",
+  "original-inputs/17-field_lengths-relevant/seed.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/recipients/17-field_lengths-relevant/seed.json",
+  "campaign/campaign.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/campaign.json",
+  "campaign/clearance.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/clearance.json",
+  "campaign/environment/baseline.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/baseline.json",
+  "campaign/environment/recipient-10.after.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/recipient-10.after.json",
+  "campaign/environment/recipient-10.before.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/recipient-10.before.json",
+  "campaign/environment/recipient-13.after.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/recipient-13.after.json",
+  "campaign/environment/recipient-13.before.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/recipient-13.before.json",
+  "campaign/environment/recipient-17.after.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/recipient-17.after.json",
+  "campaign/environment/recipient-17.before.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/environment/recipient-17.before.json",
+  "campaign/plan.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/plan.json",
+  "campaign/recipients/10-covered_length-relevant/confirmed.contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/confirmed.contract.json",
+  "campaign/recipients/10-covered_length-relevant/process/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/learning-checks/capture.json",
+  "campaign/recipients/10-covered_length-relevant/process/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/learning-checks/check_0000.json",
+  "campaign/recipients/10-covered_length-relevant/process/learning-checks/check_0001.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/learning-checks/check_0001.json",
+  "campaign/recipients/10-covered_length-relevant/process/process.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/process.json",
+  "campaign/recipients/10-covered_length-relevant/process/stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/stderr.txt",
+  "campaign/recipients/10-covered_length-relevant/process/stdout.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/stdout.txt",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0000.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0001.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0001.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0002.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0002.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0003.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0003.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0004.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0004.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0005.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0005.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0006.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0006.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0007.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0007.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0008.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0008.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0009.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0009.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0010.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0010.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0011.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0011.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0012.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0012.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0013.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0013.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0014.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0014.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0015.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0015.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/call_0016.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/call_0016.json",
+  "campaign/recipients/10-covered_length-relevant/process/wire/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/process/wire/capture.json",
+  "campaign/recipients/10-covered_length-relevant/project/.controller.lock": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/.controller.lock",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/controller-result.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/controller-result.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_01/candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/inquiry_01/candidate.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_01/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/inquiry_01/inquiry.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_02/candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/inquiry_02/candidate.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/inquiry_02/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/inquiry_02/inquiry.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/learning-events.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/learning-events.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/line.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/line.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/receiver.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/receiver.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/reissue_01.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/reissue_01.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/reissue_02.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/reissue_02.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/repair-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/repair-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/calibration.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/calls.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/contract.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/handbacks.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/learning.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_00/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_00/play.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/calibration.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/calls.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/contract.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/handbacks.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/learning.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_01/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_01/play.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/calibration.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/calls.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/contract.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/handbacks.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/learning.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/round_02/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/round_02/play.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_00/sigma.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_00/sigma.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/controller-result.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/controller-result.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_01/candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/inquiry_01/candidate.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_01/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/inquiry_01/inquiry.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_02/candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/inquiry_02/candidate.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/inquiry_02/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/inquiry_02/inquiry.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/learning-events.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/learning-events.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/line.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/line.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/reissue_01.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/reissue_01.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/reissue_02.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/reissue_02.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/repair-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/repair-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/calibration.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/calls.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/contract.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/handbacks.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/learning.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_00/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_00/play.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/calibration.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/calls.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/contract.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/handbacks.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/learning.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_01/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_01/play.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/calibration.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/calls.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/contract.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/handbacks.jsonl",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/learning-memory.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/learning.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/round_02/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/round_02/play.json",
+  "campaign/recipients/10-covered_length-relevant/project/attempt_01/sigma.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/attempt_01/sigma.json",
+  "campaign/recipients/10-covered_length-relevant/project/contract_00.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/contract_00.json",
+  "campaign/recipients/10-covered_length-relevant/project/contract_01.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/contract_01.json",
+  "campaign/recipients/10-covered_length-relevant/project/learning-original.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/learning-original.json",
+  "campaign/recipients/10-covered_length-relevant/project/original.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/original.json",
+  "campaign/recipients/10-covered_length-relevant/project/project.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/project.json",
+  "campaign/recipients/10-covered_length-relevant/project/proposal_00.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/project/proposal_00.json",
+  "campaign/recipients/10-covered_length-relevant/seed.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/10-covered_length-relevant/seed.json",
+  "campaign/recipients/13-field_count-sham/confirmed.contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/confirmed.contract.json",
+  "campaign/recipients/13-field_count-sham/process/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/learning-checks/capture.json",
+  "campaign/recipients/13-field_count-sham/process/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/learning-checks/check_0000.json",
+  "campaign/recipients/13-field_count-sham/process/learning-checks/check_0001.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/learning-checks/check_0001.json",
+  "campaign/recipients/13-field_count-sham/process/process.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/process.json",
+  "campaign/recipients/13-field_count-sham/process/stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/stderr.txt",
+  "campaign/recipients/13-field_count-sham/process/stdout.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/stdout.txt",
+  "campaign/recipients/13-field_count-sham/process/wire/call_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/wire/call_0000.json",
+  "campaign/recipients/13-field_count-sham/process/wire/call_0001.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/wire/call_0001.json",
+  "campaign/recipients/13-field_count-sham/process/wire/call_0002.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/wire/call_0002.json",
+  "campaign/recipients/13-field_count-sham/process/wire/call_0003.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/wire/call_0003.json",
+  "campaign/recipients/13-field_count-sham/process/wire/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/process/wire/capture.json",
+  "campaign/recipients/13-field_count-sham/project/.controller.lock": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/.controller.lock",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/controller-result.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/controller-result.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/inquiry_01/candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/inquiry_01/candidate.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/inquiry_01/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/inquiry_01/inquiry.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/learning-events.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/learning-events.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/learning-memory.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/line.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/line.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/receiver.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/receiver.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/reissue_01.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/reissue_01.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/repair-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/repair-memory.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/calibration.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/calls.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/contract.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/handbacks.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/learning-memory.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/learning.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_00/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_00/play.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/.detective/ledger.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/.detective/ledger.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/.wesker/trace_cache.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/.wesker/trace_cache.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/contract.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/field_count.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/field_count.py",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/handbacks.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/learning-memory.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/learning.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/play.json",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/possession.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/possession.jsonl",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/pyproject.toml": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/pyproject.toml",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_00_regime.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/step_00_regime.txt",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_01_regime.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/step_01_regime.txt",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_02_audit.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/step_02_audit.txt",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/step_03_doctor.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/step_03_doctor.txt",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/round_01/tests/test_field_count.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/round_01/tests/test_field_count.py",
+  "campaign/recipients/13-field_count-sham/project/attempt_00/sigma.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/attempt_00/sigma.json",
+  "campaign/recipients/13-field_count-sham/project/contract_00.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/contract_00.json",
+  "campaign/recipients/13-field_count-sham/project/learning-original.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/learning-original.json",
+  "campaign/recipients/13-field_count-sham/project/original.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/original.json",
+  "campaign/recipients/13-field_count-sham/project/project.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/project/project.json",
+  "campaign/recipients/13-field_count-sham/seed.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/13-field_count-sham/seed.json",
+  "campaign/recipients/17-field_lengths-relevant/confirmed.contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/confirmed.contract.json",
+  "campaign/recipients/17-field_lengths-relevant/process/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/learning-checks/check_0000.json",
+  "campaign/recipients/17-field_lengths-relevant/process/process.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/process.json",
+  "campaign/recipients/17-field_lengths-relevant/process/stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/stderr.txt",
+  "campaign/recipients/17-field_lengths-relevant/process/stdout.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/stdout.txt",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0000.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0001.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0001.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0002.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0002.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0003.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0003.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0004.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0004.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0005.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0005.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0006.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0006.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/call_0007.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/call_0007.json",
+  "campaign/recipients/17-field_lengths-relevant/process/wire/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/process/wire/capture.json",
+  "campaign/recipients/17-field_lengths-relevant/project/.controller.lock": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/.controller.lock",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/candidate.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/inquiry.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/learning-events.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/learning-events.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/learning-memory.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/reissue_01.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/reissue_01.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/repair-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/repair-memory.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/calibration.jsonl",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/calls.jsonl",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/contract.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/handbacks.jsonl",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/learning-memory.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/learning.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_00/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_00/play.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/calibration.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/calibration.jsonl",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/calls.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/calls.jsonl",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/contract.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/handbacks.jsonl": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/handbacks.jsonl",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/learning-memory.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/learning-memory.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/learning.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/learning.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_01/play.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_01/play.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/round_02/contract.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/round_02/contract.json",
+  "campaign/recipients/17-field_lengths-relevant/project/attempt_00/sigma.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/attempt_00/sigma.json",
+  "campaign/recipients/17-field_lengths-relevant/project/contract_00.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/contract_00.json",
+  "campaign/recipients/17-field_lengths-relevant/project/learning-original.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/learning-original.json",
+  "campaign/recipients/17-field_lengths-relevant/project/original.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/original.json",
+  "campaign/recipients/17-field_lengths-relevant/project/project.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/project/project.json",
+  "campaign/recipients/17-field_lengths-relevant/seed.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-construction-03/recipients/17-field_lengths-relevant/seed.json",
+  "launch/clearance.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/clearance.json",
+  "launch/live.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/live.log",
+  "launch/native/body-pruned.request.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/body-pruned.request.json",
+  "launch/native/body-pruned.stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/body-pruned.stderr.txt",
+  "launch/native/body-pruned.stdout.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/body-pruned.stdout.json",
+  "launch/native/body.request.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/body.request.json",
+  "launch/native/body.stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/body.stderr.txt",
+  "launch/native/body.stdout.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/body.stdout.json",
+  "launch/native/correlated.request.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/correlated.request.json",
+  "launch/native/correlated.stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/correlated.stderr.txt",
+  "launch/native/correlated.stdout.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/correlated.stdout.json",
+  "launch/native/receipt.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native/receipt.json",
+  "launch/native.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/native.log",
+  "launch/plan.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/plan.json",
+  "launch/plan.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/plan.log",
+  "launch/progress/10-covered_length-relevant/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/10-covered_length-relevant/inquiry.json",
+  "launch/progress/10-covered_length-relevant.native-output.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/10-covered_length-relevant.native-output.json",
+  "launch/progress/10-covered_length-relevant.native-request.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/10-covered_length-relevant.native-request.json",
+  "launch/progress/10-covered_length-relevant.native-stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/10-covered_length-relevant.native-stderr.txt",
+  "launch/progress/10-covered_length-relevant.wire.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/10-covered_length-relevant.wire.json",
+  "launch/progress/13-field_count-sham/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/13-field_count-sham/inquiry.json",
+  "launch/progress/13-field_count-sham.native-output.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/13-field_count-sham.native-output.json",
+  "launch/progress/13-field_count-sham.native-request.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/13-field_count-sham.native-request.json",
+  "launch/progress/13-field_count-sham.native-stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/13-field_count-sham.native-stderr.txt",
+  "launch/progress/13-field_count-sham.wire.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/13-field_count-sham.wire.json",
+  "launch/progress/17-field_lengths-relevant/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/17-field_lengths-relevant/inquiry.json",
+  "launch/progress/17-field_lengths-relevant.native-output.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/17-field_lengths-relevant.native-output.json",
+  "launch/progress/17-field_lengths-relevant.native-request.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/17-field_lengths-relevant.native-request.json",
+  "launch/progress/17-field_lengths-relevant.native-stderr.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/17-field_lengths-relevant.native-stderr.txt",
+  "launch/progress/17-field_lengths-relevant.wire.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/17-field_lengths-relevant.wire.json",
+  "launch/progress/replay.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress/replay.json",
+  "launch/progress.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/progress.log",
+  "launch/repairs/replay.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs/replay.json",
+  "launch/repairs/scaffold.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs/scaffold.json",
+  "launch/repairs/set-candidate.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs/set-candidate.json",
+  "launch/repairs/set-check.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs/set-check.json",
+  "launch/repairs/set-repair/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs/set-repair/inquiry.json",
+  "launch/repairs/set-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs/set-requests.json",
+  "launch/repairs.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/repairs.log",
+  "launch/replay/10-covered_length/historical_order/inquiry/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/historical_order/inquiry/inquiry.json",
+  "launch/replay/10-covered_length/historical_order/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/historical_order/learning-checks/capture.json",
+  "launch/replay/10-covered_length/historical_order/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/historical_order/learning-checks/check_0000.json",
+  "launch/replay/10-covered_length/historical_order/scripted-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/historical_order/scripted-requests.json",
+  "launch/replay/10-covered_length/reordered_second_first/inquiry/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/reordered_second_first/inquiry/inquiry.json",
+  "launch/replay/10-covered_length/reordered_second_first/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/reordered_second_first/learning-checks/capture.json",
+  "launch/replay/10-covered_length/reordered_second_first/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/reordered_second_first/learning-checks/check_0000.json",
+  "launch/replay/10-covered_length/reordered_second_first/scripted-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/10-covered_length/reordered_second_first/scripted-requests.json",
+  "launch/replay/13-field_count/historical_order/inquiry/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/historical_order/inquiry/inquiry.json",
+  "launch/replay/13-field_count/historical_order/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/historical_order/learning-checks/capture.json",
+  "launch/replay/13-field_count/historical_order/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/historical_order/learning-checks/check_0000.json",
+  "launch/replay/13-field_count/historical_order/scripted-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/historical_order/scripted-requests.json",
+  "launch/replay/13-field_count/reordered_second_first/inquiry/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/reordered_second_first/inquiry/inquiry.json",
+  "launch/replay/13-field_count/reordered_second_first/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/reordered_second_first/learning-checks/capture.json",
+  "launch/replay/13-field_count/reordered_second_first/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/reordered_second_first/learning-checks/check_0000.json",
+  "launch/replay/13-field_count/reordered_second_first/scripted-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/13-field_count/reordered_second_first/scripted-requests.json",
+  "launch/replay/17-field_lengths/historical_order/inquiry/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/historical_order/inquiry/inquiry.json",
+  "launch/replay/17-field_lengths/historical_order/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/historical_order/learning-checks/capture.json",
+  "launch/replay/17-field_lengths/historical_order/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/historical_order/learning-checks/check_0000.json",
+  "launch/replay/17-field_lengths/historical_order/scripted-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/historical_order/scripted-requests.json",
+  "launch/replay/17-field_lengths/reordered_second_first/inquiry/inquiry.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/reordered_second_first/inquiry/inquiry.json",
+  "launch/replay/17-field_lengths/reordered_second_first/learning-checks/capture.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/reordered_second_first/learning-checks/capture.json",
+  "launch/replay/17-field_lengths/reordered_second_first/learning-checks/check_0000.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/reordered_second_first/learning-checks/check_0000.json",
+  "launch/replay/17-field_lengths/reordered_second_first/scripted-requests.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/17-field_lengths/reordered_second_first/scripted-requests.json",
+  "launch/replay/replay.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay/replay.json",
+  "launch/replay.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/replay.log",
+  "launch/state.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-07/construction-final-03/state.json",
+  "gates/48r3-set-add/diff-check.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/diff-check.log",
+  "gates/48r3-set-add/engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/engines.json",
+  "gates/48r3-set-add/gate.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/gate.log",
+  "gates/48r3-set-add/import-origin.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/import-origin.log",
+  "gates/48r3-set-add/measurement-engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/measurement-engines.json",
+  "gates/48r3-set-add/measurement-tests.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/measurement-tests.log",
+  "gates/48r3-set-add/measurement-types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/measurement-types.log",
+  "gates/48r3-set-add/receipt.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/receipt.json",
+  "gates/48r3-set-add/ruff.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/ruff.log",
+  "gates/48r3-set-add/source.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/source.json",
+  "gates/48r3-set-add/types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/types.log",
+  "gates/49r2-scaffold-empty/diff-check.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/diff-check.log",
+  "gates/49r2-scaffold-empty/engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/engines.json",
+  "gates/49r2-scaffold-empty/gate.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/gate.log",
+  "gates/49r2-scaffold-empty/import-origin.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/import-origin.log",
+  "gates/49r2-scaffold-empty/measurement-engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/measurement-engines.json",
+  "gates/49r2-scaffold-empty/measurement-tests.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/measurement-tests.log",
+  "gates/49r2-scaffold-empty/measurement-types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/measurement-types.log",
+  "gates/49r2-scaffold-empty/receipt.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/receipt.json",
+  "gates/49r2-scaffold-empty/ruff.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/ruff.log",
+  "gates/49r2-scaffold-empty/source.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/source.json",
+  "gates/49r2-scaffold-empty/types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/types.log",
+  "gates/50r2-learning-repair/diff-check.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/diff-check.log",
+  "gates/50r2-learning-repair/engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/engines.json",
+  "gates/50r2-learning-repair/gate.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/gate.log",
+  "gates/50r2-learning-repair/import-origin.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/import-origin.log",
+  "gates/50r2-learning-repair/measurement-engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/measurement-engines.json",
+  "gates/50r2-learning-repair/measurement-tests.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/measurement-tests.log",
+  "gates/50r2-learning-repair/measurement-types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/measurement-types.log",
+  "gates/50r2-learning-repair/receipt.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/receipt.json",
+  "gates/50r2-learning-repair/ruff.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/ruff.log",
+  "gates/50r2-learning-repair/source.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/source.json",
+  "gates/50r2-learning-repair/types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/types.log"
+ },
+ "gate": {
+  "path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/receipt.json",
+  "sha256": "90efd60558576b75f5a4bc5c1b86839549192c560f30b9f2469ed62cbd465a0d"
+ },
+ "gates": [
+  {
+   "stage": "48r3-set-add",
+   "commit": "f8d24be5ebbcb5251de7b2c2afa983c598707362",
+   "tree": "69f66e266f6fed72e0c9ce2c837109e547046fdb",
+   "path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/48r3-set-add/receipt.json",
+   "sha256": "f5f0f98300c9c75364d5244c5aa92103593735312aca510efed2b81b62bea4dc"
+  },
+  {
+   "stage": "49r2-scaffold-empty",
+   "commit": "ca33671de959a350f12ce215c2afdb747df1f694",
+   "tree": "2e3239f9f49f85d2266883a26c630d7357184781",
+   "path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/49r2-scaffold-empty/receipt.json",
+   "sha256": "d845b20daaf6cb550e928eb0de7592baf73f8eb2aa569323a91b9c5663545677"
+  },
+  {
+   "stage": "50r2-learning-repair",
+   "commit": "28c777964ece1307d7404ba7c7386396eb2f01c7",
+   "tree": "f1de5a821cd2ddb4e6562b96eb55e0c937192963",
+   "path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/50r2-learning-repair/receipt.json",
+   "sha256": "90efd60558576b75f5a4bc5c1b86839549192c560f30b9f2469ed62cbd465a0d"
+  }
+ ],
+ "source_campaign_archive_sha256": "30463f0b944947680a2cd9b1c8edebd0080c62f6a1cdfdfd91c14b831b5d5111"
+}

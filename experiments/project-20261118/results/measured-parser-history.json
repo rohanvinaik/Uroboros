@@ -1,0 +1,348 @@
+{
+  "format": "uroboros.measured-source-history.v1",
+  "shared_base": "a4a2fc0848515076ae70bd2b1f9b4c29a5cb04f0",
+  "measured_ref": "refs/uroboros/measurements/parser-final-20261119",
+  "measured_tip": "1bd5e69837fc6b5a1eaf53d378e9a278350f41e5",
+  "landing_tip": "3e5e2cbd533ec49b3105aff65df727a0322b930e",
+  "bundle": {
+    "path": "measured-parser-history.bundle",
+    "sha256": "ff0e50bbf8422b229c1af6527fefab119239e1b5b222f841c39241cd47e68427",
+    "bytes": 3135097
+  },
+  "recovery": {
+    "initial_history": "landing_tip only",
+    "measured_tip_initially_absent": true,
+    "alternates": false,
+    "connectivity": "verified",
+    "commit_and_tree_pairs_verified": 45
+  },
+  "changes": {
+    "107": [
+      "tests/test_project_draft_expression.py"
+    ],
+    "110": [
+      "experiments/project-20261118/probe_helper_handoff.py",
+      "experiments/project-20261118/test_probe_helper_handoff.py"
+    ]
+  },
+  "paths_differing_at_tip": [
+    "tests/test_project_draft_expression.py"
+  ],
+  "revisions": [
+    {
+      "stage": "107-draft-call-operands",
+      "measured_commit": "30cf95f2b1eab2fc8fb9e4c3622df658ecd64cb0",
+      "measured_tree": "7e77c4dba093942f149fe2ca07b9169cef663e6a",
+      "landing_commit": "7d63aa95ed1a0667c8fcbea78c0595164bf53ce0",
+      "landing_tree": "1bcc4deac589f435d75665b979ee39bab47a85f3"
+    },
+    {
+      "stage": "108-recheck-fresh-writer-exposure",
+      "measured_commit": "6626ca386cabc1f44691b5c344ecde80ef733739",
+      "measured_tree": "e79d1582f5e93c73598d201899325c7cf5047f54",
+      "landing_commit": "f6d4708e48256643cf21e67e046879cc7510ab8d",
+      "landing_tree": "240a452cfc11552458e12230d81342b6291e7e99"
+    },
+    {
+      "stage": "109-exclude-terminal-trivia",
+      "measured_commit": "a18b8d8ec4a7ed5df049c43d85dd24f0d85ead18",
+      "measured_tree": "a628abcede8876ce836b271a411388ec39d11a3e",
+      "landing_commit": "1f2eb6ba102d234a76eecbfee81c3603e8a39320",
+      "landing_tree": "b01442bbd645ce4a7c705c39d479dfd604d39c21"
+    },
+    {
+      "stage": "110-measure-helper-handoff",
+      "measured_commit": "63e61ffd36b31d18ec63d4a4e2c9dd343fdb746c",
+      "measured_tree": "114e116c6fc3b6de9ab6f61dd74a942f4a352740",
+      "landing_commit": "dab0dfd7ae44ae9d3fb0de5843b68a345f01b38f",
+      "landing_tree": "0bade15c54c966925c956118c71515fa3aa22d65"
+    },
+    {
+      "stage": "111-replay-versioned-partition-evidence",
+      "measured_commit": "9c373976cafaa57f417b7bbf6e9099f7d3c178c9",
+      "measured_tree": "0e751ba452a1380618922991d1ae854536250c68",
+      "landing_commit": "70bd54d191fb59747a05610cda21af3c17eaf6f8",
+      "landing_tree": "6e13f6869d2842b58a2ab66d37181e32b3d6e3b3"
+    },
+    {
+      "stage": "112-record-functional-review-and-repair",
+      "measured_commit": "7608c4a58c6509dc74ff0d67b9d23ac902b27b90",
+      "measured_tree": "5e0511db44b6b4d67eafc6bb01fff7fe7f1d6f9c",
+      "landing_commit": "affcf40449f33f587f5f2076f4ca398e7fc9967f",
+      "landing_tree": "5cdc3354204c43a3bb633d507be16a8c6c03fb19"
+    },
+    {
+      "stage": "113-offer-confirmed-repair-expression",
+      "measured_commit": "b396ea14463ce0dc0d85b6f165539e146887bfb1",
+      "measured_tree": "58bca86d9af841588a639cefba291090eb25fa9d",
+      "landing_commit": "86809a3337cfa87f01a767940f02e58343bfa16a",
+      "landing_tree": "eeb0826c7229bf7071ebe387a4687c3af526faa4"
+    },
+    {
+      "stage": "114-bounded-source-decoder-cost",
+      "measured_commit": "c435ef5d7164a6ccd10fb40eb696185e005d42bf",
+      "measured_tree": "079879ece60efd0384c1320166772f5db7da5825",
+      "landing_commit": "5d99376caae9d0e1813a4b02764e7a8454d354ae",
+      "landing_tree": "7186adc49b9b096dab16b86b729fe86553b21190"
+    },
+    {
+      "stage": "115-record-scoped-repair-opportunity",
+      "measured_commit": "984add6d79bf456c838667c8dc2b4f8df56bc460",
+      "measured_tree": "523e5b530d3ddbd4e40620f5002075dba2424b0b",
+      "landing_commit": "4ffe46ca62164953c214de5020cd7ca846baa515",
+      "landing_tree": "23862016a998a950a6056bdc1260c37e5b67a5bc"
+    },
+    {
+      "stage": "116-measure-confirmed-unit",
+      "measured_commit": "d5ae3a64555cc5a7901e4fd150b2115b490db334",
+      "measured_tree": "c21d149d9fc0784733fc94f2365536952ea4f28f",
+      "landing_commit": "0aceff6bd6fa8688f77ea672f687a9320f63f4ed",
+      "landing_tree": "340fd00d0ad6e53c406e33a490ac08ed6b29b158"
+    },
+    {
+      "stage": "117-reviewed-composed-repair",
+      "measured_commit": "dcf7299bd1ae8217b40ea06c504aedd01b804d99",
+      "measured_tree": "fd16ef76a702d4293a503c52cdbb1c65f3cf2887",
+      "landing_commit": "dfddfc4612662b81937095f5e210c769d9d093df",
+      "landing_tree": "acce7f474015f130d2019059f8755fab5ddab5e7"
+    },
+    {
+      "stage": "118-semantic-infix-product",
+      "measured_commit": "48566b72dd6e935b6dfd9a03445c448d85387eae",
+      "measured_tree": "bf0388059e75b3f098d6b3d0a95b8a74f091a6d5",
+      "landing_commit": "0dc3c5f1c06def47d11b40cbf46cb27d16f1761b",
+      "landing_tree": "c0044aa5fde82cb3baae76fed13edf675d0252d1"
+    },
+    {
+      "stage": "119-typed-character-count",
+      "measured_commit": "cd2061dc04072e130ecb6963f72ccf47d9f6a9fb",
+      "measured_tree": "e7dbc99c9c56912672e388143356d40fba8968b1",
+      "landing_commit": "4b545f69dac2f6b6a7f3977a2e8627bc2230f79b",
+      "landing_tree": "bc1e26e8d635e8743df69e1f99207e47b1dcf2c4"
+    },
+    {
+      "stage": "120-current-controller-map",
+      "measured_commit": "526021ed4146edfeb53e1d80e0d08988cc56096b",
+      "measured_tree": "46487794228eb5702b27a78bee5da1bbf814dfc0",
+      "landing_commit": "c67cb664b66095a85551e309bd20674cd2bd5b1a",
+      "landing_tree": "fb1c22fd11fb332c7f24297612dc93b81f1720fd"
+    },
+    {
+      "stage": "121-control-assembly-replay",
+      "measured_commit": "251fd898676c82b34c57c67b216cd3cdcb6c2320",
+      "measured_tree": "94c22837ec7cb1a68b21e607fa4127852d23307d",
+      "landing_commit": "3c712321882f712c0e7d49a18bb36f7a1931e48c",
+      "landing_tree": "caeb80b32740dde3bdce9d741748fa4d12a27b6c"
+    },
+    {
+      "stage": "122-hard-span-feasibility",
+      "measured_commit": "8d13de6d7fffacd16a72a18fdec46bfc9aab6485",
+      "measured_tree": "e54003114468eb6017e994662fc3283ef800087c",
+      "landing_commit": "5b429f47c393d76349f429c8784fd25a8170d561",
+      "landing_tree": "7f491c0162156f2cca23f43bf41c867d68029ae3"
+    },
+    {
+      "stage": "123-reviewed-stamp-control",
+      "measured_commit": "959f6aaf7ee9650a70fb5b2efac581c0b1e019c4",
+      "measured_tree": "528eda99308167b6979f1f9b53af9b3f45798ef0",
+      "landing_commit": "71981a0d0cf5391d7041a5d294576e406e913ae3",
+      "landing_tree": "d54c849eee44509732ee15c6b0ceafe83c726d5d"
+    },
+    {
+      "stage": "124-scoped-return-context",
+      "measured_commit": "a2017d42c98739361da38bb7b785e2170c303b4f",
+      "measured_tree": "b6b4b5b1e8377e72376c582a0796347e04c2bb3c",
+      "landing_commit": "71b84cdb2cfe1ac67d0ba6726984d25a55d29ee1",
+      "landing_tree": "0e3f8069dac449f220b25c0ef6decc5704ae88bf"
+    },
+    {
+      "stage": "125-scoped-return-probe",
+      "measured_commit": "1c2225cf6fec1f4da2e8c9305272aaa42b5eb078",
+      "measured_tree": "8b850c643d7e2d5b88d75eb6c0987b7a7046ebad",
+      "landing_commit": "87569f86a8bd61e2623de29ac38a1f107b7c18ce",
+      "landing_tree": "6c4e12f2d686020ae26c06766bb478cb7df5569a"
+    },
+    {
+      "stage": "126-plan-design-time-inquiry",
+      "measured_commit": "b10261aaa9221630e7fe0d4743491a89ccb36f8c",
+      "measured_tree": "9f1ac9768482ecb85d64b170d587d1dd44a2fb73",
+      "landing_commit": "0862fe6e58a3d6de7a00065bb3e0836294e9e8f6",
+      "landing_tree": "29420b9f8c853433927739028fa78956ca98bb6c"
+    },
+    {
+      "stage": "127-admitted-unit-evidence",
+      "measured_commit": "fc5a473a24c603cd8a2283c3e405c2bc4cf5c4af",
+      "measured_tree": "e995c22fa95004ec9866a54bdb8b285c0d8e6b7b",
+      "landing_commit": "2ab9a69a3fba77201d7b3d6266d6ad7da61269be",
+      "landing_tree": "8029afb3a43578d8127a852e15251bf4b8186521"
+    },
+    {
+      "stage": "128-scoped-python-inquiry",
+      "measured_commit": "a7c3ea960b3d9e4553df06f558a7d847828193c0",
+      "measured_tree": "0d3d10fc3f54caa9e9efd20098ba7d0b00f3335e",
+      "landing_commit": "9bb01d14690b725ecc4c6cabccf2037b94b048f2",
+      "landing_tree": "ac7fabd5273484a9dcc95a2df24e76ccfcec1d88"
+    },
+    {
+      "stage": "129-parser-design-probe",
+      "measured_commit": "c3d7a2bb1e7e225bd50f94e4a49bb92c39edc1e0",
+      "measured_tree": "407d525f9aa28c802f3465a8de43b87eaf552e3a",
+      "landing_commit": "f8d0e91191464860782b4fa8a022f41ebe977ee0",
+      "landing_tree": "c0a25715eb482cc3664cf250b9f8cb242583802e"
+    },
+    {
+      "stage": "130-open-definition-handoff",
+      "measured_commit": "6953f091a95507e696caf5328a65099f93f1c98a",
+      "measured_tree": "b9fb6bcd24c514596a7dc713768e9e3cf72499b7",
+      "landing_commit": "d20a222a92e2c982513d8bf41d3596bc4e53d000",
+      "landing_tree": "c4e0a8c15fdc321f361c611d8d5e39ee46cc2ca2"
+    },
+    {
+      "stage": "131-versioned-helper-replay",
+      "measured_commit": "80a2715e58273b958e5c045b043515bac791eb16",
+      "measured_tree": "3965341c45e19030770a6da6e201e1c59eaf0920",
+      "landing_commit": "dc4a3db3f11f6e08ed0d2118d0e67153e2afa288",
+      "landing_tree": "85ba6f131caff92e65566918878b60ece69105db"
+    },
+    {
+      "stage": "132r2-verify-parser-choice",
+      "measured_commit": "0d7902a5c633f84e8077111b05b31b4cff50e88d",
+      "measured_tree": "4169ef1c2d96174b5adced55186a8a35d1f8c224",
+      "landing_commit": "7e04fc1678032a41568deea0cfcceff2bef00f78",
+      "landing_tree": "52f7f894968ece645efb9c5428130b971eb964d9"
+    },
+    {
+      "stage": "133-plan-objection-inquiry",
+      "measured_commit": "71026f41e2cc888666891632bb15740998043ebb",
+      "measured_tree": "94cd9688caf89fca1abf1c062d535edadd3e8eb2",
+      "landing_commit": "a4e101c7551f0b990332ab94ea1c6528d0552950",
+      "landing_tree": "bb83c99b0793a8d92b4f23d81e62bd5994d0c67a"
+    },
+    {
+      "stage": "134-parser-inquiry-results",
+      "measured_commit": "0e12a9d9547b2ec9a43b12e5ab1f4c3a753f7bd9",
+      "measured_tree": "c435c63aacd5f6ee0878909bf5176327ddebf057",
+      "landing_commit": "8618e4675c0db7682dbcf76cc3ce011766cbca55",
+      "landing_tree": "53689d26ade1a57853a544068a4ee8f7cbf5a0c5"
+    },
+    {
+      "stage": "135-scoped-objection-inquiry",
+      "measured_commit": "a78264cf981e164fff2b7c93580b8363173451de",
+      "measured_tree": "ddc83e8ff0d5a44b513acf1b9375f08413365c0c",
+      "landing_commit": "f35a350a08e6b8056a616d50e53a05df624fe3ed",
+      "landing_tree": "03a30c7372784c0c873fc979d6d0678367785fdb"
+    },
+    {
+      "stage": "136-objection-inquiry-probe",
+      "measured_commit": "ad7396bb11317106327d015892cc078b821bab1e",
+      "measured_tree": "a0b353120db5df2314f31fc0902cf7f42c103668",
+      "landing_commit": "3550120bd5abdf1f680f69c5a2bd37393b4012cc",
+      "landing_tree": "17e2b5f32cd4c599a45e88b7292899accc24e7cb"
+    },
+    {
+      "stage": "137-whole-project-transport-results",
+      "measured_commit": "03b334100fa883d8955c0ba53d4ac06ad0678533",
+      "measured_tree": "42befe1206ed9dd6aa170fabdb2d39cb5c6971fc",
+      "landing_commit": "26d0e29729fe4a37baf68d813a35029fc2678079",
+      "landing_tree": "5a978c1a9e659a038815856ad912cb5dc8285850"
+    },
+    {
+      "stage": "138-parser-objection-results",
+      "measured_commit": "175c4bf40520408859040f126775447155d6c1d1",
+      "measured_tree": "0e68d8081f8ab4f38a797e12dd86bbcb281919d8",
+      "landing_commit": "989ca9a582fc8de9c2233022240e1e571649ad5b",
+      "landing_tree": "c66cc9273f22d47120280aaa5834961beb177ad4"
+    },
+    {
+      "stage": "139-project-timeout-replay",
+      "measured_commit": "731f22d830b9437d7f223c411b656ad30d3fde8d",
+      "measured_tree": "9576ffb3d80174f327fd885b526d92c839163bbe",
+      "landing_commit": "104b7ea9d0ade7df1308d43a695aa3ffed6973a1",
+      "landing_tree": "fea3377626f1c0a7c99bb6fb42202c9a9df74e8d"
+    },
+    {
+      "stage": "140-revise-refused-design-experiment",
+      "measured_commit": "7c5d38e146d2aba079a0e0b5a3aec5a808c8e654",
+      "measured_tree": "848b9d6f8998193960a5aa86c51a4ed724b03699",
+      "landing_commit": "5e31885a8d3df3d41b9728d8be7a4b46cd09142a",
+      "landing_tree": "ca17815f695f76c5f6a0dd534b51ee840c3d3645"
+    },
+    {
+      "stage": "141-parser-refusal-probe",
+      "measured_commit": "0e24e241f783e35b966ece5411034918d90be700",
+      "measured_tree": "c4e62375262d4988b1b66e7d18493d1a8cdd619e",
+      "landing_commit": "b6c428427cafbfaea16dad9521643410abdaa7f8",
+      "landing_tree": "75a2bf2d08fd44eab7e7e93113a7a3a8e0688f4f"
+    },
+    {
+      "stage": "142-record-parser-and-unit-baselines",
+      "measured_commit": "c0efcc1ab217d265cea02c3f1bd8bb555166bfd7",
+      "measured_tree": "cef4169864fc1c3314f4f38d0e866215ad73e8eb",
+      "landing_commit": "b06dd6e8c2b757953b71982e5c3e05684bc7cdfc",
+      "landing_tree": "2bec3c911074304f4b9e237d0e56d4c3d3c0c350"
+    },
+    {
+      "stage": "143-refresh-first-writer-exposure",
+      "measured_commit": "26344bb583d73437b34a0870abe8c9cb7970b412",
+      "measured_tree": "52a1f62c1e8fd7472c847f2ad70ed33ea7dec969",
+      "landing_commit": "f77655b297820a81e213eee8c290f05749028c59",
+      "landing_tree": "2e72dc76ae7aad8d7ccd9aa4f69f2c2314898c11"
+    },
+    {
+      "stage": "144-report-parser-retry",
+      "measured_commit": "492ccc6314085535ced86df75e3a2fbb83ec0ed0",
+      "measured_tree": "85fc7d18bb048daf5ed36190bf609e7a664ddfbd",
+      "landing_commit": "7088ab867e6d8ccc3adcdefbcfc4c454de773e35",
+      "landing_tree": "b9960b913d26df96ad635e568eb161078a5b53e5"
+    },
+    {
+      "stage": "145-scope-experiment-retry-question",
+      "measured_commit": "339f5da7366ea57b45a5e4ce76b60533083cf0bd",
+      "measured_tree": "6b02413f69bb7aabb979093a0cbf526bf28ffbb7",
+      "landing_commit": "5fa2d0ebe9e051b50c9c2598b5ebacbf8915eb93",
+      "landing_tree": "bc4fc6db9d0b51d222d3c6e9087c38552d579b6a"
+    },
+    {
+      "stage": "146-whole-project-parser-retry",
+      "measured_commit": "e86e557562f0525dc98d714ca07d88947836845d",
+      "measured_tree": "7d047deeb563e6b545ccab49c38b4a9452f401c4",
+      "landing_commit": "e6ba13a693af54a7ce7e86e836b22d92981bb382",
+      "landing_tree": "09a605d9463fb37aee7b917913925d08e3556c6a"
+    },
+    {
+      "stage": "147-measure-parser-evidence-exposure",
+      "measured_commit": "d84a8eaa24448847202c74fe27cb2003381a1687",
+      "measured_tree": "0f0bd2153462668e733ec6b09574a4e9f7e10de4",
+      "landing_commit": "7977b4c0fffcafb87188aca35cd5a9e17d622e64",
+      "landing_tree": "040798df07e0af70e60e75c32114fc9039784a90"
+    },
+    {
+      "stage": "148-record-design-inquiry-comparison",
+      "measured_commit": "4bcfdb22d6890b4b42978eff1a961aaf0afe1ccc",
+      "measured_tree": "3ce2d9e5dd0346e07311928115d15b1ead368386",
+      "landing_commit": "405915f9b8300689f89a30ccf4efaf9e58cf552f",
+      "landing_tree": "542034f28526ee754911663d1473cd5eda7d2de7"
+    },
+    {
+      "stage": "149-measure-final-parser-decision",
+      "measured_commit": "dee3b3c5963b3f951e33ad75d9314b1c6b5c743e",
+      "measured_tree": "a09993a88a79206d6d13b6fb23a1429705e0a115",
+      "landing_commit": "829d8226a460ec7619da7c0fce3ba23ac66ec8f8",
+      "landing_tree": "ba904d8a5be026a8fcc1c0a73843ffbfd4b28eb7"
+    },
+    {
+      "stage": "150-exclude-refused-experiment-whitespace",
+      "measured_commit": "50998840c054c96e79e4a20f4ef18b23c9fd5a81",
+      "measured_tree": "15685380a92824dcc4b8917406d004d9a1ed2787",
+      "landing_commit": "784aa9c71082d5f42dcc0eaeeb4e330dfced49ab",
+      "landing_tree": "e3b856a3f9971f1b17987367be5e2cb73e1bfe08"
+    },
+    {
+      "stage": "151-record-final-parser-decision",
+      "measured_commit": "1bd5e69837fc6b5a1eaf53d378e9a278350f41e5",
+      "measured_tree": "d0f78b0fb5dcac1a90731c3f0480d494c2da9281",
+      "landing_commit": "3e5e2cbd533ec49b3105aff65df727a0322b930e",
+      "landing_tree": "e96f13beb0e1dcdbc2318c111a20d901ef30b8b9"
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Uroboros whole-project run record",
+  "description": "record.json indexes an immutable raw/ tree. Source bytes, wire bytes and native receipts retain their own meanings. Ordinals and successor links are local to a recorded scope and kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "case",
+    "artifacts",
+    "iterations"
+  ],
+  "properties": {
+    "format": {
+      "enum": [
+        "uroboros-run-record-v1",
+        "uroboros-run-record-v2"
+      ]
+    },
+    "case": {
+      "$ref": "#/$defs/case"
+    },
+    "artifacts": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/path"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "iterations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/iteration"
+      }
+    },
+    "trajectory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "channels",
+        "endings",
+        "provenance",
+        "learning_plans"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "event",
+              "kind",
+              "scope",
+              "next_in_scope",
+              "decision_receipt"
+            ],
+            "properties": {
+              "event": {
+                "$ref": "#/$defs/name"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "scope": {
+                "$ref": "#/$defs/name"
+              },
+              "next_in_scope": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decision_receipt": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "writer_proposal_selected": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "incumbent_after": {
+                "type": "object",
+                "required": [
+                  "artifact",
+                  "sha256"
+                ]
+              },
+              "comparison": {
+                "type": "object"
+              },
+              "experiment": {
+                "type": "object",
+                "required": [
+                  "alternatives"
+                ]
+              },
+              "next_baseline_match": {
+                "type": "object",
+                "required": [
+                  "event",
+                  "sha256",
+                  "request"
+                ]
+              }
+            }
+          }
+        },
+        "channels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/reference"
+            }
+          },
+          "description": "Locations of native evidence. An empty index supplies no measurement. Each instrument owns the standing inside its receipt."
+        },
+        "endings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "receipt"
+            ],
+            "properties": {
+              "receipt": {
+                "$ref": "#/$defs/reference"
+              }
+            }
+          }
+        },
+        "provenance": {
+          "$ref": "#/$defs/reference"
+        },
+        "learning_plans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "event",
+              "function",
+              "receipt"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[/]$)[^\\\\\\u0000-\\u001f\\u007f]+$"
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "project_id",
+        "family_id",
+        "split",
+        "mode",
+        "entrypoint",
+        "inputs",
+        "execution_roots",
+        "provenance"
+      ],
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/name"
+        },
+        "project_id": {
+          "$ref": "#/$defs/name"
+        },
+        "family_id": {
+          "$ref": "#/$defs/name"
+        },
+        "split": {
+          "enum": [
+            "development",
+            "evaluation",
+            "unassigned"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "live",
+            "scripted",
+            "replay"
+          ]
+        },
+        "entrypoint": {
+          "enum": [
+            "build",
+            "line",
+            "project",
+            "play"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "execution_roots": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "anyOf": [
+              {
+                "const": "."
+              },
+              {
+                "$ref": "#/$defs/path"
+              }
+            ]
+          },
+          "description": "Disjoint native output directories. Files elsewhere remain raw evidence. A run may stop before creating its output directory."
+        },
+        "provenance": {
+          "$ref": "#/$defs/path"
+        },
+        "evaluation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "receipt",
+            "checker",
+            "subjects"
+          ],
+          "properties": {
+            "receipt": {
+              "$ref": "#/$defs/path"
+            },
+            "checker": {
+              "$ref": "#/$defs/path"
+            },
+            "subjects": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/$defs/path"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact"
+      ],
+      "properties": {
+        "artifact": {
+          "$ref": "#/$defs/path"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based physical line of a JSONL receipt."
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$",
+          "description": "RFC 6901 pointer relative to the document or referenced JSONL row."
+        }
+      }
+    },
+    "iteration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scope",
+        "kind",
+        "ordinal",
+        "evidence",
+        "successor"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "scope": {
+          "$ref": "#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "receiver_attempt",
+            "writer_call",
+            "design_call",
+            "line_round",
+            "project_design",
+            "inquiry_episode"
+          ]
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence": {
+          "type": "object",
+          "description": "Native evidence references, grouped by the producer's role in this decision. Missing references have no vote. A recorded empty result retains a reference to its empty value.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/reference"
+            }
+          }
+        },
+        "successor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Next recorded event of this kind in the same scope. A link alone licenses no causal inference."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "uroboros-run-record-v2"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "trajectory"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "trajectory"
+          ]
+        },
+        "properties": {
+          "case": {
+            "not": {
+              "required": [
+                "evaluation"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

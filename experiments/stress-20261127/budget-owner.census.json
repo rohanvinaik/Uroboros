@@ -1,0 +1,242 @@
+{
+ "copies_of_distinct_calls": 271,
+ "distinct_calls": 104,
+ "eligible": [
+  {
+   "call_sha256": "fce6b7999227c10d05fd0e82542ac8629c4ea9e48c34afc0b08c45edf40ae634",
+   "copies": 3,
+   "ending": "converge:settled",
+   "first_seen": "experiments/transfer-20261113/results/local4b-transfer-01/evidence.tar.gz::run/donors/list_length/project/attempt_00/round_01#0",
+   "num_predict": 2048,
+   "output_tokens": 129,
+   "prompt_chars": 12467,
+   "prompt_tokens": 4890,
+   "qualname": "list_length",
+   "route_by": "sigma",
+   "score": 405,
+   "sigma": {
+    "killed": 11,
+    "minimal_test_count": 2,
+    "total_mutants": 12
+   },
+   "sigma_reference": 1,
+   "sigma_regime": "examples:intent_calls"
+  }
+ ],
+ "format": "uroboros.body-budget-census/1",
+ "if_eligible_rows_were_shipped": {
+  "arms": {
+   "compact": {
+    "calibration_score_range": [
+     405,
+     405
+    ],
+    "cap": {
+     "needed": 3590,
+     "num_predict": 183,
+     "prompt_tokens_estimate": 3407
+    },
+    "cap_is_below_tokens_already_spent": true,
+    "extrapolated_score": true,
+    "spent_without_completing": 2048
+   },
+   "record": {
+    "calibration_score_range": [
+     405,
+     405
+    ],
+    "cap": {
+     "needed": 37282,
+     "num_predict": 730,
+     "prompt_tokens_estimate": 36552
+    },
+    "cap_is_below_tokens_already_spent": true,
+    "extrapolated_score": true,
+    "spent_without_completing": 2048
+   }
+  },
+  "calibrate": {
+   "chars_per_token": 2.549488752556237,
+   "missing": [
+    "thinking"
+   ],
+   "plain": 0.6370370370370371,
+   "rows": 1,
+   "skipped": 0,
+   "thinking": null
+  },
+  "margin": 2.0
+ },
+ "length_stops": [
+  {
+   "calls": 24,
+   "num_predict": 2048,
+   "truncated_at": null
+  },
+  {
+   "calls": 16,
+   "num_predict": 4096,
+   "truncated_at": 2048
+  }
+ ],
+ "matched_experiment_arms": {
+  "compact": {
+   "done_reason": "length",
+   "fill": "truncated",
+   "form": "holes:body",
+   "num_predict": 2048,
+   "output_tokens": 2048,
+   "prompt_chars": 6073,
+   "prompt_tokens": 1996,
+   "reason": "uncalibrated",
+   "score": 286,
+   "source": "profile",
+   "thinking": false,
+   "window": 131072
+  },
+  "record": {
+   "done_reason": "length",
+   "fill": "truncated",
+   "form": "holes:body",
+   "num_predict": 2048,
+   "output_tokens": 2048,
+   "prompt_chars": 90576,
+   "prompt_tokens": 29147,
+   "reason": "uncalibrated",
+   "score": 1145,
+   "source": "profile",
+   "thinking": false,
+   "window": 131072
+  }
+ },
+ "outcomes": [
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "bad_reply:module:syntax:ValueError: Compare has a different number of comparators and operands",
+   "route": "skipped"
+  },
+  {
+   "calls": 4,
+   "done_reason": "stop",
+   "fill": "bad_reply:module:syntax:ValueError: comprehension with no generators",
+   "route": "skipped"
+  },
+  {
+   "calls": 2,
+   "done_reason": "stop",
+   "fill": "bad_reply:module:syntax:ValueError: empty targets on Assign",
+   "route": "skipped"
+  },
+  {
+   "calls": 3,
+   "done_reason": "stop",
+   "fill": "bad_reply:module:syntax:ValueError: expression must have Load context but has Store instead",
+   "route": "skipped"
+  },
+  {
+   "calls": 3,
+   "done_reason": "stop",
+   "fill": "bad_reply:module:syntax:ValueError: expression must have Store context but has Load instead",
+   "route": "skipped"
+  },
+  {
+   "calls": 16,
+   "done_reason": "stop",
+   "fill": "bad_reply:repeated",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:a",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:char",
+   "route": "skipped"
+  },
+  {
+   "calls": 3,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:count",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:current",
+   "route": "skipped"
+  },
+  {
+   "calls": 5,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:i",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:low",
+   "route": "skipped"
+  },
+  {
+   "calls": 2,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:prev",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "bad_reply:scope:rest",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "stop",
+   "fill": "filled",
+   "route": "done"
+  },
+  {
+   "calls": 5,
+   "done_reason": "stop",
+   "fill": "filled",
+   "route": "handback"
+  },
+  {
+   "calls": 3,
+   "done_reason": "stop",
+   "fill": "learning:contradicts",
+   "route": "skipped"
+  },
+  {
+   "calls": 9,
+   "done_reason": null,
+   "fill": "transport",
+   "route": "skipped"
+  },
+  {
+   "calls": 1,
+   "done_reason": "length",
+   "fill": "truncated",
+   "route": "handback"
+  },
+  {
+   "calls": 39,
+   "done_reason": "length",
+   "fill": "truncated",
+   "route": "skipped"
+  },
+  {
+   "calls": 2,
+   "done_reason": "stop",
+   "fill": "unparseable",
+   "route": "skipped"
+  }
+ ],
+ "scope": "git-tracked experiments/ evidence; model qwen3.5:4b; form holes:body; distinct calls by request+reply+tokens+fill",
+ "unpaired_receipt_folders": {}
+}

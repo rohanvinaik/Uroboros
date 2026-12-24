@@ -1,0 +1,44 @@
+{
+  "status": "prepared_pending_original_campaign_completion",
+  "source_campaign": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01",
+  "source_campaign_status_at_preparation": "running",
+  "basis_source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/basis.json",
+  "basis_sha256": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+  "followup_runner": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/run_followup.py",
+  "followup_runner_sha256": "3bfd3920182cb037e4445c383b9e659e5e1ac045a9c73fbcc55aa2be2dd42a38",
+  "followup_plan_sha256": "c47f3b50646f79f6621488177746fd0a0c2b469eca4f5b7b43463c70021bc373",
+  "seed_source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/learning-memory.json",
+  "seed_copy": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/seed.learning.json",
+  "seed_sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+  "seed_bytes": 44228,
+  "seed_format": "uroboros.learning/1",
+  "rule_count": 3,
+  "origins": [
+    {
+      "rule": "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+      "kind": "inquiry"
+    },
+    {
+      "rule": "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+      "kind": "junction"
+    },
+    {
+      "rule": "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e",
+      "kind": "junction"
+    }
+  ],
+  "source_project": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project",
+  "source_project_sha256": "b52610f6e6dfaf0998963c5192e135342651eaa8da93ffa2ac2ff2ed6a5ecbc3",
+  "selection": {
+    "status": "selected",
+    "code": "followup:delivery_checked",
+    "module": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/round_01/run_length_encode.py",
+    "module_sha256": "1291a660bd18e94f28447f49bf79e5eb7e11c6e23b9ff7c8cf5d848a4403e282",
+    "selected": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/round_01",
+    "attempt": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00",
+    "contract_sha256": "445412d6f80db36b9d995d4084f0a6633f87609cf16de97964235e7ef5d90163",
+    "artifact_count": 95
+  },
+  "admission_outcome": "checked",
+  "scope": "Same-task cross-run reuse of the actual inquiry/junction ledger. No held-out values supplied the seed. No model, metadata, Detective or acceptance call during preparation."
+}

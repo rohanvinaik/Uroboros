@@ -1,0 +1,147 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "field_count.py",
+  "doc": "Input may be any Python string. Split conceptually at unescaped commas. A backslash escapes only a comma or another backslash; remove the escape backslash and keep the escaped character. Preserve empty fields, spaces, Unicode and all other characters. Empty text has one empty field. Raise ValueError for an escape of any other character or a trailing backslash. Return the number of decoded fields as an exact int, not bool.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from field_count import field_count"
+  ],
+  "body": [
+    {
+      "function": "field_count",
+      "doc": {
+        "prose": "Input may be any Python string. Split conceptually at unescaped commas. A backslash escapes only a comma or another backslash; remove the escape backslash and keep the escaped character. Preserve empty fields, spaces, Unicode and all other characters. Empty text has one empty field. Raise ValueError for an escape of any other character or a trailing backslash. Return the number of decoded fields as an exact int, not bool.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+          },
+          {
+            "category": "OUTPUT",
+            "what": "Return the exact specified value, order and Python types."
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "Only the specified malformed escapes raise ValueError."
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_field_count_required_examples():\n    assert field_count('') == 1\n    assert field_count(',,') == 3\n    assert field_count('a\\\\,b,c') == 2\n    assert field_count('x\\\\\\\\y,') == 2\n\ndef test_field_count_types_and_preservation():\n    value = 'x\\\\\\\\y,'\n    before = 'x\\\\\\\\y,'\n    result = field_count(value)\n    assert value == before\n    assert type(result) is int\n\ndef test_field_count_refuses_malformed_escapes():\n    with pytest.raises(ValueError):\n        field_count('\\\\q')\n    with pytest.raises(ValueError):\n        field_count('tail\\\\')\n    with pytest.raises(ValueError):\n        field_count('\\\\\\\\\\\\')\n",
+        "covers": [
+          {
+            "category": "BOUNDARY"
+          },
+          {
+            "category": "EXCEPTION"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "const"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "empty"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "drop"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "dup"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "perm"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "±1"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "raise"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "domain": "isinstance(text, str)",
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "text",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "str",
+                  "ctx": "Load"
+                }
+              }
+            ]
+          },
+          "returns": {
+            "_type": "Name",
+            "id": "int",
+            "ctx": "Load"
+          },
+          "decorator_list": []
+        },
+        "code": {
+          "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+          "body": "body"
+        }
+      },
+      "premises": {
+        "status": "proposed",
+        "inputs": {
+          "text": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == (any(text[i] == '\\\\' and (i - len(text[:i].rstrip('\\\\'))) % 2 == 0 and (i + 1 == len(text) or text[i + 1] not in ',\\\\') for i in range(len(text))))",
+            "clause": "A backslash may escape only comma or backslash, and cannot trail the input."
+          },
+          {
+            "id": "exception_closed",
+            "when": [],
+            "holds": "raised is None or raised == 'ValueError'",
+            "clause": "Valid text returns; only the specified malformed escapes raise ValueError."
+          },
+          {
+            "id": "definition",
+            "when": [],
+            "holds": "result == 1 + sum(1 for i in range(len(text)) if text[i] == ',' and (i - len(text[:i].rstrip('\\\\'))) % 2 == 0)",
+            "clause": "The result is exactly the stated mathematical value."
+          },
+          {
+            "id": "shape",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, int) and not isinstance(result, bool))",
+            "clause": "Return the exact stated Python result types."
+          }
+        ],
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "transfer-20261113:Codex:benchmark-intent-authoring:field_count"
+        }
+      }
+    }
+  ],
+  "detective": [
+    "regime",
+    "audit"
+  ]
+}

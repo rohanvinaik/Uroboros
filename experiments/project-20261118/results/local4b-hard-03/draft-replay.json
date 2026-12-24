@@ -1,0 +1,319 @@
+{
+ "format": "uroboros.project-draft-replay/1",
+ "source_revision": "3aae43a16c704c4832290d5b6f19fc0297651c93",
+ "scope": "Counterfactual replay of the sealed unmodified specs through authoring.draft. The live controller stopped earlier. No model calls. Each draft was replayed twice.",
+ "designs": [
+  {
+   "design": "design_00",
+   "observed_code": "layout:module_count",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "The module span_width exposes a pure function named measure that accepts a single string argument text",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This function parses the input to extract a starting position and a stopping position separated by a colon",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It validates that positions are one to three ASCII decimal digits, that leading zeros are allowed, and that the stop is at least the start",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "the input format is invalid",
+      "why": "subject_unread"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "an integer representing the count of positions in the half-open span [start, stop)",
+      "why": "outcome_not_literal"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function parses the input string to extract start and stop values",
+      "why": "no_outcome"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It splits the text by a colon, strips whitespace, and attempts to convert each part to an integer",
+      "why": "no_outcome"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "conversion fails",
+      "why": "subject_unread"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function checks if the start position is less than or equal to the stop position",
+      "why": "no_outcome"
+     },
+     "function": "validate_span"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "start exceeds stop",
+      "why": "subject_unread"
+     },
+     "function": "validate_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function calculates the width of the half-open span by subtracting start from stop",
+      "why": "no_outcome"
+     },
+     "function": "calculate_width"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "this difference as an integer",
+      "why": "outcome_not_literal"
+     },
+     "function": "calculate_width"
+    }
+   ]
+  },
+  {
+   "design": "design_01",
+   "observed_code": "project:repeated_translation",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "The module span_width exposes a pure function named measure that accepts a single string argument text",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This function parses the input to extract a starting position and a stopping position separated by a colon",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It validates that positions are one to three ASCII decimal digits, that leading zeros are allowed, and that the stop is at least the start",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "the input format is invalid",
+      "why": "subject_unread"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "an integer representing the count of positions in the half-open span [start, stop)",
+      "why": "outcome_not_literal"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function parses the input string to extract start and stop values",
+      "why": "no_outcome"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It splits the text by a colon, strips whitespace, and attempts to convert each part to an integer",
+      "why": "no_outcome"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "conversion fails",
+      "why": "subject_unread"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function checks if the start position is less than or equal to the stop position",
+      "why": "no_outcome"
+     },
+     "function": "validate_span"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "start exceeds stop",
+      "why": "subject_unread"
+     },
+     "function": "validate_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function calculates the width of the half-open span by subtracting start from stop",
+      "why": "no_outcome"
+     },
+     "function": "calculate_width"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "this difference as an integer",
+      "why": "outcome_not_literal"
+     },
+     "function": "calculate_width"
+    }
+   ]
+  },
+  {
+   "design": "design_02",
+   "observed_code": "layout:module_count",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "The module span_width exposes a pure function named measure that accepts a single string argument text",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This function parses the input to extract a starting position and a stopping position separated by a colon",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It validates that positions are one to three ASCII decimal digits, that leading zeros are allowed, and that the stop is at least the start",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "the input format is invalid",
+      "why": "subject_unread"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "an integer representing the count of positions in the half-open span [start, stop)",
+      "why": "outcome_not_literal"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function parses the input string to extract start and stop values",
+      "why": "no_outcome"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "It splits the text by a colon, strips whitespace, and attempts to convert each part to an integer",
+      "why": "no_outcome"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "conversion fails",
+      "why": "subject_unread"
+     },
+     "function": "parse_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function checks if the start position is less than or equal to the stop position",
+      "why": "no_outcome"
+     },
+     "function": "validate_span"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "start exceeds stop",
+      "why": "subject_unread"
+     },
+     "function": "validate_span"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "This helper function calculates the width of the half-open span by subtracting start from stop",
+      "why": "no_outcome"
+     },
+     "function": "calculate_width"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "this difference as an integer",
+      "why": "outcome_not_literal"
+     },
+     "function": "calculate_width"
+    }
+   ]
+  }
+ ]
+}

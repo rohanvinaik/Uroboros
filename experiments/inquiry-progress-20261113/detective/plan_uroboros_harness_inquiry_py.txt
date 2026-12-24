@@ -1,0 +1,146 @@
+──────────────────────────────────────────────────────────────────────────────
+uroboros/harness/inquiry.py — plan (full) · 23 regions · budget 500 DOF-proxy · spent 0
+
+  uroboros/harness/inquiry.py::investigate
+                       CONSTRUCTIVE · unpinned · status unpinned · not_clean · agreement 3
+                       smells: overload (521 DOF / 167 lines (static proxy)) · complexity (CC 41) · interface_width (8 parameter(s))
+                       template loop_invariant_recompute → hoist_invariant · gate receipt + verify-rewrite + paired budget · line 809: _repair_context(repair) — every argument loop-invariant
+                       cost 521 (static_dof_proxy)
+    next               detective converge 'uroboros/harness/inquiry.py::investigate'
+
+  uroboros/harness/inquiry.py::_knowledge
+                       CONSTRUCTIVE · unpinned · status unpinned · not_clean · agreement 2
+                       smells: overload (480 DOF / 88 lines (static proxy)) · complexity (CC 67)
+                       cost 480 (static_dof_proxy)
+    next               detective converge 'uroboros/harness/inquiry.py::_knowledge'
+
+  uroboros/harness/inquiry.py::_node_policy
+                       CONSTRUCTIVE · unpinned · status unpinned · not_clean · agreement 2
+                       smells: overload (160 DOF / 33 lines (static proxy)) · complexity (CC 51)
+                       cost 160 (static_dof_proxy)
+    next               detective converge 'uroboros/harness/inquiry.py::_node_policy'
+
+  uroboros/harness/inquiry.py::_references
+                       CONSTRUCTIVE · unpinned · status unpinned · not_clean · agreement 2
+                       smells: overload (27 DOF / 6 lines (static proxy)) · interface_width (5 parameter(s))
+                       cost 27 (static_dof_proxy)
+    next               detective converge 'uroboros/harness/inquiry.py::_references'
+
+  uroboros/harness/inquiry.py::_typed
+                       CONSTRUCTIVE · unpinned · status unpinned · not_clean · agreement 2
+                       smells: overload (183 DOF / 26 lines (static proxy)) · complexity (CC 18)
+                       template memoizable_pure_recursion → memoize · gate receipt + verify-rewrite + paired budget · line 488: pure self-call _typed(…)
+                       cost 183 (static_dof_proxy)
+    next               detective converge 'uroboros/harness/inquiry.py::_typed'
+
+  uroboros/harness/inquiry.py::execution_policy
+                       CONSTRUCTIVE · unpinned · status unpinned · not_clean · agreement 2
+                       smells: overload (136 DOF / 36 lines (static proxy)) · complexity (CC 28)
+                       cost 136 (static_dof_proxy)
+    next               detective converge 'uroboros/harness/inquiry.py::execution_policy'
+
+  uroboros/harness/inquiry.py::_check_disposition
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (33 DOF / 11 lines (static proxy))
+                       cost 33 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_check_disposition' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_check_disposition'
+
+  uroboros/harness/inquiry.py::_compile
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (32 DOF / 12 lines (static proxy))
+                       cost 32 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_compile' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_compile'
+
+  uroboros/harness/inquiry.py::_execute
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: cohesion (2 disjoint components)
+                       cost 21 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_execute' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_execute'
+
+  uroboros/harness/inquiry.py::_experiment_key
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (5 DOF / 2 lines (static proxy))
+                       cost 5 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_experiment_key' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_experiment_key'
+
+  uroboros/harness/inquiry.py::_feedback
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (47 DOF / 16 lines (static proxy))
+                       cost 47 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_feedback' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_feedback'
+
+  uroboros/harness/inquiry.py::_hypothesis_id
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (8 DOF / 3 lines (static proxy))
+                       cost 8 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_hypothesis_id' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_hypothesis_id'
+
+  uroboros/harness/inquiry.py::_identity_operand
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (49 DOF / 7 lines (static proxy))
+                       cost 49 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_identity_operand' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_identity_operand'
+
+  uroboros/harness/inquiry.py::_inert_annotation
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (12 DOF / 3 lines (static proxy))
+                       cost 12 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_inert_annotation' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_inert_annotation'
+
+  uroboros/harness/inquiry.py::_observed
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (99 DOF / 18 lines (static proxy))
+                       cost 99 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_observed' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_observed'
+
+  uroboros/harness/inquiry.py::_runtime
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (110 DOF / 30 lines (static proxy))
+                       cost 110 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_runtime' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_runtime'
+
+  uroboros/harness/inquiry.py::_source_contract
+                       AMBIGUOUS · escalated · status pinned · not_clean · agreement 1
+                       smells: overload (14 DOF / 5 lines (static proxy))
+                       cost 14 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_source_contract' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_source_contract'
+
+  uroboros/harness/inquiry.py::_target_roots
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (25 DOF / 10 lines (static proxy))
+                       template memoizable_pure_recursion → memoize · gate receipt + verify-rewrite + paired budget · line 355: pure self-call _target_roots(…)
+                       cost 25 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::_target_roots' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::_target_roots'
+
+  uroboros/harness/inquiry.py::expression_policy
+                       AMBIGUOUS · escalated · status unpinned · not_clean · agreement 1
+                       smells: overload (32 DOF / 9 lines (static proxy))
+                       cost 32 (static_dof_proxy)
+    next               detective flag 'uroboros/harness/inquiry.py::expression_policy' --style --leave --note "why"   # or --proceed; to ground it first: detective converge 'uroboros/harness/inquiry.py::expression_policy'
+
+  uroboros/harness/inquiry.py::_digest
+                       SILENT · silent · status unpinned · clean · agreement 0
+                       smells: —
+                       cost 3 (static_dof_proxy)
+
+  uroboros/harness/inquiry.py::_evaluate
+                       SILENT · silent · status unpinned · clean · agreement 0
+                       smells: —
+                       cost 13 (static_dof_proxy)
+
+  uroboros/harness/inquiry.py::_repair_context
+                       SILENT · silent · status unpinned · clean · agreement 0
+                       smells: —
+                       cost 28 (static_dof_proxy)
+
+  uroboros/harness/inquiry.py::_static_refusal
+                       SILENT · silent · status unpinned · clean · agreement 0
+                       smells: —
+                       cost 36 (static_dof_proxy)
+
+  · unexamined         what this plan did not propose is UNEXAMINED, not approved
+                       regime — unread: it needs a live mutation profile this static plan never runs
+                       fences held at 0 — the form-censor spine (§5.3) is unbuilt, so DESTRUCTIVE is unexercised
+                       recognizers — 5 template(s); a region with no match is a library gap, not a clean bill
+
+FINAL plan uroboros/harness/inquiry.py: 0 funded · 6 constructive · 13 escalated · 0 fenced · 4 silent (clean 4 · unread 0) · advisory — writes no project files

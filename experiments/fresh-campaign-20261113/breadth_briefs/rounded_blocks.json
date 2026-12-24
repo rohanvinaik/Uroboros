@@ -1,0 +1,13 @@
+{
+  "path": "rounded_blocks.py",
+  "doc": "Implement rounded_blocks(amount: int) -> int. The input is an exact integer. Return the smallest nonnegative integer whose product with 5 is at least amount. For a negative amount raise ValueError. Raise TypeError for any input whose type is not exactly int, including a boolean.",
+  "functions": [
+    {
+      "name": "rounded_blocks",
+      "prose": "The input is an exact integer. Return the smallest nonnegative integer whose product with 5 is at least amount. For a negative amount raise ValueError. Raise TypeError for any input whose type is not exactly int, including a boolean.",
+      "inputs": {
+        "amount": "int"
+      }
+    }
+  ]
+}

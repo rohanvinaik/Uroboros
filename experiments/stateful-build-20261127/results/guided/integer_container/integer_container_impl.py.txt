@@ -1,0 +1,23 @@
+from integer_container import IntegerContainer
+
+class IntegerContainerImpl(IntegerContainer):
+
+    def __init__(self):
+        self._container = []
+
+    def add(self, value: int) -> int:
+        self._container.append(value)
+        return len(self._container)
+
+    def delete(self, value: int) -> bool:
+        if value in self._container:
+            self._container.remove(value)
+            return True
+        return False
+
+    def get_median(self) -> int | None:
+        if len(self._container) == 0:
+            return None
+        sorted_container = sorted(self._container)
+        index = (len(sorted_container) - 1) // 2
+        return sorted_container[index]

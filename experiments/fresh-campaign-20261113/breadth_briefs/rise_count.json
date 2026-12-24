@@ -1,0 +1,13 @@
+{
+  "path": "rise_count.py",
+  "doc": "Implement rise_count(values: list) -> int. The input is a list of exact integers. Return the number of adjacent pairs whose second value is strictly greater than the first value. Empty and one-element lists return zero. Do not modify the input. Raise TypeError when the input is not a list or contains an element whose type is not exactly int, including a boolean.",
+  "functions": [
+    {
+      "name": "rise_count",
+      "prose": "The input is a list of exact integers. Return the number of adjacent pairs whose second value is strictly greater than the first value. Empty and one-element lists return zero. Do not modify the input. Raise TypeError when the input is not a list or contains an element whose type is not exactly int, including a boolean.",
+      "inputs": {
+        "values": "list"
+      }
+    }
+  ]
+}

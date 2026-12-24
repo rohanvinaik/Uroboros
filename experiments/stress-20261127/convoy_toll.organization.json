@@ -1,0 +1,10 @@
+{
+  "module_count": 2,
+  "owners": {"toll": "convoy_toll"},
+  "requires_edges": [["convoy_toll", "toll_record"]],
+  "forbids_edges": [["toll_record", "convoy_toll"]],
+  "guidance": [
+    "Keep the exit status and the standard error message at the command boundary.",
+    "Put record parsing and validation in the reusable module so the command only formats."
+  ]
+}

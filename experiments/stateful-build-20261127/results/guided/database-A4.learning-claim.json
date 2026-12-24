@@ -1,0 +1,14 @@
+{
+  "format": "uroboros-learning-claim-v1",
+  "source": {
+    "run_id": "native-stateful-05-database",
+    "inventory_sha256": "4e1320eb87a01ad82cb7fa5d6fd2fd9ed7975d97a9056aa92f44d7b17895804b",
+    "event": "L4/build:receiver_attempt:4",
+    "point": "history:3:8",
+    "case_sha256": "d32be82d42e08fdb186c318685871fbdf415a9fa5eb1ef8f1afd0b0be676e168"
+  },
+  "label": "resolved_point",
+  "hypothesis": "A proposed repair may satisfy the first scan after restoring a backup while leaving a later expiry boundary unresolved.",
+  "proposed_significance": "Ask about expiration at the next timestamp and preserve the observed earlier scan when revising.",
+  "recipient": null
+}

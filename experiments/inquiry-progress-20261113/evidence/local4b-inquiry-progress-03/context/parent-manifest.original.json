@@ -1,0 +1,28 @@
+{
+  "format": "uroboros.inquiry-progress-package/1",
+  "files": {
+    "PLAN.md": "6cd67821301831181b1194fc4ad05a6dd34d9f091910777a3d580d9c12f8c1be",
+    "bundle.py": "cd0b8fdd0c967903c5ff494a02cc4e9e71407467684838c29708a06849bb550d",
+    "helpers/PLAN.md": "c47f3b50646f79f6621488177746fd0a0c2b469eca4f5b7b43463c70021bc373",
+    "helpers/campaign.py": "bfe15ec765919cb80fdb4b702a3c1999fdb0c52e18d6e5b1dea8364782a334e6",
+    "helpers/followup.py": "3bfd3920182cb037e4445c383b9e659e5e1ac045a9c73fbcc55aa2be2dd42a38",
+    "helpers/postfix.py": "9146eaec2917730506a2ed885f3d366eaef7247c9ec6bcf187fa530a59e53d80",
+    "helpers/retained.py": "1c802c76ab34f7591a7142cd5d13e6a20e3b309e18cf9fe667101a28034f91c9",
+    "inputs/run_length_encode.json": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4",
+    "inputs/split_escaped.json": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08",
+    "preparation/acceptance/acceptance_common.py": "b84e4122e901f27e1474c3a4264410f8456dcc8c237ff6f8155a755a58576681",
+    "preparation/acceptance/run_length_encode.py": "58bddd45d7eb2edae192698693085f5904abb75916af8617a6773970036c173a",
+    "preparation/acceptance/split_escaped.py": "d3383692eabeab8d27454bd5378375b544f1fb9c9a0dbc4253bd7353552c0bf8",
+    "provenance/copied-files.json": "29ca6352aa80fecac03dadd255a27ae0457b98e7c244d582034ef2ec6a55065a",
+    "provenance/inputs.json": "64cd37f0cfde529a75047825298d468e58c3b34b53675f3967e848f45df6e17a",
+    "provenance/previous-basis.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "provenance/previous-inquiry-runtime.json": "64d465c5ff8b3f85f4ef55538b6b31a8e881f7742777396341154db72fcfcc19",
+    "provenance/run_length_encode.confirmation.json": "6f7ec5f3fa43cb90fb2230737e2f7098f29ced9c009ebc67d7f48659ce411c71",
+    "provenance/seed-preparation.json": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce",
+    "provenance/split_escaped.confirmation.json": "a79ba7ab52eb75a8c1ba23c3b543873fc2f250246f9b1c90b6fc3f52d803eabb",
+    "run_progress.py": "cea518519489a1ed938cb27e9a5cc7fa628b01b47068ac7c5e5f73620f787354",
+    "seed.learning.json": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "test_progress.py": "5f65679cb46b29856f19296ed83058aa2354cceb15a3d914dff37db2badf46c0",
+    "wire_cli.py": "3d7b3d7e0ed81126dce61f6d55a3a6735294a645b432ef92dbab0f72f5302e02"
+  }
+}

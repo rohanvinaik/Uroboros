@@ -1,0 +1,76 @@
+{
+  "status": "ready_for_parent_execution",
+  "scope": "19 pure/mock cases; no model, metadata, Detective or acceptance calls. Import/help forbids process and endpoint calls. Parent owns live execution.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -B -m pytest .detective/completion-drafts/retained-followup/test_retained.py -p no:cacheprovider --tb=short",
+      "exit": 0,
+      "result": "19 passed in 0.24s"
+    },
+    {
+      "command": "ruff check .detective/completion-drafts/retained-followup",
+      "exit": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "ty check .detective/completion-drafts/retained-followup",
+      "exit": 0,
+      "result": "All checks passed!"
+    }
+  ],
+  "files": {
+    "PLAN.md": "426e5b11db8cfb0d466d197a6908117b9b1dbd62887693ebf0167e5171091d8f",
+    "compared-basis.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "preparation.json": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce",
+    "run_retained.py": "90e872f1e2f407b19e9b709ecbbcd16cd10fb49cb8adf6781eb32b5846e5ff2d",
+    "seed.learning.json": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "test_retained.py": "f22dc452c8ef49bdc149967d0d52100ef5ed9b2ea21ae386fcaf0d51acecb719"
+  },
+  "seed": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/learning-memory.json",
+    "sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "rules": 3,
+    "origins": [
+      {
+        "rule": "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7",
+        "kind": "inquiry"
+      },
+      {
+        "rule": "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db",
+        "kind": "junction"
+      },
+      {
+        "rule": "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e",
+        "kind": "junction"
+      }
+    ],
+    "project_sha256": "b52610f6e6dfaf0998963c5192e135342651eaa8da93ffa2ac2ff2ed6a5ecbc3",
+    "selection": {
+      "status": "selected",
+      "module": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/round_01/run_length_encode.py",
+      "module_sha256": "1291a660bd18e94f28447f49bf79e5eb7e11c6e23b9ff7c8cf5d848a4403e282",
+      "contract_sha256": "445412d6f80db36b9d995d4084f0a6633f87609cf16de97964235e7ef5d90163",
+      "selected": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/round_01",
+      "attempt": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00"
+    },
+    "admission": "checked"
+  },
+  "compared_arm_count": 4,
+  "compared_files": {
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/followup.json": "148a5b587d4b1ed2838b42e012290979dec7bcfde384c158926f3972c3d05498",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/basis.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/inputs.json": "48979995e1c1e43e83c0b79dc491d1b4904e3c4237c413ec043ba5b23012b16c",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/00-run_length_encode-inquiry-0/result.json": "03c40628e1fee9353d69a0adc3dd89962863b35c6be9265c67c12e01429e69e5",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/00-run_length_encode-inquiry-0/basis.before.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/00-run_length_encode-inquiry-0/basis.after.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/result.json": "aa1935d2be1c33dd35816d3ca6f842e7e856fb3c7c44e6bb83862eea4d3a8dd4",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/basis.before.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/basis.after.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/02-split_escaped-inquiry-0/result.json": "aee7cc32c57a6781dd7b8f6ede339f3c7c65c0c35612bb83f6baf3d02213418f",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/02-split_escaped-inquiry-0/basis.before.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/02-split_escaped-inquiry-0/basis.after.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/03-split_escaped-inquiry-2/result.json": "e072b03230903a07eed1b9b4f6591b490d972720fe706d3079fde51a385f0ac9",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/03-split_escaped-inquiry-2/basis.before.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/03-split_escaped-inquiry-2/basis.after.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966"
+  }
+}

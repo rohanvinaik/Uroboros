@@ -1,0 +1,117 @@
+{
+  "format": "uroboros.parser-signature-discrepancy/1",
+  "run_id": "de65c301a5084347b1ee220877250d3d",
+  "archive_sha256": "d2c04e703e11d8841ce5eb8d1aa057b8e16cbac3c00a1051a57267f57bea6445",
+  "status": "completed",
+  "model_calls": 1,
+  "scope": "One fresh decision receives the verified unchanged-signature finding, the proposed guards and the original typed expression arm. A change is separately materialized. An executable answer is scored on 40 cases.",
+  "project_review": "unmeasured",
+  "admission": "unmeasured",
+  "delivery": "unmeasured",
+  "original_exposure": {
+    "request_sha256": "42e446c9b52ef66c3d5c36ce8a909223a0a0fac8fd1b198ee01e45f11abe11a4",
+    "options": {
+      "temperature": 0,
+      "num_ctx": 16384,
+      "num_predict": 2048
+    },
+    "prompt_bytes": 13077
+  },
+  "repair_exposure": {
+    "request_sha256": "064dad05869a8632964aaace574e24d39d04ef82d38c303d4dea8e012771cefa",
+    "options": {
+      "temperature": 0,
+      "num_ctx": 32768,
+      "num_predict": 2048
+    },
+    "prompt_bytes": 14375
+  },
+  "previous_interface_residual": "project:unchanged_signature",
+  "original_revision": "212ed3ea3dc8d306d658f4ff6c6b88c69221d438",
+  "original_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_scope:f7a8ee1d9040429d97206a9cf9035e9c"
+  },
+  "original_raw_sha256": "d39439b938c7d77b0e12fcc24ab2236d75e59e691cf1832b02e05ce36ec2a468",
+  "request_sha256": "064dad05869a8632964aaace574e24d39d04ef82d38c303d4dea8e012771cefa",
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_signature_repair:b6380e3c53a840b9abd98be5a90ee751"
+  },
+  "selection_sha256": "1bb18a1b58d584c3491b714ddf0dce6795468de68f4098cec0751b337a37bf00",
+  "cost": {
+    "prompt_eval_count": 4153,
+    "eval_count": 87
+  },
+  "wire_status": "returned",
+  "native_reply_sha256": "6134f3d3661a0950998cf512bb3cc58208f4348d1474b257094459a787fa5985",
+  "native_disposition": "express",
+  "discrepancy_selection": {
+    "outcome": "express",
+    "refuse_when": [
+      "not ascii_decimal(component(text, ':', 0), 3)",
+      "not ascii_decimal(component(text, ':', 1), 3)",
+      "ascii_decimal(component(text, ':', 0), 3)"
+    ],
+    "result": "integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+  },
+  "lowered_selection": {
+    "outcome": "replace",
+    "behavior": {
+      "kind": "prose",
+      "text": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+    }
+  },
+  "assessment": {
+    "disposition": "replace",
+    "readability": "reader_refused",
+    "case_status": "unmeasured",
+    "choice": {
+      "outcome": "replace",
+      "behavior": {
+        "kind": "prose",
+        "text": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+      }
+    },
+    "compiler": {
+      "proposal": {
+        "kind": "prose",
+        "text": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+      }
+    },
+    "prose": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+    "residuals": [
+      {
+        "code": "semantics:typed_unchecked_component",
+        "detail": {
+          "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+          "why": "typed_unchecked_component"
+        },
+        "function": "parse_span"
+      },
+      {
+        "code": "semantics:typed_unchecked_integer",
+        "detail": {
+          "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+          "why": "typed_unchecked_integer"
+        },
+        "function": "parse_span"
+      }
+    ],
+    "reading": "432d6f70e111477a380ca0d42811de2826f0e46f53cc310f8d8606f7a416d38f",
+    "refused": [
+      {
+        "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+        "why": "typed_unchecked_component"
+      },
+      {
+        "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+        "why": "typed_unchecked_integer"
+      }
+    ],
+    "non_bearing": [],
+    "unexpressed": []
+  }
+}

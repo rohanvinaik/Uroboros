@@ -1,0 +1,98 @@
+{
+ "unit": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/round_01",
+ "outcome": "checked",
+ "grant": {
+  "contract_writer": null,
+  "code_writer": "qwen3.5-4b",
+  "admission": "local-harness"
+ },
+ "bar": "pass",
+ "survivors": {
+  "run_length_encode": {
+   "standing": "complete",
+   "residual": {
+    "basis": "probed",
+    "flaggable_ids": [
+     "OUTPUT_f3fbac48",
+     "OUTPUT_48264171",
+     "OUTPUT_c5dc5804",
+     "OUTPUT_b8adbb63",
+     "OUTPUT_99005e17",
+     "OUTPUT_45502d69",
+     "OUTPUT_350d1425"
+    ]
+   },
+   "killable": [],
+   "candidate_equivalent": [
+    "OUTPUT_f3fbac48",
+    "OUTPUT_48264171",
+    "OUTPUT_c5dc5804",
+    "OUTPUT_b8adbb63",
+    "OUTPUT_99005e17",
+    "OUTPUT_45502d69",
+    "OUTPUT_350d1425"
+   ],
+   "crash_only": [
+    "SWAP_ab41f022",
+    "SWAP_1dc9d091"
+   ],
+   "step_budget_divergent": []
+  }
+ },
+ "pins": {
+  "run_length_encode.py::run_length_encode": "intact"
+ },
+ "premises": {
+  "run_length_encode": {
+   "authored": {
+    "kind": "model",
+    "model": "Codex",
+    "call": "fresh-campaign:root-authoring-2026-11-12"
+   },
+   "confirmer": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "campaign-confirm-run_length_encode:ff966f8949f1422893a20ff5e24f69d4"
+   },
+   "by": "independent local comparison with supplied campaign intent"
+  }
+ },
+ "judge": "premises",
+ "writer": "qwen3.5-4b",
+ "self_judged": false,
+ "sandbox": "sandboxed",
+ "intent_check": {
+  "functions": {
+   "run_length_encode.py::run_length_encode": {
+    "check": "checked",
+    "judge": "premises",
+    "reused": true,
+    "judged": {
+     "r0": {
+      "verdict": "entailed",
+      "expected": null,
+      "clause": "Return an encoding for every input in the domain.",
+      "by": [
+       "returns",
+       "shape",
+       "expands_to_input",
+       "maximal"
+      ]
+     },
+     "r1": {
+      "verdict": "entailed",
+      "expected": null,
+      "clause": "Return an encoding for every input in the domain.",
+      "by": [
+       "returns",
+       "shape",
+       "expands_to_input",
+       "maximal"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "contract_digest": "c57b067bf20be18f402234b82819732583dfb05b0b8c7f0a4d331bcf09758077"
+}

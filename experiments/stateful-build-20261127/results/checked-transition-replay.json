@@ -1,0 +1,123 @@
+{
+  "status": "checked_after_separating_experiment",
+  "input_archive": {
+    "path": "results/frozen/live-evidence.tar.gz",
+    "sha256": "55f6ed19703fda765dd9f33d5f8e2b167f686ebe1d654540bcec75d73c21e4bf"
+  },
+  "evidence_basis": "fixed archived writer replies through the mixed rejection",
+  "withheld": [
+    "all later writer replies",
+    "retrospective separated candidates and grades",
+    "independent reference implementation"
+  ],
+  "historical_comparisons": [
+    {
+      "attempt": 1,
+      "matches_archived_comparison": true
+    },
+    {
+      "attempt": 2,
+      "matches_archived_comparison": true
+    },
+    {
+      "attempt": 3,
+      "matches_archived_comparison": true
+    },
+    {
+      "attempt": 4,
+      "matches_archived_comparison": true
+    },
+    {
+      "attempt": 5,
+      "matches_archived_comparison": true
+    }
+  ],
+  "mixed_proposal": {
+    "baseline": "eebace7c9712992f202e248951deca5ccd6bd1aa47e7232134bef9b9e5597884",
+    "candidate": "5f7f12e86c2db5eda7882b0955377b5f734c1f6ce39ce432ee4b8db8f6c597ca",
+    "gained": [
+      "history:3:7",
+      "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_recalculates_ttl",
+      "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_07_restore_same_backup_twice",
+      "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_09_mixed_operations_1",
+      "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_10_mixed_operations_2"
+    ],
+    "lost": [
+      "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+      "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy"
+    ],
+    "selected": false
+  },
+  "baseline": {
+    "disposition": "unresolved_additional_writer_reply",
+    "status_counts": {
+      "passed": 68,
+      "contradicted": 5
+    },
+    "writer_requests": 6
+  },
+  "inquiry": {
+    "next_action": "test_proper_subpatch",
+    "selected_sha256": "cc6191f51d6bd2d28ac74aebaf0b307e89b0c16dc2cfc8018c6eb32fbeda5187",
+    "build_outcome": "checked_histories",
+    "status_counts": {
+      "passed": 73
+    },
+    "writer_requests": 5,
+    "network_inference_calls": 0,
+    "observer_sha256": {
+      "interface_observer.py": "f37baa97497d986bc0a3a2571f9af41dfd4f42933cab335e71d66ed6958782bc",
+      "receiver_changes.py": "34d1e791a7afdf61cd235f9de5d2bac3ad6553059882871dc5fd5c8f6e78bb64"
+    },
+    "probes": [
+      {
+        "methods": [
+          "delete_at"
+        ],
+        "candidate": "387f2261ab98b4457e388ea5f3f055c91429368bdfc263d9c9f3fb61fbb0dc9a",
+        "disposition": "interface:probe_rejected",
+        "basis": "36783d8f46399557cc40a120c0f15809686bfe6b776890dc42b7a9d2d3336b7a",
+        "gained": [],
+        "lost": [
+          "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+          "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy"
+        ]
+      },
+      {
+        "methods": [
+          "restore"
+        ],
+        "candidate": "cc6191f51d6bd2d28ac74aebaf0b307e89b0c16dc2cfc8018c6eb32fbeda5187",
+        "disposition": "interface:probe_selected",
+        "basis": "36783d8f46399557cc40a120c0f15809686bfe6b776890dc42b7a9d2d3336b7a",
+        "gained": [
+          "history:3:7",
+          "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_04_restore_recalculates_ttl",
+          "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_07_restore_same_backup_twice",
+          "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_09_mixed_operations_1",
+          "test:level_4_tests.py:1:supplied_level_4_tests.Level4Tests.test_level_4_case_10_mixed_operations_2"
+        ],
+        "lost": []
+      }
+    ]
+  },
+  "independent_acceptance": {
+    "level_scores": [
+      100,
+      200,
+      300,
+      400
+    ],
+    "holdout": {
+      "seed_start": 1100,
+      "seed_count": 32,
+      "operations_per_history": 120,
+      "histories": 64,
+      "checks": 7680,
+      "mismatches": 0,
+      "source_sha256": "cc6191f51d6bd2d28ac74aebaf0b307e89b0c16dc2cfc8018c6eb32fbeda5187",
+      "reference_sha256": "1695d54c6777044a323aee53a55fecd25a00671ca94ce78dea5d2b46f55b094e"
+    }
+  },
+  "workload": "Integer Container, Level 4"
+}

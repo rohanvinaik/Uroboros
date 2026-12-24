@@ -1,0 +1,53 @@
+{
+  "format": "uroboros.admitted-unit-assembly-diagnostic/1",
+  "revision": "6953f091a95507e696caf5328a65099f93f1c98a",
+  "native_evidence_sha256": "9ad4d88ba217ef954e4ea67b0d5dd998c5b3dbe7ea2b52d2bc5c89040e7acd0c",
+  "unit_file": "line/round_02/contract.json",
+  "selected_unit_sha256": "814ee5778cd38b7274bf896e0dc5609a26e238efb2b7435e90fe0f4561cc856f",
+  "admission_file": "line/round_02/admission.json",
+  "checked_source_sha256": "2d39f403351c97564a523cf52349b1a039844b5f3e86f9bb976d183cc0dbb7a9",
+  "control13_archive_sha256": "0cb77ce0270ad52227b9570dc5997b865628c0706b7f5cdd5b3b0a3a1e46dc14",
+  "approved_frame": "project/design_01/report.json",
+  "layout": {
+    "charge": "stamp_rate_impl",
+    "charge_impl": "stamp_rate_impl"
+  },
+  "cli": {
+    "module": "stamp_rate",
+    "error_text": "expected one argument",
+    "error_exit": 2,
+    "function": "charge",
+    "return_type": "int"
+  },
+  "whole_review": {
+    "whole_review": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "project_translation_review:69322d40e0804360a42237f3fd6e01dd"
+    },
+    "translation": "2882818fb3bcbfaeff7e5ae77ce3e81b80ca290232c6632685ab22d6139b6cb4"
+  },
+  "assembly": {
+    "outcome": "written",
+    "code": "layout:written",
+    "files": {
+      "stamp_rate_impl.py": "1e0970b98d6252649d728d4993e4f78e838781972e994838c33a3eb3bee21af5",
+      "stamp_rate.py": "198ddc65168650f754a3997a67dba3d9a5e5f5845c217412313623ce148b8316"
+    },
+    "edges": {
+      "stamp_rate_impl": [],
+      "stamp_rate": [
+        "stamp_rate_impl"
+      ]
+    }
+  },
+  "integration": "project:integration_checked",
+  "acceptance": {
+    "outcome": "passed",
+    "checks": 25,
+    "sha256": "1485095587eef49e63debab1ef55490941789ebd806c96b4ea803ff9c5ce77f2"
+  },
+  "model_calls": 0,
+  "fresh_project_delivery": "unmeasured",
+  "project_restore": "unmeasured"
+}

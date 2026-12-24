@@ -1,0 +1,187 @@
+{
+  "status": "confirmed",
+  "calls": [
+    {
+      "function": "split_escaped",
+      "outcome": "admitted",
+      "reason": "admitted",
+      "value": {
+        "decision": "confirm",
+        "reason": "The restatement accurately reflects every constraint and behavior specified in the supplied intent. It correctly identifies the input domain (Python strings only), the specific escape rules (backslash escaping comma or backslash, no trailing backslash allowed), the preservation of empty fields, and the exact exception conditions (ValueError for invalid escapes or trailing backslashes). The restatement's formal definitions of 'Relation refused', 'Relation shape', and 'Relation reconstructs_text' align perfectly with the prose description: it confirms that only comma and backslash can be escaped, that a trailing backslash is an error, and that reconstruction via escaping and joining is valid for all non-refused cases. No obligations are added, no conditions omitted, and no distinctions left open."
+      },
+      "identity": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "campaign-confirm-split_escaped:7197d8ec52a24807b1c7c7e2aeeb4440"
+      },
+      "request": {
+        "cassette": "campaign-confirm-split_escaped",
+        "verdict": "ok",
+        "invocation": "ok",
+        "missing_evidence": [],
+        "missing_vocabulary": [],
+        "api": "ollama",
+        "endpoint": "http://localhost:11434",
+        "ignored_options": [],
+        "payload": {
+          "model": "qwen3.5:4b",
+          "messages": [
+            {
+              "role": "user",
+              "content": "{\"instructions\": \"You are an independent confirmer for Uroboros. You are a fresh, separate call, and did not author the proposed premises. Compare the supplied intent with the generated restatement using only this sheet. Do not rely on earlier reviews, implementation code, or history. Rejecting is a correct and useful outcome wherever the restatement does not say what the brief means.\\n\\nConfirm only if every stated outcome, refusal, formula and domain agrees, nothing the brief states is missing, and nothing contradicts it. If the restatement adds an obligation, misses one, leaves open something the brief decides, or decides something the brief leaves open, dissent and quote the disagreement. Use your own judgment about the brief's words. Abstain when the supplied text does not settle a material distinction. Return the requested decision and reason; the harness records your actual call identity and performs any confirmation.\", \"sheet\": {\"supplied_intent\": {\"doc\": \"Implement split_escaped(text: str) -> list[str]. Split the text at unescaped commas. A backslash escapes only a comma or another backslash; the escaped character belongs to the field and the escape backslash is removed. Preserve empty fields, including leading and trailing empty fields. An empty input returns a list containing one empty string. Raise ValueError for an escape of any other character or for a trailing backslash. The input may be any Python string. Do not strip spaces or change other characters.\", \"functions\": [{\"name\": \"split_escaped\", \"prose\": \"Split the text at unescaped commas. A backslash escapes only a comma or another backslash; the escaped character belongs to the field and the escape backslash is removed. Preserve empty fields, including leading and trailing empty fields. An empty input returns a list containing one empty string. Raise ValueError for an escape of any other character or for a trailing backslash. The input may be any Python string. Do not strip spaces or change other characters.\", \"inputs\": {\"text\": \"str\"}}]}, \"function\": \"split_escaped\", \"restatement\": \"split_escaped(text)\\n  text is a string.\\n  These premises speak only where isinstance(text, str). Outside it nothing is decided: a call there is recorded, never asked.\\n  Relation refused: always, it raises ValueError exactly when any((text[i] == '\\\\\\\\' and (len(text[:i]) - len(text[:i].rstrip('\\\\\\\\'))) % 2 == 0 and (i + 1 == len(text) or text[i + 1] not in ',\\\\\\\\') for i in range(len(text)))), and then no definition applies. The brief: \\\"Only comma and backslash may be escaped; no trailing backslash.\\\"\\n  Relation exception_closed: always, this holds: raised is None or raised == 'ValueError'. The brief: \\\"Every valid input returns; the only refusal is ValueError under the stated invalid-input condition.\\\"\\n  Relation shape: always, this holds: raised is not None or (isinstance(result, list) and len(result) > 0 and all(isinstance(field, str) for field in result)). The brief: \\\"Return a nonempty list of strings, preserving empty fields.\\\"\\n  Relation reconstructs_text: always, this holds: raised is not None or (isinstance(result, list) and len(result) > 0 and all(isinstance(field, str) for field in result) and ','.join(field.replace('\\\\\\\\', '\\\\\\\\\\\\\\\\').replace(',', '\\\\\\\\,') for field in result) == text). The brief: \\\"Escaping returned field characters and joining with commas reconstructs exactly the input.\\\"\\n  Outside its refusals, it returns.\\n  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).\\n\", \"declared_frames\": [{\"name\": \"split_escaped\", \"inputs\": {\"text\": \"str\"}}], \"glossary\": [\"Glossary of the restatement's own terms (what the harness means by them; not guidance on reading any brief):\", \"- \\\"These premises speak only where D\\\": the premises decide calls satisfying D; a call outside D is recorded, never decided.\", \"- SILENT: a case the premises leave open on purpose; such a call becomes an unresolved intent question, never refuted.\", \"- \\\"Not decided by these premises ... It is held by H\\\": an obligation not decided by the witness record, with the separately stated test or evidence that holds it.\", \"- \\\"Outside its refusals, it returns\\\": a call no refusal condition covers must return rather than raise.\", \"- refuses(f, ...): whether function f's own premises refuse that call.\", \"- after.<input>: the input object after the call; the input name alone denotes its before-call value. Effects require observations of that state.\", \"- Where a 'Not decided' line is held by an intent test, the restatement shows that test's code so whether it holds the obligation can be judged.\"]}}"
+            }
+          ],
+          "stream": false,
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 2048
+          },
+          "format": {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "confirm",
+                      "dissent",
+                      "abstain"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          "think": false,
+          "keep_alive": "5m"
+        },
+        "slots": [
+          {
+            "name": "answer",
+            "kind": "form",
+            "role": "value",
+            "vocabulary": [],
+            "allow_abstain": false,
+            "max_items": 1,
+            "params": [],
+            "description": "",
+            "shape": {},
+            "pattern": "",
+            "max_chars": 0,
+            "form": {
+              "type": "object",
+              "properties": {
+                "decision": {
+                  "enum": [
+                    "confirm",
+                    "dissent",
+                    "abstain"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "decision",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "context": {
+          "prompt_bytes": 4698,
+          "reply_tokens": 2048,
+          "minimum": 16384,
+          "maximum": 262144,
+          "num_ctx": 16384
+        }
+      },
+      "records": {
+        "cassette": "campaign-confirm-split_escaped",
+        "category": "correctness",
+        "seat": "typed_hole",
+        "status": "admitted",
+        "reason": "admitted",
+        "warrant": "The caller checks the returned selection against its explicit contract.",
+        "discharge": "downstream",
+        "model": "qwen3.5:4b",
+        "api": "ollama",
+        "endpoint": "http://localhost:11434",
+        "values": {
+          "answer": {
+            "decision": "confirm",
+            "reason": "The restatement accurately reflects every constraint and behavior specified in the supplied intent. It correctly identifies the input domain (Python strings only), the specific escape rules (backslash escaping comma or backslash, no trailing backslash allowed), the preservation of empty fields, and the exact exception conditions (ValueError for invalid escapes or trailing backslashes). The restatement's formal definitions of 'Relation refused', 'Relation shape', and 'Relation reconstructs_text' align perfectly with the prose description: it confirms that only comma and backslash can be escaped, that a trailing backslash is an error, and that reconstruction via escaping and joining is valid for all non-refused cases. No obligations are added, no conditions omitted, and no distinctions left open."
+          }
+        },
+        "proposals": {},
+        "rendered": [],
+        "abstained_slots": [],
+        "hand_back": "",
+        "records": [
+          {
+            "pass_index": 0,
+            "content": "{\n  \"answer\": {\n    \"decision\": \"confirm\",\n    \"reason\": \"The restatement accurately reflects every constraint and behavior specified in the supplied intent. It correctly identifies the input domain (Python strings only), the specific escape rules (backslash escaping comma or backslash, no trailing backslash allowed), the preservation of empty fields, and the exact exception conditions (ValueError for invalid escapes or trailing backslashes). The restatement's formal definitions of 'Relation refused', 'Relation shape', and 'Relation reconstructs_text' align perfectly with the prose description: it confirms that only comma and backslash can be escaped, that a trailing backslash is an error, and that reconstruction via escaping and joining is valid for all non-refused cases. No obligations are added, no conditions omitted, and no distinctions left open.\"\n  }\n}",
+            "telemetry": {
+              "prompt_tokens": 1051,
+              "output_tokens": 175,
+              "eval_ms": 3117.2,
+              "total_ms": 5797.8,
+              "load_ms": 1316.3,
+              "done_reason": "stop",
+              "api": "ollama",
+              "context": {
+                "prompt_bytes": 4698,
+                "reply_tokens": 2048,
+                "minimum": 16384,
+                "maximum": 262144,
+                "num_ctx": 16384
+              }
+            },
+            "admission": "admitted",
+            "move": "accept",
+            "error": ""
+          }
+        ]
+      }
+    }
+  ],
+  "confirmations": [
+    {
+      "function": "split_escaped",
+      "status": "confirmed",
+      "identity": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "campaign-confirm-split_escaped:7197d8ec52a24807b1c7c7e2aeeb4440"
+      },
+      "decision": {
+        "decision": "confirm",
+        "reason": "The restatement accurately reflects every constraint and behavior specified in the supplied intent. It correctly identifies the input domain (Python strings only), the specific escape rules (backslash escaping comma or backslash, no trailing backslash allowed), the preservation of empty fields, and the exact exception conditions (ValueError for invalid escapes or trailing backslashes). The restatement's formal definitions of 'Relation refused', 'Relation shape', and 'Relation reconstructs_text' align perfectly with the prose description: it confirms that only comma and backslash can be escaped, that a trailing backslash is an error, and that reconstruction via escaping and joining is valid for all non-refused cases. No obligations are added, no conditions omitted, and no distinctions left open."
+      }
+    }
+  ],
+  "residuals": [],
+  "seated_sha256": "bbb99da8f5a1883d042b677126567dbe7a395c9bcb4b47b11d7b049151e5fa5c",
+  "contract": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/split_escaped/confirmation/confirmed.contract.json",
+  "contract_sha256": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08"
+}

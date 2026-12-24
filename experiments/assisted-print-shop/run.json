@@ -1,0 +1,52 @@
+{
+  "uroboros": "0b33c6ed5857f702dc4a28667a37499a5d3fa831",
+  "initial_plain_brief": [
+    {
+      "code": "name_clash:calculate_sheets",
+      "detail": "function names must be unique",
+      "function": "calculate_sheets"
+    }
+  ],
+  "operator_single_hole": {
+    "outcome": "escalated",
+    "escalated": [
+      {
+        "why": "ceiling",
+        "ending": "bad_reply:repeated"
+      }
+    ],
+    "emitted": [
+      "return 17 // postcards",
+      "return 0 if 0 == postcards else 17 // postcards"
+    ]
+  },
+  "operator_two_holes": {
+    "outcome": "escalated",
+    "escalated": [
+      {
+        "why": "ceiling",
+        "ending": "bad_reply:repeated"
+      }
+    ],
+    "emitted": [
+      "return 17 // postcards + (1 if 17 % postcards > 0 else 0)"
+    ]
+  },
+  "source_line_checked": "checked",
+  "target": "label_unwritten:ledger",
+  "policy": "Operator authored premises, intent tests and signature. The successful source choice saw only the original prose and output instructions.",
+  "files": {
+    "request.txt": "6b6908ca2982dcb397baea60b6a69b64940a3014ab83914ddbe906b902ea7634",
+    "check.py": "0131825c8cd0be86a0811a236e862764737d257f65d16535e3d1e44534e10df2",
+    "local-reply.json": "dbffc7607aab9e80b9e1a291cd096d7f84c5fffcfcb0d7a7471a60d6054af8aa",
+    "operator-form.json": "681f4d5aeebf8852e74ff23084cf42a7444a2038a72a4fc2a7d8acdd99190630",
+    "confirmation.json": "6cba2066b8d27102965f9c7d444b5ba036b381840df6b232d712bbd35162d81a",
+    "press.py": "ab6761480bd646832b59d181798b40b6c59688e46bdcb3f2a022d5c8210d3321",
+    "certificate.json": "720e6c79c409194e401861f1618033f9cd3cd40379918edd3505bc54e3dbb54c",
+    "placement.json": "b2740b43f0487db2c89ace720cf911f632fe34a53f33a4b9333209f1a1ebe5ff",
+    "target-gate.txt": "fa173b4e2abaeba1294cb3ad39201b931b457b86e876ad397fbb6f535fb17ea6",
+    "confirmed.json": "44429fa21623fa5b4338fa46666f3a6e9c7792a6f00e5dc9d7cc1d81cdeea935",
+    "unit-check.json": "9b7adee78652df1ed477414eaedea739b6be35ef5db46ada45b43ed15823ad53",
+    "writer-calls.json": "5a4236befaccb5a87dabd9903ae52a88f885f40f979a23ded9b366a434b60d12"
+  }
+}

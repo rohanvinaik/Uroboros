@@ -1,0 +1,27 @@
+{
+ "source_revision": "12dcd03e09775a9f6cc4d3ff20b381f607606485",
+ "evidence_sha256": "91ff266597f8dc2c29e1e743a3a9c1f802d2d011fad2655897a3ee76024fdf12",
+ "files": {
+  "basis-after.json": "2a4a0cc48106e1945f2e279700bdbc80b374652b7a79200ec8ebf1b7c7075e74",
+  "basis-before.json": "2a4a0cc48106e1945f2e279700bdbc80b374652b7a79200ec8ebf1b7c7075e74",
+  "campaign.json": "3767f802706eb913f27683344451ad6b374fd93bac1872501a4ae310f88acb4a",
+  "first.checkpoint.json": "e4c817e47574c680564230762984676eed547190ae236e626dca6bf000c3f5c3",
+  "first.process.json": "64e0ce09aa9065e4f2fe390b316ade9a313062447b04478c804ea1321924c9f3",
+  "first.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "first.stdout": "5a8aa3be0f7a862fd548a3d7f68ea97b87925df16463bf5bd3314eb407ad1a3d",
+  "project/.controller.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "project/brief.txt": "af5f61be666c14a2964fd352eb7c5c032565647bfd5f853c2785a42dd7e015d8",
+  "project/design_00/calls.json": "4cc0d6e1c14b9903bdf22497f029287c4a88ab9f5d77f4e3ade34068316ca92f",
+  "project/design_00/draft.json": "56d2bb5b7adf808cd96a8efaedf2fd0f428dabaf22ed500b1e1fef8ba174bce6",
+  "project/design_00/report.json": "dc223fe5910beb14164f3fe1bd2afdf3a36765fca93ecbbe887f4316e621226b",
+  "project/design_01/calls.json": "74a9af21552147d1627ae534918185f21a9d61fdf502096477558dd7d1c5307c",
+  "project/design_01/report.json": "5a6e5f515d30c9a2675948fab28d4a03b4560b03cf5e3d8503b1fe5cddecb3da",
+  "project/design_02/calls.json": "0ab575baf3f73d8b01166c552f649472f96d13ec7dbb4040f23c1ee49fff799b",
+  "project/design_02/report.json": "9b7f097a61c60c388c96916576a18790cb29fcdad516ace5e4e99f58c0c25d60",
+  "project/project.json": "e4c817e47574c680564230762984676eed547190ae236e626dca6bf000c3f5c3",
+  "restored.checkpoint.json": "e4c817e47574c680564230762984676eed547190ae236e626dca6bf000c3f5c3",
+  "restored.process.json": "3d5f264b5a4b61ee567e1883de9694fa174663361ff6340bdcb0c73e1918c7ec",
+  "restored.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "restored.stdout": "e3a1cfb46b96ac9b4528642c4985842b057d4c288302fd4209ef3dcb264faa4c"
+ }
+}

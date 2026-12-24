@@ -1,0 +1,158 @@
+{
+  "format": "uroboros.parser-guard-warrants/1",
+  "run_id": "4f0f7b92d39046fab4891099ab4e26b9",
+  "archive_sha256": "0b74ce904bbc5ea08775c59062c3aa26ebdd6f8c5f1b9dbe3a853a264a142900",
+  "status": "completed",
+  "model_calls": 1,
+  "scope": "One fresh decision follows the model's formula and its reproduced semantic warrant findings. Its successful result is fixed. Its ordered refusal guards remain open to revision.",
+  "project_review": "unmeasured",
+  "admission": "unmeasured",
+  "delivery": "unmeasured",
+  "original_exposure": {
+    "request_sha256": "064dad05869a8632964aaace574e24d39d04ef82d38c303d4dea8e012771cefa",
+    "options": {
+      "temperature": 0,
+      "num_ctx": 32768,
+      "num_predict": 2048
+    },
+    "prompt_bytes": 14375
+  },
+  "repair_exposure": {
+    "request_sha256": "45a9909b2d285de67a58605b4ca6074ce8107f8569a473a3d57022e2044adc2d",
+    "options": {
+      "temperature": 0,
+      "num_ctx": 32768,
+      "num_predict": 2048
+    },
+    "prompt_bytes": 16000
+  },
+  "original_revision": "e63953765bdaeffadddb90eab9431c48e54d228a",
+  "previous_reading": "432d6f70e111477a380ca0d42811de2826f0e46f53cc310f8d8606f7a416d38f",
+  "guard_findings": {
+    "origin": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "project_behavior_signature_repair:b6380e3c53a840b9abd98be5a90ee751"
+    },
+    "selection": {
+      "outcome": "express",
+      "refuse_when": [
+        "not ascii_decimal(component(text, ':', 0), 3)",
+        "not ascii_decimal(component(text, ':', 1), 3)",
+        "ascii_decimal(component(text, ':', 0), 3)"
+      ],
+      "result": "integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+    },
+    "reply_sha256": "6134f3d3661a0950998cf512bb3cc58208f4348d1474b257094459a787fa5985",
+    "findings": [
+      {
+        "code": "semantics:typed_unchecked_component",
+        "detail": {
+          "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+          "why": "typed_unchecked_component"
+        },
+        "function": "parse_span"
+      },
+      {
+        "code": "semantics:typed_unchecked_integer",
+        "detail": {
+          "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+          "why": "typed_unchecked_integer"
+        },
+        "function": "parse_span"
+      }
+    ],
+    "complementary_guards": [
+      {
+        "first": 0,
+        "second": 2
+      }
+    ]
+  },
+  "original_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_signature_repair:b6380e3c53a840b9abd98be5a90ee751"
+  },
+  "original_raw_sha256": "6134f3d3661a0950998cf512bb3cc58208f4348d1474b257094459a787fa5985",
+  "request_sha256": "45a9909b2d285de67a58605b4ca6074ce8107f8569a473a3d57022e2044adc2d",
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_guards:a337241ff0b142a0b87fecd7eec5a69a"
+  },
+  "selection_sha256": "d810d76aa88201e004b55918b0005bde8ff0642af742b8ef8cd38b2d44370e29",
+  "cost": {
+    "prompt_eval_count": 4646,
+    "eval_count": 84
+  },
+  "wire_status": "returned",
+  "native_reply_sha256": "a06ee83a260834d561109938d6fa136ba23b1ada78b46f855e9122c77a4e437d",
+  "native_disposition": "express",
+  "guard_selection": {
+    "outcome": "express",
+    "refuse_when": [
+      "not ascii_decimal(component(text, ':', 0), 3)",
+      "not ascii_decimal(component(text, ':', 1), 3)",
+      "ascii_decimal(component(text, ':', 0), 3)"
+    ],
+    "result": "integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+  },
+  "lowered_selection": {
+    "outcome": "replace",
+    "behavior": {
+      "kind": "prose",
+      "text": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+    }
+  },
+  "assessment": {
+    "disposition": "replace",
+    "readability": "reader_refused",
+    "case_status": "unmeasured",
+    "choice": {
+      "outcome": "replace",
+      "behavior": {
+        "kind": "prose",
+        "text": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+      }
+    },
+    "compiler": {
+      "proposal": {
+        "kind": "prose",
+        "text": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))"
+      }
+    },
+    "prose": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))\nReturn typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+    "residuals": [
+      {
+        "code": "semantics:typed_unchecked_component",
+        "detail": {
+          "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+          "why": "typed_unchecked_component"
+        },
+        "function": "parse_span"
+      },
+      {
+        "code": "semantics:typed_unchecked_integer",
+        "detail": {
+          "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+          "why": "typed_unchecked_integer"
+        },
+        "function": "parse_span"
+      }
+    ],
+    "reading": "432d6f70e111477a380ca0d42811de2826f0e46f53cc310f8d8606f7a416d38f",
+    "refused": [
+      {
+        "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+        "why": "typed_unchecked_component"
+      },
+      {
+        "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+        "why": "typed_unchecked_integer"
+      }
+    ],
+    "non_bearing": [],
+    "unexpressed": []
+  }
+}

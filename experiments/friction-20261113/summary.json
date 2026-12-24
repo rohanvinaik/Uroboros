@@ -1,0 +1,284 @@
+{
+  "format": "uroboros.friction-replay-summary/1",
+  "model_calls": 0,
+  "corpus_counts": {
+    "inquiry": 20,
+    "learning": 3
+  },
+  "historically_unobserved_inquiry": {
+    "excluded": 7,
+    "returned": 6,
+    "refused": 1
+  },
+  "baseline_to_revised": {
+    "inquiry:unresolved->excluded": 3,
+    "inquiry:returned->returned": 9,
+    "inquiry:refused->returned": 3,
+    "inquiry:refused->excluded": 4,
+    "inquiry:refused->refused": 1,
+    "learning:unresolved->observed": 3
+  },
+  "new_inquiry_observations_after_baseline": 3,
+  "new_learning_observations_after_baseline": 3,
+  "transitions": [
+    {
+      "kind": "inquiry",
+      "path": ".detective/autonomous-campaign/packing-inquiry/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "7eafabc9e30173c718db47dab52ca5aa196b98304d014ce9f2116c4ac62275cb",
+      "historical": "refused",
+      "baseline": "unresolved",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/autonomous-campaign/packing-inquiry/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "7eafabc9e30173c718db47dab52ca5aa196b98304d014ce9f2116c4ac62275cb",
+      "historical": "refused",
+      "baseline": "unresolved",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/autonomous-campaign/packing-inquiry-feedback/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492",
+      "historical": "returned",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/autonomous-campaign/packing-inquiry-feedback/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492",
+      "historical": "returned",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "f2153b86478c22fa5d048cfa0a7f1fe0cdd399abb6e92ea8378f5660444186e4",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "historical": "refused",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_02/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "historical": "refused",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_02/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "historical": "refused",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "e0e80ca69fca1579ff4fdcffec56b0f7200a9b342ce708aa2c4ed20a10ee6ea4",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "dc9f4657685608bac0596c9321b7e9e51e1dee835f6bbfaeb72b3e801820fd98",
+      "historical": "returned",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "bd22cdd636412be80b355ea54500b7cd7d560b0af10494f138b40cc6e29c511d",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "8e6352fc253099fb4f552573d024493e6198c4bf57a769c8116afa17948121dc",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "refused",
+      "code": "inquiry:syntax_not_allowed:JoinedStr"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "c7d1602f5358a2bd51122f39c5c2e21ce2cfb935e4818245369f5f4d20b5c732",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "d3cc3ca4653a0e71e78f2e0a8cded5219db1fa4952558cde79a6a69931380e64",
+      "historical": "returned",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "e6d5b4f5d76f2e527c1c6a561290bead8d25d8f1623a18d80da1c3676fb3655a",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "e6d5b4f5d76f2e527c1c6a561290bead8d25d8f1623a18d80da1c3676fb3655a",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "9e3ec61768ac703ae3a1511d4d8ebadae5b57579425ef0aa0f40051ca68dcb8d",
+      "historical": "refused",
+      "baseline": "refused",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "320abb48c1bdea378ef790bb5d2d744e251859ccb6c40c6bae10c4babbce5559",
+      "historical": "unresolved",
+      "baseline": "unresolved",
+      "revised": "excluded",
+      "code": "inquiry_schema:migration_shape"
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_02/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "experiment": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa",
+      "historical": "returned",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "inquiry",
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_02/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "experiment": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa",
+      "historical": "returned",
+      "baseline": "returned",
+      "revised": "returned",
+      "code": null
+    },
+    {
+      "kind": "learning",
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 0,
+      "experiment": "7defdc3de40063667e47f90f40ec17ca74c22bba9e2874cbd97f5d08c7a397bb",
+      "historical": "unresolved",
+      "baseline": "unresolved",
+      "revised": "observed",
+      "code": null
+    },
+    {
+      "kind": "learning",
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 1,
+      "experiment": "e6250d7eed8f11e60c0c9a8656683adfcbc2bb8b8054ad27c3e850eb6b991233",
+      "historical": "unresolved",
+      "baseline": "unresolved",
+      "revised": "observed",
+      "code": null
+    },
+    {
+      "kind": "learning",
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 2,
+      "experiment": "2d1f164b4cb85685d6f5b516dd0afc4e17ed2f3dd961a1390302498461f4cf42",
+      "historical": "unresolved",
+      "baseline": "unresolved",
+      "revised": "observed",
+      "code": null
+    }
+  ],
+  "inputs": {
+    "experiments/friction-20261113/corpus.json": "cc586e966fc8d12248a2047e9c8ec13f45e4c55a34bcbcd8cb796b51bb2764b5",
+    "experiments/friction-20261113/baseline-final.json": "f8df798d4e5416151275b5c536b161dce397ca974371756729a8ec7bb0b536c2",
+    "experiments/friction-20261113/revised-final.json": "055609b0ee9f0d02f8678f1dc42c8d1584b9f3c54df64545065791ac5538e455"
+  },
+  "instrument_sha256": "6014a20ecc4e2891d2074e2825c29701c895d3802868cb7acb9f0676b9d23341"
+}

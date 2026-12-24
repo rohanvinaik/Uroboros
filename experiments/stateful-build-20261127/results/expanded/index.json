@@ -1,0 +1,18 @@
+{
+  "tasks": [
+    {
+      "task": "in_memory_database",
+      "passed_levels": 2,
+      "seconds": 464.53,
+      "outcome": "build_stopped"
+    },
+    {
+      "task": "integer_container",
+      "passed_levels": 4,
+      "seconds": 385.38,
+      "outcome": "passed"
+    }
+  ],
+  "bundle_sha256": "5e1675753e23b4eefa8e014af19285b0b426e39f294ddcb7560d9225b98c6bf9",
+  "bundle_bytes": 127187
+}

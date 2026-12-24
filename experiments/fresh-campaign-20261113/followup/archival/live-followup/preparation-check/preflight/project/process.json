@@ -1,0 +1,58 @@
+{
+  "requested_command": [
+    "/Users/rohanvinaik/tools/Uroboros/.venv/bin/uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "project",
+    "--help"
+  ],
+  "command": [
+    "/Users/rohanvinaik/Projects/SquishOS/ops/agents/bin/owned-run",
+    "--label",
+    "followup-help-project",
+    "--",
+    "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+    "-B",
+    "/Users/rohanvinaik/tools/Uroboros/experiments/fresh-campaign-20261113/run_campaign.py",
+    "_cli",
+    "--wire-dir",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/wire",
+    "--",
+    "--model",
+    "qwen3.5-4b",
+    "project",
+    "--help"
+  ],
+  "started": "2026-11-13T03:48:43.125315+00:00",
+  "timeout_seconds": 30,
+  "stdout": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/stdout.txt",
+  "stderr": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/stderr.txt",
+  "status": "exited",
+  "cleanup": [],
+  "exit_code": 0,
+  "finished": "2026-11-13T03:48:43.416133+00:00",
+  "wall_seconds": 0.29062091594096273,
+  "wire": {
+    "status": "closed",
+    "folder": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/wire",
+    "calls": 0,
+    "by_status": {},
+    "telemetry": {
+      "recorded_calls": 0,
+      "with_telemetry": 0,
+      "prompt_tokens": 0,
+      "output_tokens": 0,
+      "eval_ms": 0,
+      "total_ms": 0,
+      "load_ms": 0,
+      "missing": {
+        "prompt_tokens": 0,
+        "output_tokens": 0,
+        "eval_ms": 0,
+        "total_ms": 0,
+        "load_ms": 0
+      }
+    },
+    "scope": "Every model.chat generation in this CLI/confirmation process, including daemon judgments; no model metadata or unload requests."
+  }
+}

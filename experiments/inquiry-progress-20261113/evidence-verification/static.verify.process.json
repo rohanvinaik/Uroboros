@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+    "-B",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/verify_archive.py",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package",
+    "--original",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01"
+  ],
+  "cwd": "/Users/rohanvinaik/tools/Uroboros",
+  "exit": 0,
+  "stdout": "evidence-verification/static.verify.stdout.json",
+  "stderr": "evidence-verification/static.verify.stderr.txt"
+}

@@ -1,0 +1,1114 @@
+{
+  "round_00": [
+    {
+      "qualname": "sheets",
+      "weight": 93,
+      "ignored": [],
+      "write_budget": {
+        "score": 136,
+        "parts": {
+          "json": 93,
+          "tests": 43,
+          "below": 0,
+          "intents": 0
+        },
+        "form": "holes:expr",
+        "prompt_chars": 2366,
+        "thinking": false,
+        "num_predict": 456,
+        "prompt_tokens_estimate": 1899,
+        "needed": 2355,
+        "source": "measured",
+        "rows": 2
+      },
+      "context": {
+        "prompt_bytes": 2366,
+        "reply_tokens": 456,
+        "minimum": 16384,
+        "maximum": 262144,
+        "num_ctx": 16384
+      },
+      "request": {
+        "model": "qwen3.5:4b",
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\n \"format\": \"uroboros.contract/1\",\n \"target\": \"sheets\",\n \"file\": {\n  \"path\": \"press.py\",\n  \"doc\": \"Count the whole sheets needed for a postcard order.\",\n  \"imports\": [],\n  \"objects\": []\n },\n \"above\": [],\n \"function\": {\n  \"qualname\": \"sheets\",\n  \"name\": \"sheets\",\n  \"doc\": {\n   \"prose\": \"We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.\",\n   \"operations\": [\n    {\n     \"category\": \"ARITHMETIC\",\n     \"what\": \"number of whole sheets consumed\"\n    }\n   ]\n  },\n  \"intent_test\": {\n   \"source\": \"def test_sheets():\\n    assert sheets(0) == 0\\n    assert sheets(1) == 1\\n    assert sheets(17) == 1\\n    assert sheets(18) == 2\\n    assert sheets(51) == 3\\n\",\n   \"covers\": [\n    {\n     \"category\": \"ARITHMETIC\",\n     \"subject\": \"sheets\",\n     \"range\": \"empty, partial, full and overflow\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"sheets\",\n     \"operator\": \"const\",\n     \"range\": \"different orders require different quantities\"\n    }\n   ]\n  },\n  \"objects\": [],\n  \"ast_template\": {\n   \"signature\": {\n    \"args\": {\n     \"args\": [\n      {\n       \"arg\": \"postcards\"\n      }\n     ]\n    }\n   },\n   \"code\": [\n    {\n     \"_type\": \"Return\",\n     \"value\": {\n      \"$slot\": \"result\"\n     }\n    }\n   ],\n   \"choices\": {},\n   \"holes\": {\n    \"result\": \"expr\"\n   },\n   \"syntax\": {\n    \"expr\": [\n     \"Name\",\n     \"BinOp\",\n     \"Constant\",\n     \"UnaryOp\",\n     \"IfExp\",\n     \"Compare\"\n    ],\n    \"operator\": [\n     \"Add\",\n     \"Sub\",\n     \"Mult\",\n     \"FloorDiv\",\n     \"Mod\"\n    ],\n    \"expr_context\": [\n     \"Load\"\n    ],\n    \"unaryop\": [\n     \"USub\"\n    ],\n    \"cmpop\": [\n     \"Eq\",\n     \"Gt\",\n     \"Lt\"\n    ]\n   }\n  }\n },\n \"below\": [],\n \"reply\": {\n  \"holes\": {\n   \"result\": \"expr\"\n  }\n },\n \"constructors\": {\n  \"Name\": {\n   \"id\": \"identifier\",\n   \"ctx\": \"expr_context\"\n  },\n  \"BinOp\": {\n   \"left\": \"expr\",\n   \"op\": \"operator\",\n   \"right\": \"expr\"\n  },\n  \"Constant\": {\n   \"value\": \"constant\",\n   \"kind\": \"string?\"\n  },\n  \"UnaryOp\": {\n   \"op\": \"unaryop\",\n   \"operand\": \"expr\"\n  },\n  \"IfExp\": {\n   \"test\": \"expr\",\n   \"body\": \"expr\",\n   \"orelse\": \"expr\"\n  },\n  \"Compare\": {\n   \"left\": \"expr\",\n   \"ops\": \"cmpop*\",\n   \"comparators\": \"expr*\"\n  }\n }\n}"
+          }
+        ],
+        "stream": false,
+        "options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 456
+        },
+        "format": {
+          "type": "object",
+          "properties": {
+            "holes": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "holes"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "constant": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ellipsis": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ellipsis"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "bytes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bytes"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "complex": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "required": [
+                    "complex"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "expr": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BinOp"
+                },
+                {
+                  "$ref": "#/$defs/UnaryOp"
+                },
+                {
+                  "$ref": "#/$defs/IfExp"
+                },
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/Constant"
+                },
+                {
+                  "$ref": "#/$defs/Name"
+                }
+              ]
+            },
+            "BinOp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "BinOp"
+                },
+                "left": {
+                  "$ref": "#/$defs/expr"
+                },
+                "op": {
+                  "enum": [
+                    "Add",
+                    "Sub",
+                    "Mult",
+                    "Mod",
+                    "FloorDiv"
+                  ]
+                },
+                "right": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "left",
+                "op",
+                "right"
+              ],
+              "additionalProperties": false
+            },
+            "UnaryOp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "UnaryOp"
+                },
+                "op": {
+                  "enum": [
+                    "USub"
+                  ]
+                },
+                "operand": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "op",
+                "operand"
+              ],
+              "additionalProperties": false
+            },
+            "IfExp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "IfExp"
+                },
+                "test": {
+                  "$ref": "#/$defs/expr"
+                },
+                "body": {
+                  "$ref": "#/$defs/expr"
+                },
+                "orelse": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "test",
+                "body",
+                "orelse"
+              ],
+              "additionalProperties": false
+            },
+            "Compare": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Compare"
+                },
+                "left": {
+                  "$ref": "#/$defs/expr"
+                },
+                "ops": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "Eq",
+                      "Lt",
+                      "Gt"
+                    ]
+                  }
+                },
+                "comparators": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/expr"
+                  }
+                }
+              },
+              "required": [
+                "_type",
+                "left"
+              ],
+              "additionalProperties": false
+            },
+            "Constant": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Constant"
+                },
+                "value": {
+                  "$ref": "#/$defs/constant"
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "Name": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Name"
+                },
+                "id": {
+                  "enum": [
+                    "ArithmeticError",
+                    "Exception",
+                    "IndexError",
+                    "KeyError",
+                    "LookupError",
+                    "OverflowError",
+                    "TypeError",
+                    "ValueError",
+                    "ZeroDivisionError",
+                    "abs",
+                    "all",
+                    "any",
+                    "bin",
+                    "bool",
+                    "chr",
+                    "dict",
+                    "divmod",
+                    "enumerate",
+                    "filter",
+                    "float",
+                    "frozenset",
+                    "hex",
+                    "int",
+                    "isinstance",
+                    "iter",
+                    "len",
+                    "list",
+                    "map",
+                    "max",
+                    "min",
+                    "next",
+                    "oct",
+                    "ord",
+                    "postcards",
+                    "pow",
+                    "range",
+                    "repr",
+                    "reversed",
+                    "round",
+                    "set",
+                    "sorted",
+                    "str",
+                    "sum",
+                    "tuple",
+                    "zip"
+                  ]
+                },
+                "ctx": {
+                  "enum": [
+                    "Load"
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "id",
+                "ctx"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "think": false,
+        "keep_alive": "5m"
+      },
+      "telemetry": {
+        "prompt_tokens": 872,
+        "output_tokens": 94,
+        "eval_ms": 1796.5,
+        "total_ms": 4260.1,
+        "load_ms": 1359.2,
+        "done_reason": "stop",
+        "api": "ollama"
+      },
+      "reply": "{\n \"holes\": {\n  \"result\": {\n   \"_type\": \"BinOp\",\n   \"left\": {\n    \"_type\": \"Constant\",\n    \"value\": 17\n   },\n   \"op\": \"FloorDiv\",\n   \"right\": {\n    \"_type\": \"Name\",\n    \"id\": \"postcards\",\"ctx\":\"Load\"\n   }\n  }\n }\n}",
+      "learning": {
+        "status": "no_constraints",
+        "candidate_key": "{\"holes\":{\"result\":{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Constant\",\"value\":17},\"op\":\"FloorDiv\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"postcards\"}}}}",
+        "applicable_rules": [],
+        "checks": [],
+        "residuals": []
+      },
+      "fill": "filled"
+    }
+  ],
+  "round_01": [
+    {
+      "qualname": "sheets",
+      "weight": 140,
+      "ignored": [],
+      "write_budget": {
+        "score": 183,
+        "parts": {
+          "json": 140,
+          "tests": 43,
+          "below": 0,
+          "intents": 0
+        },
+        "form": "holes:expr",
+        "prompt_chars": 3737,
+        "thinking": false,
+        "num_predict": 614,
+        "prompt_tokens_estimate": 2406,
+        "needed": 3020,
+        "source": "measured",
+        "rows": 2
+      },
+      "context": {
+        "prompt_bytes": 3737,
+        "reply_tokens": 614,
+        "minimum": 16384,
+        "maximum": 262144,
+        "num_ctx": 16384
+      },
+      "request": {
+        "model": "qwen3.5:4b",
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\n \"format\": \"uroboros.contract/1\",\n \"target\": \"sheets\",\n \"file\": {\n  \"path\": \"press.py\",\n  \"doc\": \"Count the whole sheets needed for a postcard order.\",\n  \"imports\": [],\n  \"objects\": []\n },\n \"above\": [],\n \"function\": {\n  \"qualname\": \"sheets\",\n  \"name\": \"sheets\",\n  \"doc\": {\n   \"prose\": \"We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.\",\n   \"operations\": [\n    {\n     \"category\": \"ARITHMETIC\",\n     \"what\": \"number of whole sheets consumed\"\n    }\n   ]\n  },\n  \"intent_test\": {\n   \"source\": \"def test_sheets():\\n    assert sheets(0) == 0\\n    assert sheets(1) == 1\\n    assert sheets(17) == 1\\n    assert sheets(18) == 2\\n    assert sheets(51) == 3\\n\",\n   \"covers\": [\n    {\n     \"category\": \"ARITHMETIC\",\n     \"subject\": \"sheets\",\n     \"range\": \"empty, partial, full and overflow\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"sheets\",\n     \"operator\": \"const\",\n     \"range\": \"different orders require different quantities\"\n    }\n   ]\n  },\n  \"objects\": [],\n  \"ast_template\": {\n   \"signature\": {\n    \"args\": {\n     \"args\": [\n      {\n       \"arg\": \"postcards\"\n      }\n     ]\n    }\n   },\n   \"code\": [\n    {\n     \"_type\": \"Return\",\n     \"value\": {\n      \"$slot\": \"result\"\n     }\n    }\n   ],\n   \"choices\": {},\n   \"holes\": {\n    \"result\": \"expr\"\n   },\n   \"syntax\": {\n    \"expr\": [\n     \"Name\",\n     \"BinOp\",\n     \"Constant\",\n     \"UnaryOp\",\n     \"IfExp\",\n     \"Compare\"\n    ],\n    \"operator\": [\n     \"Add\",\n     \"Sub\",\n     \"Mult\",\n     \"FloorDiv\",\n     \"Mod\"\n    ],\n    \"expr_context\": [\n     \"Load\"\n    ],\n    \"unaryop\": [\n     \"USub\"\n    ],\n    \"cmpop\": [\n     \"Eq\",\n     \"Gt\",\n     \"Lt\"\n    ]\n   }\n  }\n },\n \"below\": [],\n \"repair\": {\n  \"judgment\": \"code_wrong\",\n  \"ending\": \"audit:fix_failing_test\",\n  \"decision\": {\n   \"verb\": \"audit\",\n   \"code\": \"fix_failing_test\",\n   \"route\": \"\",\n   \"step\": {\n    \"kind\": \"decide\",\n    \"argv\": null,\n    \"then\": [\n     \"audit\",\n     \"press.py::sheets\",\n     \"--two-sign\"\n    ],\n    \"remedy\": \"fix_failing_test\"\n   },\n   \"plan\": null,\n   \"residual\": null,\n   \"optional\": [],\n   \"state\": {\n    \"headline\": \"incomplete\",\n    \"engine_ownership\": \"ordinary\",\n    \"not_consulted_dynamic\": [],\n    \"unobserved_reach\": []\n   },\n   \"final\": null,\n   \"two_sign\": true,\n   \"universe\": [\n    \"--two-sign\"\n   ],\n   \"withheld\": []\n  },\n  \"observations\": {\n   \"failing_tests\": [\n    \"tests/test_press.py::test_sheets\"\n   ]\n  },\n  \"prior_code\": \"def sheets(postcards):\\n    return 17 // postcards\",\n  \"instruction\": \"Correct the rejected implementation in the open AST cells. Use the authored intent tests to check your replacement. Return a different implementation that satisfies the contract.\",\n  \"basis\": \"2626d5653eff08f2bd6b475915741f3f7af6713d3d1e781edbd585dd97c67f14\",\n  \"rejected\": [\n   {\n    \"holes\": {\n     \"result\": {\n      \"_type\": \"BinOp\",\n      \"left\": {\n       \"_type\": \"Constant\",\n       \"value\": 17\n      },\n      \"op\": \"FloorDiv\",\n      \"right\": {\n       \"_type\": \"Name\",\n       \"id\": \"postcards\",\n       \"ctx\": \"Load\"\n      }\n     }\n    }\n   }\n  ]\n },\n \"reply\": {\n  \"holes\": {\n   \"result\": \"expr\"\n  }\n },\n \"constructors\": {\n  \"Name\": {\n   \"id\": \"identifier\",\n   \"ctx\": \"expr_context\"\n  },\n  \"BinOp\": {\n   \"left\": \"expr\",\n   \"op\": \"operator\",\n   \"right\": \"expr\"\n  },\n  \"Constant\": {\n   \"value\": \"constant\",\n   \"kind\": \"string?\"\n  },\n  \"UnaryOp\": {\n   \"op\": \"unaryop\",\n   \"operand\": \"expr\"\n  },\n  \"IfExp\": {\n   \"test\": \"expr\",\n   \"body\": \"expr\",\n   \"orelse\": \"expr\"\n  },\n  \"Compare\": {\n   \"left\": \"expr\",\n   \"ops\": \"cmpop*\",\n   \"comparators\": \"expr*\"\n  }\n }\n}"
+          }
+        ],
+        "stream": false,
+        "options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 614
+        },
+        "format": {
+          "type": "object",
+          "properties": {
+            "holes": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "holes"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "constant": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ellipsis": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ellipsis"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "bytes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bytes"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "complex": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "required": [
+                    "complex"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "expr": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BinOp"
+                },
+                {
+                  "$ref": "#/$defs/UnaryOp"
+                },
+                {
+                  "$ref": "#/$defs/IfExp"
+                },
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/Constant"
+                },
+                {
+                  "$ref": "#/$defs/Name"
+                }
+              ]
+            },
+            "BinOp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "BinOp"
+                },
+                "left": {
+                  "$ref": "#/$defs/expr"
+                },
+                "op": {
+                  "enum": [
+                    "Add",
+                    "Sub",
+                    "Mult",
+                    "Mod",
+                    "FloorDiv"
+                  ]
+                },
+                "right": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "left",
+                "op",
+                "right"
+              ],
+              "additionalProperties": false
+            },
+            "UnaryOp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "UnaryOp"
+                },
+                "op": {
+                  "enum": [
+                    "USub"
+                  ]
+                },
+                "operand": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "op",
+                "operand"
+              ],
+              "additionalProperties": false
+            },
+            "IfExp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "IfExp"
+                },
+                "test": {
+                  "$ref": "#/$defs/expr"
+                },
+                "body": {
+                  "$ref": "#/$defs/expr"
+                },
+                "orelse": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "test",
+                "body",
+                "orelse"
+              ],
+              "additionalProperties": false
+            },
+            "Compare": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Compare"
+                },
+                "left": {
+                  "$ref": "#/$defs/expr"
+                },
+                "ops": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "Eq",
+                      "Lt",
+                      "Gt"
+                    ]
+                  }
+                },
+                "comparators": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/expr"
+                  }
+                }
+              },
+              "required": [
+                "_type",
+                "left"
+              ],
+              "additionalProperties": false
+            },
+            "Constant": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Constant"
+                },
+                "value": {
+                  "$ref": "#/$defs/constant"
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "Name": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Name"
+                },
+                "id": {
+                  "enum": [
+                    "ArithmeticError",
+                    "Exception",
+                    "IndexError",
+                    "KeyError",
+                    "LookupError",
+                    "OverflowError",
+                    "TypeError",
+                    "ValueError",
+                    "ZeroDivisionError",
+                    "abs",
+                    "all",
+                    "any",
+                    "bin",
+                    "bool",
+                    "chr",
+                    "dict",
+                    "divmod",
+                    "enumerate",
+                    "filter",
+                    "float",
+                    "frozenset",
+                    "hex",
+                    "int",
+                    "isinstance",
+                    "iter",
+                    "len",
+                    "list",
+                    "map",
+                    "max",
+                    "min",
+                    "next",
+                    "oct",
+                    "ord",
+                    "postcards",
+                    "pow",
+                    "range",
+                    "repr",
+                    "reversed",
+                    "round",
+                    "set",
+                    "sorted",
+                    "str",
+                    "sum",
+                    "tuple",
+                    "zip"
+                  ]
+                },
+                "ctx": {
+                  "enum": [
+                    "Load"
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "id",
+                "ctx"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "think": false,
+        "keep_alive": "5m"
+      },
+      "telemetry": {
+        "prompt_tokens": 1371,
+        "output_tokens": 237,
+        "eval_ms": 5002.2,
+        "total_ms": 6761.9,
+        "load_ms": 4.3,
+        "done_reason": "stop",
+        "api": "ollama"
+      },
+      "reply": "{\n \"holes\": {\n  \"result\": {\n   \"_type\": \"IfExp\",\n   \"test\": {\n    \"_type\": \"Compare\",\n    \"left\": {\n     \"_type\": \"Constant\",\n     \"value\": 0\n    },\n    \"ops\": [\n     \"Eq\"\n    ],\n    \"comparators\": [\n     {\n      \"_type\": \"Name\",\n      \"id\": \"postcards\",\n      \"ctx\": \"Load\"\n     }\n    ]\n   },\n   \"body\": {\n    \"_type\": \"Constant\",\n    \"value\": 0\n   },\n   \"orelse\": {\n    \"_type\": \"BinOp\",\n    \"left\": {\n     \"_type\": \"Constant\",\n     \"value\": 17\n    },\n    \"op\": \"FloorDiv\",\n    \"right\": {\n     \"_type\": \"Name\",\n     \"id\": \"postcards\",\n     \"ctx\": \"Load\"\n    }\n   }\n  }\n }\n}",
+      "learning": {
+        "status": "no_constraints",
+        "candidate_key": "{\"holes\":{\"result\":{\"_type\":\"IfExp\",\"body\":{\"_type\":\"Constant\",\"value\":0},\"orelse\":{\"_type\":\"BinOp\",\"left\":{\"_type\":\"Constant\",\"value\":17},\"op\":\"FloorDiv\",\"right\":{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"postcards\"}},\"test\":{\"_type\":\"Compare\",\"comparators\":[{\"_type\":\"Name\",\"ctx\":\"Load\",\"id\":\"postcards\"}],\"left\":{\"_type\":\"Constant\",\"value\":0},\"ops\":[\"Eq\"]}}}}",
+        "applicable_rules": [],
+        "checks": [],
+        "residuals": []
+      },
+      "fill": "filled"
+    }
+  ],
+  "round_02": [
+    {
+      "qualname": "sheets",
+      "weight": 169,
+      "ignored": [],
+      "write_budget": {
+        "score": 212,
+        "parts": {
+          "json": 169,
+          "tests": 43,
+          "below": 0,
+          "intents": 0
+        },
+        "form": "holes:expr",
+        "prompt_chars": 4462,
+        "thinking": false,
+        "num_predict": 711,
+        "prompt_tokens_estimate": 2674,
+        "needed": 3385,
+        "source": "measured",
+        "rows": 2
+      },
+      "context": {
+        "prompt_bytes": 4462,
+        "reply_tokens": 711,
+        "minimum": 16384,
+        "maximum": 262144,
+        "num_ctx": 16384
+      },
+      "request": {
+        "model": "qwen3.5:4b",
+        "messages": [
+          {
+            "role": "user",
+            "content": "{\n \"format\": \"uroboros.contract/1\",\n \"target\": \"sheets\",\n \"file\": {\n  \"path\": \"press.py\",\n  \"doc\": \"Count the whole sheets needed for a postcard order.\",\n  \"imports\": [],\n  \"objects\": []\n },\n \"above\": [],\n \"function\": {\n  \"qualname\": \"sheets\",\n  \"name\": \"sheets\",\n  \"doc\": {\n   \"prose\": \"We print seventeen postcards on each sheet. Tell me how many whole sheets to pull for an order. An empty order needs no paper. Even one extra postcard means starting another sheet. Our order counts are nonnegative whole numbers and the answer must stay exact for very large orders.\",\n   \"operations\": [\n    {\n     \"category\": \"ARITHMETIC\",\n     \"what\": \"number of whole sheets consumed\"\n    }\n   ]\n  },\n  \"intent_test\": {\n   \"source\": \"def test_sheets():\\n    assert sheets(0) == 0\\n    assert sheets(1) == 1\\n    assert sheets(17) == 1\\n    assert sheets(18) == 2\\n    assert sheets(51) == 3\\n\",\n   \"covers\": [\n    {\n     \"category\": \"ARITHMETIC\",\n     \"subject\": \"sheets\",\n     \"range\": \"empty, partial, full and overflow\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"sheets\",\n     \"operator\": \"const\",\n     \"range\": \"different orders require different quantities\"\n    }\n   ]\n  },\n  \"objects\": [],\n  \"ast_template\": {\n   \"signature\": {\n    \"args\": {\n     \"args\": [\n      {\n       \"arg\": \"postcards\"\n      }\n     ]\n    }\n   },\n   \"code\": [\n    {\n     \"_type\": \"Return\",\n     \"value\": {\n      \"$slot\": \"result\"\n     }\n    }\n   ],\n   \"choices\": {},\n   \"holes\": {\n    \"result\": \"expr\"\n   },\n   \"syntax\": {\n    \"expr\": [\n     \"Name\",\n     \"BinOp\",\n     \"Constant\",\n     \"UnaryOp\",\n     \"IfExp\",\n     \"Compare\"\n    ],\n    \"operator\": [\n     \"Add\",\n     \"Sub\",\n     \"Mult\",\n     \"FloorDiv\",\n     \"Mod\"\n    ],\n    \"expr_context\": [\n     \"Load\"\n    ],\n    \"unaryop\": [\n     \"USub\"\n    ],\n    \"cmpop\": [\n     \"Eq\",\n     \"Gt\",\n     \"Lt\"\n    ]\n   }\n  }\n },\n \"below\": [],\n \"repair\": {\n  \"judgment\": \"code_wrong\",\n  \"ending\": \"audit:fix_failing_test\",\n  \"decision\": {\n   \"verb\": \"audit\",\n   \"code\": \"fix_failing_test\",\n   \"route\": \"\",\n   \"step\": {\n    \"kind\": \"decide\",\n    \"argv\": null,\n    \"then\": [\n     \"audit\",\n     \"press.py::sheets\",\n     \"--two-sign\"\n    ],\n    \"remedy\": \"fix_failing_test\"\n   },\n   \"plan\": null,\n   \"residual\": null,\n   \"optional\": [],\n   \"state\": {\n    \"headline\": \"incomplete\",\n    \"engine_ownership\": \"ordinary\",\n    \"not_consulted_dynamic\": [],\n    \"unobserved_reach\": []\n   },\n   \"final\": null,\n   \"two_sign\": true,\n   \"universe\": [\n    \"--two-sign\"\n   ],\n   \"withheld\": []\n  },\n  \"observations\": {\n   \"failing_tests\": [\n    \"tests/test_press.py::test_sheets\"\n   ]\n  },\n  \"prior_code\": \"def sheets(postcards):\\n    return 0 if 0 == postcards else 17 // postcards\",\n  \"instruction\": \"Correct the rejected implementation in the open AST cells. Use the authored intent tests to check your replacement. Return a different implementation that satisfies the contract.\",\n  \"basis\": \"2626d5653eff08f2bd6b475915741f3f7af6713d3d1e781edbd585dd97c67f14\",\n  \"rejected\": [\n   {\n    \"holes\": {\n     \"result\": {\n      \"_type\": \"BinOp\",\n      \"left\": {\n       \"_type\": \"Constant\",\n       \"value\": 17\n      },\n      \"op\": \"FloorDiv\",\n      \"right\": {\n       \"_type\": \"Name\",\n       \"id\": \"postcards\",\n       \"ctx\": \"Load\"\n      }\n     }\n    }\n   },\n   {\n    \"holes\": {\n     \"result\": {\n      \"_type\": \"IfExp\",\n      \"test\": {\n       \"_type\": \"Compare\",\n       \"left\": {\n        \"_type\": \"Constant\",\n        \"value\": 0\n       },\n       \"ops\": [\n        \"Eq\"\n       ],\n       \"comparators\": [\n        {\n         \"_type\": \"Name\",\n         \"id\": \"postcards\",\n         \"ctx\": \"Load\"\n        }\n       ]\n      },\n      \"body\": {\n       \"_type\": \"Constant\",\n       \"value\": 0\n      },\n      \"orelse\": {\n       \"_type\": \"BinOp\",\n       \"left\": {\n        \"_type\": \"Constant\",\n        \"value\": 17\n       },\n       \"op\": \"FloorDiv\",\n       \"right\": {\n        \"_type\": \"Name\",\n        \"id\": \"postcards\",\n        \"ctx\": \"Load\"\n       }\n      }\n     }\n    }\n   }\n  ]\n },\n \"reply\": {\n  \"holes\": {\n   \"result\": \"expr\"\n  }\n },\n \"constructors\": {\n  \"Name\": {\n   \"id\": \"identifier\",\n   \"ctx\": \"expr_context\"\n  },\n  \"BinOp\": {\n   \"left\": \"expr\",\n   \"op\": \"operator\",\n   \"right\": \"expr\"\n  },\n  \"Constant\": {\n   \"value\": \"constant\",\n   \"kind\": \"string?\"\n  },\n  \"UnaryOp\": {\n   \"op\": \"unaryop\",\n   \"operand\": \"expr\"\n  },\n  \"IfExp\": {\n   \"test\": \"expr\",\n   \"body\": \"expr\",\n   \"orelse\": \"expr\"\n  },\n  \"Compare\": {\n   \"left\": \"expr\",\n   \"ops\": \"cmpop*\",\n   \"comparators\": \"expr*\"\n  }\n }\n}"
+          }
+        ],
+        "stream": false,
+        "options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 711
+        },
+        "format": {
+          "type": "object",
+          "properties": {
+            "holes": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "result"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "holes"
+          ],
+          "additionalProperties": false,
+          "$defs": {
+            "constant": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ellipsis": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ellipsis"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "bytes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bytes"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "complex": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "required": [
+                    "complex"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "expr": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BinOp"
+                },
+                {
+                  "$ref": "#/$defs/UnaryOp"
+                },
+                {
+                  "$ref": "#/$defs/IfExp"
+                },
+                {
+                  "$ref": "#/$defs/Compare"
+                },
+                {
+                  "$ref": "#/$defs/Constant"
+                },
+                {
+                  "$ref": "#/$defs/Name"
+                }
+              ]
+            },
+            "BinOp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "BinOp"
+                },
+                "left": {
+                  "$ref": "#/$defs/expr"
+                },
+                "op": {
+                  "enum": [
+                    "Add",
+                    "Sub",
+                    "Mult",
+                    "Mod",
+                    "FloorDiv"
+                  ]
+                },
+                "right": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "left",
+                "op",
+                "right"
+              ],
+              "additionalProperties": false
+            },
+            "UnaryOp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "UnaryOp"
+                },
+                "op": {
+                  "enum": [
+                    "USub"
+                  ]
+                },
+                "operand": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "op",
+                "operand"
+              ],
+              "additionalProperties": false
+            },
+            "IfExp": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "IfExp"
+                },
+                "test": {
+                  "$ref": "#/$defs/expr"
+                },
+                "body": {
+                  "$ref": "#/$defs/expr"
+                },
+                "orelse": {
+                  "$ref": "#/$defs/expr"
+                }
+              },
+              "required": [
+                "_type",
+                "test",
+                "body",
+                "orelse"
+              ],
+              "additionalProperties": false
+            },
+            "Compare": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Compare"
+                },
+                "left": {
+                  "$ref": "#/$defs/expr"
+                },
+                "ops": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "Eq",
+                      "Lt",
+                      "Gt"
+                    ]
+                  }
+                },
+                "comparators": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/expr"
+                  }
+                }
+              },
+              "required": [
+                "_type",
+                "left"
+              ],
+              "additionalProperties": false
+            },
+            "Constant": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Constant"
+                },
+                "value": {
+                  "$ref": "#/$defs/constant"
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "value"
+              ],
+              "additionalProperties": false
+            },
+            "Name": {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Name"
+                },
+                "id": {
+                  "enum": [
+                    "ArithmeticError",
+                    "Exception",
+                    "IndexError",
+                    "KeyError",
+                    "LookupError",
+                    "OverflowError",
+                    "TypeError",
+                    "ValueError",
+                    "ZeroDivisionError",
+                    "abs",
+                    "all",
+                    "any",
+                    "bin",
+                    "bool",
+                    "chr",
+                    "dict",
+                    "divmod",
+                    "enumerate",
+                    "filter",
+                    "float",
+                    "frozenset",
+                    "hex",
+                    "int",
+                    "isinstance",
+                    "iter",
+                    "len",
+                    "list",
+                    "map",
+                    "max",
+                    "min",
+                    "next",
+                    "oct",
+                    "ord",
+                    "postcards",
+                    "pow",
+                    "range",
+                    "repr",
+                    "reversed",
+                    "round",
+                    "set",
+                    "sorted",
+                    "str",
+                    "sum",
+                    "tuple",
+                    "zip"
+                  ]
+                },
+                "ctx": {
+                  "enum": [
+                    "Load"
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "id",
+                "ctx"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "think": false,
+        "keep_alive": "5m"
+      },
+      "telemetry": {
+        "prompt_tokens": 1621,
+        "output_tokens": 97,
+        "eval_ms": 1930.8,
+        "total_ms": 3542.0,
+        "load_ms": 4.3,
+        "done_reason": "stop",
+        "api": "ollama"
+      },
+      "reply": "{\n \"holes\": {\n  \"result\": {\n   \"_type\": \"BinOp\",\n   \"left\": {\n    \"_type\": \"Constant\",\n    \"value\": 17\n   },\n   \"op\": \"FloorDiv\",\n   \"right\": {\n    \"_type\": \"Name\",\n    \"id\": \"postcards\",\n    \"ctx\": \"Load\"\n   }\n  }\n }\n}",
+      "fill": "bad_reply:repeated"
+    }
+  ]
+}

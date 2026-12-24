@@ -1,0 +1,194 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "run_length_encode.py",
+  "doc": "Implement run_length_encode(values: list[int]) -> list[tuple[int, int]]. The input is a list of integers. Return one (value, count) tuple for each maximal consecutive run of equal values, preserving the runs' original order. Each count is a positive integer. Equal values in separate, nonconsecutive runs must remain separate. An empty input returns an empty list. Do not modify the input list.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from run_length_encode import run_length_encode"
+  ],
+  "body": [
+    {
+      "function": "run_length_encode",
+      "doc": {
+        "prose": "The input is a list of integers. Return one (value, count) tuple for each maximal consecutive run of equal values, preserving the runs' original order. Each count is a positive integer. Equal values in separate, nonconsecutive runs must remain separate. An empty input returns an empty list. Do not modify the input list.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "Consecutive equality joins one run, separated equal values remain separate"
+          },
+          {
+            "category": "STATE",
+            "what": "Run values, counts and order preserve the input exactly"
+          },
+          {
+            "category": "STATE",
+            "what": "The input list is unchanged"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_run_length_encode_required_examples():\n    assert run_length_encode([]) == []\n    assert run_length_encode([8]) == [(8, 1)]\n    assert run_length_encode([4, 4, 4, 7, 7, 4]) == [(4, 3), (7, 2), (4, 1)]\n    assert run_length_encode([-3, -3, 0, 9, 9, 9]) == [(-3, 2), (0, 1), (9, 3)]\n    assert run_length_encode([5, 6, 5, 6]) == [(5, 1), (6, 1), (5, 1), (6, 1)]\n\n\ndef test_run_length_encode_forbids_global_counts_and_lost_runs():\n    assert run_length_encode([4, 4, 7, 4]) != [(4, 3), (7, 1)]\n    assert run_length_encode([4, 4, 7, 4]) != [(4, 2), (7, 1)]\n    assert run_length_encode([7, 4]) != [(4, 1), (7, 1)]\n    assert run_length_encode([4, 4]) != [(4, 1), (4, 1)]\n    assert run_length_encode([4]) != []\n\n\ndef test_run_length_encode_types_and_input_preservation():\n    values = [9, 9, -2, 9]\n    assert run_length_encode(values) == [(9, 2), (-2, 1), (9, 1)]\n    assert values == [9, 9, -2, 9]\n    result = run_length_encode([0, 0, 1])\n    assert type(result) is list\n    assert all(type(pair) is tuple and len(pair) == 2 for pair in result)\n    assert all(type(value) is int and type(count) is int and count > 0 for value, count in result)\n",
+        "covers": [
+          {
+            "category": "BOUNDARY",
+            "subject": "Consecutive equality joins one run, separated equal values remain separate",
+            "operator": "Eq",
+            "range": "Direct literal examples in the named intent tests"
+          },
+          {
+            "category": "STATE",
+            "subject": "Run values, counts and order preserve the input exactly",
+            "operator": "Assign",
+            "range": "Direct literal examples in the named intent tests"
+          },
+          {
+            "category": "STATE",
+            "subject": "The input list is unchanged",
+            "operator": "Assign",
+            "range": "Direct literal examples in the named intent tests"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "const",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "empty",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "drop",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "dup",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "perm",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "±1",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "raise",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "state-extra",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          }
+        ]
+      },
+      "objects": [],
+      "signature": null,
+      "code": null,
+      "domain": "isinstance(values, list) and (all(isinstance(value, int) and not isinstance(value, bool) for value in values))",
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "values",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "list",
+                  "ctx": "Load"
+                }
+              }
+            ]
+          },
+          "returns": {
+            "_type": "Name",
+            "id": "list",
+            "ctx": "Load"
+          },
+          "decorator_list": []
+        },
+        "code": {
+          "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+          "body": "body"
+        }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "values": "list"
+        },
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "fresh-campaign:root-authoring-2026-11-12"
+        },
+        "relations": [
+          {
+            "id": "returns",
+            "when": [],
+            "holds": "raised is None",
+            "clause": "Return an encoding for every input in the domain."
+          },
+          {
+            "id": "shape",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and pair[1] > 0 for pair in result))",
+            "clause": "Return value/count tuples with positive integer counts."
+          },
+          {
+            "id": "expands_to_input",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and pair[1] > 0 for pair in result) and sum(count for value, count in result) == len(values) and [value for value, count in result for _ in range(count)] == values)",
+            "clause": "Runs preserve every input value in its original order."
+          },
+          {
+            "id": "maximal",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and pair[1] > 0 for pair in result) and all(a[0] != b[0] for a, b in zip(result, result[1:])))",
+            "clause": "Consecutive equal values form one maximal run."
+          },
+          {
+            "id": "unchanged",
+            "when": [],
+            "holds": "after.values == values",
+            "clause": "Do not modify the input list."
+          }
+        ],
+        "confirmation": {
+          "by": "independent local comparison with supplied campaign intent",
+          "restatement": "c7dc2059132f3d150d1b524e9601c0efa576c66ff21aab09d9c01ab21c4e9310",
+          "confirmer": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "campaign-confirm-run_length_encode:ff966f8949f1422893a20ff5e24f69d4"
+          }
+        }
+      },
+      "functions": []
+    }
+  ],
+  "detective": [
+    "regime",
+    "audit"
+  ]
+}

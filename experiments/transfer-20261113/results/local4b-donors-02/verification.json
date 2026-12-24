@@ -1,0 +1,36 @@
+{
+  "status": "verified",
+  "archive_sha256": "cc0aa0bf704109eff68755f2fb74be53208b7f75170d1d4dbcaaf8889b3edf45",
+  "archive_files_verified": 637,
+  "source_files_rechecked": 622,
+  "campaign_status": "completed",
+  "stages": {
+    "completed": 21
+  },
+  "recorded_snapshot_comparisons": {
+    "matched": 21
+  },
+  "snapshot_files": 43,
+  "wire_call_files": 37,
+  "wire_calls_by_stage_kind": {
+    "confirmations": 5,
+    "donors": 32
+  },
+  "wire_count_matches_state_metrics": true,
+  "verification_model_calls": 0,
+  "readiness_status": "unready",
+  "acquired_rule_counts": {
+    "runs": {
+      "relevant": 3,
+      "sham": 3
+    },
+    "intervals": {
+      "relevant": 3,
+      "sham": 3
+    },
+    "escapes": {
+      "relevant": 0,
+      "sham": 3
+    }
+  }
+}

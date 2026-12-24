@@ -1,0 +1,213 @@
+{
+  "status": "verified",
+  "archive_sha256": "d08dc34ef0dda65197ee5f19909479bd5fa787f07dc7ef351e89f1fa6a8918d8",
+  "archive_members_verified": 649,
+  "current_source_files_verified": 649,
+  "campaign_status": "completed",
+  "implementation": "689268ee673f0eb0aecaf3f538ba4bc9c77b502a",
+  "summary_sha256": "78ee50b762bf49eddecd85fd41e43d77b6cdc03ef285aad0e43b99240500d611",
+  "manifest_sha256": "65c825166f915e1fdda82f5213a23039d3393890fa2828379a306219530473b8",
+  "stages": {
+    "completed": 21
+  },
+  "recorded_snapshot_comparisons": {
+    "matched": 21
+  },
+  "snapshot_files": 43,
+  "captured_calls": 38,
+  "calls_by_kind": {
+    "confirmations": 5,
+    "donors": 33
+  },
+  "donors": {
+    "run_length_encode": {
+      "calls": 4,
+      "writer_calls": 1,
+      "call_statuses": {
+        "returned": 4
+      },
+      "selection": "selected",
+      "admission": "checked",
+      "acceptance": "passed",
+      "cases": {
+        "checked": 669,
+        "passed": 669,
+        "failed": 0
+      }
+    },
+    "merge_intervals": {
+      "calls": 17,
+      "writer_calls": 6,
+      "call_statuses": {
+        "returned": 17
+      },
+      "selection": "unavailable",
+      "admission": null,
+      "acceptance": "no_code",
+      "cases": null
+    },
+    "split_escaped": {
+      "calls": 4,
+      "writer_calls": 2,
+      "call_statuses": {
+        "returned": 4
+      },
+      "selection": "unavailable",
+      "admission": null,
+      "acceptance": "no_code",
+      "cases": null
+    },
+    "list_length": {
+      "calls": 4,
+      "writer_calls": 1,
+      "call_statuses": {
+        "returned": 4
+      },
+      "selection": "selected",
+      "admission": "checked",
+      "acceptance": "passed",
+      "cases": {
+        "checked": 1428,
+        "passed": 1428,
+        "failed": 0
+      }
+    },
+    "character_count": {
+      "calls": 4,
+      "writer_calls": 1,
+      "call_statuses": {
+        "returned": 4
+      },
+      "selection": "selected",
+      "admission": "checked",
+      "acceptance": "passed",
+      "cases": {
+        "checked": 600,
+        "passed": 600,
+        "failed": 0
+      }
+    }
+  },
+  "readiness": {
+    "status": "unready",
+    "independent_assessment_matches": true,
+    "input_hashes_verified": 12,
+    "acquired_rules": {
+      "runs": {
+        "relevant": 3,
+        "sham": 3
+      },
+      "intervals": {
+        "relevant": 3,
+        "sham": 3
+      },
+      "escapes": {
+        "relevant": 0,
+        "sham": 3
+      }
+    },
+    "mapped_call_counts": {
+      "runs": {
+        "run_lengths": {
+          "relevant": 3,
+          "sham": 3
+        },
+        "consecutive_run_count": {
+          "relevant": 3,
+          "sham": 3
+        }
+      },
+      "intervals": {
+        "uncovered_intervals": {
+          "relevant": 3,
+          "sham": 3
+        },
+        "covered_length": {
+          "relevant": 3,
+          "sham": 3
+        }
+      },
+      "escapes": {
+        "field_count": {
+          "relevant": 0,
+          "sham": 3
+        },
+        "field_lengths": {
+          "relevant": 0,
+          "sham": 3
+        }
+      }
+    },
+    "residuals": [
+      {
+        "code": "donor_readiness:seed_empty",
+        "family": "escapes",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_count",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      },
+      {
+        "code": "donor_readiness:recipient_unmapped",
+        "family": "escapes",
+        "recipient": "field_lengths",
+        "arm": "relevant",
+        "count": 0,
+        "required": 3
+      }
+    ],
+    "recipient_standing": "proposed frames; no recipient behavior or confirmation observed"
+  },
+  "split_source_revision": {
+    "sources": [
+      {
+        "report": "donors/split_escaped/project/attempt_00/inquiry_01/inquiry.json",
+        "episode": 0,
+        "source_sha256": "9c1a988c18188ee55d95c1d83a143fab41507bd1c44272a0f365efbb259910e9",
+        "operation": "compile",
+        "observation": {
+          "status": "compiled",
+          "executed": false
+        },
+        "revision_of": null,
+        "counts": {
+          "type_error_calls": 1,
+          "value_error_calls": 1,
+          "f_strings": 1,
+          "join_calls": 2
+        },
+        "construction_residual": "inquiry_candidate:execution_policy:inquiry:raise_shape",
+        "diagnostic_coverage": "bounded"
+      },
+      {
+        "report": "donors/split_escaped/project/attempt_00/inquiry_01/inquiry.json",
+        "episode": 1,
+        "source_sha256": "464219d37fdd033df3ecfc13164286cace7db3f0a0ad3076b28f249ba90216cc",
+        "operation": "compile",
+        "observation": {
+          "status": "compiled",
+          "executed": false
+        },
+        "revision_of": "hypothesis:2c79e3f4d506d05d8e37cee96978cf90662fccc991ab6e453a7b7415c3329474",
+        "counts": {
+          "type_error_calls": 0,
+          "value_error_calls": 2,
+          "f_strings": 0,
+          "join_calls": 2
+        },
+        "construction_residual": "inquiry_candidate:execution_policy:inquiry:call_not_allowed",
+        "diagnostic_coverage": "complete"
+      }
+    ],
+    "scope": "AST/source and recorded compilation observations only; no causal attribution or behavior verdict"
+  },
+  "verification_model_calls": 0,
+  "verification_candidate_executions": 0
+}

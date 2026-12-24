@@ -1,0 +1,17 @@
+# Historical instruments are byte-pinned evidence. Keep their syntax unchanged;
+# the runner, location adapter, verifier and new tests retain ordinary checks.
+target-version = "py312"
+cache-dir = "../../.ruff_cache"
+
+[lint.per-file-ignores]
+# Model/candidate faults and cancellation become explicit closed receipts.
+# Other exceptions below preserve the recorded syntax and imports.
+"helpers/campaign.py" = ["I001", "RUF100", "UP017", "B010", "C408", "BLE001"]
+"helpers/followup.py" = ["I001", "BLE001"]
+"helpers/postfix.py" = ["I001", "BLE001"]
+"helpers/retained.py" = ["I001", "BLE001"]
+# Arbitrary candidate exceptions and load failures are measured observations.
+"preparation/acceptance/acceptance_common.py" = ["BLE001", "UP017"]
+"preparation/acceptance/run_length_encode.py" = ["I001"]
+"preparation/acceptance/split_escaped.py" = ["I001"]
+"regression/replay_retained_rle.py" = ["I001"]

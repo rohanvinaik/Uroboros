@@ -1,0 +1,46 @@
+{
+ "source_revision": "dee3b3c5963b3f951e33ad75d9314b1c6b5c743e",
+ "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+ "evidence_sha256": "a199a8cdd7e78ec021e89dd468897135968c42a4aa6533e0283c0523504b4197",
+ "files": {
+  "basis-after.json": "aec5bdda6cd3f459c077eaf9955615e34e555ed648e465d4eb8f64d377793932",
+  "basis-before.json": "aec5bdda6cd3f459c077eaf9955615e34e555ed648e465d4eb8f64d377793932",
+  "first-live.request.json": "5874dde1b90368624a67ed193f76608f3c9cb8ff0f3a31cac693cbfce9787f02",
+  "historical-trial.json": "04d67621acfbd0ad88586c10aae224206b405e9ddb2b46faea54a942630425fc",
+  "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+  "offline-prefix/behavior-inquiries.json": "59a944539451cf8285c974c8db917bb41eccf04411601f690a499eb30fc4043d",
+  "offline-prefix/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "offline-prefix/calls.json": "2359b542963056b8abbed173eb48e715c4310f00533c9d9909bf8a8a1f224eba",
+  "paired-cpython-receipt.json": "ed38a82634e8fb42b93f44419d34bf06f19398fd8a72641ac21ee154b2e22efe",
+  "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+  "probe.json": "8f472b0b8f7ff3b424aaab6304e765c0b8e34437eb132c7ef2099bd7a7c22ddf",
+  "translation/behavior-inquiries.json": "59a944539451cf8285c974c8db917bb41eccf04411601f690a499eb30fc4043d",
+  "translation/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "translation/calls.json": "99648a6c1b8aca84c81e263c55d205ff59f32c90b1d9d855606792b5b18d3794",
+  "translation/report.json": "0fa974b71c0f89697fdbe276159ac8b26a76890a2814843e9111c32a8645f1b1",
+  "wire/call_0000.json": "26c5d9b5eb1bae83214e7e2a1cbadaf89103dadcdc621562f9b1268e65175ec6",
+  "wire/call_0001.json": "51a17330cf481e2823eb51435fed4c468044468786cdbf4c111ae64807a0d4db",
+  "wire/capture.json": "c8f5760d9e29ce9a3357318e8cfeb70a38cb0584e0ee5abd0e48c68b55826b55"
+ },
+ "status": "completed",
+ "model_calls": 2,
+ "paired_archive_sha256": "0b22b2dc5cae69de70e16c18e66126f7e719d3f8da19d4d7ec7c6961333a863c",
+ "trial_archive_sha256": "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081",
+ "refused_definition_sha256": "6fad7fa3fdc7eb070ce7e267a4e4cc4ae04d296ee3d256b0fee63046ba40b90d",
+ "decision_after_paired_observations": {
+  "seat": "admitted",
+  "origin": {
+   "kind": "model",
+   "model": "qwen3.5:4b",
+   "call": "project_behavior_revision:5f22d230a65042d5a5c11b21893fd8fd"
+  },
+  "selection": {
+   "outcome": "redesign",
+   "reason": "The previous experiment confirmed that the `parse_span` function must raise a `ValueError` for invalid inputs (like reversed spans) and return an integer for valid ones. The current environment restricts the use of `try/except` blocks, preventing the implementation from catching conversion errors or validating logic in a standard way. To satisfy the requirement of raising `ValueError` without using forbidden constructs, we must rely on explicit conditional checks that raise exceptions directly before any potential failure points (e.g., checking format and order first). This approach avoids the"
+  },
+  "request_sha256": "4553bc011e9247180ce28d1834cbdb14d1234634441bcaf07821cfc369754464"
+ },
+ "delivery": "unmeasured",
+ "request_sha256": "9b907d1f0703522c4fbd3eeb442905cdfb9b8f87edada0e751088bae5524db0f",
+ "translation": "project:duplicate_binding"
+}

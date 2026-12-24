@@ -1,0 +1,232 @@
+{
+  "format": "uroboros.archival-instruments/1",
+  "scope": "Byte-exact historical instrument, plan, test, verification and seed/provenance files. Source with .py.txt suffix is archival data, not a relocated executable.",
+  "files": {
+    "live-followup/PLAN.md": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/PLAN.md",
+      "sha256": "c47f3b50646f79f6621488177746fd0a0c2b469eca4f5b7b43463c70021bc373",
+      "bytes": 5766,
+      "byte_identical": true
+    },
+    "live-followup/package-verify.stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/package-verify.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "byte_identical": true
+    },
+    "live-followup/package-verify.stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/package-verify.stdout.txt",
+      "sha256": "3c6274644f3eb310cc3106f18cf77160ae009b553df90dcdbea0e429e859e613",
+      "bytes": 403,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/fixed-inputs.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/fixed-inputs.json",
+      "sha256": "5ebfcdea8b79d8fad7d786e730f629ae72d60e19767a39b74e343e101aa64735",
+      "bytes": 2175,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/inputs/run_length_encode.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/inputs/run_length_encode.json",
+      "sha256": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4",
+      "bytes": 9174,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/inputs/split_escaped.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/inputs/split_escaped.json",
+      "sha256": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08",
+      "bytes": 9109,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/project/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/process.json",
+      "sha256": "61c1369b902c8343fcb95954d5d7b779894cdc94643c5dcb5849de249e88219a",
+      "bytes": 1880,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/project/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/project/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/stdout.txt",
+      "sha256": "38a737f50c36331fead261b73da7d9e11620a9b9edba9f2806601f694f82c36d",
+      "bytes": 880,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/project/wire/capture.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/project/wire/capture.json",
+      "sha256": "0efef972d2357c0cbe1568d29e18f5380146920dc62c3d3a2d89f94d4d1934ef",
+      "bytes": 288,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/root/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/root/process.json",
+      "sha256": "21b3656ed6d88c5cfce4888ab80bf29e9be6d1272262f54ba91038c1d060274f",
+      "bytes": 1768,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/root/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/root/stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/root/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/root/stdout.txt",
+      "sha256": "fef0341bf5f5e40876f5238a0706421528239c4293326229d8485730cdbbd0f2",
+      "bytes": 1660,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/root/wire/capture.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/root/wire/capture.json",
+      "sha256": "1e0cc1fd16e0b3912690f94bf7a7fd5695d7c5e0e8a8e3f063e5b61cb55c2563",
+      "bytes": 288,
+      "byte_identical": true
+    },
+    "live-followup/preparation-check/preflight/sandbox.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/preflight/sandbox.json",
+      "sha256": "d45c4d86d8ff798196da2568bc922cd98a611c4eaac686f0c83ff5595efe0340",
+      "bytes": 28,
+      "byte_identical": true
+    },
+    "live-followup/ruff.stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/ruff.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "byte_identical": true
+    },
+    "live-followup/ruff.stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/ruff.stdout.txt",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19,
+      "byte_identical": true
+    },
+    "live-followup/run_followup.py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/run_followup.py",
+      "sha256": "3bfd3920182cb037e4445c383b9e659e5e1ac045a9c73fbcc55aa2be2dd42a38",
+      "bytes": 23818,
+      "byte_identical": true
+    },
+    "live-followup/test_followup.py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/test_followup.py",
+      "sha256": "6226b9e2a5eef38f40c3b19160644cf5759e8b431506b0f010b8fa8d97d61309",
+      "bytes": 9793,
+      "byte_identical": true
+    },
+    "live-followup/tests.stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/tests.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "byte_identical": true
+    },
+    "live-followup/tests.stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/tests.stdout.txt",
+      "sha256": "ffa4f565a2806984b094cacb1566a9b013d01d06c56ceda3d27371b365efc02e",
+      "bytes": 474,
+      "byte_identical": true
+    },
+    "live-followup/verification.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/verification.json",
+      "sha256": "63f66d59e33bc1379473b20a202a1e9a4818f624f14e5a5a5f9d04f97ff69770",
+      "bytes": 2500,
+      "byte_identical": true
+    },
+    "postfix-followup/PLAN.md": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/postfix-followup/PLAN.md",
+      "sha256": "cb1b0a3c482d4a71dc54cbede28ce11351b5717f556c5b297d36684be4c032a8",
+      "bytes": 3652,
+      "byte_identical": true
+    },
+    "postfix-followup/run_postfix.py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/postfix-followup/run_postfix.py",
+      "sha256": "9146eaec2917730506a2ed885f3d366eaef7247c9ec6bcf187fa530a59e53d80",
+      "bytes": 7650,
+      "byte_identical": true
+    },
+    "postfix-followup/test_postfix.py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/postfix-followup/test_postfix.py",
+      "sha256": "b65e627a68e9b9acb0b47031d566293e8e2ba42b3e520e9b849304e248cb60dd",
+      "bytes": 6666,
+      "byte_identical": true
+    },
+    "postfix-followup/verification.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/postfix-followup/verification.json",
+      "sha256": "a6eb0f13c06d742c72c87c8fc1a65df93f41e1b29715159377492efb2dfc80a8",
+      "bytes": 1593,
+      "byte_identical": true
+    },
+    "retained-followup/PLAN.md": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/PLAN.md",
+      "sha256": "3c462243a3377afee50a6d15c29f15a16e71aee47a392af4a8831a84bf1d483f",
+      "bytes": 5842,
+      "byte_identical": true
+    },
+    "retained-followup/PLAN.retained-01.original.md": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-retained-01/PLAN.md",
+      "bytes": 5044,
+      "sha256": "426e5b11db8cfb0d466d197a6908117b9b1dbd62887693ebf0167e5171091d8f",
+      "byte_identical": true,
+      "archive_member": "run/PLAN.md",
+      "archive": "followup/evidence/local4b-retained-01/evidence.tar.gz"
+    },
+    "retained-followup/compared-basis.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/compared-basis.json",
+      "sha256": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+      "bytes": 36518,
+      "byte_identical": true
+    },
+    "retained-followup/preparation.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/preparation.json",
+      "sha256": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce",
+      "bytes": 2810,
+      "byte_identical": true
+    },
+    "retained-followup/run_retained.py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/run_retained.py",
+      "sha256": "1c802c76ab34f7591a7142cd5d13e6a20e3b309e18cf9fe667101a28034f91c9",
+      "bytes": 13816,
+      "byte_identical": true
+    },
+    "retained-followup/seed.learning.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/seed.learning.json",
+      "sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+      "bytes": 44228,
+      "byte_identical": true
+    },
+    "retained-followup/test_retained.py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/test_retained.py",
+      "sha256": "24a6034e645deec71b1272ca94a10f0f68a93a52dc7b5a434af6ef04b8f451db",
+      "bytes": 12003,
+      "byte_identical": true
+    },
+    "retained-followup/verification-env-exception.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/verification-env-exception.json",
+      "sha256": "ad5a1d69ec34bd5e45fde7f57f5df7e0c5ff0ef0537f7bc8d0079d0a1d2cadbb",
+      "bytes": 1316,
+      "byte_identical": true
+    },
+    "retained-followup/verification.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/verification.json",
+      "sha256": "dd483ab406a4b58b7bd6cad0e61c1e4b0e403f7d899dfcbc3274bb964578eac2",
+      "bytes": 5786,
+      "byte_identical": true
+    }
+  },
+  "residuals": [
+    {
+      "code": "archive:historical_runner_bytes_unavailable",
+      "instrument": "retained-followup/run_retained.py before environment-ID exception",
+      "sha256": "90e872f1e2f407b19e9b709ecbbcd16cd10fb49cb8adf6781eb32b5846e5ff2d",
+      "evidence": [
+        "retained-followup/verification.json",
+        "retained-followup/PLAN.retained-01.original.md",
+        "../evidence/local4b-retained-01/manifest.json"
+      ],
+      "boundary": "Current runner bytes are preserved separately and are not relabeled as this historical version."
+    }
+  ],
+  "reproduction": "These scripts bind original filesystem locations and other instruments. Their original paths remain in receipts. Only the separately supplied original and fixed-contract followup replay adapters define supported relocation; no retained/postfix relocation adapter is claimed."
+}

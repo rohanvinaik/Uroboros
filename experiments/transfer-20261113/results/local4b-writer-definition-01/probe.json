@@ -1,0 +1,10 @@
+{
+  "format": "uroboros.writer-definition-probe/1",
+  "source_archive": "0d1fc4b577e02647b58b8503c5cddd27608f903b05a1115b59d2262fd8f0f533",
+  "repair_archive": "a85f188374cb60207fbdc887211c979b1fdf5b8aa721a3c69dcfecf1dd8b28db",
+  "model_calls": 1,
+  "scope": "Replay the sealed source reply, or measure one new fixed-definition request.\n\nRun is explicit and checks the requested Git head, profile, endpoint and model\nweight digest. It sends only the new source request, once. This is a targeted\nrepresentation test. The old AST/source probe and its archive stay unchanged.\nNo later AST fallback, certification or delivery is measured here.\n",
+  "status": "completed",
+  "conversion": "writer_source:execution_policy:inquiry:syntax_not_allowed:JoinedStr",
+  "route": "writer_source:execution_policy:inquiry:syntax_not_allowed:JoinedStr"
+}
