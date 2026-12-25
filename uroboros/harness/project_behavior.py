@@ -23,7 +23,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 
-from uroboros.semantics import formal, read
+from uroboros.semantics import comparison, formal, read
 from uroboros.semantics.predicates import (
     Apply,
     Arithmetic,
@@ -46,7 +46,7 @@ _MAX_STEPS = 16
 _NAME = {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"}
 _INTEGER = {"type": "integer", "minimum": -(2**31), "maximum": 2**31 - 1}
 _DELIMITER = {"type": "string", "minLength": 1, "maxLength": formal.MAX_DELIMITER}
-_COMPARISONS = {"==": {0}, "!=": {-1, 1}, "<": {-1}, "<=": {-1, 0}, ">": {1}, ">=": {0, 1}}
+_COMPARE_OPS = ("==", "!=", "<", "<=", ">", ">=")  # this module's compare-step schema-enum order
 
 
 def _object(kind: str, **fields: dict) -> dict:
@@ -70,7 +70,7 @@ def schema(*, full_draft: bool = False) -> dict:
         _object("component", delimiter=_DELIMITER, index=_bounds(0, formal.MAX_PARTS - 1)),
         _object("ascii_decimal", max_digits=_bounds(1, formal.MAX_DIGITS)),
         _object("to_integer"),
-        _object("compare", operator={"enum": list(_COMPARISONS)}),
+        _object("compare", operator={"enum": list(_COMPARE_OPS)}),
         _object("subtract"),
         _object("and"),
         _object("or"),
@@ -182,7 +182,7 @@ def _combine(step: dict, stack: list[_Term]) -> _Term | str:
     op = step["operator"] if kind == "compare" else "-"
     notation = f"({left.notation} {op} {right.notation})"
     if kind == "compare":
-        return _Term(notation, "bool", Comparison(left.predicate, right.predicate, frozenset(_COMPARISONS[op])), notation, True)
+        return _Term(notation, "bool", Comparison(left.predicate, right.predicate, comparison.signs_for(op)), notation, True)
     return _Term(notation, "int", Arithmetic("-", (left.predicate, right.predicate)), notation, True)
 
 

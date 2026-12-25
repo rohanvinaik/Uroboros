@@ -244,11 +244,26 @@ changed. *Then the lead:* reviews, runs the section gate at the element's comple
 
 ### The remaining comparison tasks (to be written to C1's bar)
 
-- **C1b** — collapse `project_behavior._COMPARISONS` into `comparison`, preserving its enum key order.
-- **C1c** — fold `brief.py::_NEGATED` in, or retire the legacy reader.
-- **C4** — give the comparison module ownership of how its formalized constraint is decided (the gate role),
-  behavior-preserving (same verdicts; `premises`/`entail` pins green), reconciling with the generic deciders
-  rather than replacing them; the module's final home (it must span the reader and the harness) is settled here.
+- **C1b** — `harness/project_behavior._COMPARISONS` (`{"==": {0}, "!=": {-1,1}, "<": {-1}, ...}`) duplicates
+  comparison's op→signs content as plain sets, in its own schema-enum order `== != < <= > >=`, used two ways:
+  `{"enum": list(_COMPARISONS)}` (order matters — it is `project_behavior`'s own schema) and
+  `frozenset(_COMPARISONS[op])` (a signs lookup). Take the signs from `comparison`, keep the order local:
+  add `from uroboros.semantics import comparison`; replace the `_COMPARISONS` dict with a tuple
+  `_COMPARE_OPS = ("==", "!=", "<", "<=", ">", ">=")`; the enum becomes `{"enum": list(_COMPARE_OPS)}`
+  (byte-identical list) and the lookup becomes `comparison.signs_for(op)` (the same frozenset). Gate: the
+  `project`/`project_behavior` suites plus `tests/test_comparison_table.py`, behavior unchanged.
+- **C1c (deferred, knowingly).** `brief.py::_NEGATED` is a copy of comparison's negation map in the legacy
+  reference reader the parity suites compare `semantics` against. Folding it into `comparison` now would couple
+  the oracle to the code it checks and remove the parity cross-check on that table — and `brief.py` is not
+  permanent (`rulings.md`). The sounder move is to leave `brief.py` independent until it is retired as a whole
+  (a larger task tied to giving the reorganized reader its own tests, the oracle question), so this single
+  duplicate goes when `brief.py` does, not before.
+- **C4 (the gate role) — no code to move.** The deciding engine (`entail`, a cohesive TrialLedger port; the
+  relation sandbox; `premises`' generic compile/decide) is shared chassis that decides every element's
+  constraints alike as `Literal(key, op, value)` (`rulings.md`). The comparison element already owns the
+  *form* of its gate-constraint the chassis consumes — the `when`-triple operator (`comparison.op_for`, C1)
+  and the relation string (`comparison.render_*`, C3). So C4 is this recognition, not an edit; the comparison
+  module does not reach into the harness.
 
 ---
 

@@ -86,6 +86,17 @@ by more than one element goes to `base.py`; a helper or constant used by a singl
 `INCLUDED`, used only by comparison's `_between`) stays in that element's module. So `base.py` currently holds
 only `SUBJECT`.
 
+**What "owns its three roles" means at the gate.** "yes, approved." — the gate's deciding engine
+(`harness/entail.py`, a cohesive port from TrialLedger that decides every element's constraints uniformly as
+`Literal(key, op, value)` by exact finite enumeration; the sandbox for relations; and `premises`' generic
+compile/decide) is **shared chassis**, not per-element — fragmenting it would only duplicate logic the general
+engine already does, against its own stated intent to stay a cohesive port. An element owns, across the three
+roles, its read-builders, its formalize-rendering, and the **form of its gate-constraint** that the shared
+decider consumes — not the decider itself. For comparison that form is already owned: the operator in a rule's
+`when`-triple (`comparison.op_for`, C1) and the relation string (`comparison.render_*`, C3). So the comparison
+element is complete after C1–C3 apart from the deferred duplication cleanups C1b and C1c; there is no gate
+code to move, and "C4" is this recognition, not an edit.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,
