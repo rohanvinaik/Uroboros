@@ -104,6 +104,7 @@ from __future__ import annotations
 import dataclasses
 import itertools
 
+from uroboros.semantics import comparison
 from uroboros.semantics.lexicon import REGISTERS
 from uroboros.semantics.tokens import Token, word
 
@@ -157,7 +158,6 @@ _COUNTS = {"both": 2}  # a quantifier's count: the lexicon holds no cardinals
 # Words that never name an input, though one may follow it: the grammar's own, arithmetic's, and prepositions.
 _FUNCTION_WORDS = _ARTICLES | _COPULAS | _HEDGES | frozenset({"plus", "minus", "times", "divided", "by", "of", "to", "in", "on", "at", "for", "from", "with", "without", "containing", "as", "it", "its", "be", "has", "have", "stripped", "removed", "split", "lowercase", "uppercase"})
 _CONSTANTS = ("NUMBER", "STRING", "BOOL", "NONE")
-_OP = {frozenset({-1}): "<", frozenset({-1, 0}): "<=", frozenset({1}): ">", frozenset({0, 1}): ">=", frozenset({0}): "==", frozenset({-1, 1}): "!="}
 
 
 # ── Roles: what an entry is to this grammar ─────────────────────────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ def role(entry: object) -> tuple | None:
         return None
     kind = op.role
     if kind == "comparator":
-        return ("POSTFIX_BOUND" if op.position == "postfix" else "COMPARATOR"), {"op": _OP[op.signs]}
+        return ("POSTFIX_BOUND" if op.position == "postfix" else "COMPARATOR"), {"op": comparison.op_for(op.signs)}
     if kind == "range_link":
         return "RANGE_LINK", {"inclusive": True if op.signs == frozenset({0}) else None}
     if kind in ("range_from", "range_between"):
@@ -183,7 +183,7 @@ def role(entry: object) -> tuple | None:
     if kind == "inclusivity":
         return "INCLUSIVITY", {"inclusive": op.signs == frozenset({0})}
     if kind == "sign":
-        return "SIGN", {"op": _OP[op.signs], "value": 0}
+        return "SIGN", {"op": comparison.op_for(op.signs), "value": 0}
     if kind == "quantifier":
         return "QUANTIFIER", {"scope": "none" if op.label == "NO" else "every"}
     if kind == "indefinite":

@@ -1,0 +1,149 @@
+# Uroboros refactor — the build, task by task
+
+The idea and the element map are in [ARCHITECTURE.md](ARCHITECTURE.md). This file is the build: the refactor
+broken into **fine, behavior-preserving tasks** — one tiny, independently reviewable and revertible task per
+duplication or consolidation. The comparison element is the worked pilot; the other elements and the
+built-out obligation follow its pattern.
+
+## How each task is written and run
+
+- **Grounded first, located by symbol.** Every task is written from a grounding of what the base does, not
+  from memory, and names its sites by `file::symbol` and a grep-able pattern with an occurrence count —
+  **never by raw line number**, which goes stale the moment an earlier edit in the same file lands and would
+  send a worker to the wrong place.
+- **Behavior-preserving, with a two-tier gate (`rulings.md`).** Each task changes no verdict. **Per task** the
+  gate is the **fast targeted tests** that actually exercise the sites it touches (seconds, run locally; a
+  pin or suite that does not cover a changed function gates nothing — do not list it). For the
+  reader/formalize roles those are the parity and register suites (`tests/test_semantics_parity.py`,
+  `tests/test_semantics_registers.py`) plus the sites' other semantics tests; for the gate role, the Detective
+  pins on `harness/premises.py`/`entail.py` and the premises/entail suites. **Per core section** — an
+  element's completed task sequence — the gate is the **full fast suite** (`uv run pytest -q`, routed; a run
+  clocked ~12 min), judged as **no new failures versus the baseline (HEAD) in the same environment**: this
+  checkout has tests that fail regardless of any change (the live `qwen3.5-4b` capture tests when the model
+  server is down; archive tests when the `.detective` fixtures are absent), so the bar is
+  identical-to-baseline, not absolute all-green. **`harness/brief.py` — what parity compares against — is not
+  permanent (`rulings.md`):** as it is retired, the reorganized reader and `emit` (which has no test of its
+  own today) must grow their own independent tests, which then become the gate. The only new behaviour in the
+  whole refactor is the obligation element, built last.
+- **Pure decisions.** A pure decision over `str/bool/int/list/dict` returning a named string code is converged
+  with Detective at write time (`--deadline 120`); anything outside that input/return grammar (e.g. a
+  `frozenset` lookup) is hand-tested instead, and the task says which.
+- **One task, one worker.** A worker builds exactly the code and test files a task names and **nothing else**:
+  it does not edit `ARCHITECTURE.md` or this file, and it does not commit. The lead reviews the diff, makes the
+  matching spec/doc edit, runs the repo's own gate `scripts/ci_local.sh` on the export of the commit
+  (AGENTS.md), and commits the task's files and the doc edit together, one commit per task.
+
+---
+
+## The comparison element — the pilot
+
+**The target.** In the finished system the comparison element is one flat module that owns its three roles:
+reading a comparison phrase into a `Comparison`, formalizing a `Comparison` into a premise (a rule-triple or a
+relation), and gating a comparison-derived premise. Today that logic is spread across
+`semantics/operators.py` (`_compare`, `_sign`, `_length`, `_divisible`), `semantics/lexicon.py` (the
+COMPARE/SIGN entries and `_RELATION`), `semantics/parse.py` (the comparator/sign/length/divisible parse
+sites), `semantics/claims.py` (subject binding and normal form), `semantics/emit.py` (the rule/relation/domain
+rendering), `semantics/formal.py` (the Python-notation reader), `harness/project_behavior.py` (a separate
+comparison builder), and the gate in `harness/premises.py` + `harness/entail.py`.
+
+**The honest difficulty.** That logic is interwoven with the other elements: `claims._atom` handles a
+comparison alongside membership, subject binding and disjunctive normal form; `emit._part` renders a
+comparison alongside negation, ranges and quantifiers. So "one flat module" is not reached in a single move —
+it is the sequence of small consolidations below, each behavior-preserving.
+
+### Task C1 — one home for the comparison sign/operator table (reader side)
+
+The comparison element's core knowledge — which set of signs `⊆ {-1,0,+1}` means which operator, and which
+operator is its negation — is copied in **six places inside the reader** (`semantics/`): `parse._OP`,
+`emit._OP`, `claims._OP` (signs→op), `claims._SIGNS` (op→signs), `claims._NEGATED`, `emit._NEGATED`. Five are
+written-out literals; `claims._OP` is derived from `claims._SIGNS` by a comprehension. Collapsing those six
+into one home is the first brick. (Deferred to later tasks: `harness/brief.py::_NEGATED`, the legacy reference
+reader the parity suites compare against — C1c; `harness/project_behavior._COMPARISONS`, a plain `set` whose
+key order is a schema enum — C1b; and the differently-keyed forms `formal._SIGNS`, `lexicon._RELATION`,
+`entail.COMPARE`, `premises._PREMISE_OPS`.)
+
+*The worker writes exactly these five paths and touches nothing else; it does not edit the spec and does not
+commit:* new `semantics/comparison.py`; new `tests/test_comparison_table.py`; edits to `semantics/parse.py`,
+`semantics/emit.py`, `semantics/claims.py`.
+
+*New `semantics/comparison.py`* (this path is provisional until C4 settles where the whole comparison module
+lives):
+```python
+"""The comparison element's sign/operator table — the one home for which sign-set means which operator,
+and which operator is its negation. Interface frozen: SIGNS, NEGATED, op_for, signs_for, negated_op. The
+other forms of this knowledge elsewhere in the base (ast-keyed, schema-enum, basis-decomposition, and the
+evaluator callables) are brought to derive from here in later tasks."""
+SIGNS = {"<": frozenset({-1}), "<=": frozenset({-1, 0}), ">": frozenset({1}),
+         ">=": frozenset({0, 1}), "==": frozenset({0}), "!=": frozenset({-1, 1})}
+NEGATED = {"<": ">=", "<=": ">", ">": "<=", ">=": "<", "==": "!=", "!=": "=="}
+_OP = {signs: op for op, signs in SIGNS.items()}   # signs -> op, the inverse (the comprehension claims._OP used)
+def op_for(signs):  return _OP[signs]       # KeyError on an unmapped sign-set, as the base's _OP[signs]
+def signs_for(op):  return SIGNS[op]        # KeyError on an unknown op, as the base's _SIGNS[op]
+def negated_op(op): return NEGATED[op]      # KeyError on an unknown op, as the base's _NEGATED[op]
+```
+These three are plain lookups over `frozenset`/`str`, not Detective pin targets (a `frozenset` cannot be an
+`--input` literal, and the base has no pin on any `semantics/` function). The hand-written
+`tests/test_comparison_table.py` asserts: the six `SIGNS` entries; that `op_for` is their exact inverse; the
+six `NEGATED` entries; and that `op_for`, `signs_for` and `negated_op` each raise `KeyError` on an unmapped
+input.
+
+*Replacements — delete the module-level tables and call the module instead* (absolute import, as the base
+uses: `from uroboros.semantics import comparison`). Locate by symbol and pattern, confirming the counts by
+`grep`; do not use line numbers.
+- Delete the module-level definitions: `_OP` in `parse.py`; `_OP` and `_NEGATED` in `emit.py`; `_SIGNS`, the
+  derived `_OP` comprehension, and `_NEGATED` in `claims.py`.
+- Replace every subscript of a deleted table with the matching call: `_OP[x]` → `comparison.op_for(x)`,
+  `_SIGNS[x]` → `comparison.signs_for(x)`, `_NEGATED[x]` → `comparison.negated_op(x)`.
+- Counts are **by occurrence** (one line may hold two subscripts — `emit` line 209 does), so count with
+  `grep -o`; the real check is that after the edit a `grep` for `_OP[`, `_SIGNS[`, `_NEGATED[` over the three
+  files is empty. `parse.py` — `_OP[…]` ×2; `emit.py` — `_OP[…]` ×4, `_NEGATED[…]` ×1; `claims.py` —
+  `_SIGNS[…]` ×2, `_OP[…]` ×5, `_NEGATED[…]` ×1 (15 call-sites in all).
+
+*Gate (per task) — the targeted tests that exercise the comparison reader, run locally in seconds* (from the
+repo root after `uv sync`):
+```
+uv run pytest -q tests/test_semantics_parity.py tests/test_semantics_registers.py \
+  tests/test_semantics_basis.py tests/test_semantics_project_phrases.py \
+  tests/test_semantics_spelled_multiplier.py tests/test_semantic_interface.py \
+  tests/test_semantic_gate.py tests/test_comparison_table.py
+```
+The **full fast suite** (baseline-diff) is the comparison-section gate, run once at the element's completion,
+not per task. Already run for C1 as the template's first proof: **4809 passed** (21 of them the new table
+tests); the only failures are the two environment-dependent `tests/test_capture_run.py` tests that fail
+identically at HEAD — the live `qwen3.5-4b` capture test with the model server down, and the archive test
+with the `.detective` fixture absent — so C1 changes no verdict.
+
+*Done — the worker:* `semantics/comparison.py` and `tests/test_comparison_table.py` exist as above; the six
+reader-side tables are gone, replaced by `comparison.*` calls; the pytest command passes; the only changed or
+added paths are those five files. *Then the lead:* reviews, makes the matching ARCHITECTURE/BUILD edit, runs
+`ci_local.sh` on the export of the commit, and commits them together.
+
+### The remaining comparison tasks (to be written to C1's bar)
+
+- **C1b** — collapse `project_behavior._COMPARISONS` into `comparison`, preserving its enum key order.
+- **C1c** — fold `brief.py::_NEGATED` in, or retire the legacy reader.
+- **C2** — collect the comparison reading rules (`operators._compare/_sign/_length/_divisible` and their parse
+  routing) into the comparison module; behavior-preserving, parity/register green.
+- **C3** — collect the formalizing rendering (`emit`'s comparison paths); behavior-preserving.
+- **C4** — give the comparison module ownership of how its formalized constraint is decided (the gate role),
+  behavior-preserving (same verdicts; `premises`/`entail` pins green), reconciling with the generic deciders
+  rather than replacing them; the module's final home (it must span the reader and the harness) is settled here.
+
+---
+
+## The other elements, after comparison is proven
+
+Once the comparison element is built end-to-end (C1 → C4) and the gate-ownership question (C4) is settled on a
+real green build, the other atomic elements are authored to C1's bar, each from its own grounding, and the
+**obligation** — new to the base — is built out last, of the same three-role shape. Grounded so far:
+
+- **Outcome and refusal** (return a value / raise). Grounding: `/tmp/uro_extract/ground/outcome-refusal.md`.
+  Target: one module per element owning read, formalize and gate. The honest difficulty, from the grounding:
+  this is the most cross-cutting element — because it is the function's *result*, its string form
+  `returns:<repr>` / `raises:<Name>` is handled inline in about a dozen places across the reader and the
+  harness, with no shared constant for the `"returns:"`/`"raises:"` prefixes, and its reading is also
+  duplicated in the legacy `brief.py`. So its first brick is a shared home for the result-form. Note for
+  authoring: several of the `premises` sites it would touch have **no Detective pin**, so its gate must name
+  the tests that actually exercise those functions, not `tests/detective`.
+
+- **Membership, quantification, property, arithmetic** — grounded and authored when reached.

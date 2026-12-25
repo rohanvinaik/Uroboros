@@ -64,6 +64,7 @@ from __future__ import annotations
 import copy
 import re
 
+from uroboros.semantics import comparison
 from uroboros.semantics import formal
 from uroboros.semantics.predicates import (
     Apply,
@@ -84,7 +85,6 @@ from uroboros.semantics.predicates import (
 )
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_OP = {frozenset({-1}): "<", frozenset({-1, 0}): "<=", frozenset({1}): ">", frozenset({0, 1}): ">=", frozenset({0}): "==", frozenset({-1, 1}): "!="}
 
 
 def outcome(predicate: object) -> str:
@@ -102,9 +102,6 @@ def _rule_id(predicate: object, sign: str | None, n: int) -> str:
     if isinstance(value, str) and _IDENT.fullmatch(value):
         return value
     return sign or f"r{n}"
-
-
-_NEGATED = {"<": ">=", "<=": ">", ">": "<=", ">=": "<", "==": "!=", "!=": "=="}
 
 
 def _side(term: object) -> str:
@@ -206,7 +203,7 @@ def _part(part: object, negated: bool) -> str:
     if isinstance(part, Membership):
         inside = (part.sign > 0) != negated
         return f"{python(part.element)} {'in' if inside else 'not in'} {python(part.collection)}"
-    op = _NEGATED[_OP[part.signs]] if negated else _OP[part.signs]
+    op = comparison.negated_op(comparison.op_for(part.signs)) if negated else comparison.op_for(part.signs)
     return f"{python(part.lhs)} {op} {python(part.rhs)}"
 
 
@@ -353,7 +350,7 @@ def _premises(committed: list, inputs: dict, prose: str) -> dict:
         elif not _ruled(claim):
             relations.append({"id": rid, "when": [], "holds": _relation(claim.predicate.condition, consequent), "clause": clause})
         else:
-            when = [[c.lhs.name, _OP[c.signs], c.rhs.value] for c in claim.predicate.condition.parts]
+            when = [[c.lhs.name, comparison.op_for(c.signs), c.rhs.value] for c in claim.predicate.condition.parts]
             out.append({"id": rid, "when": when, "then": outcome(consequent), "clause": clause})
     premises = {"status": "proposed", "inputs": copy.deepcopy(inputs), "rules": out}
     consequents = [_consequent(claim) for claim in committed]
@@ -364,7 +361,7 @@ def _premises(committed: list, inputs: dict, prose: str) -> dict:
 
 def domain(claims: list) -> str | None:
     """The domain the ``domain`` claims state: their comparisons conjoined, in order, each once; None for none (pure)."""
-    parts = [f"{c.lhs.name} {_OP[c.signs]} {_side(c.rhs)}" for claim in claims if claim.commitment == "domain" for c in claim.predicate.parts]
+    parts = [f"{c.lhs.name} {comparison.op_for(c.signs)} {_side(c.rhs)}" for claim in claims if claim.commitment == "domain" for c in claim.predicate.parts]
     return " and ".join(dict.fromkeys(parts)) or None
 
 

@@ -139,6 +139,7 @@ import math
 import operator
 from fractions import Fraction
 
+from uroboros.semantics import comparison
 from uroboros.semantics import lexicon, operators, parse, tokens
 from uroboros.semantics.parse import Clause, Linked, Op, Unread
 from uroboros.semantics.predicates import (
@@ -172,10 +173,7 @@ class Claim:
 
 
 KEY_VERSION = "code.claim/1"
-_NEGATED = {"<": ">=", "<=": ">", ">": "<=", ">=": "<", "==": "!=", "!=": "=="}
 _ORDERING = frozenset({"<", "<=", ">", ">="})
-_SIGNS = {"<": frozenset({-1}), "<=": frozenset({-1, 0}), ">": frozenset({1}), ">=": frozenset({0, 1}), "==": frozenset({0}), "!=": frozenset({-1, 1})}
-_OP = {signs: op for op, signs in _SIGNS.items()}
 _MAX_COMPLEMENT = 256  # conjunctions a complement may expand to before it refuses
 HOLDS = "holds"  # a condition held whole (apply: "f refuses x"), ``["", HOLDS, predicate]``: kept, never normalised
 
@@ -356,13 +354,13 @@ def _canon_inputs(conds: list, inputs: dict) -> list | None:
         a, b = name, other.name
         if order.index(a) > order.index(b):
             a, b, op = b, a, _MIRROR[op]
-        said[(a, b)] = said.get((a, b), frozenset({-1, 0, 1})) & _SIGNS[op]
+        said[(a, b)] = said.get((a, b), frozenset({-1, 0, 1})) & comparison.signs_for(op)
     out = []
     for (a, b), signs in sorted(said.items(), key=lambda kv: (order.index(kv[0][0]), order.index(kv[0][1]))):
         if not signs or (a == b and 0 not in signs):
             return None
         if a != b and signs != frozenset({-1, 0, 1}):
-            out.append([a, _OP[signs], Var(b, inputs[b] if isinstance(inputs[b], str) else "enum")])
+            out.append([a, comparison.op_for(signs), Var(b, inputs[b] if isinstance(inputs[b], str) else "enum")])
     return out
 
 
@@ -412,7 +410,7 @@ def _complement(span: tuple, st: _State) -> list:
         grown = []
         for base in dnf:
             for p, op, c in conj:
-                cand = canon(base + [[p, _NEGATED[op], c]], st.inputs)
+                cand = canon(base + [[p, comparison.negated_op(op), c]], st.inputs)
                 if cand is not None and cand not in grown:
                     grown.append(cand)
         if len(grown) > _MAX_COMPLEMENT:
@@ -442,8 +440,8 @@ def _product(left: list, right: list, span: tuple, st: _State) -> list:
 def _conds(predicate: object) -> list:
     """An operator's predicate on the subject as ``[(op, constant)]``: a comparison, or a range's two bounds (pure)."""
     if isinstance(predicate, Interval):
-        return [(_OP[b.signs], b.rhs.value) for b in (predicate.low, predicate.high)]
-    return [(_OP[predicate.signs], predicate.rhs if isinstance(predicate.rhs, Var) else predicate.rhs.value)]
+        return [(comparison.op_for(b.signs), b.rhs.value) for b in (predicate.low, predicate.high)]
+    return [(comparison.op_for(predicate.signs), predicate.rhs if isinstance(predicate.rhs, Var) else predicate.rhs.value)]
 
 
 def _sign_word(op: Op) -> str | None:
@@ -748,7 +746,7 @@ def _comparison(cond: list, inputs: dict) -> object:
     if op == HOLDS:
         return const
     rhs = _var(const.name, inputs) if isinstance(const, Var) else Literal(const, literal_type(const))
-    return Comparison(_var(name, inputs), rhs, _SIGNS[op])
+    return Comparison(_var(name, inputs), rhs, comparison.signs_for(op))
 
 
 def _group(tree: object, st: _State) -> None:
@@ -1045,7 +1043,7 @@ def _named_input(word: str, st: _State) -> object:
 
 def _domain_conds(st: _State) -> list:
     """The domain the brief states so far, as conditions ``[input, op, constant]`` (pure)."""
-    return [[c.lhs.name, _OP[c.signs], c.rhs.value] for claim in st.out if claim.commitment == "domain" for c in claim.predicate.parts]
+    return [[c.lhs.name, comparison.op_for(c.signs), c.rhs.value] for claim in st.out if claim.commitment == "domain" for c in claim.predicate.parts]
 
 
 def _judge_permission(op: Op, span: tuple, st: _State) -> None:
@@ -1062,7 +1060,7 @@ def _judge_permission(op: Op, span: tuple, st: _State) -> None:
         if _kind(st.inputs[name]) != "num":
             st.refuse(span, "constant_type")
             return
-        if canon([*(c for c in domain if c[0] == name), [name, _OP[permitted.signs], permitted.rhs.value]], st.inputs) is None:
+        if canon([*(c for c in domain if c[0] == name), [name, comparison.op_for(permitted.signs), permitted.rhs.value]], st.inputs) is None:
             st.refuse(span, "permission_conflict")
             return
     st.claim(Claim(None, "non_bearing", span, {"why": "permission", "bound": {subject.token.text: ", ".join(names)}}))
