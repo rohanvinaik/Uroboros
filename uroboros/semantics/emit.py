@@ -66,6 +66,7 @@ import re
 
 from uroboros.semantics import comparison
 from uroboros.semantics import formal
+from uroboros.semantics import membership
 from uroboros.semantics.predicates import (
     Apply,
     Arithmetic,
@@ -190,8 +191,7 @@ def _part(part: object, negated: bool) -> str:
         text = f"any({_part(part.body, False)} for {part.var.name} in {python(part.domain)})"
         return f"not {text}" if negated else text
     if isinstance(part, Membership):
-        inside = (part.sign > 0) != negated
-        return f"{python(part.element)} {'in' if inside else 'not in'} {python(part.collection)}"
+        return membership.render_membership(part, negated, python)
     return comparison.render_comparison(part, negated, python)
 
 
