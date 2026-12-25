@@ -180,11 +180,72 @@ changed or added **code** paths are `base.py`, `comparison.py`, `operators.py` (
 are separate and untouched). *Then the lead:* reviews, runs the section gate at the element's completion,
 commits.
 
+### Task C3 — the comparison module owns its formalize rendering
+
+The formalize role has two dispatchers in `emit`: `_part` routes a predicate to Python, `python` routes a
+term. Rendering is top-down and recursive (rendering a comparison renders its two sides back through
+`python`), so the dispatchers stay in `emit` as the chassis; the comparison element owns the rendering of
+**its own nodes** — `Comparison` and `Interval` — and calls back through the shared term renderer for the
+sub-terms, which are not its to render. (Read moved bottom-up and cleanly; formalize cannot, because `python`
+dispatches to the arithmetic/count/transform term-rendering and recurses.)
+
+Today that rendering is two branches of `emit._part` plus the helper `emit._range` with its `_LOW`/`_HIGH`
+bound maps. They move into `comparison.py` as functions that take the shared term renderer as an **argument**,
+so `comparison` needs no import of `emit` and there is no cycle. `emit._part` then delegates the two branches.
+
+*The worker writes exactly these paths; it does not edit the spec and does not commit:* edits to
+`semantics/comparison.py` and `semantics/emit.py`. Move bodies verbatim except the one mechanical change named
+(reading the term renderer from the parameter instead of the module-level `python`). If a move would change a
+rendered string, STOP and report.
+
+*Into `semantics/comparison.py`* — add, owning comparison's formalize rendering:
+```python
+_LOW = {frozenset({0, 1}): "<=", frozenset({1}): "<"}    # a range's low bound, written before its term
+_HIGH = {frozenset({0, -1}): "<=", frozenset({-1}): "<"}  # and its high bound, after
+
+def render_comparison(part, negated, render_term):
+    """A Comparison as Python, ``lhs op rhs`` (op negated under NOT); render_term is the shared term renderer."""
+    op = negated_op(op_for(part.signs)) if negated else op_for(part.signs)
+    return f"{render_term(part.lhs)} {op} {render_term(part.rhs)}"
+
+def render_range(part, negated, render_term):
+    """An Interval as one chained comparison ``low <= x <= high`` (each bound as inclusive as stated); under NOT, wrapped."""
+    low = f"{render_term(part.low.rhs)} {_LOW[part.low.signs]} " if part.low is not None else ""
+    high = f" {_HIGH[part.high.signs]} {render_term(part.high.rhs)}" if part.high is not None else ""
+    text = f"{low}{render_term(part.term)}{high}"
+    return f"not ({text})" if negated else text
+```
+(`op_for` and `negated_op` are already in `comparison` from C1.)
+
+*Edit `semantics/emit.py`:*
+- Delete `_range`, `_LOW` and `_HIGH` (moved; `_range` is called only from `_part`, and `_LOW`/`_HIGH` only
+  from `_range`).
+- In `_part`, replace the `Interval` branch body (`return f"not ({_range(part)})" if negated else
+  _range(part)`) with `return comparison.render_range(part, negated, python)`.
+- Replace the final `Comparison` branch (the `op = ...` line and `return f"{python(part.lhs)} {op}
+  {python(part.rhs)}"`) with `return comparison.render_comparison(part, negated, python)`.
+- Change nothing else — `python`, every other `_part` branch, and the rest of `emit` stay exactly as they are
+  (`emit` already imports `comparison`).
+
+*Gate (per task) — the targeted tests that exercise emit's comparison/range rendering end-to-end, locally in
+seconds:*
+```
+uv run pytest -q tests/test_semantics_parity.py tests/test_semantics_registers.py \
+  tests/test_semantics_basis.py tests/test_semantics_project_phrases.py \
+  tests/test_semantics_spelled_multiplier.py tests/test_semantic_interface.py \
+  tests/test_semantic_gate.py tests/test_comparison_table.py
+```
+(The full-suite baseline-diff is the comparison-section gate, at the element's completion.)
+
+*Done when:* `comparison.py` has `render_comparison`, `render_range`, `_LOW`, `_HIGH`, producing byte-identical
+strings to the old `emit` branches; `emit` no longer defines `_range`/`_LOW`/`_HIGH` and its `_part` delegates
+the `Comparison` and `Interval` branches to `comparison.*`; the targeted gate passes; only the two code paths
+changed. *Then the lead:* reviews, runs the section gate at the element's completion, commits.
+
 ### The remaining comparison tasks (to be written to C1's bar)
 
 - **C1b** — collapse `project_behavior._COMPARISONS` into `comparison`, preserving its enum key order.
 - **C1c** — fold `brief.py::_NEGATED` in, or retire the legacy reader.
-- **C3** — collect the formalizing rendering (`emit`'s comparison paths); behavior-preserving.
 - **C4** — give the comparison module ownership of how its formalized constraint is decided (the gate role),
   behavior-preserving (same verdicts; `premises`/`entail` pins green), reconciling with the generic deciders
   rather than replacing them; the module's final home (it must span the reader and the harness) is settled here.

@@ -1,8 +1,10 @@
-"""The comparison element — the one home for the sign/operator table (SIGNS, NEGATED, op_for, signs_for,
-negated_op) and the comparison read-builders (_compare, _sign, _between, with the helper _numeric and the
-constant INCLUDED), which turn a parsed Op into a Comparison/Interval predicate. The other forms of this
-knowledge elsewhere in the base (ast-keyed, schema-enum, basis-decomposition, and the evaluator callables)
-are brought to derive from here in later tasks."""
+"""The comparison element — the one home for its sign/operator table (SIGNS, NEGATED, op_for, signs_for,
+negated_op), its read-builders (_compare, _sign, _between, with the helper _numeric and the constant
+INCLUDED), which turn a parsed Op into a Comparison/Interval predicate, and its formalize renderers
+(render_comparison, render_range, with the bound maps _LOW/_HIGH), which render a Comparison/Interval back to
+its constraint string through the shared term renderer. The other forms of this knowledge elsewhere in the
+base (ast-keyed, schema-enum, basis-decomposition, and the evaluator callables) are brought to derive from
+here in later tasks."""
 from __future__ import annotations
 
 from uroboros.semantics.base import SUBJECT
@@ -49,3 +51,21 @@ def _between(operands: tuple, sign: int, signs: frozenset | None) -> object:
         return "empty_range"
     interval = Interval(SUBJECT, Comparison(SUBJECT, low, frozenset({1}) | signs), Comparison(SUBJECT, high, frozenset({-1}) | signs))
     return interval if sign > 0 else Negation(interval)
+
+
+_LOW = {frozenset({0, 1}): "<=", frozenset({1}): "<"}    # a range's low bound, written before its term
+_HIGH = {frozenset({0, -1}): "<=", frozenset({-1}): "<"}  # and its high bound, after
+
+
+def render_comparison(part, negated, render_term):
+    """A Comparison as Python, ``lhs op rhs`` (op negated under NOT); render_term is the shared term renderer."""
+    op = negated_op(op_for(part.signs)) if negated else op_for(part.signs)
+    return f"{render_term(part.lhs)} {op} {render_term(part.rhs)}"
+
+
+def render_range(part, negated, render_term):
+    """An Interval as one chained comparison ``low <= x <= high`` (each bound as inclusive as stated); under NOT, wrapped."""
+    low = f"{render_term(part.low.rhs)} {_LOW[part.low.signs]} " if part.low is not None else ""
+    high = f" {_HIGH[part.high.signs]} {render_term(part.high.rhs)}" if part.high is not None else ""
+    text = f"{low}{render_term(part.term)}{high}"
+    return f"not ({text})" if negated else text

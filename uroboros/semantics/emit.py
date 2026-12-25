@@ -164,17 +164,6 @@ def python(term: object, top: bool = False) -> str:
 _LIBRARY = {"len": "len({0})", "strip": "{0}.strip({1})", "lower": "{0}.lower()", "remove": "{0}.replace({1}, '')", "lines": "{0}.split('\\n')"}
 
 
-_LOW = {frozenset({0, 1}): "<=", frozenset({1}): "<"}  # a range's low bound, written before its term
-_HIGH = {frozenset({0, -1}): "<=", frozenset({-1}): "<"}  # and its high bound, after
-
-
-def _range(part: Interval) -> str:
-    """A range held whole as one chained comparison, ``low <= x <= high`` (each bound as inclusive as stated)."""
-    low = f"{python(part.low.rhs)} {_LOW[part.low.signs]} " if part.low is not None else ""
-    high = f" {_HIGH[part.high.signs]} {python(part.high.rhs)}" if part.high is not None else ""
-    return f"{low}{python(part.term)}{high}"
-
-
 def _part(part: object, negated: bool) -> str:
     """One condition of a rule as Python, or its negation: a comparison, a range (``0 <= len(text) <= 12``), "f
     refuses x" (``refuses(f, x)``), a character in a string (``'=' in line``), or ANY over the lines (``any(... for
@@ -192,7 +181,7 @@ def _part(part: object, negated: bool) -> str:
         text = python(part)
         return f"not {text}" if negated else text
     if isinstance(part, Interval):
-        return f"not ({_range(part)})" if negated else _range(part)
+        return comparison.render_range(part, negated, python)
     if isinstance(part, TypeAssertion):
         call = part.term
         text = f"refuses({', '.join([call.callee, *(python(a, top=True) for a in call.args)])})"
@@ -203,8 +192,7 @@ def _part(part: object, negated: bool) -> str:
     if isinstance(part, Membership):
         inside = (part.sign > 0) != negated
         return f"{python(part.element)} {'in' if inside else 'not in'} {python(part.collection)}"
-    op = comparison.negated_op(comparison.op_for(part.signs)) if negated else comparison.op_for(part.signs)
-    return f"{python(part.lhs)} {op} {python(part.rhs)}"
+    return comparison.render_comparison(part, negated, python)
 
 
 # A quotient n / d (d a positive whole number) rounded to the nearest whole, in integers alone (exact at any size): the
