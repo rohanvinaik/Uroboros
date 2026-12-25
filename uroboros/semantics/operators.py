@@ -52,6 +52,8 @@ from __future__ import annotations
 import ast
 from fractions import Fraction
 
+from uroboros.semantics import comparison
+from uroboros.semantics.base import SUBJECT
 from uroboros.semantics.predicates import (
     Apply,
     Arithmetic,
@@ -61,7 +63,6 @@ from uroboros.semantics.predicates import (
     Disjunction,
     Equality,
     Index,
-    Interval,
     Literal,
     Membership,
     Negation,
@@ -73,42 +74,8 @@ from uroboros.semantics.predicates import (
     complement,
 )
 
-SUBJECT = Var("_", None)  # the subject a condition is about, bound by the claims layer
-INCLUDED = frozenset({0})  # the sign set that includes an end: SAME joins it
-
-
-def _numeric(term: object) -> bool:
-    return isinstance(term, Literal) and term.type in ("int", "float")
-
 
 # ── The operations ───────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-def _compare(operands: tuple, sign: int, signs: frozenset | None) -> object:
-    """A comparison of the subject with the one operand, holding at ``signs`` (or their complement under NOT)."""
-    if signs is None or len(operands) != 1 or isinstance(operands[0], str):
-        return "unread"
-    return Comparison(SUBJECT, operands[0], signs if sign > 0 else complement(signs))
-
-
-def _sign(operands: tuple, sign: int, signs: frozenset | None) -> object:
-    """A sign word: a comparison of the subject with zero."""
-    return _compare((Literal(0, "int"),), sign, signs)
-
-
-def _between(operands: tuple, sign: int, signs: frozenset | None) -> object:
-    """A range ``[low, high]`` over ordered numbers whose words state both ends included; under NOT, its negation."""
-    if len(operands) != 2:
-        return "unread"
-    if signs != INCLUDED:
-        return "range_unspecified"
-    low, high = operands
-    if not (_numeric(low) and _numeric(high)):
-        return "range_not_numeric"
-    if low.value > high.value:
-        return "empty_range"
-    interval = Interval(SUBJECT, Comparison(SUBJECT, low, frozenset({1}) | signs), Comparison(SUBJECT, high, frozenset({-1}) | signs))
-    return interval if sign > 0 else Negation(interval)
 
 
 def _return(operands: tuple, sign: int, signs: frozenset | None) -> object:
@@ -294,7 +261,7 @@ def _example(operands: tuple, sign: int, signs: frozenset | None) -> object:
 
 
 OPERATIONS: dict = {
-    "COMPARE": _compare,
+    "COMPARE": comparison._compare,
     "APPLY": _apply,
     "REFUSES": _refuses,
     "CHARACTER_COUNT": _character_count,
@@ -307,8 +274,8 @@ OPERATIONS: dict = {
     "INDEX": _index,
     **{label: _arithmetic(label) for label in _ARITHMETIC},
     "SUM": _sum,
-    "SIGN": _sign,
-    "BETWEEN": _between,
+    "SIGN": comparison._sign,
+    "BETWEEN": comparison._between,
     "RETURN": _return,
     "RAISE": _raise,
     "IMPLIES": _implies,

@@ -73,6 +73,19 @@ the sites it touches (seconds, run locally); the **full fast suite** (baseline-d
 Dozens of per-task full runs would be hours of fleet time for no added signal the targeted tests plus the
 section gate do not already give.
 
+**Shared reader substrate lives in a small base module.** "Agreed, a small base module." — when an element's
+operation functions move into its element module, the reader substrate they lean on that is **used across
+more than one element** (the unbound placeholders `SUBJECT`, `UNIT`, `LINE`; the term-kind tuple `_TERMS`; and
+like cross-element constants) lives in a small shared `semantics/base.py`. `operators.py` keeps the dispatcher
+`evaluate` and the `OPERATIONS` registry; each element module owns its own operation functions and imports
+what it needs from `base` and `predicates`. The base is what the element cassettes plug into, and it grows only
+as each element splits out (move only what the current task needs).
+
+**Single-element helpers stay in their element.** "Stay in there own element's module." — only substrate used
+by more than one element goes to `base.py`; a helper or constant used by a single element (e.g. `_numeric` and
+`INCLUDED`, used only by comparison's `_between`) stays in that element's module. So `base.py` currently holds
+only `SUBJECT`.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,

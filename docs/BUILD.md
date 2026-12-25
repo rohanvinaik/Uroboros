@@ -118,12 +118,72 @@ reader-side tables are gone, replaced by `comparison.*` calls; the pytest comman
 added paths are those five files. *Then the lead:* reviews, makes the matching ARCHITECTURE/BUILD edit, runs
 `ci_local.sh` on the export of the commit, and commits them together.
 
+### Task C2 — the comparison module owns its read-builder operations
+
+The comparison element's read-builders — the `OPERATIONS` functions that turn a parsed `Op` into a
+`Comparison`/`Interval` predicate — are `_compare` (COMPARE), `_sign` (SIGN, a comparison with zero) and
+`_between` (BETWEEN, a range = two comparisons). They live in `operators.py` today; they move into
+`comparison.py` so the element owns them. `operators.py` keeps the dispatcher `evaluate` and the `OPERATIONS`
+registry — the shared core the cassettes plug into — and the shared placeholder `SUBJECT` moves to the new
+`semantics/base.py` so both the moved and the remaining operations reach it without a circular import
+(`rulings.md`). (`_length` and `_divisible` build a `Comparison` of a *derived* term — a length, a modulo — so
+they compose a measure/arithmetic element with comparison, and they and `_sum` stay for their own elements'
+tasks. The parse routing that feeds these stays in `parse.py`; untangling the parser per element is a later,
+separate task.)
+
+*The worker writes exactly these paths; it does not edit the spec and does not commit:* new
+`semantics/base.py`; edits to `semantics/comparison.py` and `semantics/operators.py`. Move function bodies
+**verbatim** — copy them, do not rewrite. If a move would change behavior, or a name a moved function needs is
+not reachable without a circular import, STOP and report.
+
+*New `semantics/base.py`* — the shared reader substrate (grows only as elements split; for now just the
+subject placeholder):
+```python
+"""semantics.base — the shared reader substrate the element modules (cassettes) plug into: the unbound
+placeholders and shared constants that operation functions across elements depend on. operators.py keeps the
+evaluate dispatcher and the OPERATIONS registry; element modules own their operations and import from here."""
+from uroboros.semantics.predicates import Var
+SUBJECT = Var("_", None)  # the subject a condition is about, bound by the claims layer
+```
+
+*Into `semantics/comparison.py`* — add the imports it needs (`from uroboros.semantics.base import SUBJECT`;
+`from uroboros.semantics.predicates import Comparison, Interval, Negation, Literal, complement`) and move in,
+verbatim from `operators.py`: the helper `_numeric`; the constant `INCLUDED = frozenset({0})`; and the
+functions `_compare`, `_sign`, `_between` (`INCLUDED` and `_numeric` are used only by `_between`, so they move
+with it, not to `base`).
+
+*Edit `semantics/operators.py`:*
+- Delete the definitions now moved: `SUBJECT`, `INCLUDED`, `_numeric`, `_compare`, `_sign`, `_between`.
+- Add two imports: `from uroboros.semantics.base import SUBJECT` (the remaining operations `_length`, `_in`,
+  `_divisible` still use it) and `from uroboros.semantics import comparison` — `operators.py` does **not**
+  import `comparison` yet (C1 did not touch this file), and the rewired `OPERATIONS` entries below need it.
+- In the `OPERATIONS` dict, point the three labels at the moved functions: `"COMPARE": comparison._compare`,
+  `"SIGN": comparison._sign`, `"BETWEEN": comparison._between`.
+- Change nothing else — `evaluate`, every other `OPERATIONS` entry, and every other operation stay exactly as
+  they are.
+
+*Gate (per task) — the targeted tests that exercise the comparison read end-to-end and the registry, locally
+in seconds:*
+```
+uv run pytest -q tests/test_semantics_parity.py tests/test_semantics_registers.py \
+  tests/test_semantics_basis.py tests/test_semantics_project_phrases.py \
+  tests/test_semantics_spelled_multiplier.py tests/test_semantic_interface.py \
+  tests/test_semantic_gate.py tests/test_operation_roles.py tests/test_comparison_table.py
+```
+(The full-suite baseline-diff is the comparison-section gate, run once at the element's completion.)
+
+*Done when* (conditions to reach, not a record that they hold): `semantics/base.py` holds `SUBJECT`;
+`_compare`/`_sign`/`_between` (+ `_numeric`, `INCLUDED`) live in `comparison.py` with bodies unchanged;
+`operators.py` no longer defines them or `SUBJECT`, imports `SUBJECT` from `base` and `comparison` as a module,
+and `OPERATIONS` points `COMPARE`/`SIGN`/`BETWEEN` at `comparison.*`; the targeted gate passes; the only
+changed or added **code** paths are `base.py`, `comparison.py`, `operators.py` (the lead's uncommitted `docs/`
+are separate and untouched). *Then the lead:* reviews, runs the section gate at the element's completion,
+commits.
+
 ### The remaining comparison tasks (to be written to C1's bar)
 
 - **C1b** — collapse `project_behavior._COMPARISONS` into `comparison`, preserving its enum key order.
 - **C1c** — fold `brief.py::_NEGATED` in, or retire the legacy reader.
-- **C2** — collect the comparison reading rules (`operators._compare/_sign/_length/_divisible` and their parse
-  routing) into the comparison module; behavior-preserving, parity/register green.
 - **C3** — collect the formalizing rendering (`emit`'s comparison paths); behavior-preserving.
 - **C4** — give the comparison module ownership of how its formalized constraint is decided (the gate role),
   behavior-preserving (same verdicts; `premises`/`entail` pins green), reconciling with the generic deciders
