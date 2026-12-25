@@ -53,6 +53,7 @@ import ast
 from fractions import Fraction
 
 from uroboros.semantics import comparison
+from uroboros.semantics import membership
 from uroboros.semantics.base import SUBJECT
 from uroboros.semantics.predicates import (
     Apply,
@@ -64,7 +65,6 @@ from uroboros.semantics.predicates import (
     Equality,
     Index,
     Literal,
-    Membership,
     Negation,
     Outcome,
     Quantified,
@@ -214,13 +214,6 @@ def _length(operands: tuple, sign: int, signs: frozenset | None) -> object:
     return Comparison(Apply("len", (SUBJECT,)), operands[0], signs if sign > 0 else complement(signs))
 
 
-def _in(operands: tuple, sign: int, signs: frozenset | None) -> object:
-    """"with '='", "without '='": the character in the subject (sign -1: not in it)."""
-    if len(operands) != 1 or not isinstance(operands[0], Literal):
-        return "operand_not_constant"
-    return Membership(operands[0], SUBJECT, sign)
-
-
 def _index(operands: tuple, sign: int, signs: frozenset | None) -> object:
     """"the first|last character of x": its end, as a slice of at most one character (none of an empty x)."""
     if len(operands) != 2 or not isinstance(operands[0], _TERMS) or not isinstance(operands[1], Literal):
@@ -270,7 +263,7 @@ OPERATIONS: dict = {
     "DIVISIBLE": _divisible,
     "ROUND": _round,
     "EXAMPLE": _example,
-    "IN": _in,
+    "IN": membership._in,
     "INDEX": _index,
     **{label: _arithmetic(label) for label in _ARITHMETIC},
     "SUM": _sum,

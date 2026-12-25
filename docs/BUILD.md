@@ -267,19 +267,102 @@ changed. *Then the lead:* reviews, runs the section gate at the element's comple
 
 ---
 
-## The other elements, after comparison is proven
+## The membership element
 
-Once the comparison element is built end-to-end (C1 → C4) and the gate-ownership question (C4) is settled on a
-real green build, the other atomic elements are authored to C1's bar, each from its own grounding, and the
-**obligation** — new to the base — is built out last, of the same three-role shape. Grounded so far:
+Membership (`Membership(element, collection, sign)` — a character or value in or not in a string/collection,
+"with '='", "without '='") is leaner than comparison: no sign/operator table, no duplication to collapse (the
+`_BEARING_WORDS` copy in `parse`/`brief` is a heading-word list, not membership's), and the gate is shared
+chassis again — a `Membership` never becomes an entail `Literal`; it renders to a relation string the sandbox
+evaluates (grounding: `/tmp/uro_extract/ground/membership.md`). So it is two moves mirroring C2 and C3, plus
+the same gate finding.
 
-- **Outcome and refusal** (return a value / raise). Grounding: `/tmp/uro_extract/ground/outcome-refusal.md`.
-  Target: one module per element owning read, formalize and gate. The honest difficulty, from the grounding:
-  this is the most cross-cutting element — because it is the function's *result*, its string form
-  `returns:<repr>` / `raises:<Name>` is handled inline in about a dozen places across the reader and the
-  harness, with no shared constant for the `"returns:"`/`"raises:"` prefixes, and its reading is also
-  duplicated in the legacy `brief.py`. So its first brick is a shared home for the result-form. Note for
-  authoring: several of the `premises` sites it would touch have **no Detective pin**, so its gate must name
-  the tests that actually exercise those functions, not `tests/detective`.
+### Task M1 — the membership module owns its read-builder
 
-- **Membership, quantification, property, arithmetic** — grounded and authored when reached.
+`operators._in` (`OPERATIONS["IN"]`) is the only producer of `Membership`; it moves into a new
+`semantics/membership.py`. The parse routing that reads "with"/"without"/"containing" stays in the `parse`
+chassis (per-element parser untangling is a later, separate task, as for comparison).
+
+*Worker writes exactly these paths; does not edit the spec, does not commit:* new `semantics/membership.py`;
+edits to `semantics/operators.py`. Move the body verbatim. STOP and report if a move would change behavior or
+need a circular import.
+
+*New `semantics/membership.py`:*
+```python
+"""The membership element — a character or value in or not in a string/collection ("with '='", "without
+'='"). Owns its read-builder _in (Op "IN" -> a Membership predicate) and, after M2, its formalize renderer;
+its parse routing stays in parse, and its gate is the shared relation-string machinery."""
+from uroboros.semantics.base import SUBJECT
+from uroboros.semantics.predicates import Membership, Literal
+
+
+def _in(operands, sign, signs):
+    """"with '='", "without '='": the character in the subject (sign -1: not in it)."""
+    if len(operands) != 1 or not isinstance(operands[0], Literal):
+        return "operand_not_constant"
+    return Membership(operands[0], SUBJECT, sign)
+```
+(Copy `_in`'s body verbatim from `operators.py`.)
+
+*Edit `semantics/operators.py`:* delete `_in`; add `from uroboros.semantics import membership`; point
+`OPERATIONS["IN"]` at `membership._in`; if `Membership` is now unused in `operators.py` (confirm by grep —
+`_in` was its only user), drop it from the `predicates` import. Change nothing else.
+
+*Gate (per task):*
+```
+uv run pytest -q tests/test_semantics_registers.py tests/test_semantics_parity.py \
+  tests/test_semantics_basis.py tests/test_semantic_gate.py tests/test_semantic_interface.py \
+  tests/test_semantics_project_phrases.py tests/test_semantics_spelled_multiplier.py
+```
+(848 at baseline; the membership subset is `-k "character or without or transforms or containing"`, 27 tests.)
+
+*Done when:* `membership.py` holds `_in`; `operators` no longer defines it, imports `membership`, and
+`OPERATIONS["IN"]` is `membership._in`; the gate passes unchanged; only the two code paths changed.
+
+### Task M2 — the membership module owns its formalize rendering
+
+The `Membership` branch of `emit._part` moves into `membership.py` as `render_membership(part, negated,
+render_term)`, taking the shared term renderer as an argument (as C3 did); `emit._part` delegates.
+
+*Worker writes:* edits to `semantics/membership.py` and `semantics/emit.py`.
+
+*Into `membership.py`:*
+```python
+def render_membership(part, negated, render_term):
+    """A Membership as Python: ``element in collection`` / ``element not in collection``; inside iff
+    (sign > 0) != negated. render_term is the shared term renderer."""
+    inside = (part.sign > 0) != negated
+    return f"{render_term(part.element)} {'in' if inside else 'not in'} {render_term(part.collection)}"
+```
+*Edit `emit._part`:* replace the `Membership` branch body (the `inside = (part.sign > 0) != negated` line and
+the `return f"{python(part.element)} ..."`) with `return membership.render_membership(part, negated, python)`;
+add `from uroboros.semantics import membership`; keep the `isinstance(part, Membership)` dispatch and the
+`Membership` import. Change nothing else.
+
+*Gate:* the same semantics set as M1. *Done when:* `membership.render_membership` renders byte-identically to
+the old branch; `emit._part` delegates; the gate is unchanged; two code paths changed.
+
+### Gate (the end role) — nothing to move
+
+As for comparison: a `Membership` is decided by the shared chassis (`claims._held` → a relation string →
+`emit._relation`/`_condition` → the sandbox and `premises._relations_say`), all general. Nothing
+membership-specific lives in `premises`/`entail` to move; `entail`'s own `in`/`not_in` means "a value among a
+tuple of constants", which the base never maps `Membership` to.
+
+## The remaining elements
+
+Comparison (the pilot) and membership have their sections above. Still to author, each from its own grounding,
+on the same template — the contained reader-side ones next, then the entangled, then the new element last:
+
+- **Property** (`refuses`/type assertions — `TypeAssertion`) and **quantification** (`any` over lines —
+  `Quantified`): contained reader-side elements, expected to mirror the membership shape (a read-builder move,
+  a formalize-render move, the shared gate).
+- **Arithmetic** (`PLUS`/`MINUS`/… , `SUM`, `ROUND` — `Arithmetic`): entangled, because the shared term
+  renderer `emit.python` dispatches into its rendering (`_rounding`/`_bounds`/`_normal`/…); its split needs
+  care and is grounded when reached.
+- **Outcome and refusal** (return a value / raise): the most cross-cutting element — its result-form string
+  `returns:<repr>`/`raises:<Name>` is handled inline in ~a dozen reader and harness sites with no shared
+  constant, and it is duplicated in the legacy `brief.py`. First brick is a shared home for the result-form;
+  its gate must name the tests that actually exercise the touched `premises` functions, not `tests/detective`
+  (no pins there). Grounding: `/tmp/uro_extract/ground/outcome-refusal.md`.
+- **Obligation** (the deontic *must* / *must not*): new to the base, built out last, of the same three-role
+  shape.
