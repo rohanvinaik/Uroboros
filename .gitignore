@@ -7,3 +7,7 @@ __pycache__/
 .pytest_cache/
 .lintgate/
 .DS_Store
+
+# Claude Code: per-task build worktrees and local settings — never committed
+.claude/worktrees/
+.claude/settings.local.json

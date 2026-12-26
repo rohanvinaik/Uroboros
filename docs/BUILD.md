@@ -230,11 +230,63 @@ unresolved. (Confirmed 2026-12-26: a characterization kill is "the code's curren
 `unresolved` region (characterization-pinned and survivors distinguished by `pinned_by`); `_dof_class`
 converged two-sign; `tests/test_dof.py` green. (The section gate is the lead's.)
 
-### A4 — the region diagnosis (`harness/regions.py::diagnose`) — scoped
+### A4 — the region diagnosis (`harness/regions.py::diagnose`)
 
-From the residual and discharge data, place obligations in I ⊆ J ⊆ L ⊆ R ⊆ P and report the I-relative
-decomposition [SRC: SW §10, §12]; an unestablished membership stays unresolved; the escalation routing is an
-`[ADD]` use of the regions (ARCHITECTURE §6.2). Scoped to the A1 bar after the pilot.
+**Goal.** Place a function's obligations in the SW nesting `I ⊆ J ⊆ L ⊆ R ⊆ P` and name the three actionable
+survivor residuals — which to keep searching, which need a better instrument, which need the person — and the
+I-relative decomposition. The regions are a measurement off the payload + residual; the per-region *routing*
+is an `[ADD]` use of them (the paper states the regions and the identity, not the routing rule).
+
+**The mapping** (Detective survivor class → SW region), traced to the class meanings (grounding §2) and the
+region meanings (SW §10, §12):
+- `P` = the universe (all `mutation_dims`); `J` = killed (universe − survivors).
+- `L∖J` = `killable` survivors (a witness was found — killable within budget: a *search* shortfall).
+- `R∖L` = `crash_only` / `history_dependent` / `step_budget_divergent` / `unclassified` survivors
+  (record-distinguishable or blocked, but not a plain value-kill: an *instrument/budget* gap).
+- `P∖R` = `candidate_equivalent` survivors (no witness after search — not distinguishable by the searched
+  record: *needs new admissible evidence*, i.e. the person).
+- `proven_equivalent` survivors are resolved (a proven equivalence — no obligation), counted apart.
+- `I` = the initially-split count = `universe_size − initial_survivors` (pre-existing pins; the payload names
+  only the count, so `I` is an int, not an id-set). For clamp, `0`.
+
+**Files.** New `uroboros/harness/regions.py`; new `tests/test_regions.py`. Reuses the A1 fixtures; consumes
+`TwoSignResidual` (A1).
+
+**Interface (frozen, in the module docstring).**
+- `@dataclass(frozen=True) class Regions: universe: tuple[str, ...]; killed: tuple[str, ...]; search_shortfall: tuple[str, ...]; instrument_gap: tuple[str, ...]; needs_evidence: tuple[str, ...]; proven_equivalent: tuple[str, ...]; initially_split: int` — the three actionable residuals are `search_shortfall` (L∖J), `instrument_gap` (R∖L), `needs_evidence` (P∖R); `killed` is J; `universe` is P.
+- `def diagnose(payload: dict, residual: TwoSignResidual) -> Regions` — payload-first (import `TwoSignResidual` from `uroboros.harness.residual`).
+- `def decomposition(r: Regions) -> dict` — the I-relative counts `{"solve": |P∖I|, "ind": |L∖I|, "blocked": |R∖L|, "ext": |P∖R|}`, with the identity `solve == ind + blocked + ext` [SRC: SW §12 `I_solve = I_ind + I_blocked + I_ext`]; uniform weight (counts).
+
+**Behavior, every branch.**
+- `_region_of(verdict_class: str) -> str` (pure `str → str`): `"search_shortfall"` for `killable`;
+  `"instrument_gap"` for `crash_only`/`history_dependent`/`step_budget_divergent`/`unclassified`;
+  `"needs_evidence"` for `candidate_equivalent`; `"proven_equivalent"` for `proven_equivalent`. A class outside
+  those raises `KeyError`.
+- `diagnose(payload, residual)` (thin shell, hand-tested):
+  - if `residual.standing == "unparsed"` → `Regions((), (), (), (), (), (), 0)`.
+  - `universe = residual.universe`; `survivor_ids = {s.mutant_id for s in residual.survivors}`;
+    `killed = tuple(d for d in universe if d not in survivor_ids)`.
+  - bucket each `s` in `residual.survivors` by `_region_of(s.verdict_class)` into the four residual tuples,
+    preserving `residual.survivors` order.
+  - `initial = payload.get("initial_survivors")`; `initially_split = max(0, len(universe) - initial) if isinstance(initial, int) and not isinstance(initial, bool) else 0`.
+  - return `Regions(universe, killed, search_shortfall, instrument_gap, needs_evidence, proven_equivalent, initially_split)`.
+- `decomposition(r)`: `solve = len(r.universe) - r.initially_split`; `blocked = len(r.instrument_gap)`;
+  `ext = len(r.needs_evidence)`; `ind = solve - blocked - ext`; return the four. (Identity holds by construction:
+  `P∖I = (L∖I) ⊎ (R∖L) ⊎ (P∖R)`.)
+
+**Pinned at write time.** `_region_of` is a pure `str → str` decision → converge two-sign
+(`converge --two-sign --deadline 120`, `python -m Detective`, main-checkout venv, worktree-root first on
+`PYTHONPATH`). `diagnose` and `decomposition` are thin shells → hand-tested.
+
+**Tests (inputs → expected).**
+- real clamp: `r = residual(clamp_converge, clamp_certs, "clamp.py::clamp")`; `d = diagnose(clamp_converge, r)` → `len(d.killed) == 27`, `d.needs_evidence == ("BOUNDARY_11afab2a",)`, `d.search_shortfall == ()`, `d.instrument_gap == ()`, `d.proven_equivalent == ()`, `d.initially_split == 0`, `len(d.universe) == 28`; `decomposition(d) == {"solve": 28, "ind": 27, "blocked": 0, "ext": 1}` and `solve == ind + blocked + ext`.
+- one survivor of each class (crafted inline, a residual with a killable / crash_only / candidate_equivalent / proven_equivalent survivor) → lands in `search_shortfall` / `instrument_gap` / `needs_evidence` / `proven_equivalent` respectively.
+- initially-split: a payload with `initial_survivors` less than `universe_size` → `initially_split == universe_size − initial_survivors`.
+- unparsed: an unparsed residual → `Regions((), (), (), (), (), (), 0)`.
+
+**Done when.** `diagnose` names the three actionable residuals and `decomposition` returns the four counts with
+the identity holding; `_region_of` converged two-sign; `tests/test_regions.py` green. (The section gate is the
+lead's.)
 
 ### A5 — remove the faked negative channel — scoped
 
