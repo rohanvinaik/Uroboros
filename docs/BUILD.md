@@ -356,28 +356,79 @@ existing entailed-fence case (where premises entail `none`/`const`/… ) is unch
 **Done when.** The two defects are fixed, every premise-entailed fence still emitted, the targeted suite green,
 and the full suite shows no new failures beyond the baseline (B1 is near-behavior-preserving).
 
-### B2 — the μ⁻ measurement run → the survivor set *(to be specced to the bar before dispatch)*
+### B2 — surface the μ⁻ survivors (wire `residual` into the line)
 
-**Intent.** Wire the real Wesker two-sign μ⁻ run (Form A, `MutationCategory.OUTPUT`, NS Def. 11.4) so the μ⁻
-family (NS Def. 11.8, typed by Fork 2 from observed returns, Def. 11.10) is generated and **run**, and the
-*surviving* perturbations are read into A1's `TwoSignResidual` as the triage universe. The candidate fences are
-thereby **measured** (which deviations the suite admits), not asserted — the step `_never` skips. [modules 1–2]
-*Depends on:* A (the residual parser) and the Detective/Wesker two-sign bridge; ground that bridge interface,
-then spec to the bar.
+**What's true (grounded 2026-12-26).** The two-sign converge already runs on every line (`daemon.drive`,
+`decisions.two_sign_argv`); its μ⁻ (`OUTPUT_`) survivors sit in each function's final converge payload on disk
+(`step_NN_converge.txt`). Nothing surfaces them: `completeness` keeps only `decision.state` counts, and
+`residual.residual` (A1) has no non-test caller (Serena-confirmed). Detective's `converge` writes each
+function's standing to `tests/detective/certificates.json` in the workspace, so the cert store `residual` needs
+is populated by the time `completeness_map` runs. So B2 is wiring the measurement layer to surface the
+survivors, not driving a run that isn't happening.
 
-**Carry-forward from B1 (Rohan 2026-12-26).** B2 must let the verdict distinguish a negative channel that was
-*measured and found empty* (the μ⁻ run left no surviving fence — an admissible, complete contract) from one
-*not yet run* (`missing_negative`). Until B2, a fenceless auto-derived contract is honestly `missing_negative`;
-that is the interim, not the end state. Whether this is settled in `contract_verdict`, the `intent_test` schema,
-or a named abstention finding is B2's to decide against the grounded bridge.
+**Goal.** Surface each function's μ⁻ survivor set in `line.json` as the triage universe (for B3), by wiring
+A1's `residual.residual` into the line. Report-only: no contract change, no verdict change.
+
+**Files.** `uroboros/harness/line.py` (`completeness`, `completeness_map`). Only read, unchanged:
+`residual.residual`, `contract._step_payloads`, `contract.detective_targets`, `detective._json_file`.
+
+**Where & how.** `completeness_map` (`line.py:1137`) already reads each `(qualname, key)`'s final converge
+(`converges.get(key)[-1]`). Load the cert store once — `detective._json_file(workspace /
+"tests/detective/certificates.json")`, the accessor `detective.run` uses (`detective.py:319`); the worker
+confirms how `completeness_map`/`run_line` (`line.py:1816`) reaches the workspace root (via `run_line`'s
+`folder` / the target root) and threads the store in as a new parameter. For each `(qualname, key)`: when `key`
+is in the cert store, call `residual.residual(converge, certificates, key)` and project its `polarity ==
+"negative"` survivors; when `key` is absent, or `residual.residual` raises `KeyError`/`ValueError`
+(not-yet-certified, or cert/state mismatch), record a deferred marker and never crash the line.
+
+**Behavior, every branch.** `completeness` gains one entry, `negative_residual`:
+- settled two-sign converge + present cert → `{"standing": <residual.standing>, "survivors": [{"mutant_id", "verdict_class", "witness"}, ...]}`, the negative-polarity survivors in residual order (the triage universe);
+- not a settled two-sign run (residual standing `"unparsed"`) → `{"standing": "unparsed", "survivors": []}`;
+- `key` absent, or `residual.residual` raised → `{"standing": "deferred", "survivors": []}`.
+`completeness_map` threads the cert store to `completeness` and surfaces `negative_residual` per qualname
+(→ `result["completeness"]` → `line.json`). Every existing field (`behaviours`, `pinned_by_*`, `residual`
+counts, `open_questions`) is unchanged.
+
+**Pinned at write time.** None new. `residual.residual` is already pinned two-sign (A1); `completeness`/
+`completeness_map` are impure (read payloads/files) and the negative-survivor projection is a thin filter on an
+already-pinned parser — hand-tested, no converge.
+
+**Tests** (the line test module; reuse `tests/fixtures/twosign/`).
+- A converge payload with a known `OUTPUT_` survivor + its matching cert → `completeness(...)["negative_residual"]["survivors"]` contains it with `verdict_class` and `witness`; a positive-only converge → empty `survivors`.
+- A non-two-sign / no-`decision.state` payload → `standing "unparsed"`, empty survivors.
+- A `key` absent from the cert store, and a cert whose `modulo` disagrees with `decision.state` (the `residual` `ValueError`) → `standing "deferred"`, empty survivors, no exception out of `completeness`.
+- Every pre-existing `completeness`/`completeness_map` assertion still passes (additive field).
+
+**Done when.** `line.json`'s completeness carries each function's μ⁻ survivor set (negative-polarity, with
+`verdict_class` + `witness`) via `residual.residual`, degrading to `unparsed`/`deferred` without crashing; the
+counts and all other fields unchanged; the targeted suite green; the full suite shows no new failures (additive).
 
 ### B3 — the triage surface *(to be specced to the bar before dispatch)*
 
-**Intent.** The person dispositions the surviving candidates (NS Def. 12.1): `valid/equivalent` (a `flag`,
-admissible — this is the over-specification guard of §4, where "free above X" is kept from hardening into
-"never charge above X") versus `invalid` (a fence). An un-triaged survivor stays `candidate — UNPROVEN`; idiom
-may propose a partition but never gates (Prop. 12.4); a confirmed fence becomes a negative intent test. [module
-4] *Depends on:* B2 (the survivor set); spec to the bar then.
+**Intent.** Over B2's μ⁻ survivor set, the **person** dispositions each survivor (NS Def. 12.1):
+`valid/equivalent` (admissible — the over-specification guard of §4, where "free above X" is kept from
+hardening into "never charge above X") vs `invalid` (a fence); un-triaged stays `candidate — UNPROVEN`; idiom
+proposes, never gates (Prop. 12.4). **Extend the `taste_run` pattern** (`taste_run.py`: a typed disposition +
+reason, under an independent *person* identity via `premises.independence`, recorded and read back) over a μ⁻
+*mutant*. **Route to existing mechanisms:** `valid/equivalent` → `detective flag <OUTPUT_id>` (its
+`flag_id_admission` accepts `OUTPUT_` ids → the certificate `modulo`); `invalid` → a μ⁻-triage answer that feeds
+B4. *Depends on:* B2. *To ground before speccing:* that `detective flag` marks a μ⁻ *mutant* equivalent (not
+only a `--style` region). Then spec to the bar.
+
+### B4 — the re-confirmed write-back, closing the loop *(to be specced to the bar before dispatch)*
+
+**Intent.** Extend `answer.apply_answers` (`answer.py:359` — the one confirmed, digest-pinned,
+independence-guarded contract-change) with a new μ⁻-triage `kind` in the closed `uroboros.questions/1` /
+`answers/1` vocabularies (`TAKES`): an `invalid`-triaged survivor becomes an authored `OUTPUT` fence written
+into `intent_test` (where `_flat_scope` re-splits it to `must_never`), under the existing confirmer /
+`digest_mismatch` / `premises:not_independent` guard. Add the `negative_measured` marker (policy_id +
+function_basis + survivor count) on the node, threaded through `_reseat`/`_flat_scope`. Resolve the
+finalize-before-run ordering with the **negative-pending** `finalize` state so `_function_verdict` /
+`contract_verdict` admits a contract whose fences are authored (complete) **or** whose marker records μ⁻ ran
+with no surviving fence (measured-empty, complete), refusing only a genuinely unmeasured / positive-less one
+(the measured-empty-vs-not-run distinction, ruling 2026-12-26). This is the write-back that closes the loop.
+*Depends on:* B3. *To ground before speccing:* the exact `apply_answers`/`_apply` extension point, the `TAKES`
+vocabulary, and the `_reseat`/`_flat_scope` threading. Then spec to the bar.
 
 ## Status
 
