@@ -1277,7 +1277,8 @@ def _never(taught: dict, compiled: dict) -> list:
     if filled:
         line("empty", filled)
     for relation in _properties(compiled):
-        if "result_type" in relation or "isinstance" in {n.id for n in ast.walk(ast.parse(relation["holds"], mode="eval")) if isinstance(n, ast.Name)}:
+        subjects = [n.args[0] for n in ast.walk(ast.parse(relation["holds"], mode="eval")) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "isinstance" and n.args]
+        if "result_type" in relation or any(isinstance(s, ast.Name) and s.id == "result" for s in subjects):
             cases = next((t["cases"] for t in taught["tests"] if t["premise"] == relation["id"]), [])
             if cases:
                 line("type", cases, f"{relation['id']}: {relation['clause']}"[:200])
@@ -1324,6 +1325,6 @@ def operations(contract: dict, qualname: str, taught: dict | None = None, eng: d
     compiled = premises.compile_premises(contract, qualname)
     covers = _covers(taught, compiled)
     never = _never(taught, compiled)
-    if not covers or not never:
+    if not covers:
         return NOTHING, {}
     return OK, {"covers": covers, "never": never}

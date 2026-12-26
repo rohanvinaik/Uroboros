@@ -331,6 +331,35 @@ def test_never_lines_follow_the_values_the_premises_decide():
     assert "neg" not in operators("age-bands.form.json", "age_band")
 
 
+# A type claim on an input argument says nothing of the result's type; the same claim on ``result`` does.
+INPUT_TYPED = {"status": "proposed", "inputs": {"age": "int"}, "relations": [{"id": "age_is_int", "when": [], "holds": "raised is not None or isinstance(age, int)", "clause": "the age is an int"}]}
+RESULT_TYPED = {"status": "proposed", "inputs": {"age": "int"}, "relations": [{"id": "band_is_str", "when": [], "holds": "raised is not None or isinstance(result, str)", "clause": "the band is a str"}]}
+ALWAYS = {"status": "proposed", "inputs": {"age": "int"}, "relations": [{"id": "always", "when": [], "holds": "True", "clause": "always"}]}
+
+
+def test_an_isinstance_on_an_input_emits_no_result_type_fence():
+    """The claim is tested at its points, but it is a claim about the input, so no ``type`` line states the result's type."""
+    built = with_premises("age-bands.form.json", "age_band", INPUT_TYPED)
+    assert [t for t in teaching.derive(built, "age_band")["tests"] if t["premise"] == "age_is_int" and t["cases"]]
+    code, lines = teaching.operations(built, "age_band")
+    assert code == teaching.OK and [n for n in lines["never"] if n["operator"] == "type"] == []
+
+
+def test_an_isinstance_on_the_result_still_emits_its_result_type_fence():
+    code, lines = teaching.operations(with_premises("age-bands.form.json", "age_band", RESULT_TYPED), "age_band")
+    assert code == teaching.OK and [n["subject"] for n in lines["never"] if n["operator"] == "type"] == ["band_is_str: the band is a str"]
+
+
+def test_covers_with_an_empty_never_is_ok_abstention_not_the_nothing_code():
+    """Coverage with no premise-entailed fence is principled abstention on the negative: ``operations`` returns it as ok."""
+    code, lines = teaching.operations(with_premises("ranges.form.json", "merge_ranges", CLOSED_RANGES), "merge_ranges")
+    assert code == teaching.OK and lines["covers"] and lines["never"] == [] and set(lines) == {"covers", "never"}
+
+
+def test_no_cover_is_the_nothing_code_with_no_lines():
+    assert teaching.operations(with_premises("age-bands.form.json", "age_band", ALWAYS), "age_band") == (teaching.NOTHING, {})
+
+
 # ── The closure: outside its refusals, a function stated by relations returns ────────────────────────────────────
 
 CLOSED_RANGES = {
