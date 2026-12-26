@@ -304,6 +304,17 @@ no surviving fence) is admissible as a *complete* contract — as against `missi
 run — is **carried to B2**, not resolved in B1. The interim stands: a fenceless auto-derived contract is
 honestly `missing_negative` until the μ⁻ run exists.
 
+**The two-sign loop must CLOSE — the write-back path is required (2026-12-26).** "Yeah, we need the write-back
+path. This unclosed loop was the prior agent fucking up the design, that's not workable, need to add that in as
+the spec/build." Grounding found the pipeline freezes the contract at `finalize` (`contract_verdict` at
+`authoring.py:410`, before any converge) and never lets the μ⁻ measurement revise it (`run_line(revise=None)`;
+only `with_derived` feedback), so the two-sign loop does **not** close: the μ⁻ run measures against a frozen
+contract, its surviving fences cannot enter it, and a "μ⁻ ran, no surviving fence" state is unreachable (the
+fenceless contract was already refused at finalize). That unclosed loop was the prior build's design failure and
+is not workable. The apparatus must close the loop as spec and build: a positive-authored contract → the μ⁻ run
+→ the triage of its survivors → a **re-confirmed write-back** of the authored fences (and the measured-empty
+marker) into the contract, with the finalize-before-run ordering resolved. Not report-only.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,
