@@ -24,6 +24,11 @@ itself the proof — and only the certificates keep the papers' honest decidabil
   code, so exit codes are only real under `-m`; `--deadline 120`, never raised. Detective's minimization may
   find the hand-written tests are the minimal cover and keep no generated suite — that is fine, and a hand test
   it calls redundant is never deleted (a kill matrix cannot see what a test was written to mean).
+  **Converge the pure decision UNWIRED** — before its shell calls it and before the shell's tests exist, or
+  scope the converge's collection to the decision's OWN pin test only. If the shell (and the shell's tests)
+  already reach the decision, the converge traces that whole integration suite and the reproducibility phase
+  blows the budget: that is the "run wrong" a 120 s CUT reports (A4's `_region_of` cut this way). On a CUT,
+  re-converge the decision isolated against its own test; never raise the deadline.
 - **Worktree venv (not `uv`).** A task worktree cannot run `uv sync`/`uv run`: `pyproject`'s
   `[tool.uv.sources]` points Detective and Wesker at `../Detective`/`../Wesker`, which do not resolve beside
   `.claude/worktrees/<name>`. Use the main checkout's venv — `/Users/rohanvinaik/tools/Uroboros/.venv/bin/python`.
@@ -270,9 +275,8 @@ region meanings (SW §10, §12):
     preserving `residual.survivors` order.
   - `initial = payload.get("initial_survivors")`; `initially_split = max(0, len(universe) - initial) if isinstance(initial, int) and not isinstance(initial, bool) else 0`.
   - return `Regions(universe, killed, search_shortfall, instrument_gap, needs_evidence, proven_equivalent, initially_split)`.
-- `decomposition(r)`: `solve = len(r.universe) - r.initially_split`; `blocked = len(r.instrument_gap)`;
-  `ext = len(r.needs_evidence)`; `ind = solve - blocked - ext`; return the four. (Identity holds by construction:
-  `P∖I = (L∖I) ⊎ (R∖L) ⊎ (P∖R)`.)
+- `decomposition(r)`: `solve = len(r.universe) - len(r.proven_equivalent) - r.initially_split` (P excludes
+  proven-equivalent survivors — a proven equivalence is no obligation, SW §13); `ind = len(r.killed) + len(r.search_shortfall) - r.initially_split` (L∖I); `blocked = len(r.instrument_gap)` (R∖L); `ext = len(r.needs_evidence)` (P∖R). The identity `solve == ind + blocked + ext` then holds because the *obligations* `P = killed ⊎ search_shortfall ⊎ instrument_gap ⊎ needs_evidence` (proven-equivalent excluded). Do NOT compute `ind` as `solve − blocked − ext` — that absorbs a proven survivor into `ind`.
 
 **Pinned at write time.** `_region_of` is a pure `str → str` decision → converge two-sign
 (`converge --two-sign --deadline 120`, `python -m Detective`, main-checkout venv, worktree-root first on
@@ -282,6 +286,7 @@ region meanings (SW §10, §12):
 - real clamp: `r = residual(clamp_converge, clamp_certs, "clamp.py::clamp")`; `d = diagnose(clamp_converge, r)` → `len(d.killed) == 27`, `d.needs_evidence == ("BOUNDARY_11afab2a",)`, `d.search_shortfall == ()`, `d.instrument_gap == ()`, `d.proven_equivalent == ()`, `d.initially_split == 0`, `len(d.universe) == 28`; `decomposition(d) == {"solve": 28, "ind": 27, "blocked": 0, "ext": 1}` and `solve == ind + blocked + ext`.
 - one survivor of each class (crafted inline, a residual with a killable / crash_only / candidate_equivalent / proven_equivalent survivor) → lands in `search_shortfall` / `instrument_gap` / `needs_evidence` / `proven_equivalent` respectively.
 - initially-split: a payload with `initial_survivors` less than `universe_size` → `initially_split == universe_size − initial_survivors`.
+- proven excluded (catches the absorb-bug): a residual with one `killed` dim, one `killable` survivor, one `proven_equivalent` survivor, no `initial_survivors` → `decomposition(d) == {"solve": 2, "ind": 2, "blocked": 0, "ext": 0}` (the proven survivor is in neither `solve` nor `ind`).
 - unparsed: an unparsed residual → `Regions((), (), (), (), (), (), 0)`.
 
 **Done when.** `diagnose` names the three actionable residuals and `decomposition` returns the four counts with
