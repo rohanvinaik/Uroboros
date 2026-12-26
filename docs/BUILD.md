@@ -26,8 +26,13 @@ itself the proof — and only the certificates keep the papers' honest decidabil
   it calls redundant is never deleted (a kill matrix cannot see what a test was written to mean).
 - **Worktree venv (not `uv`).** A task worktree cannot run `uv sync`/`uv run`: `pyproject`'s
   `[tool.uv.sources]` points Detective and Wesker at `../Detective`/`../Wesker`, which do not resolve beside
-  `.claude/worktrees/<name>`. Use the main checkout's venv — `/Users/rohanvinaik/tools/Uroboros/.venv/bin/python`,
-  with `PYTHONPATH=$HOME/tools/Detective:$HOME/tools/Wesker` for Detective.
+  `.claude/worktrees/<name>`. Use the main checkout's venv — `/Users/rohanvinaik/tools/Uroboros/.venv/bin/python`.
+  **Put the worktree root first on `PYTHONPATH`** for Detective —
+  `PYTHONPATH=<worktree>:$HOME/tools/Detective:$HOME/tools/Wesker` — or Detective traces the *main* checkout's
+  copy of an edited module (A2's `regime` exited 2 reporting the main-checkout file); trust a converge only
+  after `regime` prints the target importing as the worktree's file, per the machine's worktree rule. Pyright
+  in a worktree likewise resolves an edited module's new symbols against the main checkout (an editable
+  install), so a "unknown import symbol" there is a merge-cleared false positive, not a defect.
 - **One task, one worker, lead commits.** A worker builds exactly the files a task names and nothing else; it
   does not edit the spec and does not commit. The lead reviews the diff, runs the gate, arbitrates the
   cross-review against the brief, and commits — one commit per task on `main`.
@@ -209,7 +214,10 @@ deleting (Serena). Scoped to the A1 bar after the pilot.
 
 The architecture is revised and verified against the papers; the staged chain above matches it.
 
-**A1 is built and merged** (`2fe5571b`): `harness/residual.py` parses a two-sign `converge` payload into the
-typed `TwoSignResidual`, 13 tests, both pure decisions pinned two-sign (policy `10+neg`). The pilot calibrated
-the bar and the method — the three corrections above (two-sign pins, `python -m Detective`, the main-venv
-worktree rule) came out of it. Next: spec A2 (the σ̂ reading) to this bar and build it; then A3–A5.
+**A1 and A2 are built and merged.** A1 (`2fe5571b`): `harness/residual.py` → the typed `TwoSignResidual`, 13
+tests, pins two-sign. A2 (`d3341a18`): `harness/sigma.py::reading` → the gated σ̂ with the `UNPROVEN` channel
+beside it, 10 tests, `_sigma_gate` pinned two-sign. The pilot (A1) and A2 calibrated the bar and the method —
+the corrections above (two-sign pins, `python -m Detective`, main-venv worktrees, and the worktree-root
+`PYTHONPATH`) came out of them. Next: A3 (the DOF ternary + resolution status), which brings in the
+discharge data to split the universe into enforced +/− and open-unresolved; then A4, A5, and the Stage-A
+section gate.
