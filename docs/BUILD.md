@@ -147,12 +147,44 @@ verdict_class, witness and resolution as specified; the unclassified regression 
 `_verdict_class` are converged; the targeted suite (`tests/test_residual.py`) is green and the section gate
 (full fast suite) shows no new failures versus baseline.
 
-### A2 — the σ̂ reading (`harness/sigma.py::reading`) — scoped
+### A2 — the σ̂ reading (`harness/sigma.py::reading`)
 
-σ̂ = `payload["minimal_test_count"]` **gated on `payload["cover_standing"] == "full_matrix"`** (else `None`
-with a reason), fixing `sigma._count`'s acceptance of any int [SRC: grounding §2 "Detective emits `None` when
-`cover_standing != full_matrix`"]; the `UNPROVEN` channel = the `candidate_equivalent` count, reported beside
-σ̂, never folded in; no `floor`/`ceiling`/range field (ARCHITECTURE §2). Specced to the A1 bar after the pilot.
+**Goal.** From a real two-sign `converge` payload and its A1 residual, produce the σ̂ reading: the greedy
+minimal-cover size, **gated on `cover_standing`**, with the `UNPROVEN` candidate count reported *beside* it and
+never folded in. No `floor`/`ceiling`/range field — σ is a number for a fixed problem (ARCHITECTURE §2).
+
+**Files.** `uroboros/harness/sigma.py` — ADD `reading` and `_sigma_gate`; leave the existing
+`measure`/`_count`/`_only_these_left` in place (that is the old σ path, rewired and removed by a later task, not
+A2). New `tests/test_sigma_reading.py`. Reuses the A1 fixtures `tests/fixtures/twosign/`.
+
+**Interface (frozen, in the `reading` docstring).**
+- `@dataclass(frozen=True) class SigmaReading: sigma_hat: int | None; unproven: int; why: str`.
+- `def reading(payload: dict, residual: TwoSignResidual) -> SigmaReading` (import `TwoSignResidual` from `uroboros.harness.residual`).
+
+**Behavior, every branch.**
+- `_sigma_gate(cover_standing: str | None, has_count: bool) -> str` (pure `(str|None, bool) → str`): `"full_matrix"` if `cover_standing == "full_matrix"` and `has_count`; `"no_count"` if `cover_standing == "full_matrix"` and not `has_count`; `"unparsed"` if `cover_standing` is `None` or `""`; else `"partial_cover"`.
+- `reading(payload, residual)` (thin shell, hand-tested):
+  - if `residual.standing == "unparsed"` → `SigmaReading(None, 0, "unparsed")`.
+  - `cover_standing = payload.get("cover_standing")`; `raw = payload.get("minimal_test_count")`; `has_count = isinstance(raw, int) and not isinstance(raw, bool)`.
+  - `code = _sigma_gate(cover_standing, has_count)`.
+  - `sigma_hat = raw if code == "full_matrix" else None` — σ̂ is trusted **only** on a full-matrix cover [SRC: grounding §2 — Detective emits `minimal_test_count` `None` unless `cover_standing == "full_matrix"`; the old `sigma._count` wrongly accepted any int].
+  - `unproven = sum(1 for s in residual.survivors if s.verdict_class == "candidate_equivalent")` — the `UNPROVEN` channel (ARCHITECTURE §2).
+  - `why = code` except `"partial_cover"` → `f"partial_cover:{cover_standing}"`.
+  - return `SigmaReading(sigma_hat, unproven, why)`. **Never** `sigma_hat + unproven`, and no range field.
+
+**Pinned at write time.** `_sigma_gate` is a pure `(str|None, bool) → str` decision → converge two-sign
+(`converge --two-sign --deadline 120`, `python -m Detective`, main-checkout venv). `reading` is a thin shell →
+hand-tested.
+
+**Tests (inputs → expected).**
+- real converge: `r = residual(clamp_converge, clamp_certs, "clamp.py::clamp")`; `reading(clamp_converge, r)` → `SigmaReading(sigma_hat=3, unproven=1, why="full_matrix")` [SRC: fixture — `minimal_test_count` 3, `cover_standing` "full_matrix", one `candidate_equivalent`].
+- never folded: for that case assert `reading(...).sigma_hat == 3` and `.unproven == 1` are separate (σ̂ is not 4).
+- partial cover (crafted): a payload with `cover_standing == "first_killer"`, `minimal_test_count == 5`, and a residual over it → `sigma_hat is None`, `why == "partial_cover:first_killer"`.
+- no count (crafted): `cover_standing == "full_matrix"`, `minimal_test_count` absent/`None` → `sigma_hat is None`, `why == "no_count"`.
+- unparsed: a residual with `standing == "unparsed"` → `SigmaReading(None, 0, "unparsed")`.
+
+**Done when.** `reading` returns the gated σ̂ and the `UNPROVEN` count as separate fields, with no range field;
+`_sigma_gate` is converged two-sign; `tests/test_sigma_reading.py` is green. (The section gate is the lead's.)
 
 ### A3 — the DOF ternary + resolution status (`harness/dof.py::classify`) — scoped
 
