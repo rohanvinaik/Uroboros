@@ -276,6 +276,26 @@ ternary, the region diagnosis), and the `teaching._never` retirement is **moved 
 where the fake is removed and the real μ⁻ residual is wired into the contract's negative obligations in one
 coherent change.
 
+**`teaching._never` is the mechanizable μ⁻, not a fake — the "retire" task is cancelled (2026-12-26, corrects
+the entry above).** "Approved, continue." A re-grounding of the Negative Specification paper and an independent
+Codex-Sol consult (sealed: the paper + the architecture + the code, no lead framing) overturned the prior
+entry's premise. `teaching._never` is **not** the channel collapse §3 was said to forbid. NS Def. 11.8/11.10
+generate the μ⁻ fence family (`none`/`const`/`id`/`abs`/`neg`/`empty`/`type`…) mechanically — Fork 1 universal,
+Fork 2 typed from observed returns — and Remark 11.9b records that the universal family *is* extreme mutation,
+established practice; §5 isolation is an existence witness of non-redundancy, never a bar on *generating*
+fences. Rohan's correction: "I don't think negative specification is *entirely* unmechanizable, the thesis lays
+it out in more detail." The consult sharpened it: `_never` emits fence *names* from the premises and never runs
+a perturbation, so it is a premise-*entailment* compiler (its entailed exclusions carry zero information
+conditional on the premises, §5), not the μ⁻ measurement. The negative *channel* is the μ⁻ *run* plus the
+*triage* (Def. 12.1), where the over-specification guard lives — a surviving candidate marked `valid/equivalent`
+keeps "free above X" from hardening into "never charge above X," not a per-fence confirmation step. μ⁻ is a new
+kind of *probe*, not a new source of *intent*; the divide-by-zero isolation witness is a *construct-dependent*
+probe (the denominator is in the implementation, observed as an exception) and is named as such — the
+general-case narrowing of isolation stays rejected. So the "retire `teaching._never`" task is **cancelled**;
+ARCHITECTURE §3/§4/§8 corrected; Stage B re-specced as B1 (clean the compiler: the `type` branch must not fire
+on an input `isinstance`, and `operations()` must not conflate an empty `never` with "derived nothing"), B2
+(the μ⁻ run → the survivor set), B3 (the triage).
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,

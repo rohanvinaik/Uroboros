@@ -69,13 +69,13 @@ compute contract-relative adequacy yet — that needs the authored-admissible se
 (B) and triage (C); Stage A produces the measurement those stages judge against. *Depends on:* the real
 two-sign Detective/Wesker (grounded, `/tmp/uro_extract/ground/stage-a-twosign-interface.md`).
 
-### Stage B — positive-sign authoring, and retiring the faked negative channel (ARCHITECTURE §6.3, §3, §8)
+### Stage B — positive-sign authoring, and the real negative channel (ARCHITECTURE §6.3, §3, §4, §8)
 
-**Opens with the negative-channel refactor moved from A5:** remove `teaching._never`'s derivation of the
-`never` list from the positive premises and re-source the negative obligations from A1's real μ⁻ residual in
-one coherent change (the `intent_test` schema, `authoring`, the gate's `must_never`, and the ~6 test files
-churned once) — no broken interim. Then the brief becomes DOF⁺ — the grounded "returns y on x" requirements —
-through the existing semantic reader, demoted to one input of σ. The authored-admissible set `A` begins here.
+The brief becomes DOF⁺ — the grounded "returns y on x" requirements — through the existing semantic reader,
+demoted to one input of σ; the authored-admissible set `A` begins here. The negative channel is corrected to
+what the papers describe (grounding + consult, 2026-12-26): `teaching._never` is **not** a fake to retire — it
+is a compiler of the fences a confirmed premise *entails*, kept and cleaned (B1). The real negative
+*measurement* is the μ⁻ run (B2), and its surviving candidates are dispositioned by the triage (B3).
 *Depends on:* A (the residual).
 
 ### Stage C — triage and raising (ARCHITECTURE §6.4)
@@ -301,57 +301,77 @@ region meanings (SW §10, §12):
 the identity holding; `_region_of` converged two-sign; `tests/test_regions.py` green. (The section gate is the
 lead's.)
 
-### A5 — retire the faked negative channel — MOVED to the front of Stage B
+### A5 — CANCELLED (the "faked negative channel" was a misreading)
 
-Grounding (2026-12-26) showed `teaching._never` is not a leaf: it derives the μ⁻/OUTPUT `never` lines from the
-positive premises, and that `never` flows through `authoring` (which requires both signs and merges them,
-`authoring.py:393-399`), the `intent_test` schema (`never` required, `minItems: 1`, `contract.py:1746`), the
-re-split by `category == "OUTPUT"` (`contract.py:1955`), the gate's `must_never` (`contract.py:2791`), and ~6
-test files (`test_teaching`, `test_harness`, `test_harness_detective_phase`). Removing it is behavior-changing
-and empties the negative channel until the real μ⁻ residual (A1) is wired in — the authoring/triage of Stage
-B/C. So the retirement is **moved to the opening of Stage B**, where the fake is removed *and* the real μ⁻
-residual is wired into the contract's negative obligations in one coherent change — no broken interim, the
-plumbing and its tests churned once (Rohan 2026-12-26). Stage A closes at A1–A4 (the measurement layer).
+The task "retire `teaching._never`" is **cancelled**. Grounding the Negative Specification paper (NS Def.
+11.8/11.10, Remark 11.9b) and an independent consult (Codex Sol, 2026-12-26) showed `teaching._never` is not
+the channel collapse §3 was said to forbid: the μ⁻ family is *mechanically generated* (extreme mutation,
+established practice), and `_never` is a compiler of premise-*entailed* fences that simply never runs a
+perturbation. The negative channel is not a premise-read at all — it is the μ⁻ *run* plus the *triage*.
+ARCHITECTURE §3/§4/§8 are corrected accordingly, and the work is re-specced below as Stage B's **B1** (clean the
+compiler), **B2** (the μ⁻ run → the survivor set), **B3** (the triage) (`rulings.md`, 2026-12-26). Stage A
+closes at A1–A4 (the measurement layer), as built.
 
 ## Stage B — tasks
 
-### B1 — retire the faked negative channel (`teaching._never`)
+### B1 — clean the premise-entailment compiler (`teaching._never`)
 
-**Goal.** Remove the auto-derivation of the negative (OUTPUT/`never`) obligations from the *positive* premises
-(`teaching._never`). After B1 the positive-sign auto-derivation (`authoring`) yields positive obligations only;
-the negative sign is **authored** — the contract writer's / seat's form (`contract_schema`, where a human
-supplies `never`) or Stage C's triage of A1's μ⁻ residual — never auto-derived from the positive (ARCHITECTURE
-§3, §8; the channel collapse). An auto-derived contract is then honestly **`missing_negative`** until its
-fences are authored; the fake existed only to paper over that.
+**Goal.** `teaching._never` is **kept** and recast as what it is: a compiler of the fences a *confirmed premise
+entails* (ARCHITECTURE §8; the entailed exclusions carry zero information conditional on the premises, §5 — a
+consequence, not new intent). It is **not** retired, not removed. Fix its two defects; keep every entailed
+fence. B1 is near-behavior-preserving (it removes only spurious fences and distinguishes abstention from
+"nothing"), so it does **not** have the finalize-wide blast radius that removing `_never` would.
 
-**Scope — what changes, and what does NOT.** Changes: the *auto* path only — `teaching.operations`/`_never` and
-`authoring`. Unchanged (the *authored* negative channel and the shared plumbing, all correct): `contract_schema`
-(`contract.py:1708`, the seat/writer form — `never` stays `required`, a human authoring fences); the
-category re-split (`contract.py:1955`); `must_never` (`contract.py:2791`); and `contract_verdict`'s
-`missing_negative` check — these now yield empty / `missing_negative` for an auto-only contract, which is the
-honest state, not a regression.
+**The two defects (consult, 2026-12-26).**
+1. The `type` branch (`teaching.py:~1279-1283`) fires when `isinstance` appears *anywhere* in a property's
+   `holds` expression — including an `isinstance` on an **input** argument — so it can emit an `OUTPUT`/`type`
+   result-type fence with no premise about the *result's* type. Fix: emit the `type` fence only when the
+   relation constrains the **result** type (a `result_type`, or an `isinstance` whose subject is `result`),
+   never one whose subject is an input.
+2. `operations()` (`teaching.py:~1326-1329`) returns `NOTHING, {}` whenever `never` is empty — so a function
+   with positive coverage but no premise-*entailed* fence (principled abstention on the negative) is
+   indistinguishable from "derived nothing." Fix: return `OK, {"covers": covers, "never": never}` whenever
+   `covers` is non-empty (an empty `never` is abstention, a valid state); return `NOTHING, {}` only when
+   `not covers`.
 
-**Files.** `uroboros/harness/teaching.py` (remove `_never` and its use in `operations`); `uroboros/harness/authoring.py` (stop merging a derived `never`); and the tests that assert the *auto-derived* `never` (in `tests/test_teaching.py`, and any auto-built-`intent_test.never` / auto-`must_never` assertions in `tests/test_harness.py`, `tests/test_harness_detective_phase.py`). Inspect references first (Serena / grep) to separate auto-path assertions from authored-path ones.
+**Files.** `uroboros/harness/teaching.py` (`_never`, `operations`); `tests/test_teaching.py`. Inspect
+references first (grep) to confirm `_never`'s only caller is `operations` and the entailed-fence cases are left
+intact.
 
 **Behavior, every branch.**
-- `teaching.operations(contract, qualname, taught, eng)`: drop `never = _never(...)`; `covers = _covers(taught, compiled)`; `if not covers: return NOTHING, {}`; else `return OK, {"covers": covers}` — no `never` key, and the gate is only on the positive sign now (the negative is authored, not derived).
-- Delete `teaching._never` (only caller was `operations`); delete any now-dead helper it alone used.
-- `authoring` (around `:393`): on `status != "ok"` the residual message becomes "teaching did not cover the positive sign of intent"; `covers = coverage["covers"]` (no `+ coverage["never"]`); `node["intent_test"] = {"source": source, "covers": covers}` unchanged in shape.
-- Consequence (intended, not a regression): an auto-derived contract has no `OUTPUT` item, so the re-split gives `never == []`, `must_never == []`, and `contract_verdict` returns `missing_negative:polarity` — honest incompleteness until the fences are authored (seat) or triaged (Stage C).
+- `_never`: the `type`-line is appended only for a relation whose type claim is on `result` (not on an input);
+  all other fence lines (`none`, `const`, `id`, `abs`, `neg`, `±1`, `empty`, `true`/`false`/`not`) unchanged —
+  these are the premise-entailed candidates (NS Def. 11.8).
+- `operations()`: `covers = _covers(...)`; `never = _never(...)`; `if not covers: return NOTHING, {}`; else
+  `return OK, {"covers": covers, "never": never}` (empty `never` is kept, not coerced to `NOTHING`).
 
-**Pinned at write time.** None — B1 is a removal/rewire, not a new pure decision, so there is no Detective
-converge here; `operations` and `authoring` read contracts/premises and are hand-tested.
+**Pinned at write time.** None — B1 edits two existing impure functions (they read contracts/premises);
+hand-tested.
 
-**Tests.**
-- Update the *auto-derived-never* assertions: `tests/test_teaching.py`'s `operations(...)` cases now expect `("ok", {"covers": [...]})` with no `never` key (or `NOTHING, {}` when the positive sign is empty); any test that built an intent_test through `authoring` and asserted a derived `never`/`must_never` now expects it empty.
-- Keep the *authored-path* assertions unchanged: `contract_verdict`'s `missing_negative`/`missing_coverage`/`unknown_output_operator` (`test_harness:2047-2050`), and `contract_schema`'s `never`-required form.
-- Add: an auto-derived contract (from premises, no authored fences) → `contract_verdict(...) == "missing_negative:polarity"` (the honest post-fake state).
+**Tests.** A property with `isinstance` on an **input** emits no `type` fence; a result-type property still
+emits it. `operations()` with positive coverage and an empty `never` returns `("ok", {"covers": [...],
+"never": []})`, not `("teaching:nothing", {})`; with no coverage returns `("teaching:nothing", {})`. Every
+existing entailed-fence case (where premises entail `none`/`const`/… ) is unchanged.
 
-**Done when.** `teaching._never` is gone; `operations` returns `{covers}` only; `authoring` no longer merges a
-derived `never`; the auto path yields `missing_negative` honestly; the auto-never tests are updated and the
-authored-never tests still pass; the targeted suite is green and the section gate shows only the intended
-auto-path test changes, no other new failures. B1 is **behavior-changing** (not additive like A1–A4), so its
-gate is "the auto-path tests updated to the new behavior, all green; nothing else newly broken."
+**Done when.** The two defects are fixed, every premise-entailed fence still emitted, the targeted suite green,
+and the full suite shows no new failures beyond the baseline (B1 is near-behavior-preserving).
+
+### B2 — the μ⁻ measurement run → the survivor set *(to be specced to the bar before dispatch)*
+
+**Intent.** Wire the real Wesker two-sign μ⁻ run (Form A, `MutationCategory.OUTPUT`, NS Def. 11.4) so the μ⁻
+family (NS Def. 11.8, typed by Fork 2 from observed returns, Def. 11.10) is generated and **run**, and the
+*surviving* perturbations are read into A1's `TwoSignResidual` as the triage universe. The candidate fences are
+thereby **measured** (which deviations the suite admits), not asserted — the step `_never` skips. [modules 1–2]
+*Depends on:* A (the residual parser) and the Detective/Wesker two-sign bridge; ground that bridge interface,
+then spec to the bar.
+
+### B3 — the triage surface *(to be specced to the bar before dispatch)*
+
+**Intent.** The person dispositions the surviving candidates (NS Def. 12.1): `valid/equivalent` (a `flag`,
+admissible — this is the over-specification guard of §4, where "free above X" is kept from hardening into
+"never charge above X") versus `invalid` (a fence). An un-triaged survivor stays `candidate — UNPROVEN`; idiom
+may propose a partition but never gates (Prop. 12.4); a confirmed fence becomes a negative intent test. [module
+4] *Depends on:* B2 (the survivor set); spec to the bar then.
 
 ## Status
 
@@ -366,8 +386,11 @@ The architecture is revised and verified against the papers; the staged chain ab
 The pilot and these four calibrated the bar and the method: two-sign pins, `python -m Detective` (real exit
 codes), main-checkout venv in worktrees, worktree-root first on `PYTHONPATH`, converge-the-decision-unwired,
 and the **two-sign `--deadline 180`** (A4's `_region_of` needed it; the machine guard + `machine.md` +
-`detective-protocol.md` were updated and synced). **Stage A closes at A1–A4** (the measurement layer): the
-Stage-A section gate (full fast suite, baseline-diff) is running. The faked-channel retirement (`teaching._never`)
-is **moved to the opening of Stage B** — grounding showed it is entangled with the authoring/schema/gate
-plumbing, so the fake is removed and the real μ⁻ residual wired in together there, not as a standalone Stage-A
-task. Next (after the section gate): Stage B.
+`detective-protocol.md` were updated and synced). **Stage A is complete and section-gated at A1–A4** (full
+fast suite: only the two known environmental failures, nothing new).
+
+The "retire `teaching._never`" task (once A5, then B1) is **cancelled as a misreading** (grounding + Codex-Sol
+consult, 2026-12-26): `_never` is not a faked channel collapse but a compiler of premise-*entailed* fences that
+never runs a perturbation. ARCHITECTURE §3/§4/§8 are corrected. Stage B is re-specced: **B1** cleans that
+compiler (two defects, near-behavior-preserving — specced to the bar above); **B2** wires the real μ⁻ run →
+the survivor set; **B3** the triage. Next: B1.

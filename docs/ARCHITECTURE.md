@@ -75,13 +75,24 @@ forbidden output: an output operator p: R → R with footprint Mov(p) = {r : p(r
 The two signs are **information-theoretically isolated** — non-redundant — in the domain this apparatus works
 in: there exist equivalent construct choices (sem(c₁) ≡ sem(c₂), invisible to the positive channel) that differ
 in the negative channel (NS Thm 5.2, the `x + y` vs `(3x+3y)/3` divide-by-zero witness; the process-calculus
-form is may/must testing, provably incomparable). A general-case objection holds that for extensionally equal
-functions any fixed output operator agrees (p∘f₁ = p∘f₂), so isolation cannot be universal; that objection is
-theoretically valid but **unnecessary and invalid in the specific** — Python, coding, intent-from-code are
-typed, formal, bounded semantic domains, and the isolation is a genuine finding of generality given the
-qualifications that hold there (`rulings.md`, 2026-12-26). The claim is scoped to that domain; it is not
-weakened. Deriving one sign from the other collapses the two channels and discards the second measurement —
-the precise error the current base commits (`teaching._never` from the positive premises; see *The base*).
+form is may/must testing, provably incomparable). That witness is **construct-dependent** — the difference is a
+denominator in the *implementation*, observed as an exception, not a pure output-recoding `p∘f` — and is named
+as such, with its observation model, so it is not mistaken for a plain fixed-operator witness. A general-case
+objection holds that for extensionally equal functions any fixed output operator agrees (p∘f₁ = p∘f₂), so
+isolation cannot be universal; that objection is theoretically valid but **unnecessary and invalid in the
+specific** — Python, coding, intent-from-code are typed, formal, bounded semantic domains, and the isolation is
+a genuine finding of generality given the qualifications that hold there (`rulings.md`, 2026-12-26). The claim
+is scoped to that domain; it is not weakened.
+
+**μ⁻ is a new kind of probe, not a new source of intent** (`rulings.md`, 2026-12-26). Generating its candidate
+fences is mechanical and legitimate — the family is NS Def. 11.8's, typed by Forks 1/2 (Def. 11.10), and Remark
+11.9b records that the universal sub-family *is* extreme mutation, established practice; generation is **not**
+the channel collapse. What the negative channel must not do is *manufacture* intent: a μ⁻ perturbation is a
+candidate MUST-NOT, and where the record underdetermines whether a surviving candidate is forbidden or
+admissible, the teacher settles it (§4, the triage). The two policies contribute different obligations and one
+assertion may discharge both, counted once in σ̂ (§2). The current base's `teaching._never` is therefore **not**
+the collapse its earlier framing named: it reads confirmed premises and emits fence *names* without ever running
+a perturbation — a premise-entailment compiler, not the μ⁻ measurement (see *The base*).
 
 μ⁻'s family Π is indexed by codomain type, each perturbation fencing one MUST-NOT (NS §11.8): the universal
 sub-family (output must exist; must depend on the input; must be a non-trivial transform) and type-conditional
@@ -103,10 +114,13 @@ is admissible").
 **0 is principled abstention, and it is protected.** An unpinned behavior is one of two things: a required edge
 case not yet written — intent that *does* exist (free shipping exactly at the limit, the round-half break at
 0.5) — or a behavior deliberately left open, where pinning it is a **violation** ("free above X" licenses no
-fence "free from X to ∞, never charge again"). So the apparatus's default is **abstention**; a fence (−) is
-**authored, never inferred from the positive floor**, and **over-specification is a first-class failure**,
-guarded as hard as an unkilled mutant. That is also the second reason the faked `teaching._never` channel is
-wrong — it infers fences from the positive (`rulings.md`).
+fence "free from X to ∞, never charge again"). So the apparatus's default is **abstention**, and
+**over-specification is a first-class failure**, guarded as hard as an unkilled mutant. The μ⁻ family *generates*
+candidate fences mechanically (§3); the guard against over-specification is **the triage, not a refusal to
+generate**: a surviving candidate becomes a fence only when the teacher marks it `invalid`, and a candidate the
+intent leaves open is marked `valid/equivalent` (admissible) — the move that keeps "free above X" from hardening
+into "never charge above X" (NS Def. 12.1; `rulings.md`, 2026-12-26). The fence is thus mechanically *proposed*
+and teacher-*confirmed*, never manufactured from the positive floor.
 
 **Resolution status is a separate axis from the ternary.** A survivor is a *proposed* reading until confirmed —
 "a proposed premise and a confirmed teaching constraint occupy different places in a specification … the
@@ -245,12 +259,15 @@ system-level tests, each a small finite example with an exact expected outcome `
 
 ## 8. The base
 
-- **Retired:** the "coding conversation" contract-and-writer framing as the center; the faked negative channel
-  (`teaching._never` deriving `never` from the positive premises — the channel collapse §3 forbids, and the
-  over-specification §4 forbids); the judge seat's model-supplied `freedom`/equivalence answers (the teacher's
-  triage done by a model, §5). The semantic-operator element refactor (comparison, membership) is subsumed —
-  clean, committed, left in history, not extended.
+- **Retired:** the "coding conversation" contract-and-writer framing as the center; the judge seat's
+  model-supplied `freedom`/equivalence answers (the teacher's triage done by a model, §5). The semantic-operator
+  element refactor (comparison, membership) is subsumed — clean, committed, left in history, not extended.
 - **Repurposed:** the semantic reader, demoted to positive-sign authoring (module 3); the Detective/Wesker
   subprocess bridge, deepened from a `--two-sign` flag into driving the real two-sign universe (modules 1–2);
   `sigma.py`, from a number into the σ̂ reading with its `UNPROVEN` channel and the region diagnosis (module 2);
-  the writer's typed-hole filling, into the DOF⁰ agent-tail behind the replaceable interface (module 5).
+  the writer's typed-hole filling, into the DOF⁰ agent-tail behind the replaceable interface (module 5);
+  **`teaching._never`**, from a mis-named "faked negative channel" into what it actually is — a compiler of the
+  fences a *confirmed premise entails* (zero information conditional on the premises, §5), its two defects fixed
+  (the `type` branch fires on any `isinstance`, including one on an input; `operations()` conflates an empty
+  `never` with "derived nothing"). The negative *channel* is not this compiler: it is the μ⁻ run (module 1)
+  whose surviving candidates the triage (module 4) dispositions (`rulings.md`, 2026-12-26).
