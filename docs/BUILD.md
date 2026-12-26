@@ -313,6 +313,46 @@ B/C. So the retirement is **moved to the opening of Stage B**, where the fake is
 residual is wired into the contract's negative obligations in one coherent change — no broken interim, the
 plumbing and its tests churned once (Rohan 2026-12-26). Stage A closes at A1–A4 (the measurement layer).
 
+## Stage B — tasks
+
+### B1 — retire the faked negative channel (`teaching._never`)
+
+**Goal.** Remove the auto-derivation of the negative (OUTPUT/`never`) obligations from the *positive* premises
+(`teaching._never`). After B1 the positive-sign auto-derivation (`authoring`) yields positive obligations only;
+the negative sign is **authored** — the contract writer's / seat's form (`contract_schema`, where a human
+supplies `never`) or Stage C's triage of A1's μ⁻ residual — never auto-derived from the positive (ARCHITECTURE
+§3, §8; the channel collapse). An auto-derived contract is then honestly **`missing_negative`** until its
+fences are authored; the fake existed only to paper over that.
+
+**Scope — what changes, and what does NOT.** Changes: the *auto* path only — `teaching.operations`/`_never` and
+`authoring`. Unchanged (the *authored* negative channel and the shared plumbing, all correct): `contract_schema`
+(`contract.py:1708`, the seat/writer form — `never` stays `required`, a human authoring fences); the
+category re-split (`contract.py:1955`); `must_never` (`contract.py:2791`); and `contract_verdict`'s
+`missing_negative` check — these now yield empty / `missing_negative` for an auto-only contract, which is the
+honest state, not a regression.
+
+**Files.** `uroboros/harness/teaching.py` (remove `_never` and its use in `operations`); `uroboros/harness/authoring.py` (stop merging a derived `never`); and the tests that assert the *auto-derived* `never` (in `tests/test_teaching.py`, and any auto-built-`intent_test.never` / auto-`must_never` assertions in `tests/test_harness.py`, `tests/test_harness_detective_phase.py`). Inspect references first (Serena / grep) to separate auto-path assertions from authored-path ones.
+
+**Behavior, every branch.**
+- `teaching.operations(contract, qualname, taught, eng)`: drop `never = _never(...)`; `covers = _covers(taught, compiled)`; `if not covers: return NOTHING, {}`; else `return OK, {"covers": covers}` — no `never` key, and the gate is only on the positive sign now (the negative is authored, not derived).
+- Delete `teaching._never` (only caller was `operations`); delete any now-dead helper it alone used.
+- `authoring` (around `:393`): on `status != "ok"` the residual message becomes "teaching did not cover the positive sign of intent"; `covers = coverage["covers"]` (no `+ coverage["never"]`); `node["intent_test"] = {"source": source, "covers": covers}` unchanged in shape.
+- Consequence (intended, not a regression): an auto-derived contract has no `OUTPUT` item, so the re-split gives `never == []`, `must_never == []`, and `contract_verdict` returns `missing_negative:polarity` — honest incompleteness until the fences are authored (seat) or triaged (Stage C).
+
+**Pinned at write time.** None — B1 is a removal/rewire, not a new pure decision, so there is no Detective
+converge here; `operations` and `authoring` read contracts/premises and are hand-tested.
+
+**Tests.**
+- Update the *auto-derived-never* assertions: `tests/test_teaching.py`'s `operations(...)` cases now expect `("ok", {"covers": [...]})` with no `never` key (or `NOTHING, {}` when the positive sign is empty); any test that built an intent_test through `authoring` and asserted a derived `never`/`must_never` now expects it empty.
+- Keep the *authored-path* assertions unchanged: `contract_verdict`'s `missing_negative`/`missing_coverage`/`unknown_output_operator` (`test_harness:2047-2050`), and `contract_schema`'s `never`-required form.
+- Add: an auto-derived contract (from premises, no authored fences) → `contract_verdict(...) == "missing_negative:polarity"` (the honest post-fake state).
+
+**Done when.** `teaching._never` is gone; `operations` returns `{covers}` only; `authoring` no longer merges a
+derived `never`; the auto path yields `missing_negative` honestly; the auto-never tests are updated and the
+authored-never tests still pass; the targeted suite is green and the section gate shows only the intended
+auto-path test changes, no other new failures. B1 is **behavior-changing** (not additive like A1–A4), so its
+gate is "the auto-path tests updated to the new behavior, all green; nothing else newly broken."
+
 ## Status
 
 The architecture is revised and verified against the papers; the staged chain above matches it.
