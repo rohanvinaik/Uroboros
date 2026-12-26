@@ -206,11 +206,11 @@ unresolved. (Confirmed 2026-12-26: a characterization kill is "the code's curren
 - `@dataclass(frozen=True) class Dof: dimension: str; polarity: str; pinned_by: str` — for the *unresolved*
   region; `polarity ∈ {"positive","negative"}`, `pinned_by ∈ {"characterization","none"}` (`none` = survivor).
 - `@dataclass(frozen=True) class DofSplit: plus: tuple[str, ...]; minus: tuple[str, ...]; unresolved: tuple[Dof, ...]` — `plus`/`minus` are the intent-pinned dimension ids (resolved `+`/`−`); `unresolved` is everything a person must still settle.
-- `def classify(residual: TwoSignResidual, payload: dict) -> DofSplit` (import `TwoSignResidual` from `uroboros.harness.residual`).
+- `def classify(payload: dict, residual: TwoSignResidual) -> DofSplit` — payload-first, matching A2's `reading` (import `TwoSignResidual` from `uroboros.harness.residual`).
 
 **Behavior, every branch.**
 - `_dof_class(polarity: str, in_intent: bool, in_any: bool) -> str` (pure `(str, bool, bool) → str`): `"plus"` if `in_intent` and `polarity == "positive"`; `"minus"` if `in_intent` and `polarity == "negative"`; `"characterization"` if (not `in_intent`) and `in_any`; else `"open"`.
-- `classify(residual, payload)` (thin shell, hand-tested):
+- `classify(payload, residual)` (thin shell, hand-tested):
   - `admitted = payload.get("function_basis", {}).get("admitted", [])`. `intent_killed = {d for r in admitted if r.get("origin") == "intent" for d in r.get("discharged", {}).get("mutation_dims", [])}`; `any_killed = {d for r in admitted for d in r.get("discharged", {}).get("mutation_dims", [])}` [SRC: grounding §2 — `admitted[*].origin` ∈ {"intent","characterization","unattributed"} (`audit.py:83`), `discharged.mutation_dims` the ids each test kills].
   - for each `d` in `residual.universe` (in universe order): `polarity` from the `OUTPUT_` prefix (reuse A1's rule — "negative" iff `d.startswith("OUTPUT_")`); `code = _dof_class(polarity, d in intent_killed, d in any_killed)`; append `d` to `plus`/`minus` for those codes, else a `Dof(d, polarity, "characterization" if code=="characterization" else "none")` to `unresolved`.
   - if `residual.standing == "unparsed"` → `DofSplit((), (), ())`.
