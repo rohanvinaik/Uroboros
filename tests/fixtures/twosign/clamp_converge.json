@@ -1,0 +1,402 @@
+{
+  "function": "clamp.py::clamp",
+  "converged": true,
+  "at_ceiling": false,
+  "initial_survivors": 28,
+  "final_survivors": 1,
+  "iterations": [
+    {
+      "survivors": 28,
+      "written": 2
+    },
+    {
+      "survivors": 11,
+      "written": 0
+    }
+  ],
+  "written_path": "/private/tmp/uro_extract/ground/scratch2s/tests/detective/test_clamp_clamp_99f11e24e7_synth.py",
+  "total_mutants": 28,
+  "killed": 27,
+  "value_killed": 27,
+  "remaining": [
+    "1 BOUNDARY"
+  ],
+  "wiring": {
+    "conftest_wired": "registered the `detective` marker in [pytest] of pytest.ini",
+    "collects": true,
+    "passed": 3,
+    "message": "pytest wiring: registered the `detective` marker in [pytest] of pytest.ini \u2014 the generated tests carry `@pytest.mark.detective`, which `--strict-markers` rejects unless it is declared. Declared in config, so nothing new is importable and nothing can collide; verified 3 test(s) pass under pytest",
+    "verification": {
+      "status": "passed",
+      "exit_code": 0,
+      "collected": 3,
+      "passed": 3,
+      "failed": 0,
+      "errors": 0,
+      "paths": [
+        "/private/tmp/uro_extract/ground/scratch2s/tests/detective/test_clamp_clamp_99f11e24e7_synth.py"
+      ],
+      "basis": "generated-only",
+      "node_basis": [
+        [
+          "tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_0",
+          "91a66ab9d6551937"
+        ],
+        [
+          "tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_1",
+          "91a66ab9d6551937"
+        ],
+        [
+          "tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_2",
+          "91a66ab9d6551937"
+        ]
+      ]
+    }
+  },
+  "survivor_report": {
+    "verdicts": [
+      {
+        "mutant_id": "BOUNDARY_11afab2a",
+        "category": "BOUNDARY",
+        "diff_summary": "- def clamp(x: int, lo: int, hi: int) -> int:\n    if x < lo:\n        return lo\n    if x > hi:\n        return hi\n    return x\n+ def clamp(x: int, lo: int, hi: int) -> int:\n    if x < lo:\n        return lo\n    if x >= hi:\n        return hi\n    return x",
+        "killable": false,
+        "witness": null,
+        "searched": 56,
+        "crash_only": false,
+        "crash_witness": null,
+        "suite_detected": false,
+        "blocked": false,
+        "reached": true,
+        "diverged": false,
+        "write_refused": false,
+        "refused_effects": [],
+        "detecting_test": "",
+        "flag_contradicted_by": "",
+        "history": "",
+        "witness_in_suite": false,
+        "identical": false,
+        "history_pair": null,
+        "blocked_cause": ""
+      }
+    ],
+    "unclassified": [],
+    "note": "no synthesized input discriminates the remaining survivor(s), and their inputs are expressible as literals \u2014 supply the distinguishing value(s) with --input rather than searching the covering suite",
+    "write_refused": [],
+    "write_refused_records": [],
+    "blocked_causes": [],
+    "unarmed_harvest": [],
+    "manual_equivalent": [],
+    "authored_fence": [],
+    "inputs_expressible": true,
+    "deferred_shaped": 0,
+    "not_consulted": 0,
+    "load_failed": false,
+    "measurement_valid": true,
+    "boundary_probe": "run",
+    "boundary_probes": 34,
+    "routing_error": "",
+    "takes_arguments": true
+  },
+  "write_refused_survivors": [],
+  "blocked_causes": [],
+  "functionally_complete": true,
+  "line_complete": true,
+  "missing_lines": [],
+  "missing_line_standings": [],
+  "not_consulted_dynamic": [],
+  "unobserved_reach": [],
+  "line_basis": "admissible",
+  "line_owner_ids": [
+    "legacy:tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_0",
+    "legacy:tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_1",
+    "legacy:tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_2"
+  ],
+  "manually_unreachable": 0,
+  "contradicted_line_flags": [],
+  "missing_line_guards": [],
+  "redundant_tests": [],
+  "redundant_origins": [],
+  "minimal_test_count": 3,
+  "cover_standing": "full_matrix",
+  "universe_size": 28,
+  "universe_basis": "measured_census",
+  "fast": false,
+  "coverage_guarantee": 1.0,
+  "signature": "clamp(x: int, lo: int, hi: int)",
+  "param_names": [
+    "x",
+    "lo",
+    "hi"
+  ],
+  "structural_difficulty": "flat",
+  "deferred_shaped": 0,
+  "not_consulted": 0,
+  "synthesized_only": true,
+  "policy_id": "10+neg.34ca44fef3b9",
+  "swap_withheld": 0,
+  "swap_budget": "not_budgeted",
+  "environment_coupled": [],
+  "stale_target": false,
+  "measurement_gateable": true,
+  "coverage_depth": "profiled",
+  "engine_ownership": "ordinary",
+  "collection_conflicts": [],
+  "cut_reasons": [],
+  "routing_error": "",
+  "validity": {
+    "schema_version": 10,
+    "gateable": true,
+    "engine_reports_gateable": true,
+    "cut_reasons": [],
+    "containment_status": "unreported",
+    "coverage_depth": "profiled",
+    "execution_mode": "isolated",
+    "engine_version": "",
+    "capability_flags": [
+      "absent:all_contained"
+    ],
+    "policy_id": "",
+    "shape_hazards": [],
+    "not_entered": [],
+    "original_also_fails": [],
+    "shared_arguments": [],
+    "memory_standing": "telemetry_only"
+  },
+  "environment_gated": [],
+  "budget_exhausted": false,
+  "cut_phase": "",
+  "verification": {
+    "status": "passed",
+    "exit_code": 0,
+    "collected": 3,
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "paths": [
+      "/private/tmp/uro_extract/ground/scratch2s/tests/detective/test_clamp_clamp_99f11e24e7_synth.py"
+    ],
+    "basis": "generated-only",
+    "node_basis": [
+      [
+        "tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_0",
+        "91a66ab9d6551937"
+      ],
+      [
+        "tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_1",
+        "91a66ab9d6551937"
+      ],
+      [
+        "tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_2",
+        "91a66ab9d6551937"
+      ]
+    ]
+  },
+  "floor_failing_tests": [],
+  "stdout_bytes": 0,
+  "needs_receiver": null,
+  "receiver_identity": null,
+  "capability_identity": null,
+  "initial_total_mutants": 28,
+  "initial_scored_mutants": 28,
+  "final_total_mutants": 28,
+  "final_scored_mutants": 28,
+  "initial_killed": 0,
+  "initial_mutation_survivors": 28,
+  "final_mutation_survivors": 1,
+  "initial_value_killed": 0,
+  "initial_value_survivors": 28,
+  "final_value_survivors": 1,
+  "scored_mutants": 28,
+  "unresolved_mutants": [],
+  "original_also_fails": [],
+  "shared_arguments": [],
+  "memory_standing": "telemetry_only",
+  "memory_limit_mb": 0,
+  "function_basis": {
+    "target": "clamp.py::clamp",
+    "obligations": {
+      "lines": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "arcs": [],
+      "mutation_dims": [
+        "BOUNDARY_11afab2a",
+        "BOUNDARY_1d8c31b0",
+        "BOUNDARY_397694fe",
+        "BOUNDARY_457ae497",
+        "BOUNDARY_94296568",
+        "BOUNDARY_9ab3ea33",
+        "BOUNDARY_a31f4929",
+        "BOUNDARY_a4dd41f4",
+        "BOUNDARY_acbe2417",
+        "BOUNDARY_efb65ddf",
+        "DATAFLOW_1173a547",
+        "DATAFLOW_2af03074",
+        "DATAFLOW_47f1b493",
+        "DATAFLOW_9bf13dc2",
+        "DATAFLOW_c282b2ec",
+        "DATAFLOW_d7a99e85",
+        "OUTPUT_079e5008",
+        "OUTPUT_12e42bd5",
+        "OUTPUT_3c26e836",
+        "OUTPUT_54db3598",
+        "OUTPUT_5edd3f40",
+        "OUTPUT_7425d30a",
+        "OUTPUT_8de0df3a",
+        "OUTPUT_c319d2ae",
+        "OUTPUT_e10119a5",
+        "STATE_1fde7456",
+        "STATE_5ceaa3d9",
+        "STATE_be4d071e"
+      ]
+    },
+    "undischargeable": {
+      "lines": [],
+      "arcs": [],
+      "mutation_dims": []
+    },
+    "admitted": [
+      {
+        "test": "legacy:tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_0",
+        "discharged": {
+          "lines": [
+            2,
+            3
+          ],
+          "arcs": [],
+          "mutation_dims": [
+            "BOUNDARY_a31f4929",
+            "BOUNDARY_acbe2417",
+            "BOUNDARY_efb65ddf",
+            "DATAFLOW_1173a547",
+            "DATAFLOW_2af03074",
+            "OUTPUT_12e42bd5",
+            "OUTPUT_54db3598",
+            "OUTPUT_e10119a5",
+            "STATE_1fde7456"
+          ]
+        },
+        "warrant": "proof",
+        "origin": "characterization"
+      },
+      {
+        "test": "legacy:tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_1",
+        "discharged": {
+          "lines": [
+            2,
+            4,
+            5
+          ],
+          "arcs": [],
+          "mutation_dims": [
+            "BOUNDARY_1d8c31b0",
+            "BOUNDARY_397694fe",
+            "BOUNDARY_457ae497",
+            "BOUNDARY_94296568",
+            "BOUNDARY_a4dd41f4",
+            "BOUNDARY_acbe2417",
+            "DATAFLOW_47f1b493",
+            "DATAFLOW_9bf13dc2",
+            "OUTPUT_3c26e836",
+            "OUTPUT_8de0df3a",
+            "OUTPUT_c319d2ae",
+            "STATE_be4d071e"
+          ]
+        },
+        "warrant": "proof",
+        "origin": "characterization"
+      },
+      {
+        "test": "legacy:tests/detective/test_clamp_clamp_99f11e24e7_synth.py::test_clamp_value_2",
+        "discharged": {
+          "lines": [
+            2,
+            4,
+            6
+          ],
+          "arcs": [],
+          "mutation_dims": [
+            "BOUNDARY_397694fe",
+            "BOUNDARY_457ae497",
+            "BOUNDARY_9ab3ea33",
+            "BOUNDARY_a31f4929",
+            "DATAFLOW_c282b2ec",
+            "DATAFLOW_d7a99e85",
+            "OUTPUT_079e5008",
+            "OUTPUT_5edd3f40",
+            "OUTPUT_7425d30a",
+            "STATE_5ceaa3d9"
+          ]
+        },
+        "warrant": "proof",
+        "origin": "characterization"
+      }
+    ],
+    "unresolved": [],
+    "excluded": [],
+    "action": "complete",
+    "kill_attribution": "full_matrix"
+  },
+  "function_digest": "2add59937feb77d1",
+  "decision": {
+    "verb": "converge",
+    "code": "settled",
+    "route": "",
+    "step": {
+      "kind": "done",
+      "argv": null,
+      "then": null,
+      "remedy": ""
+    },
+    "plan": null,
+    "residual": {
+      "basis": "probed",
+      "flaggable_ids": [
+        "BOUNDARY_11afab2a"
+      ]
+    },
+    "optional": [
+      [
+        "plan",
+        "clamp.py"
+      ],
+      [
+        "decompose",
+        "clamp.py::clamp",
+        "--apply",
+        "--two-sign"
+      ],
+      [
+        "survey",
+        "clamp.py"
+      ]
+    ],
+    "state": {
+      "standing": "complete",
+      "killable": [],
+      "candidate_equivalent": [
+        "BOUNDARY_11afab2a"
+      ],
+      "proven_equivalent": [],
+      "history_dependent": [],
+      "crash_only": [],
+      "step_budget_divergent": [],
+      "engine_ownership": "ordinary"
+    },
+    "final": "FINAL clamp.py::clamp: \u2713 COMPLETE (operator universe \u00b7 modulo 1 unproven-equivalent) \u00b7 synthesized \u2014 no pre-existing test reached it \u00b7 27/28 killed \u00b7 3 test(s) \u2192 tests/detective/test_clamp_clamp_99f11e24e7_synth.py \u00b7 policy 10+neg.34ca44fef3b9",
+    "two_sign": true,
+    "universe": [
+      "--two-sign"
+    ],
+    "withheld": []
+  },
+  "exit_code": 0,
+  "exit_meaning": "clean_or_cause_named",
+  "exit_causes": [
+    "candidate_unflagged"
+  ]
+}

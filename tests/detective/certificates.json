@@ -125,6 +125,26 @@
     "refusal": "",
     "standing": "complete"
   },
+  "uroboros/harness/residual.py::_polarity": {
+    "cut_reasons": [],
+    "function_digest": "588d85cc0ba174aa",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/residual.py::_verdict_class": {
+    "cut_reasons": [],
+    "function_digest": "3be0943b7ee60d20",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/launch.py::_launch_argv": {
     "cut_reasons": [],
     "function_digest": "4b77273365f0d4b3",

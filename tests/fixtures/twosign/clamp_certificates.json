@@ -1,0 +1,14 @@
+{
+  "clamp.py::clamp": {
+    "cut_reasons": [],
+    "function_digest": "2add59937feb77d1",
+    "modulo": {
+      "candidate_equivalent": [
+        "BOUNDARY_11afab2a"
+      ],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  }
+}
