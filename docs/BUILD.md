@@ -191,12 +191,44 @@ hand-tested.
 **Done when.** `reading` returns the gated σ̂ and the `UNPROVEN` count as separate fields, with no range field;
 `_sigma_gate` is converged two-sign; `tests/test_sigma_reading.py` is green. (The section gate is the lead's.)
 
-### A3 — the DOF ternary + resolution status (`harness/dof.py::classify`) — scoped
+### A3 — the DOF ternary + resolution status (`harness/dof.py::classify`)
 
-Classify each universe dimension into `+` (positive polarity, pinned by a positive-sign intent test), `−`
-(`OUTPUT_` polarity, a fence) or `0` (pinned by neither), and carry the resolution status (unresolved vs
-confirmed) as a separate axis (ARCHITECTURE §4; SC §3.3). Consumes A1's residual + the discharge data. Scoped
-to the A1 bar after the pilot.
+**Goal.** Split the universe into the DOF ternary that Stage C (triage) and the σ-core consume. A dimension's
+ternary value `+`/`−` is settled **only by an intent kill**; a kill whose killing tests are all
+`characterization`/`unattributed` pins the *behavior* but leaves intent **unresolved**; a survivor is `0`,
+unresolved. (Confirmed 2026-12-26: a characterization kill is "the code's current behavior," not intent — the
+§5 confirmation guard; treating it as a resolved `+`/`−` would freeze an accident as intent.)
+
+**Files.** New `uroboros/harness/dof.py`; new `tests/test_dof.py`. Reuses the A1 fixtures and consumes
+`TwoSignResidual` (A1).
+
+**Interface (frozen, in the module docstring).**
+- `@dataclass(frozen=True) class Dof: dimension: str; polarity: str; pinned_by: str` — for the *unresolved*
+  region; `polarity ∈ {"positive","negative"}`, `pinned_by ∈ {"characterization","none"}` (`none` = survivor).
+- `@dataclass(frozen=True) class DofSplit: plus: tuple[str, ...]; minus: tuple[str, ...]; unresolved: tuple[Dof, ...]` — `plus`/`minus` are the intent-pinned dimension ids (resolved `+`/`−`); `unresolved` is everything a person must still settle.
+- `def classify(residual: TwoSignResidual, payload: dict) -> DofSplit` (import `TwoSignResidual` from `uroboros.harness.residual`).
+
+**Behavior, every branch.**
+- `_dof_class(polarity: str, in_intent: bool, in_any: bool) -> str` (pure `(str, bool, bool) → str`): `"plus"` if `in_intent` and `polarity == "positive"`; `"minus"` if `in_intent` and `polarity == "negative"`; `"characterization"` if (not `in_intent`) and `in_any`; else `"open"`.
+- `classify(residual, payload)` (thin shell, hand-tested):
+  - `admitted = payload.get("function_basis", {}).get("admitted", [])`. `intent_killed = {d for r in admitted if r.get("origin") == "intent" for d in r.get("discharged", {}).get("mutation_dims", [])}`; `any_killed = {d for r in admitted for d in r.get("discharged", {}).get("mutation_dims", [])}` [SRC: grounding §2 — `admitted[*].origin` ∈ {"intent","characterization","unattributed"} (`audit.py:83`), `discharged.mutation_dims` the ids each test kills].
+  - for each `d` in `residual.universe` (in universe order): `polarity` from the `OUTPUT_` prefix (reuse A1's rule — "negative" iff `d.startswith("OUTPUT_")`); `code = _dof_class(polarity, d in intent_killed, d in any_killed)`; append `d` to `plus`/`minus` for those codes, else a `Dof(d, polarity, "characterization" if code=="characterization" else "none")` to `unresolved`.
+  - if `residual.standing == "unparsed"` → `DofSplit((), (), ())`.
+
+**Pinned at write time.** `_dof_class` is a pure `(str, bool, bool) → str` decision → converge two-sign
+(`converge --two-sign --deadline 120`, `python -m Detective`, main-checkout venv, worktree-root first on
+`PYTHONPATH`). `classify` is a thin shell → hand-tested.
+
+**Tests (inputs → expected).**
+- real clamp: `r = residual(clamp_converge, clamp_certs, "clamp.py::clamp")`; `s = classify(clamp_converge, r)` → `s.plus == ()` and `s.minus == ()` (clamp is all `characterization`); `len(s.unresolved) == 28`; the survivor `Dof("BOUNDARY_11afab2a", "positive", "none")` is in `s.unresolved`; every `Dof` whose `dimension` starts `OUTPUT_` has `polarity == "negative"` and `pinned_by == "characterization"` (all 9 OUTPUT dims are characterization-killed) [SRC: fixture — 27 killed all `characterization`, 1 positive survivor].
+- crafted intent kill (inline): an `admitted` row `{"origin":"intent","discharged":{"mutation_dims":["ARITH_x","OUTPUT_y"]}}`, a universe `("ARITH_x","OUTPUT_y")`, over a residual with those dims and no survivors → `s.plus == ("ARITH_x",)`, `s.minus == ("OUTPUT_y",)`, `s.unresolved == ()`.
+- intent beats characterization (inline): a dim killed by both an `origin=="intent"` row and an `origin=="characterization"` row → it lands in `plus`/`minus`, not `unresolved`.
+- survivor vs characterization (inline): a universe dim killed by no admitted row → `Dof(..., "none")`; one killed only by a `characterization` row → `Dof(..., "characterization")`.
+- unparsed: `classify(payload_without_decision_state, unparsed_residual)` → `DofSplit((), (), ())`.
+
+**Done when.** `classify` produces the split with intent-resolved `plus`/`minus` and the intent-unresolved
+`unresolved` region (characterization-pinned and survivors distinguished by `pinned_by`); `_dof_class`
+converged two-sign; `tests/test_dof.py` green. (The section gate is the lead's.)
 
 ### A4 — the region diagnosis (`harness/regions.py::diagnose`) — scoped
 
