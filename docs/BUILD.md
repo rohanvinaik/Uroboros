@@ -308,10 +308,14 @@ deleting (Serena). Scoped to the A1 bar after the pilot.
 
 The architecture is revised and verified against the papers; the staged chain above matches it.
 
-**A1 and A2 are built and merged.** A1 (`2fe5571b`): `harness/residual.py` → the typed `TwoSignResidual`, 13
-tests, pins two-sign. A2 (`d3341a18`): `harness/sigma.py::reading` → the gated σ̂ with the `UNPROVEN` channel
-beside it, 10 tests, `_sigma_gate` pinned two-sign. The pilot (A1) and A2 calibrated the bar and the method —
-the corrections above (two-sign pins, `python -m Detective`, main-venv worktrees, and the worktree-root
-`PYTHONPATH`) came out of them. Next: A3 (the DOF ternary + resolution status), which brings in the
-discharge data to split the universe into enforced +/− and open-unresolved; then A4, A5, and the Stage-A
-section gate.
+**A1–A4 are built and merged** — the Stage-A measurement layer, each pure decision pinned two-sign:
+- A1 (`2fe5571b`) `harness/residual.py` — the typed `TwoSignResidual`, 13 tests.
+- A2 (`d3341a18`) `harness/sigma.py::reading` — the gated σ̂ with the `UNPROVEN` channel beside it, 10 tests.
+- A3 (`559b6067`) `harness/dof.py::classify` — the DOF ternary + resolution status, 14 tests.
+- A4 (`9798d0ec`) `harness/regions.py::diagnose` — the SW region diagnosis + I-relative decomposition, 20 tests.
+
+The pilot and these four calibrated the bar and the method: two-sign pins, `python -m Detective` (real exit
+codes), main-checkout venv in worktrees, worktree-root first on `PYTHONPATH`, converge-the-decision-unwired,
+and the **two-sign `--deadline 180`** (A4's `_region_of` needed it; the machine guard + `machine.md` +
+`detective-protocol.md` were updated and synced). Next: **A5** (remove the faked `teaching._never` channel),
+then the **Stage-A section gate** (full fast suite, baseline-diff).
