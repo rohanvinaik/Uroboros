@@ -20,6 +20,16 @@
     "refusal": "",
     "standing": "complete"
   },
+  "uroboros/harness/dof.py::_dof_class": {
+    "cut_reasons": [],
+    "function_digest": "97546f6147e19670",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/harness/entail.py::_domain": {
     "cut_reasons": [],
     "function_digest": "319b0d76ead2bc22",
