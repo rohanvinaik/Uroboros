@@ -1160,6 +1160,59 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
     return found
 
 
+# ── The μ⁻ survivors, surfaced (docs/BUILD.md §B2) ───────────────────────────────────────────────────────────────────
+
+
+def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
+    """One function's μ⁻ survivors (pure, docs/BUILD.md §B2), from its final converge payload and its certificate store.
+    ``unmeasured`` when the converge is not a dict (the function was not measured this run); ``deferred`` when the store
+    holds no entry for ``key``, or the residual raises on the record (a cert without ``modulo``, a ``modulo`` that
+    disagrees with ``decision.state``, a null or list ``decision``, a null ``function_basis``); otherwise the residual's
+    standing with its negative-polarity survivors, each witness a list. No settled ``decision.state`` is ``unparsed``."""
+    if not isinstance(converge, dict):
+        return {"standing": "unmeasured", "survivors": []}
+    if key not in certs:
+        return {"standing": "deferred", "survivors": []}
+    from . import residual
+
+    try:
+        r = residual.residual(converge, certs, key)
+    except (KeyError, ValueError, AttributeError, TypeError):
+        return {"standing": "deferred", "survivors": []}
+    return {
+        "standing": r.standing,
+        "survivors": [
+            {"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None)}
+            for s in r.survivors
+            if s.polarity == "negative"
+        ],
+    }
+
+
+def negative_survivors_map(final: dict, measured: dict) -> dict:
+    """Each function's μ⁻ survivors, by qualname (``negative_survivors``), over the final contract (docs/BUILD.md §B2).
+    Each function's converge and certificate are read from the play folder that last measured it (``measured[qualname]``;
+    ``None`` when it was not measured this run, which leaves both unmeasured). ``{}`` for a contract the harness cannot
+    play."""
+    from . import contract, detective
+
+    if contract.contract_verdict(final) != "ok":
+        return {}
+    read: dict = {}
+    found = {}
+    for qualname, key in contract.detective_targets(final):
+        folder = measured.get(qualname)
+        if folder is None:
+            converge, certs = None, {}
+        else:
+            if folder not in read:
+                read[folder] = (contract._step_payloads(folder, "converge"), detective._json_file(Path(folder) / "tests" / "detective" / "certificates.json"))
+            converges, certs = read[folder]
+            converge = converges.get(key, [None])[-1]
+        found[qualname] = _negative_survivor_entry(converge, certs, key)
+    return found
+
+
 # ── The production line ──────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -1287,7 +1340,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         writer = [contract_writer or "contract_author"]
         escalated = [{**entry, "receivers": escalation_receivers(entry["why"], None, writer, {})} for entry in unready]
         result = {"outcome": "escalated", "contract": str(source), "rounds": [], "escalated": escalated, "played": None}
-        result.update({"contract_writer": contract_writer, "sandbox": detective.sandbox_state(), "completeness": {}})
+        result.update({"contract_writer": contract_writer, "sandbox": detective.sandbox_state(), "completeness": {}, "negative_survivors": {}})
         (out / "line.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
         return result
     nesting = {q: [f"{q}.{name}" for name in names] for q, names in contract.callees(seated).items()}
@@ -1814,6 +1867,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     final = json.loads(snapshot.read_text()) if snapshot is not None and snapshot.exists() else {}
     latest = {name: junctions[place][name] for name, place in measured.items() if place is not None and name in junctions.get(place, {})}
     result["completeness"] = completeness_map(final, measured, latest)
+    result["negative_survivors"] = negative_survivors_map(final, measured)
     # Retain terminal observations too. Without a code_wrong judgment they remain
     # evidence for a future investigation and never exclude a candidate.
     for name, candidate in replies.items():

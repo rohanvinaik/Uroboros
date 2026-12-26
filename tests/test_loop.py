@@ -465,6 +465,121 @@ def test_open_questions_are_the_asks_a_junction_left_and_the_derived_tests_await
     assert line.open_questions({"intent_test": {"derived": [DERIVED]}}, None) == 0
 
 
+# ── The μ⁻ survivors, surfaced (docs/BUILD.md §B2) ───────────────────────────────────────────────────────────────────
+
+STATE_NAMES = ("killable", "candidate_equivalent", "proven_equivalent", "crash_only", "history_dependent", "step_budget_divergent")
+
+
+def converge_of(function: str, state: dict, witnesses: dict | None = None) -> dict:
+    """A settled two-sign converge payload for ``function``, crafted as in test_residual.py: the state's lists (the rest
+    empty), the killable witnesses, and a function basis naming every mutant of the state."""
+    full = {name: [] for name in STATE_NAMES} | state
+    verdicts = [{"mutant_id": m, "killable": True, "witness": w} for m, w in (witnesses or {}).items()]
+    return {
+        "function": function,
+        "policy_id": "10+neg.test",
+        "decision": {"state": full},
+        "survivor_report": {"verdicts": verdicts, "unclassified": []},
+        "function_basis": {"obligations": {"mutation_dims": [m for name in STATE_NAMES for m in full[name]]}},
+    }
+
+
+def cert_of(standing: str, candidate_equivalent: tuple = (), crash_class: tuple = ()) -> dict:
+    return {"standing": standing, "modulo": {"candidate_equivalent": list(candidate_equivalent), "crash_class": list(crash_class)}}
+
+
+def play_folder(root: Path, converges: list, certs: dict) -> Path:
+    """A play folder as Detective leaves it: one ``step_NN_converge.txt`` per converge run, and the certificate store."""
+    store = root / "tests" / "detective"
+    store.mkdir(parents=True)
+    for number, payload in enumerate(converges, start=1):
+        (root / f"step_{number:02d}_converge.txt").write_text(json.dumps(payload))
+    (store / "certificates.json").write_text(json.dumps(certs))
+    return root
+
+
+def test_a_settled_converge_with_a_mu_minus_survivor_gives_it_with_its_witness_as_a_list():
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef", "BOUNDARY_11afab2a"]}, {"OUTPUT_deadbeef": [-5, -1, -10]})
+    entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
+    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_deadbeef", "verdict_class": "killable", "witness": [-5, -1, -10]}]}
+    assert isinstance(entry["survivors"][0]["witness"], list)
+
+
+def test_a_positive_only_converge_has_no_survivors_and_takes_its_standing_from_the_cert():
+    converge = converge_of("f.py::f", {"candidate_equivalent": ["BOUNDARY_b"]})
+    assert line._negative_survivor_entry(converge, {"f.py::f": cert_of("complete", ("BOUNDARY_b",))}, "f.py::f") == {"standing": "complete", "survivors": []}
+
+
+def test_a_function_not_measured_this_run_is_unmeasured_whatever_the_certs_say():
+    assert line._negative_survivor_entry(None, {"f.py::f": cert_of("complete")}, "f.py::f") == {"standing": "unmeasured", "survivors": []}
+    assert line._negative_survivor_entry([], {}, "f.py::f") == {"standing": "unmeasured", "survivors": []}
+
+
+def test_a_converge_with_no_settled_decision_state_is_unparsed_when_its_cert_is_present():
+    certs = {"f.py::f": cert_of("complete")}
+    assert line._negative_survivor_entry({"function": "f.py::f", "policy_id": "p"}, certs, "f.py::f") == {"standing": "unparsed", "survivors": []}
+    assert line._negative_survivor_entry({"function": "f.py::f", "policy_id": "p", "decision": {"state": None}}, certs, "f.py::f") == {"standing": "unparsed", "survivors": []}
+
+
+def test_a_key_the_cert_store_does_not_hold_is_deferred():
+    assert line._negative_survivor_entry(converge_of("f.py::f", {}), {}, "f.py::f") == {"standing": "deferred", "survivors": []}
+    assert line._negative_survivor_entry(converge_of("f.py::f", {}), {"g.py::g": cert_of("complete")}, "f.py::f") == {"standing": "deferred", "survivors": []}
+
+
+def test_a_modulo_disagreeing_with_the_state_or_a_cert_without_modulo_is_deferred_not_a_crash():
+    settled = converge_of("f.py::f", {"candidate_equivalent": ["BOUNDARY_b"]})
+    assert line._negative_survivor_entry(settled, {"f.py::f": cert_of("complete")}, "f.py::f") == {"standing": "deferred", "survivors": []}
+    assert line._negative_survivor_entry(converge_of("f.py::f", {}), {"f.py::f": {"standing": "complete"}}, "f.py::f") == {"standing": "deferred", "survivors": []}
+
+
+def test_a_structurally_malformed_converge_is_deferred_not_a_crash():
+    """A present-but-null or list ``decision`` raises AttributeError in the residual; a null ``function_basis`` raises
+    TypeError. Each of the three is deferred, and none escapes."""
+    certs = {"f.py::f": cert_of("complete")}
+    base = converge_of("f.py::f", {})
+    for converge in ({**base, "decision": None}, {**base, "decision": []}, {**base, "function_basis": None}):
+        assert line._negative_survivor_entry(converge, certs, "f.py::f") == {"standing": "deferred", "survivors": []}
+
+
+def test_a_mu_minus_entry_round_trips_through_json_unchanged():
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef"]}, {"OUTPUT_deadbeef": [-5, -1, -10]})
+    entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
+    assert json.loads(json.dumps(entry)) == entry
+
+
+def test_each_function_reads_its_converge_and_cert_from_the_folder_that_measured_it(tmp_path):
+    """Two functions in two folders. Each folder also holds the other function's cert with the same modulo and the opposite
+    standing, so a read from the wrong folder would change the standing reported."""
+    final = seated("usage-bill.form.json")
+    keys = dict(contract.detective_targets(final))
+    x, y = "total_cents", "total_cents.excess_units"
+    first = play_folder(tmp_path / "round_00", [converge_of(keys[x], {"killable": ["OUTPUT_ax"]}, {"OUTPUT_ax": [1, 2]})], {keys[x]: cert_of("complete"), keys[y]: cert_of("complete")})
+    second = play_folder(tmp_path / "round_01", [converge_of(keys[y], {"killable": ["OUTPUT_by"]}, {"OUTPUT_by": [3]})], {keys[y]: cert_of("incomplete"), keys[x]: cert_of("incomplete")})
+    assert line.negative_survivors_map(final, {x: first, y: second}) == {
+        x: {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_ax", "verdict_class": "killable", "witness": [1, 2]}]},
+        y: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_by", "verdict_class": "killable", "witness": [3]}]},
+    }
+
+
+def test_the_last_converge_step_of_a_function_is_the_one_read(tmp_path):
+    final = seated("usage-bill.form.json")
+    keys = dict(contract.detective_targets(final))
+    folder = play_folder(
+        tmp_path / "round_00",
+        [converge_of(keys["total_cents"], {"killable": ["OUTPUT_old"]}, {"OUTPUT_old": [9]}), converge_of(keys["total_cents"], {"killable": ["OUTPUT_new"]}, {"OUTPUT_new": [7]})],
+        {keys["total_cents"]: cert_of("complete")},
+    )
+    assert line.negative_survivors_map(final, {"total_cents": folder}) == {
+        "total_cents": {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_new", "verdict_class": "killable", "witness": [7]}]},
+        "total_cents.excess_units": {"standing": "unmeasured", "survivors": []},
+    }
+
+
+def test_a_contract_the_harness_cannot_play_has_no_negative_survivors(tmp_path):
+    assert line.negative_survivors_map({}, {}) == {}
+    assert line.negative_survivors_map({"format": "not-a-contract"}, {"total_cents": tmp_path}) == {}
+
+
 # ── The production line, scripted end to end ─────────────────────────────────────────────────────────────────────
 
 
@@ -501,6 +616,7 @@ def test_a_contradiction_is_reissued_with_its_witness_and_the_computed_test_need
     rows = [jsonl(out / f"round_{i:02d}" / "calibration.jsonl") for i in (0, 1)]
     assert [(r["route"], r["ending"], r["correct"]) for [r] in rows] == [("handback", "intent:contradicts", False), ("done", "converge:settled", True)]
     assert json.loads((out / "line.json").read_text()) == got
+    assert set(got["negative_survivors"]) == {"clamp"} and set(got["negative_survivors"]["clamp"]) == {"standing", "survivors"}
     assert line.do_this(got).startswith("DO THIS: place the checked unit")
 
 
@@ -548,6 +664,7 @@ def test_premises_the_teacher_has_not_confirmed_stop_the_line_before_any_call(tm
         ("total_cents", "premises:unconfirmed", ["frontier"]),
     ]
     assert (got["outcome"], got["rounds"], got["played"], got["contract"]) == ("escalated", [], None, str(tmp_path / "contract.json"))
+    assert got["negative_survivors"] == {}
     assert "is stale" in got["escalated"][1]["detail"] and got["escalated"][0]["detail"].startswith("the function states no premises")
     assert json.loads((out / "line.json").read_text()) == got and not list(out.glob("round_*"))
     block = line.do_this(got)
