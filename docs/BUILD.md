@@ -374,10 +374,13 @@ via a new `negative_survivors_map`, reading each function's cert from its own ro
 contract change, no verdict change. **It does not touch `completeness` / `completeness_map` /
 `COMPLETENESS_KEYS`** — so their exact-shape tests (`test_loop.py:439/457/…`) are untouched.
 
-**Files.** `uroboros/harness/line.py` — a new module-level `negative_survivors_map`, and one added line in
-`execute_line` (~`:1816`, beside `result["completeness"] = completeness_map(final, measured, latest)`). Only
-read, unchanged: `residual.residual`, `contract._step_payloads`, `contract.detective_targets`,
-`detective._json_file`, `contract.contract_verdict`.
+**Files.** `uroboros/harness/line.py` — a new module-level `_negative_survivor_entry` + `negative_survivors_map`,
+and two added lines in `execute_line`: the normal site (~`:1816`, beside `result["completeness"] =
+completeness_map(...)`) and the escalated early-return (~`:1290`, `"negative_survivors": {}` beside
+`"completeness": {}`). `residual` and `detective` need their own in-function imports in the new code (`residual`
+is not imported in `line.py`; `detective` is imported only inside `execute_line`). Only read, unchanged:
+`residual.residual`, `contract._step_payloads`, `contract.detective_targets`, `detective._json_file`,
+`contract.contract_verdict`.
 
 **Frozen interface.**
 ```
@@ -400,14 +403,17 @@ cert store is `detective._json_file(Path(folder) / "tests/detective/certificates
 None`, else `{}` (read each distinct `folder` once; a small cache like `completeness_map`'s `read[folder]` is
 fine). For each function, `negative_survivors_map` computes its `converge` and `certs` from its own folder and calls `_negative_survivor_entry(converge, certs, key)` for the entry (the ordered branches below). In `execute_line`, next to the `result["completeness"]`
 assignment (`line.py:1816` — **`execute_line`, not `run_line`**), add
-`result["negative_survivors"] = negative_survivors_map(final, measured)`.
+`result["negative_survivors"] = negative_survivors_map(final, measured)`. **Also** on the escalated
+early-return (`line.py:1290`, which builds `result` with `"completeness": {}` and writes `line.json` before it
+could reach `:1816`), add `"negative_survivors": {}` beside `"completeness": {}` so the field is present on
+**every** path.
 
 **Behavior — the per-function entry, ordered (first match wins).**
 1. `folder is None`, or the converge is not a `dict` (the function was not measured this run) → `{"standing": "unmeasured", "survivors": []}`. (No `residual` call.)
 2. elif `key not in certs` (converged but its cert not written to this folder) → `{"standing": "deferred", "survivors": []}`. (No `residual` call — it would `KeyError`.)
-3. else: `try: r = residual.residual(converge, certs, key)` / `except (KeyError, ValueError): entry = {"standing": "deferred", "survivors": []}`; on success → `{"standing": r.standing, "survivors": [{"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None)} for s in r.survivors if s.polarity == "negative"]}`. The `except` catches **both** of `residual`'s raises: `ValueError` (the cert's `modulo` disagrees with `decision.state`) and `KeyError` (a cert present for `key` but structurally malformed, e.g. no `modulo`) — a malformed record is `deferred`, never a crash. `r.standing` is `"unparsed"` when the converge has no settled `decision.state` (including `"decision": null`), flowing through with empty `survivors` (an unparsed residual has none).
+3. else: `try: r = residual.residual(converge, certs, key)` / `except (KeyError, ValueError, AttributeError, TypeError): entry = {"standing": "deferred", "survivors": []}`; on success → `{"standing": r.standing, "survivors": [{"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None)} for s in r.survivors if s.polarity == "negative"]}`. The `except` is scoped to the `residual` call and catches **every** raise it makes on a malformed record → `deferred`, never a crash: `KeyError` (a cert present for `key` but missing `modulo`), `ValueError` (the cert's `modulo` disagrees with `decision.state`), `AttributeError` (`residual.py:86` is `payload.get("decision", {}).get("state")`, which a present-but-null `decision`, or `decision: []`, makes raise), `TypeError` (a null `function_basis`). An **absent** `decision` or `decision.state` does **not** raise — `residual` returns standing `"unparsed"` with no survivors, which flows through.
 
-So the robustness is total over the four record states: **unmeasured** (not measured this run), **deferred** (cert absent, or present but malformed, or a modulo-mismatch), **unparsed** (measured, cert present, no settled two-sign state), or a parsed residual standing with its negative survivors — nothing crashes the line.
+So the robustness is total over the record states, nothing crashing the line: **unmeasured** (not measured this run), **deferred** (cert absent; or present but malformed; or a modulo-mismatch; or the converge itself malformed — a null/`[]` `decision`, a null `function_basis`), **unparsed** (measured, cert present, converge well-formed but with no settled `decision.state`), or a parsed residual standing with its negative survivors.
 
 **Pinned at write time.** None new. `_negative_survivor_entry` is a thin branch over the already-A1-pinned
 `residual.residual` (an already-wired parser keeps its hand tests), and `negative_survivors_map` is impure
@@ -420,9 +426,9 @@ the earlier spec).
 
 **Tests** (`tests/test_loop.py`, beside the completeness tests; `tests/fixtures/twosign/` and the
 crafted-payload style of `tests/test_residual.py`).
-- `_negative_survivor_entry` **directly** (pure, no filesystem), one case per branch: a two-sign converge + matching cert with a known `OUTPUT_` survivor → that survivor, its `verdict_class`, and a `witness` that is a **list** (or `None`); a positive-only converge (no `OUTPUT_`) → `survivors == []`, `standing` from the cert; `converge=None` → `{"standing": "unmeasured", "survivors": []}`; a converge with no / `null` `decision.state` **and a cert entry present for `key`** → `{"standing": "unparsed", "survivors": []}` (with the cert key ABSENT it is `deferred` by branch 2 — so the `unparsed` fixture must carry the cert key); `key` absent → `deferred`; a cert present with `modulo` disagreeing with `decision.state` (the `ValueError`) and a cert present but malformed with no `modulo` (the `KeyError`) → **both** `deferred`, no exception.
+- `_negative_survivor_entry` **directly** (pure, no filesystem), one case per branch: a two-sign converge + matching cert with a known `OUTPUT_` survivor → that survivor, its `verdict_class`, and a `witness` that is a **list** (or `None`); a positive-only converge (no `OUTPUT_`) → `survivors == []`, `standing` from the cert; `converge=None` → `{"standing": "unmeasured", "survivors": []}`; a converge with no / `null` `decision.state` **and a cert entry present for `key`** → `{"standing": "unparsed", "survivors": []}` (with the cert key ABSENT it is `deferred` by branch 2 — so the `unparsed` fixture must carry the cert key); `key` absent → `deferred`; a cert present with `modulo` disagreeing with `decision.state` (the `ValueError`), a cert present but malformed with no `modulo` (the `KeyError`), and a structurally malformed converge — a present-but-null `decision`, a `decision: []`, or a null `function_basis` (the `AttributeError`/`TypeError`) → **all** `deferred`, no exception escapes.
 - `negative_survivors_map` with **two functions in two distinct `measured` folders**, to prove the per-round read a pure-helper test cannot: give one function its real cert in its own folder AND a *decoy* cert in the OTHER folder (same `modulo`, a different `standing`) → assert each entry's `standing` and survivors come from its OWN folder. Give one function **two `step_NN_converge.txt` steps** → assert the LAST is used. `contract_verdict(final) != "ok"` → `{}`.
-- A persisted round-trip: with a non-null witness, assert `json.loads(json.dumps(entry)) == entry` (the tuple-vs-list fix); and extend an `execute_line` test (e.g. the one that reads `result["completeness"]`) to assert `result["negative_survivors"]` is present and carries the field — pinning that the write path reaches the assignment.
+- A persisted round-trip: with a non-null witness, assert `json.loads(json.dumps(entry)) == entry` (the tuple-vs-list fix); and extend an `execute_line` test (e.g. the one that reads `result["completeness"]`) to assert `result["negative_survivors"]` is present and carries the field — pinning that the write path reaches the assignment. Also assert the **escalated early-return** path (`line.py:1290`) yields `result["negative_survivors"] == {}` (the field present and empty on that path).
 - The existing `completeness` / `completeness_map` tests (`test_loop.py`) pass **unchanged**.
 
 **Done when.** `line.json` carries a `negative_survivors` map with each function's μ⁻ survivor set
