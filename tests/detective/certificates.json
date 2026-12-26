@@ -121,6 +121,23 @@
     "refusal": "",
     "standing": "incomplete"
   },
+  "uroboros/harness/regions.py::_region_of": {
+    "cut_reasons": [],
+    "function_digest": "3114cbc15e005223",
+    "modulo": {
+      "candidate_equivalent": [
+        "OUTPUT_75d6e8a5"
+      ],
+      "crash_class": [
+        "BOUNDARY_574a1ab3",
+        "BOUNDARY_95b395fc",
+        "BOUNDARY_d23ef218",
+        "BOUNDARY_36be8d3e"
+      ]
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/harness/repair.py::candidate_key": {
     "cut_reasons": [
       "routing_failed"
