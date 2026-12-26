@@ -296,6 +296,14 @@ ARCHITECTURE §3/§4/§8 corrected; Stage B re-specced as B1 (clean the compiler
 on an input `isinstance`, and `operations()` must not conflate an empty `never` with "derived nothing"), B2
 (the μ⁻ run → the survivor set), B3 (the triage).
 
+**Empty-but-measured negative channel → decided in B2 (2026-12-26).** "Yes, approved." B1's `operations()`
+abstention fix means a function with no premise-entailed fence now reaches `contract_verdict` as
+`missing_negative` (the `intent_test` schema requires `never` ≥ 1) rather than the old `teaching:nothing` — the
+refusal is preserved, only its code changes. Whether an empty-but-*measured* negative channel (the μ⁻ run left
+no surviving fence) is admissible as a *complete* contract — as against `missing_negative` for a channel never
+run — is **carried to B2**, not resolved in B1. The interim stands: a fenceless auto-derived contract is
+honestly `missing_negative` until the μ⁻ run exists.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,

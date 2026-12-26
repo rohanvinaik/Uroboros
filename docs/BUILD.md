@@ -365,6 +365,12 @@ thereby **measured** (which deviations the suite admits), not asserted — the s
 *Depends on:* A (the residual parser) and the Detective/Wesker two-sign bridge; ground that bridge interface,
 then spec to the bar.
 
+**Carry-forward from B1 (Rohan 2026-12-26).** B2 must let the verdict distinguish a negative channel that was
+*measured and found empty* (the μ⁻ run left no surviving fence — an admissible, complete contract) from one
+*not yet run* (`missing_negative`). Until B2, a fenceless auto-derived contract is honestly `missing_negative`;
+that is the interim, not the end state. Whether this is settled in `contract_verdict`, the `intent_test` schema,
+or a named abstention finding is B2's to decide against the grounded bridge.
+
 ### B3 — the triage surface *(to be specced to the bar before dispatch)*
 
 **Intent.** The person dispositions the surviving candidates (NS Def. 12.1): `valid/equivalent` (a `flag`,
@@ -391,6 +397,6 @@ fast suite: only the two known environmental failures, nothing new).
 
 The "retire `teaching._never`" task (once A5, then B1) is **cancelled as a misreading** (grounding + Codex-Sol
 consult, 2026-12-26): `_never` is not a faked channel collapse but a compiler of premise-*entailed* fences that
-never runs a perturbation. ARCHITECTURE §3/§4/§8 are corrected. Stage B is re-specced: **B1** cleans that
-compiler (two defects, near-behavior-preserving — specced to the bar above); **B2** wires the real μ⁻ run →
-the survivor set; **B3** the triage. Next: B1.
+never runs a perturbation. ARCHITECTURE §3/§4/§8 are corrected. Stage B: **B1** is done (`4c1064d0`) — the compiler cleaned (two defects),
+full-suite gate green (only the known `.detective` folio-fixture environmental failure, no new failures).
+**B2** wires the real μ⁻ run → the survivor set; **B3** the triage. Next: B2.

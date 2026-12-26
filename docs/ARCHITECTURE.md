@@ -268,6 +268,6 @@ system-level tests, each a small finite example with an exact expected outcome `
   the writer's typed-hole filling, into the DOF⁰ agent-tail behind the replaceable interface (module 5);
   **`teaching._never`**, from a mis-named "faked negative channel" into what it actually is — a compiler of the
   fences a *confirmed premise entails* (zero information conditional on the premises, §5), its two defects fixed
-  (the `type` branch fires on any `isinstance`, including one on an input; `operations()` conflates an empty
-  `never` with "derived nothing"). The negative *channel* is not this compiler: it is the μ⁻ run (module 1)
-  whose surviving candidates the triage (module 4) dispositions (`rulings.md`, 2026-12-26).
+  in B1 (`4c1064d0`): the `type` branch had fired on any `isinstance`, including one on an input; `operations()`
+  had conflated an empty `never` with "derived nothing". The negative *channel* is not this compiler: it is the
+  μ⁻ run (module 1) whose surviving candidates the triage (module 4) dispositions (`rulings.md`, 2026-12-26).
