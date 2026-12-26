@@ -255,6 +255,15 @@ pilot also fixed the method: a task worktree uses the **main checkout's venv** (
 `../Detective`/`../Wesker` beside `.claude/worktrees/`), and Detective is driven via `python -m Detective`
 (the `-c "…main()"` form swallows the exit code). A1 (`harness/residual.py`) merged at `2fe5571b`.
 
+**Two-sign converges get a 180 s deadline (2026-12-26).** "For two sign, I'm willing to push the deadline a
+bit and re-run." The 120 s deadline was calibrated on *one-sign* converge data (the ledger's 15–93 s hump,
+with CUTs piling at the 300 s default). Two-sign converges (μ ∪ μ⁻, the pin standard) have a bigger universe
+and a settle-peak of ~125–140 s: A2's `_sigma_gate` and A3's `_dof_class` (57 mutants) settled at ~124.6 s
+just over 120, and A4's `_region_of` (67 mutants) CUT — while isolated, unwired, with a 0.08 s import, so not
+"run wrong." So **two-sign pin converges use `--deadline 180`**, which captures the two-sign peak and still
+cuts the 300 s absurd; 120 s stays the one-sign figure. The deadline is never raised beyond its sign's value;
+a two-sign CUT that persists at 180 s is a finding for the lead.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,

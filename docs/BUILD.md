@@ -18,17 +18,22 @@ itself the proof — and only the certificates keep the papers' honest decidabil
   the same environment** — the checkout has environment-dependent tests (the live `qwen3.5-4b` capture; absent
   `.detective` fixtures) that fail regardless, so the bar is identical-to-baseline, not absolute all-green.
 - **Detective on a still tree.** A pure decision over `str/bool/int/list/dict` returning a named string code is
-  converged with Detective at write time, **two-sign** (`converge --two-sign --deadline 120`, both signs per the
+  converged with Detective at write time, **two-sign** (`converge --two-sign --deadline 180`, both signs per the
   founder's standing rule), in the task's own worktree; anything outside that grammar is hand-tested, and the
-  task says which. Drive Detective as `python -m Detective …` — the `-c "…main()"` form swallows `main()`'s exit
-  code, so exit codes are only real under `-m`; `--deadline 120`, never raised. Detective's minimization may
+  task says which. (The two-sign universe is bigger than one-sign, so its settle-peak is ~125–140 s; **180 s is
+  the two-sign deadline** — it captures that peak and still cuts the 300 s absurd runs, Rohan 2026-12-26 —
+  where 120 s was the one-sign figure.) Drive Detective as `python -m Detective …` — the `-c "…main()"` form
+  swallows `main()`'s exit code, so exit codes are only real under `-m`; the deadline is never raised beyond
+  its sign's value. Detective's minimization may
   find the hand-written tests are the minimal cover and keep no generated suite — that is fine, and a hand test
   it calls redundant is never deleted (a kill matrix cannot see what a test was written to mean).
   **Converge the pure decision UNWIRED** — before its shell calls it and before the shell's tests exist, or
   scope the converge's collection to the decision's OWN pin test only. If the shell (and the shell's tests)
-  already reach the decision, the converge traces that whole integration suite and the reproducibility phase
-  blows the budget: that is the "run wrong" a 120 s CUT reports (A4's `_region_of` cut this way). On a CUT,
-  re-converge the decision isolated against its own test; never raise the deadline.
+  already reach the decision, the converge traces that whole integration suite — a "run wrong" a CUT can
+  report. (A4's `_region_of` instead cut on *budget* — isolated, unwired, 0.08 s import — which is what set the
+  two-sign deadline at 180 s.) On a CUT, first re-converge the decision isolated against its own test at its
+  sign's deadline; only a two-sign CUT that persists at 180 s is a finding for the lead, never a deadline to
+  raise further.
 - **Worktree venv (not `uv`).** A task worktree cannot run `uv sync`/`uv run`: `pyproject`'s
   `[tool.uv.sources]` points Detective and Wesker at `../Detective`/`../Wesker`, which do not resolve beside
   `.claude/worktrees/<name>`. Use the main checkout's venv — `/Users/rohanvinaik/tools/Uroboros/.venv/bin/python`.
