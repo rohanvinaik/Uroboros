@@ -484,4 +484,14 @@ The "retire `teaching._never`" task (once A5, then B1) is **cancelled as a misre
 consult, 2026-12-26): `_never` is not a faked channel collapse but a compiler of premise-*entailed* fences that
 never runs a perturbation. ARCHITECTURE §3/§4/§8 are corrected. Stage B: **B1** is done (`4c1064d0`) — the compiler cleaned (two defects),
 full-suite gate green (only the known `.detective` folio-fixture environmental failure, no new failures).
-**B2** wires the real μ⁻ run → the survivor set; **B3** the triage. Next: B2.
+**B2** is done (`66ed9f13`): a new `line.json` field `negative_survivors` surfaces each function's μ⁻ survivor
+set (the triage universe) via `residual`, through the pure `_negative_survivor_entry` helper, total over
+malformed records, on every `line.json` path; `completeness` untouched; full-suite gate green (only the known
+`.detective` folio environmental failure). Next: **B3** (the triage), then **B4** (the re-confirmed write-back
+that closes the loop).
+
+**Pending integration, not orphans (orphan-check, 2026-12-26):** `regions.diagnose`, `dof.classify`, and
+`sigma.reading` are built and two-sign-pinned but have no non-test caller yet — B2 surfaces only the μ⁻
+*survivors*; the σ̂ reading, the DOF ternary, and the region diagnosis are to be surfaced in the line's
+reporting alongside `negative_survivors` (a B2-sibling, when the completeness/triage reporting matures).
+Tracked here so they are not mistaken for dead code.
