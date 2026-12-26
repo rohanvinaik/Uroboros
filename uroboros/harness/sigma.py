@@ -59,8 +59,11 @@ import hashlib
 import json
 import os
 import shlex
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
+
+from uroboros.harness.residual import TwoSignResidual
 
 from . import contract as contracts
 from . import decisions, detective, premises, teaching
@@ -277,3 +280,52 @@ def measure(contract: dict, qualname: str, eng: dict | None = None, *, cache: Pa
     count, why = _MEASURED[basis]
     _keep(cache, digest, {"qualname": qualname, "sigma": count, "why": why, "regime": regime, "basis": basis})
     return {"sigma": count, "why": why, "digest": digest, "regime": regime}
+
+
+@dataclass(frozen=True)
+class SigmaReading:
+    """The σ̂ reading of one two-sign converge, returned by ``reading`` (docs/BUILD.md §A2): ``sigma_hat`` the greedy
+    minimal-cover size when the cover is the full matrix, else None; ``unproven`` the candidate-equivalent count, kept
+    beside it; ``why`` the gate's code."""
+
+    sigma_hat: int | None
+    unproven: int
+    why: str
+
+
+def _sigma_gate(cover_standing: str | None, has_count: bool) -> str:
+    """The gate code of a converge's cover, read by ``reading``. ``full_matrix`` when the cover standing is
+    ``full_matrix`` and a count is present; ``no_count`` when it is ``full_matrix`` and no count is present;
+    ``unparsed`` when the cover standing is None or empty; ``partial_cover`` for any other standing."""
+    if cover_standing == "full_matrix":
+        return "full_matrix" if has_count else "no_count"
+    if cover_standing is None or cover_standing == "":
+        return "unparsed"
+    return "partial_cover"
+
+
+def reading(payload: dict, residual: TwoSignResidual) -> SigmaReading:
+    """The σ̂ reading of one two-sign converge (docs/BUILD.md §A2): the greedy minimal-cover size, gated on the cover
+    standing, with the UNPROVEN candidate count reported beside it and never folded into it (ARCHITECTURE §2).
+
+    Frozen interface (change only with the integrator):
+
+    @dataclass(frozen=True) class SigmaReading: sigma_hat: int | None; unproven: int; why: str
+    def reading(payload: dict, residual: TwoSignResidual) -> SigmaReading
+
+    ``payload`` is the converge's ``--json`` record; ``residual`` is its A1 residual. An unparsed residual reads as
+    ``SigmaReading(None, 0, "unparsed")``. Otherwise ``sigma_hat`` is ``minimal_test_count`` only where ``_sigma_gate``
+    gives ``full_matrix`` (an int, not a bool), else None; ``unproven`` counts the residual's candidate_equivalent
+    survivors; ``why`` is the gate's code, and ``partial_cover:<cover_standing>`` for a partial cover. There is no range
+    field, and sigma_hat is never added to unproven.
+    """
+    if residual.standing == "unparsed":
+        return SigmaReading(None, 0, "unparsed")
+    cover_standing = payload.get("cover_standing")
+    raw = payload.get("minimal_test_count")
+    has_count = isinstance(raw, int) and not isinstance(raw, bool)
+    code = _sigma_gate(cover_standing, has_count)
+    sigma_hat = raw if code == "full_matrix" else None
+    unproven = sum(1 for s in residual.survivors if s.verdict_class == "candidate_equivalent")
+    why = f"partial_cover:{cover_standing}" if code == "partial_cover" else code
+    return SigmaReading(sigma_hat, unproven, why)

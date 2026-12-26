@@ -145,6 +145,16 @@
     "refusal": "",
     "standing": "complete"
   },
+  "uroboros/harness/sigma.py::_sigma_gate": {
+    "cut_reasons": [],
+    "function_digest": "ea878adc5a1bd806",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": []
+    },
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/launch.py::_launch_argv": {
     "cut_reasons": [],
     "function_digest": "4b77273365f0d4b3",
