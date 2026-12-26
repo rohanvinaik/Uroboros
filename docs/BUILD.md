@@ -1,368 +1,172 @@
-# Uroboros refactor — the build, task by task
+# Uroboros build — the staged spec
 
-The idea and the element map are in [ARCHITECTURE.md](ARCHITECTURE.md). This file is the build: the refactor
-broken into **fine, behavior-preserving tasks** — one tiny, independently reviewable and revertible task per
-duplication or consolidation. The comparison element is the worked pilot; the other elements and the
-built-out obligation follow its pattern.
+The design is in [ARCHITECTURE.md](ARCHITECTURE.md); this file is the build chain that realizes it, run as the
+SquishOS spec-driven, many-agent process (`ops/agents/reference/spec-driven-build.md`). It **supersedes** the
+earlier element-refactor plan: the comparison and membership work is retired to git history (clean, committed,
+not extended), subsumed by the re-aim (`rulings.md`, 2026-12-25). The whole thesis is built — the construction
+itself the proof — and only the certificates keep the papers' honest decidability-and-adequacy qualifier.
 
 ## How each task is written and run
 
-- **Grounded first, located by symbol.** Every task is written from a grounding of what the base does, not
-  from memory, and names its sites by `file::symbol` and a grep-able pattern with an occurrence count —
-  **never by raw line number**, which goes stale the moment an earlier edit in the same file lands and would
-  send a worker to the wrong place.
-- **Behavior-preserving, with a two-tier gate (`rulings.md`).** Each task changes no verdict. **Per task** the
-  gate is the **fast targeted tests** that actually exercise the sites it touches (seconds, run locally; a
-  pin or suite that does not cover a changed function gates nothing — do not list it). For the
-  reader/formalize roles those are the parity and register suites (`tests/test_semantics_parity.py`,
-  `tests/test_semantics_registers.py`) plus the sites' other semantics tests; for the gate role, the Detective
-  pins on `harness/premises.py`/`entail.py` and the premises/entail suites. **Per core section** — an
-  element's completed task sequence — the gate is the **full fast suite** (`uv run pytest -q`, routed; a run
-  clocked ~12 min), judged as **no new failures versus the baseline (HEAD) in the same environment**: this
-  checkout has tests that fail regardless of any change (the live `qwen3.5-4b` capture tests when the model
-  server is down; archive tests when the `.detective` fixtures are absent), so the bar is
-  identical-to-baseline, not absolute all-green. **`harness/brief.py` — what parity compares against — is not
-  permanent (`rulings.md`):** as it is retired, the reorganized reader and `emit` (which has no test of its
-  own today) must grow their own independent tests, which then become the gate. The only new behaviour in the
-  whole refactor is the obligation element, built last.
-- **Pure decisions.** A pure decision over `str/bool/int/list/dict` returning a named string code is converged
-  with Detective at write time (`--deadline 120`); anything outside that input/return grammar (e.g. a
-  `frozenset` lookup) is hand-tested instead, and the task says which.
-- **One task, one worker.** A worker builds exactly the code and test files a task names and **nothing else**:
-  it does not edit `ARCHITECTURE.md` or this file, and it does not commit. The lead reviews the diff, makes the
-  matching spec/doc edit, runs the repo's own gate `scripts/ci_local.sh` on the export of the commit
-  (AGENTS.md), and commits the task's files and the doc edit together, one commit per task.
+- **Grounded first, located by symbol.** Every task is written from a grounding of what the base and the driven
+  engines (Wesker, Detective) actually do, not from memory, and names its sites by `file::symbol` and a
+  grep-able pattern with a count — never by raw line number.
+- **Traced to the papers.** Every design statement carries `[SRC]` with a verbatim paper (or grounding) quote
+  and its section, or `[ADD]` with the reason it is there. A check confirms each paper quote verbatim.
+- **Two-tier gate (`rulings.md`).** Per task, the fast targeted tests that exercise the touched sites. Per core
+  section (a stage completed), the full fast suite judged as **no new failures versus the baseline (HEAD) in
+  the same environment** — the checkout has environment-dependent tests (the live `qwen3.5-4b` capture; absent
+  `.detective` fixtures) that fail regardless, so the bar is identical-to-baseline, not absolute all-green.
+- **Detective on a still tree.** A pure decision over `str/bool/int/list/dict` returning a named string code is
+  converged with Detective at write time (`--deadline 120`), in the task's own worktree; anything outside that
+  grammar is hand-tested, and the task says which.
+- **One task, one worker, lead commits.** A worker builds exactly the files a task names and nothing else; it
+  does not edit the spec and does not commit. The lead reviews the diff, runs the gate, arbitrates the
+  cross-review against the brief, and commits — one commit per task on `main`.
+- **The loop per task:** worktree from `main` → build (small tier) → lead baseline gate → cross-review by a
+  different model → lead arbitration (component defects to the builder; integration/acceptance to the lead) →
+  merge. Failures and open decisions return to the lead; the lead settles what the sources settle and brings
+  Rohan only what his intent must settle.
 
----
+## The stages (the build chain)
 
-## The comparison element — the pilot
+The architecture's seven modules build in dependency order. Each stage is a pass planned before it is built,
+its interfaces frozen in module docstrings, an engineering packet at its end; then its tasks are specced
+(Phase 2), probed once (Phase 3), audited, and built one worktree per task. A stage below is a skeleton until
+reached and specced to the task bar (Stage A is specced below).
 
-**The target.** In the finished system the comparison element is one flat module that owns its three roles:
-reading a comparison phrase into a `Comparison`, formalizing a `Comparison` into a premise (a rule-triple or a
-relation), and gating a comparison-derived premise. Today that logic is spread across
-`semantics/operators.py` (`_compare`, `_sign`, `_length`, `_divisible`), `semantics/lexicon.py` (the
-COMPARE/SIGN entries and `_RELATION`), `semantics/parse.py` (the comparator/sign/length/divisible parse
-sites), `semantics/claims.py` (subject binding and normal form), `semantics/emit.py` (the rule/relation/domain
-rendering), `semantics/formal.py` (the Python-notation reader), `harness/project_behavior.py` (a separate
-comparison builder), and the gate in `harness/premises.py` + `harness/entail.py`.
+### Stage A — the two-sign σ core (ARCHITECTURE §2, §4, §6.1–6.2)
 
-**The honest difficulty.** That logic is interwoven with the other elements: `claims._atom` handles a
-comparison alongside membership, subject binding and disjunctive normal form; `emit._part` renders a
-comparison alongside negation, ranges and quantifiers. So "one flat module" is not reached in a single move —
-it is the sequence of small consolidations below, each behavior-preserving.
+The foundation and the frozen interface the rest rests on. Uroboros **drives the real two-sign Detective/Wesker**
+and turns one run into typed in-repo objects: the **typed two-sign survivor residual** (each survivor carrying
+its polarity and its resolution-status), the **σ̂ reading** (gated on `cover_standing`, with the `UNPROVEN`
+candidate channel never folded to zero), the **DOF ternary** (+ / − / 0, with the proposed-vs-confirmed status
+axis), and the **region diagnosis** (I ⊆ J ⊆ L ⊆ R ⊆ P). It removes the faked negative channel. It does **not**
+compute contract-relative adequacy yet — that needs the authored-admissible set, which arrives with authoring
+(B) and triage (C); Stage A produces the measurement those stages judge against. *Depends on:* the real
+two-sign Detective/Wesker (grounded, `/tmp/uro_extract/ground/stage-a-twosign-interface.md`).
 
-### Task C1 — one home for the comparison sign/operator table (reader side)
+### Stage B — positive-sign authoring (ARCHITECTURE §6.3)
 
-The comparison element's core knowledge — which set of signs `⊆ {-1,0,+1}` means which operator, and which
-operator is its negation — is copied in **six places inside the reader** (`semantics/`): `parse._OP`,
-`emit._OP`, `claims._OP` (signs→op), `claims._SIGNS` (op→signs), `claims._NEGATED`, `emit._NEGATED`. Five are
-written-out literals; `claims._OP` is derived from `claims._SIGNS` by a comprehension. Collapsing those six
-into one home is the first brick. (Deferred to later tasks: `harness/brief.py::_NEGATED`, the legacy reference
-reader the parity suites compare against — C1c; `harness/project_behavior._COMPARISONS`, a plain `set` whose
-key order is a schema enum — C1b; and the differently-keyed forms `formal._SIGNS`, `lexicon._RELATION`,
-`entail.COMPARE`, `premises._PREMISE_OPS`.)
+The brief becomes DOF⁺ — the grounded "returns y on x" requirements — through the existing semantic reader,
+demoted to one input of σ, its negative-channel derivation removed (the negative sign comes from A). The
+authored-admissible set `A` begins here. *Depends on:* A.
 
-*The worker writes exactly these five paths and touches nothing else; it does not edit the spec and does not
-commit:* new `semantics/comparison.py`; new `tests/test_comparison_table.py`; edits to `semantics/parse.py`,
-`semantics/emit.py`, `semantics/claims.py`.
+### Stage C — triage and raising (ARCHITECTURE §6.4)
 
-*New `semantics/comparison.py`* (this path is provisional until C4 settles where the whole comparison module
-lives):
-```python
-"""The comparison element's sign/operator table — the one home for which sign-set means which operator,
-and which operator is its negation. Interface frozen: SIGNS, NEGATED, op_for, signs_for, negated_op. The
-other forms of this knowledge elsewhere in the base (ast-keyed, schema-enum, basis-decomposition, and the
-evaluator callables) are brought to derive from here in later tasks."""
-SIGNS = {"<": frozenset({-1}), "<=": frozenset({-1, 0}), ">": frozenset({1}),
-         ">=": frozenset({0, 1}), "==": frozenset({0}), "!=": frozenset({-1, 1})}
-NEGATED = {"<": ">=", "<=": ">", ">": "<=", ">=": "<", "==": "!=", "!=": "=="}
-_OP = {signs: op for op, signs in SIGNS.items()}   # signs -> op, the inverse (the comprehension claims._OP used)
-def op_for(signs):  return _OP[signs]       # KeyError on an unmapped sign-set, as the base's _OP[signs]
-def signs_for(op):  return SIGNS[op]        # KeyError on an unknown op, as the base's _SIGNS[op]
-def negated_op(op): return NEGATED[op]      # KeyError on an unknown op, as the base's _NEGATED[op]
-```
-These three are plain lookups over `frozenset`/`str`, not Detective pin targets (a `frozenset` cannot be an
-`--input` literal, and the base has no pin on any `semantics/` function). The hand-written
-`tests/test_comparison_table.py` asserts: the six `SIGNS` entries; that `op_for` is their exact inverse; the
-six `NEGATED` entries; and that `op_for`, `signs_for` and `negated_op` each raise `KeyError` on an unmapped
-input.
+The human surface, and where contract-relative adequacy (`⋂A(z) ≠ ∅`) closes. The *finite* survivor set is
+partitioned by the person into **contractually admissible** (authorized variation — not requiring proof of
+semantic equivalence) and **forbidden** (a μ⁻/censor fence); a survivor is confirmed off the unresolved axis
+only here. The un-triaged region is raised as questions; idiom proposes but never gates; censors keep the
+SW §14 warrant; the confirmation guard is enforced with provenance. Replaces the judge seat's model-supplied
+`freedom`/equivalence answers. *Depends on:* A (the residual), B (the authored set).
 
-*Replacements — delete the module-level tables and call the module instead* (absolute import, as the base
-uses: `from uroboros.semantics import comparison`). Locate by symbol and pattern, confirming the counts by
-`grep`; do not use line numbers.
-- Delete the module-level definitions: `_OP` in `parse.py`; `_OP` and `_NEGATED` in `emit.py`; `_SIGNS`, the
-  derived `_OP` comprehension, and `_NEGATED` in `claims.py`.
-- Replace every subscript of a deleted table with the matching call: `_OP[x]` → `comparison.op_for(x)`,
-  `_SIGNS[x]` → `comparison.signs_for(x)`, `_NEGATED[x]` → `comparison.negated_op(x)`.
-- Counts are **by occurrence** (one line may hold two subscripts — `emit` line 209 does), so count with
-  `grep -o`; the real check is that after the edit a `grep` for `_OP[`, `_SIGNS[`, `_NEGATED[` over the three
-  files is empty. `parse.py` — `_OP[…]` ×2; `emit.py` — `_OP[…]` ×4, `_NEGATED[…]` ×1; `claims.py` —
-  `_SIGNS[…]` ×2, `_OP[…]` ×5, `_NEGATED[…]` ×1 (15 call-sites in all).
+### Stage D — synthesis and the agent-tail (ARCHITECTURE §6.5)
 
-*Gate (per task) — the targeted tests that exercise the comparison reader, run locally in seconds* (from the
-repo root after `uv sync`):
-```
-uv run pytest -q tests/test_semantics_parity.py tests/test_semantics_registers.py \
-  tests/test_semantics_basis.py tests/test_semantics_project_phrases.py \
-  tests/test_semantics_spelled_multiplier.py tests/test_semantic_interface.py \
-  tests/test_semantic_gate.py tests/test_comparison_table.py
-```
-The **full fast suite** (baseline-diff) is the comparison-section gate, run once at the element's completion,
-not per task. Already run for C1 as the template's first proof: **4809 passed** (21 of them the new table
-tests); the only failures are the two environment-dependent `tests/test_capture_run.py` tests that fail
-identically at HEAD — the live `qwen3.5-4b` capture test with the model server down, and the archive test
-with the `.detective` fixture absent — so C1 changes no verdict.
+The model fills DOF⁰ at the single membership-query branch, with progress kept as **separate** measures
+(discharged obligations / reduction in remaining certificate cost `s_i` / generation+verification cost), a
+synthesized input treated as a membership query and a run of the implementation treated as a characterization
+label whose authority over intent is established separately — behind a clean replaceable interface (qwen
+3.5-4B now; the classical law-driven SoM agent later, by clean A/B). *Depends on:* A, B, C.
 
-*Done — the worker:* `semantics/comparison.py` and `tests/test_comparison_table.py` exist as above; the six
-reader-side tables are gone, replaced by `comparison.*` calls; the pytest command passes; the only changed or
-added paths are those five files. *Then the lead:* reviews, makes the matching ARCHITECTURE/BUILD edit, runs
-`ci_local.sh` on the export of the commit, and commits them together.
+### Stage E — contract-preserving consolidation (ARCHITECTURE §6.6)
 
-### Task C2 — the comparison module owns its read-builder operations
+Consolidate to preserve the contract and every legitimate future implementation (SW §17 future-answer
+preservation), using the composition bound σ(A∘B) ≤ σ(A)+σ(B)+γ; a canonical σ+γ-minimal representative is a
+research objective, not a promised output. Drives Detective's `decompose`. *Depends on:* A–D.
 
-The comparison element's read-builders — the `OPERATIONS` functions that turn a parsed `Op` into a
-`Comparison`/`Interval` predicate — are `_compare` (COMPARE), `_sign` (SIGN, a comparison with zero) and
-`_between` (BETWEEN, a range = two comparisons). They live in `operators.py` today; they move into
-`comparison.py` so the element owns them. `operators.py` keeps the dispatcher `evaluate` and the `OPERATIONS`
-registry — the shared core the cassettes plug into — and the shared placeholder `SUBJECT` moves to the new
-`semantics/base.py` so both the moved and the remaining operations reach it without a circular import
-(`rulings.md`). (`_length` and `_divisible` build a `Comparison` of a *derived* term — a length, a modulo — so
-they compose a measure/arithmetic element with comparison, and they and `_sum` stay for their own elements'
-tasks. The parse routing that feeds these stays in `parse.py`; untangling the parser per element is a later,
-separate task.)
+### Stage F — the two-sign certificate (ARCHITECTURE §6.7)
 
-*The worker writes exactly these paths; it does not edit the spec and does not commit:* new
-`semantics/base.py`; edits to `semantics/comparison.py` and `semantics/operators.py`. Move function bodies
-**verbatim** — copy them, do not rewrite. If a move would change behavior, or a name a moved function needs is
-not reachable without a circular import, STOP and report.
+Persist a certificate that records adequacy, not merely decidability — purpose and permitted variation, the
+obligation inventory (required / forbidden / protected-open), the policy and its reach, the observation model,
+the detector-adequacy evidence, witnesses with provenance, the residual, the preservation evidence, and the
+cost — and names the strongest permitted conclusion of the four tiers. *Depends on:* A–E.
 
-*New `semantics/base.py`* — the shared reader substrate (grows only as elements split; for now just the
-subject placeholder):
-```python
-"""semantics.base — the shared reader substrate the element modules (cassettes) plug into: the unbound
-placeholders and shared constants that operation functions across elements depend on. operators.py keeps the
-evaluate dispatcher and the OPERATIONS registry; element modules own their operations and import from here."""
-from uroboros.semantics.predicates import Var
-SUBJECT = Var("_", None)  # the subject a condition is about, bound by the claims layer
-```
+The review's **acceptance cases** (ARCHITECTURE §7) are mandatory finite system tests, assigned to the stage
+that first makes each decidable (the two admissible placeholders → C/F; unresolved-vs-open kept distinct → A;
+ternary return refusing absolute output adequacy → A/F; equivalent arithmetic under uniform output mutation →
+A; self-generated expected result → C; six-obligation coverage-vs-cost → D; equal σ different witnesses → E;
+finite domain incomplete reach refusing an exhaustive certificate → F).
 
-*Into `semantics/comparison.py`* — add the imports it needs (`from uroboros.semantics.base import SUBJECT`;
-`from uroboros.semantics.predicates import Comparison, Interval, Negation, Literal, complement`) and move in,
-verbatim from `operators.py`: the helper `_numeric`; the constant `INCLUDED = frozenset({0})`; and the
-functions `_compare`, `_sign`, `_between` (`INCLUDED` and `_numeric` are used only by `_between`, so they move
-with it, not to `base`).
+## Stage A — tasks
 
-*Edit `semantics/operators.py`:*
-- Delete the definitions now moved: `SUBJECT`, `INCLUDED`, `_numeric`, `_compare`, `_sign`, `_between`.
-- Add two imports: `from uroboros.semantics.base import SUBJECT` (the remaining operations `_length`, `_in`,
-  `_divisible` still use it) and `from uroboros.semantics import comparison` — `operators.py` does **not**
-  import `comparison` yet (C1 did not touch this file), and the rewired `OPERATIONS` entries below need it.
-- In the `OPERATIONS` dict, point the three labels at the moved functions: `"COMPARE": comparison._compare`,
-  `"SIGN": comparison._sign`, `"BETWEEN": comparison._between`.
-- Change nothing else — `evaluate`, every other `OPERATIONS` entry, and every other operation stay exactly as
-  they are.
+Frozen interface for the stage: `harness/residual.py::TwoSignResidual` (A1), `harness/sigma.py::reading` (A2),
+`harness/dof.py::classify` (A3), `harness/regions.py::diagnose` (A4). A1 is the **pilot**: specced to the bar
+below, probed and built first, then the bar it establishes carries A2–A5.
 
-*Gate (per task) — the targeted tests that exercise the comparison read end-to-end and the registry, locally
-in seconds:*
-```
-uv run pytest -q tests/test_semantics_parity.py tests/test_semantics_registers.py \
-  tests/test_semantics_basis.py tests/test_semantics_project_phrases.py \
-  tests/test_semantics_spelled_multiplier.py tests/test_semantic_interface.py \
-  tests/test_semantic_gate.py tests/test_operation_roles.py tests/test_comparison_table.py
-```
-(The full-suite baseline-diff is the comparison-section gate, run once at the element's completion.)
+### A1 — the typed two-sign survivor residual (pilot)
 
-*Done when* (conditions to reach, not a record that they hold): `semantics/base.py` holds `SUBJECT`;
-`_compare`/`_sign`/`_between` (+ `_numeric`, `INCLUDED`) live in `comparison.py` with bodies unchanged;
-`operators.py` no longer defines them or `SUBJECT`, imports `SUBJECT` from `base` and `comparison` as a module,
-and `OPERATIONS` points `COMPARE`/`SIGN`/`BETWEEN` at `comparison.*`; the targeted gate passes; the only
-changed or added **code** paths are `base.py`, `comparison.py`, `operators.py` (the lead's uncommitted `docs/`
-are separate and untouched). *Then the lead:* reviews, runs the section gate at the element's completion,
-commits.
+**Goal.** A pure parser turning one real two-sign Detective **`converge`** payload (and its certificate) into
+a typed in-repo object: every surviving mutant with its polarity and its resolution-status, the typed classes
+kept separate. This is the object A3 (DOF) and Stage C (triage) consume. (The `audit` verb emits a different
+shape — `killable_gaps` strings and `*_ids` lists, no `survivor_report` — so parsing an audit payload is a
+separate later task, not A1.)
 
-### Task C3 — the comparison module owns its formalize rendering
+**Files.** New `uroboros/harness/residual.py`; new `tests/test_residual.py`; fixtures under
+`tests/fixtures/twosign/`: the **real recorded converge payload** `clamp_converge.json` and its certificate
+`clamp_certificates.json` (copied from the Stage-A grounding run at `/tmp/uro_extract/ground/scratch2s/out1.json`
+and `…/tests/detective/certificates.json`), the source `clamp_src.py`. Two **small crafted converge-shape payloads** (built inline in
+`tests/test_residual.py`, not separate fixture files) matching the documented keys — one with a killable
+`OUTPUT_` survivor carrying a witness, one carrying a `survivor_report.unclassified` id — exercise the
+branches the settled real payload does not.
 
-The formalize role has two dispatchers in `emit`: `_part` routes a predicate to Python, `python` routes a
-term. Rendering is top-down and recursive (rendering a comparison renders its two sides back through
-`python`), so the dispatchers stay in `emit` as the chassis; the comparison element owns the rendering of
-**its own nodes** — `Comparison` and `Interval` — and calls back through the shared term renderer for the
-sub-terms, which are not its to render. (Read moved bottom-up and cleanly; formalize cannot, because `python`
-dispatches to the arithmetic/count/transform term-rendering and recurses.)
+**Interface (frozen, in the module docstring).**
+- `VERDICT_CLASSES = ("killable", "candidate_equivalent", "proven_equivalent", "crash_only", "history_dependent", "step_budget_divergent", "unclassified")` — the Detective survivor classes [SRC: grounding §2, `decision.state` keys + `survivor_report`].
+- `@dataclass(frozen=True) class Survivor: mutant_id: str; polarity: str; verdict_class: str; witness: tuple | None; resolution: str` — `polarity ∈ {"positive","negative"}`, `verdict_class ∈ VERDICT_CLASSES`, `resolution` is always `"unresolved"` at this stage.
+- `@dataclass(frozen=True) class TwoSignResidual: policy_id: str; universe: tuple[str, ...]; survivors: tuple[Survivor, ...]; standing: str`.
+- `def residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidual`.
 
-Today that rendering is two branches of `emit._part` plus the helper `emit._range` with its `_LOW`/`_HIGH`
-bound maps. They move into `comparison.py` as functions that take the shared term renderer as an **argument**,
-so `comparison` needs no import of `emit` and there is no cycle. `emit._part` then delegates the two branches.
+**Behavior, every branch.**
+- **polarity** — pure decision `_polarity(mutant_id: str) -> str`: returns `"negative"` if `mutant_id.startswith("OUTPUT_")`, else `"positive"` [SRC: grounding §4, "Polarity is recoverable ONLY from the id prefix (`OUTPUT_` = μ⁻)"; `cli.py::flag_id_admission` `text.startswith("OUTPUT_")`].
+- **verdict classes** — pure decision `_verdict_class(state_key: str) -> str` mapping each of the six `decision.state` list names to its `VERDICT_CLASSES` member (`killable→killable`, `candidate_equivalent→candidate_equivalent`, …); a key not among the six **raises `KeyError`** — the caller records it; `TwoSignResidual` has no fault field.
+- **assembly** (`residual`, the thin shell, hand-tested): read `payload["decision"]["state"]`; for each state list, each id → a `Survivor(mutant_id=id, polarity=_polarity(id), verdict_class=_verdict_class(key), witness=…, resolution="unresolved")`. For `killable` survivors, witness = the matching `payload["survivor_report"]["verdicts"][*]["witness"]` (matched on `mutant_id`) as a tuple; if there is no matching verdict entry, or it has no `witness`, → `None`. Non-killable → `None`. **unclassified ids come from `payload["survivor_report"]["unclassified"]`, NOT top-level `payload["unclassified"]`** [SRC: grounding §3 and "Open 3" — the current `sigma._only_these_left` bug reads the top-level key, which Detective does not emit]. `universe = tuple(payload["function_basis"]["obligations"]["mutation_dims"])`. `policy_id = payload["policy_id"]`. `standing = certificates[func_key]["standing"]`. Cross-check: the id set in `certificates[func_key]["modulo"]["candidate_equivalent"]` must equal the `candidate_equivalent` state list, and `modulo["crash_class"]` the `crash_only` list; a mismatch **raises `ValueError`**.
+- **order** — survivors are emitted deterministically: the six state names in the order `(killable, candidate_equivalent, proven_equivalent, crash_only, history_dependent, step_budget_divergent)`, ids within each in the payload's list order, then the `unclassified` ids in their list order.
+- **absence** — if `payload` has no `decision.state` (not a settled two-sign run), return `TwoSignResidual(policy_id=payload.get("policy_id",""), universe=(), survivors=(), standing="unparsed")`; invent nothing.
+- every `Survivor.resolution` is `"unresolved"` — a survivor is never born confirmed-0 [SRC: ARCHITECTURE §4; SC §3.3 proposed-vs-confirmed].
 
-*The worker writes exactly these paths; it does not edit the spec and does not commit:* edits to
-`semantics/comparison.py` and `semantics/emit.py`. Move bodies verbatim except the one mechanical change named
-(reading the term renderer from the parameter instead of the module-level `python`). If a move would change a
-rendered string, STOP and report.
+**Pinned at write time.** `_polarity` and `_verdict_class` are pure `str→str` decisions over the grammar →
+converge each with Detective (`--deadline 120`) before wiring. `residual` is a thin dict-reading shell →
+hand-written tests over the fixtures.
 
-*Into `semantics/comparison.py`* — add, owning comparison's formalize rendering:
-```python
-_LOW = {frozenset({0, 1}): "<=", frozenset({1}): "<"}    # a range's low bound, written before its term
-_HIGH = {frozenset({0, -1}): "<=", frozenset({-1}): "<"}  # and its high bound, after
+**Tests (inputs → expected).**
+- real converge: `residual(clamp_converge, clamp_certs, "clamp.py::clamp")` → `standing == "complete"`; `len(universe) == 28`; a `Survivor("BOUNDARY_11afab2a", "positive", "candidate_equivalent", None, "unresolved")` present [SRC: grounding §2 live `decision.state`].
+- crafted killable: a converge-shape payload with `decision.state.killable == ["OUTPUT_deadbeef"]` and a matching `survivor_report.verdicts` entry `{"mutant_id":"OUTPUT_deadbeef","killable":true,"witness":[-5,-1,-10]}` → a `Survivor("OUTPUT_deadbeef", "negative", "killable", (-5,-1,-10), "unresolved")` present [SRC: grounding §2, the killable-survivor shape; `OUTPUT_` polarity].
+- regression for the bug: a crafted payload with no top-level `unclassified` key but `survivor_report.unclassified == ["X_deadbeef"]` → a `Survivor("X_deadbeef", "positive", "unclassified", None, "unresolved")` present (fails against a top-level read).
+- a payload lacking `decision.state` → `standing == "unparsed"`, `survivors == ()`.
 
-def render_comparison(part, negated, render_term):
-    """A Comparison as Python, ``lhs op rhs`` (op negated under NOT); render_term is the shared term renderer."""
-    op = negated_op(op_for(part.signs)) if negated else op_for(part.signs)
-    return f"{render_term(part.lhs)} {op} {render_term(part.rhs)}"
+**Done when.** `residual` returns the typed object from the recorded two-sign fixtures with polarity,
+verdict_class, witness and resolution as specified; the unclassified regression passes; `_polarity` and
+`_verdict_class` are converged; the targeted suite (`tests/test_residual.py`) is green and the section gate
+(full fast suite) shows no new failures versus baseline.
 
-def render_range(part, negated, render_term):
-    """An Interval as one chained comparison ``low <= x <= high`` (each bound as inclusive as stated); under NOT, wrapped."""
-    low = f"{render_term(part.low.rhs)} {_LOW[part.low.signs]} " if part.low is not None else ""
-    high = f" {_HIGH[part.high.signs]} {render_term(part.high.rhs)}" if part.high is not None else ""
-    text = f"{low}{render_term(part.term)}{high}"
-    return f"not ({text})" if negated else text
-```
-(`op_for` and `negated_op` are already in `comparison` from C1.)
+### A2 — the σ̂ reading (`harness/sigma.py::reading`) — scoped
 
-*Edit `semantics/emit.py`:*
-- Delete `_range`, `_LOW` and `_HIGH` (moved; `_range` is called only from `_part`, and `_LOW`/`_HIGH` only
-  from `_range`).
-- In `_part`, replace the `Interval` branch body (`return f"not ({_range(part)})" if negated else
-  _range(part)`) with `return comparison.render_range(part, negated, python)`.
-- Replace the final `Comparison` branch (the `op = ...` line and `return f"{python(part.lhs)} {op}
-  {python(part.rhs)}"`) with `return comparison.render_comparison(part, negated, python)`.
-- Change nothing else — `python`, every other `_part` branch, and the rest of `emit` stay exactly as they are
-  (`emit` already imports `comparison`).
+σ̂ = `payload["minimal_test_count"]` **gated on `payload["cover_standing"] == "full_matrix"`** (else `None`
+with a reason), fixing `sigma._count`'s acceptance of any int [SRC: grounding §2 "Detective emits `None` when
+`cover_standing != full_matrix`"]; the `UNPROVEN` channel = the `candidate_equivalent` count, reported beside
+σ̂, never folded in; no `floor`/`ceiling`/range field (ARCHITECTURE §2). Specced to the A1 bar after the pilot.
 
-*Gate (per task) — the targeted tests that exercise emit's comparison/range rendering end-to-end, locally in
-seconds:*
-```
-uv run pytest -q tests/test_semantics_parity.py tests/test_semantics_registers.py \
-  tests/test_semantics_basis.py tests/test_semantics_project_phrases.py \
-  tests/test_semantics_spelled_multiplier.py tests/test_semantic_interface.py \
-  tests/test_semantic_gate.py tests/test_comparison_table.py
-```
-(The full-suite baseline-diff is the comparison-section gate, at the element's completion.)
+### A3 — the DOF ternary + resolution status (`harness/dof.py::classify`) — scoped
 
-*Done when:* `comparison.py` has `render_comparison`, `render_range`, `_LOW`, `_HIGH`, producing byte-identical
-strings to the old `emit` branches; `emit` no longer defines `_range`/`_LOW`/`_HIGH` and its `_part` delegates
-the `Comparison` and `Interval` branches to `comparison.*`; the targeted gate passes; only the two code paths
-changed. *Then the lead:* reviews, runs the section gate at the element's completion, commits.
+Classify each universe dimension into `+` (positive polarity, pinned by a positive-sign intent test), `−`
+(`OUTPUT_` polarity, a fence) or `0` (pinned by neither), and carry the resolution status (unresolved vs
+confirmed) as a separate axis (ARCHITECTURE §4; SC §3.3). Consumes A1's residual + the discharge data. Scoped
+to the A1 bar after the pilot.
 
-### The remaining comparison tasks (to be written to C1's bar)
+### A4 — the region diagnosis (`harness/regions.py::diagnose`) — scoped
 
-- **C1b** — `harness/project_behavior._COMPARISONS` (`{"==": {0}, "!=": {-1,1}, "<": {-1}, ...}`) duplicates
-  comparison's op→signs content as plain sets, in its own schema-enum order `== != < <= > >=`, used two ways:
-  `{"enum": list(_COMPARISONS)}` (order matters — it is `project_behavior`'s own schema) and
-  `frozenset(_COMPARISONS[op])` (a signs lookup). Take the signs from `comparison`, keep the order local:
-  add `from uroboros.semantics import comparison`; replace the `_COMPARISONS` dict with a tuple
-  `_COMPARE_OPS = ("==", "!=", "<", "<=", ">", ">=")`; the enum becomes `{"enum": list(_COMPARE_OPS)}`
-  (byte-identical list) and the lookup becomes `comparison.signs_for(op)` (the same frozenset). Gate: the
-  `project`/`project_behavior` suites plus `tests/test_comparison_table.py`, behavior unchanged.
-- **C1c (deferred, knowingly).** `brief.py::_NEGATED` is a copy of comparison's negation map in the legacy
-  reference reader the parity suites compare `semantics` against. Folding it into `comparison` now would couple
-  the oracle to the code it checks and remove the parity cross-check on that table — and `brief.py` is not
-  permanent (`rulings.md`). The sounder move is to leave `brief.py` independent until it is retired as a whole
-  (a larger task tied to giving the reorganized reader its own tests, the oracle question), so this single
-  duplicate goes when `brief.py` does, not before.
-- **C4 (the gate role) — no code to move.** The deciding engine (`entail`, a cohesive TrialLedger port; the
-  relation sandbox; `premises`' generic compile/decide) is shared chassis that decides every element's
-  constraints alike as `Literal(key, op, value)` (`rulings.md`). The comparison element already owns the
-  *form* of its gate-constraint the chassis consumes — the `when`-triple operator (`comparison.op_for`, C1)
-  and the relation string (`comparison.render_*`, C3). So C4 is this recognition, not an edit; the comparison
-  module does not reach into the harness.
+From the residual and discharge data, place obligations in I ⊆ J ⊆ L ⊆ R ⊆ P and report the I-relative
+decomposition [SRC: SW §10, §12]; an unestablished membership stays unresolved; the escalation routing is an
+`[ADD]` use of the regions (ARCHITECTURE §6.2). Scoped to the A1 bar after the pilot.
 
----
+### A5 — remove the faked negative channel — scoped
 
-## The membership element
+Delete `teaching._never`'s derivation of the `never` list from the positive premises; re-source the negative
+sign from A1's real μ⁻ residual [SRC: ARCHITECTURE §3, §8 — the channel collapse]. Inspect references before
+deleting (Serena). Scoped to the A1 bar after the pilot.
 
-Membership (`Membership(element, collection, sign)` — a character or value in or not in a string/collection,
-"with '='", "without '='") is leaner than comparison: no sign/operator table, no duplication to collapse (the
-`_BEARING_WORDS` copy in `parse`/`brief` is a heading-word list, not membership's), and the gate is shared
-chassis again — a `Membership` never becomes an entail `Literal`; it renders to a relation string the sandbox
-evaluates (grounding: `/tmp/uro_extract/ground/membership.md`). So it is two moves mirroring C2 and C3, plus
-the same gate finding.
+## Status
 
-### Task M1 — the membership module owns its read-builder
-
-`operators._in` (`OPERATIONS["IN"]`) is the only producer of `Membership`; it moves into a new
-`semantics/membership.py`. The parse routing that reads "with"/"without"/"containing" stays in the `parse`
-chassis (per-element parser untangling is a later, separate task, as for comparison).
-
-*Worker writes exactly these paths; does not edit the spec, does not commit:* new `semantics/membership.py`;
-edits to `semantics/operators.py`. Move the body verbatim. STOP and report if a move would change behavior or
-need a circular import.
-
-*New `semantics/membership.py`:*
-```python
-"""The membership element — a character or value in or not in a string/collection ("with '='", "without
-'='"). Owns its read-builder _in (Op "IN" -> a Membership predicate) and, after M2, its formalize renderer;
-its parse routing stays in parse, and its gate is the shared relation-string machinery."""
-from uroboros.semantics.base import SUBJECT
-from uroboros.semantics.predicates import Membership, Literal
-
-
-def _in(operands, sign, signs):
-    """"with '='", "without '='": the character in the subject (sign -1: not in it)."""
-    if len(operands) != 1 or not isinstance(operands[0], Literal):
-        return "operand_not_constant"
-    return Membership(operands[0], SUBJECT, sign)
-```
-(Copy `_in`'s body verbatim from `operators.py`.)
-
-*Edit `semantics/operators.py`:* delete `_in`; add `from uroboros.semantics import membership`; point
-`OPERATIONS["IN"]` at `membership._in`; if `Membership` is now unused in `operators.py` (confirm by grep —
-`_in` was its only user), drop it from the `predicates` import. Change nothing else.
-
-*Gate (per task):*
-```
-uv run pytest -q tests/test_semantics_registers.py tests/test_semantics_parity.py \
-  tests/test_semantics_basis.py tests/test_semantic_gate.py tests/test_semantic_interface.py \
-  tests/test_semantics_project_phrases.py tests/test_semantics_spelled_multiplier.py
-```
-(848 at baseline; the membership subset is `-k "character or without or transforms or containing"`, 27 tests.)
-
-*Done when:* `membership.py` holds `_in`; `operators` no longer defines it, imports `membership`, and
-`OPERATIONS["IN"]` is `membership._in`; the gate passes unchanged; only the two code paths changed.
-
-### Task M2 — the membership module owns its formalize rendering
-
-The `Membership` branch of `emit._part` moves into `membership.py` as `render_membership(part, negated,
-render_term)`, taking the shared term renderer as an argument (as C3 did); `emit._part` delegates.
-
-*Worker writes:* edits to `semantics/membership.py` and `semantics/emit.py`.
-
-*Into `membership.py`:*
-```python
-def render_membership(part, negated, render_term):
-    """A Membership as Python: ``element in collection`` / ``element not in collection``; inside iff
-    (sign > 0) != negated. render_term is the shared term renderer."""
-    inside = (part.sign > 0) != negated
-    return f"{render_term(part.element)} {'in' if inside else 'not in'} {render_term(part.collection)}"
-```
-*Edit `emit._part`:* replace the `Membership` branch body (the `inside = (part.sign > 0) != negated` line and
-the `return f"{python(part.element)} ..."`) with `return membership.render_membership(part, negated, python)`;
-add `from uroboros.semantics import membership`; keep the `isinstance(part, Membership)` dispatch and the
-`Membership` import. Change nothing else.
-
-*Gate:* the same semantics set as M1. *Done when:* `membership.render_membership` renders byte-identically to
-the old branch; `emit._part` delegates; the gate is unchanged; two code paths changed.
-
-### Gate (the end role) — nothing to move
-
-As for comparison: a `Membership` is decided by the shared chassis (`claims._held` → a relation string →
-`emit._relation`/`_condition` → the sandbox and `premises._relations_say`), all general. Nothing
-membership-specific lives in `premises`/`entail` to move; `entail`'s own `in`/`not_in` means "a value among a
-tuple of constants", which the base never maps `Membership` to.
-
-## The remaining elements
-
-Comparison (the pilot) and membership have their sections above. Still to author, each from its own grounding,
-on the same template — the contained reader-side ones next, then the entangled, then the new element last:
-
-- **Property** (`refuses`/type assertions — `TypeAssertion`) and **quantification** (`any` over lines —
-  `Quantified`): contained reader-side elements, expected to mirror the membership shape (a read-builder move,
-  a formalize-render move, the shared gate).
-- **Arithmetic** (`PLUS`/`MINUS`/… , `SUM`, `ROUND` — `Arithmetic`): entangled, because the shared term
-  renderer `emit.python` dispatches into its rendering (`_rounding`/`_bounds`/`_normal`/…); its split needs
-  care and is grounded when reached.
-- **Outcome and refusal** (return a value / raise): the most cross-cutting element — its result-form string
-  `returns:<repr>`/`raises:<Name>` is handled inline in ~a dozen reader and harness sites with no shared
-  constant, and it is duplicated in the legacy `brief.py`. First brick is a shared home for the result-form;
-  its gate must name the tests that actually exercise the touched `premises` functions, not `tests/detective`
-  (no pins there). Grounding: `/tmp/uro_extract/ground/outcome-refusal.md`.
-- **Obligation** (the deontic *must* / *must not*): new to the base, built out last, of the same three-role
-  shape.
+The architecture is revised and verified against the papers; the staged chain above matches it. Stage A is
+specced through the A1 pilot. Next: probe A1 once with a small-tier worker, then build it one worktree from
+`main`; the bar A1 sets then carries A2–A5.

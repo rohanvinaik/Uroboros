@@ -97,6 +97,152 @@ decider consumes — not the decider itself. For comparison that form is already
 element is complete after C1–C3 apart from the deferred duplication cleanups C1b and C1c; there is no gate
 code to move, and "C4" is this recognition, not an edit.
 
+**An element is a meaning, not a predicate class.** "Yes, I believe this is correct." — `TypeAssertion` is one
+dataclass carrying three unrelated meanings, told apart only by position (`.property` is never read): a
+call-refusal condition (`refuses(f, x)`, rendered by `emit._part`), an exact-result obligation
+(`isinstance(result, int) and not isinstance(result, bool)`, rendered by `emit._said`), and an input
+type-restatement (non-bearing, never rendered). It is not a "property element." The atomic element is the
+*meaning*, so the three demultiplex into their proper elements — the refusal-condition with the
+apply/function-call element, the exact-result with the arithmetic/exactness obligation, the type-restatement
+with the type/domain reading — each rendered where it belongs; there is no standalone type-assertion module.
+Why this is forced, not merely tidy, is the interference account: see `docs/THESIS.md` / `docs/ARCHITECTURE.md`
+(truth as the constructive/destructive interference of atomic channels requires each channel to carry one
+meaning; an overloaded carrier is several channels superimposed, and their interference is undefined until
+demultiplexed).
+
+**The thesis, confirmed; and full reign over the prior agent's content.** "this idea is the *core* point
+here." / "Yes, and … make it the head of the thesis document. Hell, rewrite it if you want — you're doing FAR
+better than the agent that wrote it, you have full reign to do whatever you want to any content it produced."
+The thesis, worked through and confirmed on 2026-12-25 and now at the head of `docs/THESIS.md`: correctness is
+a two-signed **shape**, neither a complete spec nor guessed requirements. A **positive sign** (what the code
+must do) and a **negative sign** (what it must never do) are information-theoretically **isolated**, hence
+non-redundant (`Detective/docs/theory/NEGATIVE_SPECIFICATION.md` §5; the `x+y` vs `(3x+3y)/3` divide-by-zero
+witness is Rohan's own example). The two fences together close the legal universe, so the whole outside — the
+edge cases — is wrong by construction, never enumerated. What mutation testing cannot know — whether an
+unpinned distinction *matters* — is the **intent residual**, finite and named (`KNOWABILITY.md` §10), and it
+is the teacher's (the person's), at the information-theoretic minimum (the **automation boundary**,
+NEGATIVE_SPECIFICATION §6: automatable below the two fences, undefined at them). Uroboros's purpose is to
+**define the shape of knowability** — pin what intent pins, and **raise** the unpinned to the writer, never
+hallucinate it — and it is the fully-automated two-sign form named in NEGATIVE_SPECIFICATION §13. The three
+tools: **Wesker** (what is knowable), **Detective** (checks the knowable/unknowable split is honest and raises
+the unpinned), **Uroboros** (one level up, on the intent residual). Rooted in Winston's two operators
+(generalize from an example; specialize from a near-miss — the dropped MUST-NOT, restored). Rohan gave full
+authority to rewrite any content the prior agent produced; `docs/THESIS.md` was rewritten on that authority.
+
+**The re-aim: a wholesale, thesis-connected refactor.** "do a wholesale, repo-level refactor to make this the
+REAL thing. It goes EVERYWHERE. NOTHING is sacred ... I don't care if we don't get a single legal function
+[r]ewritten for months. This is a thesis on information theory. It only works if it's rigorously connected to
+the actual information theory ideas in my papers. Anything that maybe works today isn't 'making progress'
+towards the goal--it's what will *kill* the project." The element-refactor is retired; the whole repo is
+rebuilt as the real σ(P, μ±) apparatus of the papers. The only measure of progress is rigorous connection to
+the papers' constructs; "works today" is the drift that kills the project. The build runs as the SquishOS
+spec-driven, many-agent process.
+
+**The four architecture answers (2026-12-25).**
+1. **Uroboros is the σ(P, μ±) apparatus itself.** "Your read is correct." The contract-and-writer "coding
+   conversation" framing is retired; Uroboros is the two-sign specification-complexity / teaching-dimension
+   engine driving code to its complete two-sign teaching set and canonical form.
+2. **One lineage; the names carry the thesis; "Detective mechanized."** "Yes and no ... it is implementing the
+   same exact information theoretic space as the other two projects. They are part of a single, direct
+   lineage. I've often described Uroboros as 'detective mechanized'. The names are the key, actually, they're
+   not just silly jokes." **Wesker** (the mutation engine): "the driver behind the scenes ... weaponizes
+   mutation and takes it from a random, messy process into a refined tool of evolution and perfection,
+   achievment of an agent's ideal potential. Purging of the impurities to reveal only the hardest, cleanest
+   version of the truth." **Detective**: "named literally (it examines the information theoretic landscape,
+   deduces what the evidence says about the truth of the information space)," and a Resident Evil S.T.A.R.S.
+   reference — "special investigations and operation in a complex domain where the rules aren't always known,
+   need to be engaged with dynamically as the situation requires." **Uroboros**: "Wesker's grand design, his
+   final solution ... his thesis about the nature of what it means to be a living being, and the 'correct' way
+   that biology should exist, manifested into an intelligence that could automate it at scale, distribute the
+   intent of his thesis, his design, in a tiny agent that runs autonomously, inhabiting every organism
+   directly, working autonomously to fulfil his intent." So Uroboros drives Wesker (mutation) and Detective
+   (investigation / σ) and *is* the same information-theoretic space mechanized into the autonomous,
+   distributed, per-unit agent form — not a thin orchestration shell.
+3. **The model is a replaceable bounded tail.** "Correct. Right now we stick with the same standard 4B model
+   (qwen 3.5 4B). Eventually, we should be able to design a tiny model of the classical type, law-driven,
+   SoM-style, with individual members driven to match 'Semantic operator'-driven laws/dynamics ... build the
+   thing with the standard model, then replac[e] the model with this version that matches its behavior or
+   improves upon it once it's done, a clean A/B." The classical law-driven agent is the realized Uroboros
+   agent (the horizon); the architecture keeps the model behind a clean, replaceable interface.
+4. **Build the full thing; the build is the proof.** "No, we do the full thing. It's more proved than it
+   seems, and I'm actively proving more. But this is all an incestuous relationship between all my work, we
+   shouldn't hold it to one part being 'unproven', building it in projects, like this one, *is* the proof we
+   need. If we wait for 'proof', we're in a catch-22 unworkable space where nothing works." The spec builds
+   the full thesis, not a proved subset; certificates keep the thesis's own honest decidability qualifiers,
+   but no construct is withheld for want of a prior formal proof.
+
+**The floor of σ is the positive specification (the intent minimum).** "The intent minimum is actually pretty
+common-sense in shape. It's positive specification. A code's minimum required specification is that it does
+what it's supposed to, even just the one time, in the one happy path. What the coding task is said to attempt
+to build." Examples: "A thing that rounds to whole numbers", "free shipping above <X> dollars". So σ's floor
+is the stated job shown to work once on the happy path; a *complete positive cover* is a point inside the band,
+not the floor; the ceiling is the full two-sign exact specification (the whole operator space, both signs).
+
+**Principled abstention: DOF⁰ is a first-class, protected, open value — the third state of the ternary.** An
+unpinned behavior is one of two things: "(1) they didn't specify required edge cases that must be handled (e.g.
+free shipping *exactly* at the limit level, or rounding break upwards or downwards at exactly 0.5 ...)" — a
+missing + or − the person does intend — "or (2) it's something that's *supposed* to be open, because the
+intent holder explicitly didn't want to define it to that level of specificity, and making that a formal and
+bounded requirement would be a *violation*. Like forcing the code to ONLY ever have shipping be free above the
+free shipping price, NEVER allowing a version that might later come in and add in shipping for someone who
+spends $35 million at your store, is actively wrong. We only specified 'free above X', not free from
+X-->inf." The rule: "If a code doesn't pin behavior, and nothing is there that pins behavior, then pinning that
+behavior is *wrong*." Over-specification is wrong exactly as under-specification is. So the third value is
+"open, and must stay open," **orthogonal** to the must/must-not axis (the two isolated signs) — not a midpoint
+between them — which is why the logic is ternary ("principled abstention", "orthogonal ternary projection").
+Consequences for the apparatus: the default for an unpinned survivor is **abstention**; a fence (DOF⁻) is
+**authored, never inferred** from the positive floor (inferring one is the free-shipping-to-infinity error, and
+is a second reason the faked `teaching._never` channel is wrong — it both collapses the isolated channels and
+infers fences from the positive); and **over-specification is a first-class failure**, guarded as hard as an
+unkilled mutant. The triage distinguishes case (1) from case (2): pin the missing edge case, or protect the
+abstention.
+
+**The open specification is the problem space; reasoning is done on it.** "This is how the *logic* of coding
+and problem-solving is something we can build out structurally. Without it, code is only ever buildable to the
+arbitrary state at which this is run the first time, and every future operation shatters according to the
+random vibes against which Uroboros decides to pin DOF⁰. With this in place, problem-solving becomes
+structural, reasoning is worked against the open specification dimensions, reasoning is done *on* this space,
+with the shape of the open specification as the problem space upon which reasoning happens." DOF⁰ — the
+principled-abstention space, bounded by the two authored fences — *is* the reasoning / problem space; the agent
+reasons on the shape of what is open. This is what makes problem-solving structural rather than vibes-pinned,
+and keeps future operations from shattering against an arbitrary pin.
+
+**Adjudication of the Astra faithfulness review (2026-12-26).** A Codex Astra consult carrying the four papers
+and `ARCHITECTURE.md` returned a dense review. Rohan adjudicated it:
+- **Channel isolation (NS Thm 5.2): reject Astra's narrowing.** "this is a tired old critique from 'advanced'
+  models. They miss the bigger picture, and how the claims are scoped by semantic domains, how it's a genuine
+  finding of generality *given* certain qualifications that hold in the specific problem spaces in which we
+  work. python, coding, intent from code—these are much more typed and formal and limited semantic domains
+  than the thesis holds for in general, the limitiation is answering a problem that is valid as a theoretical
+  but unecessary/invalid in the specific. Reject its narrowing." The two-sign isolation stands; the KN Prop 7.2
+  objection is a general-case narrowing, theoretically valid but unnecessary and invalid in the typed, formal
+  domain of Python / coding / intent-from-code, where the isolation holds as a genuine finding of generality
+  given the qualifications that obtain there. The architecture may *scope* the claim to that domain; it does
+  not weaken it.
+- **Automation boundary (NS Thm 6.2): reject as pedantry.** "It's being pedantic. The TD can be computed from a
+  truth table, but from where does the truth table come? What makes the record insufficient? Not having it
+  defined by the human. It's playing with semantics, none of this changed the underlying idea." The record /
+  truth-table is the human's; record-insufficiency is precisely the absence of a human-defined teaching set.
+  Astra's "record-insufficiency, not TD-undefinedness" is the same boundary in other words; the human-necessity
+  idea is unchanged.
+- **The genuine math corrections: take the right math.** "Smaller--math is math, right math over wrong math,
+  etc." Where Astra's point is a genuine correctness matter, take the correct math: σ is a number per
+  specification problem, not a range (the band is a family of specification problems); the
+  unresolved-vs-confirmed-0 separation; admissibility vs semantic equivalence in the triage; separated learner
+  progress measures; honest μ⁻ reach / applicability (the KN footprint theorem covers only uniform total output
+  recoding); the censor warrant via SW §14; contract-preserving consolidation via SW §17; the certificate
+  beyond decidability; SC §3.3 on the finite/infinite dichotomy. This sweep is read to include the central
+  contract-relative recentering of σ — V(T) = 𝒜, the surviving behavioral class driven to the authored-
+  admissible class rather than to the single target — as the correct objective, which is the mathematical form
+  of principled abstention ("exact specification can preserve freedom").
+- **The Significance Weighting omission: adopt.** "Missed gap--Astra has that one, yes." Fold SW's region
+  structure (I ⊆ J ⊆ L ⊆ R ⊆ P), the work decomposition, and the escalation routing into module 2 as the
+  information-theoretic mechanization of Detective.
+- **Controlling reference order:** the Specification Complexity dissertation is the controlling formal
+  reference; the revised Significance Weighting governs access and consolidation; KN gives the output-mutation
+  boundary; NS supplies the two-sign engineering construction wherever its claims survive the later results
+  (channel isolation and the automation boundary do survive, per the two rejections above).
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,
