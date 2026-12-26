@@ -243,6 +243,18 @@ and `ARCHITECTURE.md` returned a dense review. Rohan adjudicated it:
   boundary; NS supplies the two-sign engineering construction wherever its claims survive the later results
   (channel isolation and the automation boundary do survive, per the two rejections above).
 
+**A1 pilot: two-sign write-time pins; push to sync origin (2026-12-26).** "Confirm two sign and
+gate/commit/push." — write-time pins converge under **both signs** (`converge --two-sign --deadline 120`), the
+founder's standing rule ("every contract's intent tests carry both signs", 2026-10-06) applied to pinning the
+apparatus's own code; the pins stand on whatever minimal cover Detective finds (for A1 the hand-written tests),
+and a hand test it calls redundant is never deleted. "Push to main" — the build's per-task worktrees are cut by
+the Agent's native isolation from `origin/main`, which was 23 commits stale (this session's work was local and
+unpushed), so the pilot's first worktree landed on the wrong base and the worker correctly refused to build;
+the fix is to **push local `main` to `origin` after each task commit** so the worktree base stays current. The
+pilot also fixed the method: a task worktree uses the **main checkout's venv** (`uv` cannot resolve
+`../Detective`/`../Wesker` beside `.claude/worktrees/`), and Detective is driven via `python -m Detective`
+(the `-c "…main()"` form swallows the exit code). A1 (`harness/residual.py`) merged at `2fe5571b`.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,

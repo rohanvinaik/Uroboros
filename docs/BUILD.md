@@ -18,8 +18,16 @@ itself the proof — and only the certificates keep the papers' honest decidabil
   the same environment** — the checkout has environment-dependent tests (the live `qwen3.5-4b` capture; absent
   `.detective` fixtures) that fail regardless, so the bar is identical-to-baseline, not absolute all-green.
 - **Detective on a still tree.** A pure decision over `str/bool/int/list/dict` returning a named string code is
-  converged with Detective at write time (`--deadline 120`), in the task's own worktree; anything outside that
-  grammar is hand-tested, and the task says which.
+  converged with Detective at write time, **two-sign** (`converge --two-sign --deadline 120`, both signs per the
+  founder's standing rule), in the task's own worktree; anything outside that grammar is hand-tested, and the
+  task says which. Drive Detective as `python -m Detective …` — the `-c "…main()"` form swallows `main()`'s exit
+  code, so exit codes are only real under `-m`; `--deadline 120`, never raised. Detective's minimization may
+  find the hand-written tests are the minimal cover and keep no generated suite — that is fine, and a hand test
+  it calls redundant is never deleted (a kill matrix cannot see what a test was written to mean).
+- **Worktree venv (not `uv`).** A task worktree cannot run `uv sync`/`uv run`: `pyproject`'s
+  `[tool.uv.sources]` points Detective and Wesker at `../Detective`/`../Wesker`, which do not resolve beside
+  `.claude/worktrees/<name>`. Use the main checkout's venv — `/Users/rohanvinaik/tools/Uroboros/.venv/bin/python`,
+  with `PYTHONPATH=$HOME/tools/Detective:$HOME/tools/Wesker` for Detective.
 - **One task, one worker, lead commits.** A worker builds exactly the files a task names and nothing else; it
   does not edit the spec and does not commit. The lead reviews the diff, runs the gate, arbitrates the
   cross-review against the brief, and commits — one commit per task on `main`.
@@ -167,6 +175,9 @@ deleting (Serena). Scoped to the A1 bar after the pilot.
 
 ## Status
 
-The architecture is revised and verified against the papers; the staged chain above matches it. Stage A is
-specced through the A1 pilot. Next: probe A1 once with a small-tier worker, then build it one worktree from
-`main`; the bar A1 sets then carries A2–A5.
+The architecture is revised and verified against the papers; the staged chain above matches it.
+
+**A1 is built and merged** (`2fe5571b`): `harness/residual.py` parses a two-sign `converge` payload into the
+typed `TwoSignResidual`, 13 tests, both pure decisions pinned two-sign (policy `10+neg`). The pilot calibrated
+the bar and the method — the three corrections above (two-sign pins, `python -m Detective`, the main-venv
+worktree rule) came out of it. Next: spec A2 (the σ̂ reading) to this bar and build it; then A3–A5.
