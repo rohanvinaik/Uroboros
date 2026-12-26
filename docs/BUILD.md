@@ -69,11 +69,14 @@ compute contract-relative adequacy yet — that needs the authored-admissible se
 (B) and triage (C); Stage A produces the measurement those stages judge against. *Depends on:* the real
 two-sign Detective/Wesker (grounded, `/tmp/uro_extract/ground/stage-a-twosign-interface.md`).
 
-### Stage B — positive-sign authoring (ARCHITECTURE §6.3)
+### Stage B — positive-sign authoring, and retiring the faked negative channel (ARCHITECTURE §6.3, §3, §8)
 
-The brief becomes DOF⁺ — the grounded "returns y on x" requirements — through the existing semantic reader,
-demoted to one input of σ, its negative-channel derivation removed (the negative sign comes from A). The
-authored-admissible set `A` begins here. *Depends on:* A.
+**Opens with the negative-channel refactor moved from A5:** remove `teaching._never`'s derivation of the
+`never` list from the positive premises and re-source the negative obligations from A1's real μ⁻ residual in
+one coherent change (the `intent_test` schema, `authoring`, the gate's `must_never`, and the ~6 test files
+churned once) — no broken interim. Then the brief becomes DOF⁺ — the grounded "returns y on x" requirements —
+through the existing semantic reader, demoted to one input of σ. The authored-admissible set `A` begins here.
+*Depends on:* A (the residual).
 
 ### Stage C — triage and raising (ARCHITECTURE §6.4)
 
@@ -298,11 +301,17 @@ region meanings (SW §10, §12):
 the identity holding; `_region_of` converged two-sign; `tests/test_regions.py` green. (The section gate is the
 lead's.)
 
-### A5 — remove the faked negative channel — scoped
+### A5 — retire the faked negative channel — MOVED to the front of Stage B
 
-Delete `teaching._never`'s derivation of the `never` list from the positive premises; re-source the negative
-sign from A1's real μ⁻ residual [SRC: ARCHITECTURE §3, §8 — the channel collapse]. Inspect references before
-deleting (Serena). Scoped to the A1 bar after the pilot.
+Grounding (2026-12-26) showed `teaching._never` is not a leaf: it derives the μ⁻/OUTPUT `never` lines from the
+positive premises, and that `never` flows through `authoring` (which requires both signs and merges them,
+`authoring.py:393-399`), the `intent_test` schema (`never` required, `minItems: 1`, `contract.py:1746`), the
+re-split by `category == "OUTPUT"` (`contract.py:1955`), the gate's `must_never` (`contract.py:2791`), and ~6
+test files (`test_teaching`, `test_harness`, `test_harness_detective_phase`). Removing it is behavior-changing
+and empties the negative channel until the real μ⁻ residual (A1) is wired in — the authoring/triage of Stage
+B/C. So the retirement is **moved to the opening of Stage B**, where the fake is removed *and* the real μ⁻
+residual is wired into the contract's negative obligations in one coherent change — no broken interim, the
+plumbing and its tests churned once (Rohan 2026-12-26). Stage A closes at A1–A4 (the measurement layer).
 
 ## Status
 
@@ -317,5 +326,8 @@ The architecture is revised and verified against the papers; the staged chain ab
 The pilot and these four calibrated the bar and the method: two-sign pins, `python -m Detective` (real exit
 codes), main-checkout venv in worktrees, worktree-root first on `PYTHONPATH`, converge-the-decision-unwired,
 and the **two-sign `--deadline 180`** (A4's `_region_of` needed it; the machine guard + `machine.md` +
-`detective-protocol.md` were updated and synced). Next: **A5** (remove the faked `teaching._never` channel),
-then the **Stage-A section gate** (full fast suite, baseline-diff).
+`detective-protocol.md` were updated and synced). **Stage A closes at A1–A4** (the measurement layer): the
+Stage-A section gate (full fast suite, baseline-diff) is running. The faked-channel retirement (`teaching._never`)
+is **moved to the opening of Stage B** — grounding showed it is entangled with the authoring/schema/gate
+plumbing, so the fake is removed and the real μ⁻ residual wired in together there, not as a standalone Stage-A
+task. Next (after the section gate): Stage B.

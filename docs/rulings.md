@@ -264,6 +264,18 @@ just over 120, and A4's `_region_of` (67 mutants) CUT — while isolated, unwire
 cuts the 300 s absurd; 120 s stays the one-sign figure. The deadline is never raised beyond its sign's value;
 a two-sign CUT that persists at 180 s is a finding for the lead.
 
+**Stage A closes at A1–A4; the faked-channel retirement moves to the front of Stage B (2026-12-26).** "Okay,
+your recommendation is approved." Grounding showed `teaching._never` (the faked negative channel — it derives
+the `never`/μ⁻ obligations from the *positive* premises) is not a leaf: it flows through `authoring` (which
+requires both signs and merges them), the `intent_test` schema (`never` required, `minItems: 1`,
+`contract.py:1746`), the OUTPUT-category re-split (`contract.py:1955`), the gate's `must_never`
+(`contract.py:2791`), and ~6 test files. Removing it standalone in Stage A would be behavior-changing and would
+leave the negative channel empty and the plumbing half-torn until Stage B/C re-sourced it — a broken interim,
+the tests churned twice. So **Stage A closes at A1–A4** (the additive measurement layer: residual, σ̂, the DOF
+ternary, the region diagnosis), and the `teaching._never` retirement is **moved to the opening of Stage B**,
+where the fake is removed and the real μ⁻ residual is wired into the contract's negative obligations in one
+coherent change.
+
 ## 2026-12-24
 
 **The refactor's nature.** The reverted build "started out clean, and the form of it remained clean-sounding,
