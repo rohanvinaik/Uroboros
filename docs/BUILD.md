@@ -437,17 +437,59 @@ converge and cert, degrading to `unmeasured`/`unparsed`/`deferred` without ever 
 and `COMPLETENESS_KEYS` and their tests are untouched; the targeted suite is green and the full suite shows no
 new failures (strictly additive — one new top-level field).
 
-### B3 — the triage surface *(to be specced to the bar before dispatch)*
+### B3 — raise the μ⁻ survivors as questions (the triage, in the existing ask/answer flow)
 
-**Intent.** Over B2's μ⁻ survivor set, the **person** dispositions each survivor (NS Def. 12.1):
-`valid/equivalent` (admissible — the over-specification guard of §4, where "free above X" is kept from
-hardening into "never charge above X") vs `invalid` (a fence); un-triaged stays `candidate — UNPROVEN`; idiom
-proposes, never gates (Prop. 12.4). **Extend the `taste_run` pattern** (`taste_run.py`: a typed disposition +
-reason, under an independent *person* identity via `premises.independence`, recorded and read back) over a μ⁻
-*mutant*. **Route to existing mechanisms:** `valid/equivalent` → `detective flag <OUTPUT_id>` (its
-`flag_id_admission` accepts `OUTPUT_` ids → the certificate `modulo`); `invalid` → a μ⁻-triage answer that feeds
-B4. *Depends on:* B2. *To ground before speccing:* that `detective flag` marks a μ⁻ *mutant* equivalent (not
-only a `--style` region). Then spec to the bar.
+**What's true (grounded 2026-12-27; ruling 2026-12-27).** From the user's view Uroboros asks questions and the
+person answers with `uroboros answer`. The line already writes `questions.json` (`answer.questions`,
+`line.py:1890`) when `open_questions` is non-zero — `_asks` (one per `intent:not_entailed` handback) and
+`_confirms` (judge-proposed derived tests), each `{id, kind, function, call, observed, …}`; `TAKES` is the
+answer vocabulary; `apply_answers` applies. The μ⁻ triage (NS Def. 12.1) is the *same thing*: a surviving μ⁻
+mutant the person must settle is a question. **B3 raises it; B4 applies the answer.** The capability is usable
+only once B4 lands (B3 alone raises questions `apply_answers` does not yet handle) — build B3 then B4 before
+declaring the loop closed.
+
+**Goal.** Raise each *dispositionable* μ⁻ survivor (from B2's `negative_survivors`) as a `fence` question in the
+existing `questions.json`, so the person settles it in the same `uroboros answer` step. B3 only emits questions;
+it changes no contract (B4 applies).
+
+**Prerequisite amendment to B2.** `_negative_survivor_entry` (`line.py`) carries `{mutant_id, verdict_class,
+witness}`; add **`meaning`** — the perturbation's human-readable description (the `diff_summary` of the matching
+`survivor_report` verdict: "returns empty on non-empty input", "ignores the input", …), read from the same
+verdict entry `witness` comes from. The person needs it to answer forbidden-or-allowed; without it a `fence`
+question is unanswerable. [+ a test: a survivor entry carries its `meaning`.]
+
+**Files.** `uroboros/harness/answer.py` (a new `_fences` emitter; the `questions` signature; `_questions_ok`
+accepts `kind == "fence"`); `uroboros/harness/line.py` (the B2 amendment; thread `negative_survivors` into
+`answer.questions`; extend the `questions.json` trigger). B4 adds the `fence` answer kinds to `TAKES` and the
+apply.
+
+**Behavior.**
+- `_fences(qualname, entry)` in `answer.py`: from the function's `negative_survivors` entry, one question per
+  survivor with `verdict_class in {"candidate_equivalent", "killable"}` (the crash/history/unclassified classes
+  are A4's instrument-gap regions, not the person's call — no question). Shape, matching the existing questions:
+  `{"id", "kind": "fence", "function": qualname, "mutant_id", "verdict_class", "meaning": <diff_summary>,
+  "witness": <the killable witness or None>}`.
+- `questions(contract, contract_path, junctions, negative_survivors=None)`: after each function's asks+confirms,
+  append `_fences(qualname, (negative_survivors or {}).get(qualname, {}))`; number `q0..` in call order; a
+  function with only μ⁻ questions still appears. `_questions_ok` accepts `kind == "fence"` (confirm its exact
+  shape check and whether a `fence` question needs a `call` field — ground it, do not assume).
+- `line.py`: at the `questions.json` write (~`:1890`) pass `result["negative_survivors"]` to `answer.questions`;
+  extend the trigger (~`:1887`, `if any(entry["open_questions"] …)`) to also fire when any function's
+  `negative_survivors` holds a dispositionable survivor.
+
+**Pinned at write time.** None — `_fences`/`questions` build dicts over their inputs; the
+dispositionable-survivor predicate is a thin filter over the already-A1-pinned `verdict_class`. Hand-tested.
+
+**Tests** (`tests/test_answer.py`, beside the existing question tests): a `negative_survivors` entry with one
+`candidate_equivalent` and one `killable` μ⁻ survivor → `questions(...)` emits a `fence` question for each,
+carrying `mutant_id`/`verdict_class`/`meaning`; crash/history/unclassified survivors → no question; the asks and
+confirms are unchanged and still ordered first; `_questions_ok` accepts the `fence` questions; the line raises
+`questions.json` when only μ⁻ survivors are open; plus the B2 amendment test (`meaning` carried).
+
+**Done when.** The line raises a `fence` question per dispositionable μ⁻ survivor in `questions.json` beside the
+asks/confirms; B2's survivor entries carry `meaning`; the `fence` questions are well-formed; the existing
+question tests pass unchanged. (B4 adds the `fence` answers and the apply; the ask→answer→settle capability is
+usable then.) *Depends on:* B2.
 
 ### B4 — the re-confirmed write-back, closing the loop *(to be specced to the bar before dispatch)*
 

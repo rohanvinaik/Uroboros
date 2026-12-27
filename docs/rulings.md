@@ -276,6 +276,16 @@ ternary, the region diagnosis), and the `teaching._never` retirement is **moved 
 where the fake is removed and the real μ⁻ residual is wired into the contract's negative obligations in one
 coherent change.
 
+**The μ⁻ triage is questions in the ask/answer flow, not a separate surface (2026-12-27).** Asked to frame the
+triage "seen from a user/external perspective," then "Good, then you can proceed?" From the user's view Uroboros
+is one CLI: a brief in, checked code out, and whenever only the person can decide, it **asks a question
+(`questions.json`) and waits** for `uroboros answer`. So the triage of the μ⁻ survivors is **not** a new
+surface (no `uroboros triage` command, no new disposition vocabulary). The line raises each surviving μ⁻ mutant
+the person must settle as a question in the existing `questions.json` (**B3**), and `apply_answers` applies the
+answer — flag it equivalent, or author the fence (**B4**). The person's experience is unchanged: they answer
+what Uroboros asks. This dissolves the taste-vs-answer / new-CLI / disposition-set questions the lead was
+circling on.
+
 **`teaching._never` is the mechanizable μ⁻, not a fake — the "retire" task is cancelled (2026-12-26, corrects
 the entry above).** "Approved, continue." A re-grounding of the Negative Specification paper and an independent
 Codex-Sol consult (sealed: the paper + the architecture + the code, no lead framing) overturned the prior
