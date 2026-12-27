@@ -453,10 +453,14 @@ existing `questions.json`, so the person settles it in the same `uroboros answer
 it changes no contract (B4 applies).
 
 **Prerequisite amendment to B2.** `_negative_survivor_entry` (`line.py`) carries `{mutant_id, verdict_class,
-witness}`; add **`meaning`** — the perturbation's human-readable description (the `diff_summary` of the matching
-`survivor_report` verdict: "returns empty on non-empty input", "ignores the input", …), read from the same
-verdict entry `witness` comes from. The person needs it to answer forbidden-or-allowed; without it a `fence`
-question is unanswerable. [+ a test: a survivor entry carries its `meaning`.]
+witness}`; add **`meaning`** (a string) — the perturbation's human-readable description for the person. Source
+it exactly as `witness` is: from the `payload["survivor_report"]["verdicts"]` entry whose `mutant_id` matches
+the survivor, take its `diff_summary` ("returns empty on non-empty input", "ignores the input", …). When no
+verdict entry matches the id, or it has no usable `diff_summary`, `meaning` is `""` — a state-list id the report
+does not describe is possible; do not crash. (A `killable` survivor already takes its `witness` from that same
+matched entry, or `None`; `meaning` is read the same way.) [Confirm against `residual`/the real `survivor_report`
+exactly how the verdict is matched; + a test that two survivors with distinct `diff_summary`s each get their own
+`meaning`, so a wrong match fails.]
 
 **Files.** `uroboros/harness/answer.py` (a new `_fences` emitter; the `questions` signature; `_questions_ok`
 accepts `kind == "fence"`); `uroboros/harness/line.py` (the B2 amendment; thread `negative_survivors` into
@@ -466,25 +470,37 @@ apply.
 **Behavior.**
 - `_fences(qualname, entry)` in `answer.py`: from the function's `negative_survivors` entry, one question per
   survivor with `verdict_class in {"candidate_equivalent", "killable"}` (the crash/history/unclassified classes
-  are A4's instrument-gap regions, not the person's call — no question). Shape, matching the existing questions:
-  `{"id", "kind": "fence", "function": qualname, "mutant_id", "verdict_class", "meaning": <diff_summary>,
-  "witness": <the killable witness or None>}`.
-- `questions(contract, contract_path, junctions, negative_survivors=None)`: after each function's asks+confirms,
-  append `_fences(qualname, (negative_survivors or {}).get(qualname, {}))`; number `q0..` in call order; a
-  function with only μ⁻ questions still appears. `_questions_ok` accepts `kind == "fence"` (confirm its exact
-  shape check and whether a `fence` question needs a `call` field — ground it, do not assume).
+  are A4's instrument-gap regions, not the person's call — no question). Shape, matching the existing questions
+  but **with no `coverage` and no `call`**: `{"id", "kind": "fence", "function": qualname, "mutant_id",
+  "verdict_class", "meaning", "witness": <list | None>}`.
+- `questions(contract, contract_path, junctions, negative_survivors=None)` — a new last parameter, default
+  `None` for back-compat. **Leave the existing per-function asks+confirms gathering and its descending-`coverage`
+  stable sort unchanged;** then append the fence questions **after** all asks/confirms, in contract call order
+  then survivor-list order, and number the whole `q0..` last. Fences are deliberately NOT part of the coverage
+  sort — they carry no `coverage`, so entering them would `KeyError`; appending after it also preserves existing
+  question IDs for the same asks/confirms inputs. A function with only fences still appears.
+- `_questions_ok` (`answer.py:329`) today requires `TAKES` membership, a string `call`, and a dict `derived` for
+  every non-`ask` kind — all of which a `fence` lacks. Add a **`fence` branch**: keep the shared id and
+  contract-function checks; require `mutant_id`/`verdict_class`/`meaning` to be strings and `witness` a
+  list-or-`None`; `call` and `derived` are optional/absent. Because the validator then lets `apply_answers` reach
+  a fence, `apply_answers`/`_apply` must return `("unanswered:<id>", contract)` at a `fence` **even when a reply
+  is supplied** — B3 does not apply fences; B4 adds `TAKES["fence"]` and the real apply. (This is the clean
+  raise/apply interim: a fence is well-formed and *deferred*, never a crash.)
 - `line.py`: at the `questions.json` write (~`:1890`) pass `result["negative_survivors"]` to `answer.questions`;
-  extend the trigger (~`:1887`, `if any(entry["open_questions"] …)`) to also fire when any function's
-  `negative_survivors` holds a dispositionable survivor.
+  extend the trigger (~`:1887`, `if any(entry["open_questions"] …)`) with the **same eligibility rule** `_fences`
+  uses — also fire when any function's `negative_survivors` holds a `candidate_equivalent`/`killable` survivor (a
+  separate check, NOT added to `open_questions`, which feeds `completeness`).
 
 **Pinned at write time.** None — `_fences`/`questions` build dicts over their inputs; the
 dispositionable-survivor predicate is a thin filter over the already-A1-pinned `verdict_class`. Hand-tested.
 
-**Tests** (`tests/test_answer.py`, beside the existing question tests): a `negative_survivors` entry with one
-`candidate_equivalent` and one `killable` μ⁻ survivor → `questions(...)` emits a `fence` question for each,
-carrying `mutant_id`/`verdict_class`/`meaning`; crash/history/unclassified survivors → no question; the asks and
-confirms are unchanged and still ordered first; `_questions_ok` accepts the `fence` questions; the line raises
-`questions.json` when only μ⁻ survivors are open; plus the B2 amendment test (`meaning` carried).
+**Tests** (`tests/test_answer.py` beside the existing question tests; the line test in `tests/test_loop.py`).
+- A **two-function** `negative_survivors` with a `candidate_equivalent`, a `killable`, and a `crash_only` μ⁻ survivor → `questions(...)` emits a `fence` for each dispositionable survivor and **none** for the crash one; **assert the full question sequence and the `q0..` IDs**, including a function with only fences, and that the asks/confirms keep their coverage-sorted order and IDs *ahead of* the fences.
+- A **B3-only apply** case: `apply_answers` given exactly one reply to a `fence` returns `("unanswered:<id>", contract)`, the contract unchanged.
+- `_questions_ok` accepts well-formed `fence` questions and rejects a malformed one.
+- The **B2 `meaning`** fixture: two verdicts with **distinct** `diff_summary`s → each survivor's `meaning` is its own (a wrong match fails); a survivor with no matching verdict → `meaning == ""`, no crash.
+- The **line** test, from zero existing `open_questions` and an otherwise admission-ready result: a dispositionable μ⁻ survivor writes `questions.json` and selects the `questions` outcome; an instrument-gap-only list leaves the existing admission path reachable (the same eligibility rule governs emission and the write trigger).
+- The existing question tests pass unchanged.
 
 **Done when.** The line raises a `fence` question per dispositionable μ⁻ survivor in `questions.json` beside the
 asks/confirms; B2's survivor entries carry `meaning`; the `fence` questions are well-formed; the existing
