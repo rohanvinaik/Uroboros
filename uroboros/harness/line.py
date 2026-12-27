@@ -1163,12 +1163,26 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
 # ── The μ⁻ survivors, surfaced (docs/BUILD.md §B2) ───────────────────────────────────────────────────────────────────
 
 
+def _meaning(converge: dict, mutant_id: str) -> str:
+    """A survivor's description for the person (pure, docs/BUILD.md §B3): the ``diff_summary`` of the first
+    ``survivor_report.verdicts`` entry with its ``mutant_id``, the entry ``residual`` reads a witness from. ``""`` when no
+    entry has that id, or the entry's ``diff_summary`` is not a string. Total over a malformed report."""
+    report = converge.get("survivor_report")
+    verdicts = report.get("verdicts") if isinstance(report, dict) else None
+    if not isinstance(verdicts, list):
+        return ""
+    entry = next((e for e in verdicts if isinstance(e, dict) and e.get("mutant_id") == mutant_id), None)
+    summary = entry.get("diff_summary") if entry is not None else None
+    return summary if isinstance(summary, str) else ""
+
+
 def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
     """One function's μ⁻ survivors (pure, docs/BUILD.md §B2), from its final converge payload and its certificate store.
     ``unmeasured`` when the converge is not a dict (the function was not measured this run); ``deferred`` when the store
     holds no entry for ``key``, or the residual raises on the record (a cert without ``modulo``, a ``modulo`` that
     disagrees with ``decision.state``, a null or list ``decision``, a null ``function_basis``); otherwise the residual's
-    standing with its negative-polarity survivors, each witness a list. No settled ``decision.state`` is ``unparsed``."""
+    standing with its negative-polarity survivors, each witness a list and each ``meaning`` read as ``_meaning`` reads it
+    (docs/BUILD.md §B3). No settled ``decision.state`` is ``unparsed``."""
     if not isinstance(converge, dict):
         return {"standing": "unmeasured", "survivors": []}
     if key not in certs:
@@ -1182,7 +1196,8 @@ def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
     return {
         "standing": r.standing,
         "survivors": [
-            {"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None)}
+            {"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None),
+             "meaning": _meaning(converge, s.mutant_id)}
             for s in r.survivors
             if s.polarity == "negative"
         ],
@@ -1884,10 +1899,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         if repair_memory.recall(memories.get(name), basis, candidate) is None:
             memories[name] = repair_memory.remember(memories.get(name), basis, candidate, record)
     (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
-    if any(entry["open_questions"] for entry in result["completeness"].values()):
-        from . import answer
+    from . import answer
 
-        asked = answer.questions(final, str(snapshot), latest)
+    fenced = any(s["verdict_class"] in answer.FENCE_VERDICTS for entry in result["negative_survivors"].values() for s in entry["survivors"])
+    if fenced or any(entry["open_questions"] for entry in result["completeness"].values()):
+        asked = answer.questions(final, str(snapshot), latest, result["negative_survivors"])
         path = out / "questions.json"
         path.write_text(json.dumps(asked, indent=1, ensure_ascii=False))
         result.update({"outcome": "questions", "questions": str(path), "contract": str(snapshot)})

@@ -10,8 +10,13 @@ questions  RUN/questions.json:
             "questions": [{"id": "q<i>", "kind": "ask" | "confirm", "function": <qualname>, "call": "<f(...)>",
                            "observed": {"returns": "<repr>"} | {"raises": "<Type>", "message": str | None},
                            "clauses": [str], "derived": <derived intent test> | None (confirm only),
-                           "mutant_id": str, "coverage": int}]}
-           Ordered by coverage, highest first (the completeness equation: teach the facts that resolve most).
+                           "mutant_id": str, "coverage": int}
+                          | {"id": "q<i>", "kind": "fence", "function": <qualname>, "mutant_id": str,
+                             "verdict_class": "candidate_equivalent" | "killable", "meaning": str,
+                             "witness": [...] | None}]}
+           The asks and confirms come first, ordered by coverage, highest first (the completeness equation: teach the facts
+           that resolve most). Then the fences (docs/BUILD.md §B3): one per μ⁻ survivor the person must settle, in contract
+           call order then survivor order. A fence carries no coverage and no call.
 answers    {"format": "uroboros.answers/1", "contract_digest": "<the same digest>",
             "answers": [{"id": "q<i>", "kind": "intended"}                     # ask: the observed value is meant
                         | {"id", "kind": "expected", "value": "<Python literal>"}  # ask: it should be this
@@ -41,6 +46,9 @@ ANSWERS_FORMAT = "uroboros.answers/1"
 TAKES = {"ask": ("intended", "expected", "outside_domain"), "confirm": ("confirmed", "rejected", "outside_domain")}
 _DOTTED = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
 _QID = re.compile(r"q\d+")  # an id names an authored test function, so it is never more than q<i>
+# The μ⁻ survivor verdict classes the person must settle (docs/BUILD.md §B3): each raises a fence question. Every other
+# class raises none. The line's write trigger reads this same tuple.
+FENCE_VERDICTS = ("candidate_equivalent", "killable")
 
 
 # ── The questions (pure) ─────────────────────────────────────────────────────────────────────────────────────────
@@ -121,7 +129,22 @@ def _confirms(qualname: str, node: dict, records: list, clauses: list) -> list:
     return out
 
 
-def questions(contract: dict, contract_path: str, junctions: dict) -> dict:
+def _fences(qualname: str, entry: object) -> list:
+    """One ``fence`` per survivor of the function's ``negative_survivors`` entry whose verdict class is in
+    ``FENCE_VERDICTS``, in the entry's survivor order (docs/BUILD.md §B3); none for an entry that is not a dict (a function
+    the line did not read). A fence carries no ``coverage`` and no ``call``, so it is never sorted with the asks and
+    confirms."""
+    if not isinstance(entry, dict):
+        return []
+    return [
+        {"kind": "fence", "function": qualname, "mutant_id": survivor["mutant_id"], "verdict_class": survivor["verdict_class"],
+         "meaning": survivor["meaning"], "witness": survivor["witness"]}
+        for survivor in entry.get("survivors") or []
+        if survivor["verdict_class"] in FENCE_VERDICTS
+    ]
+
+
+def questions(contract: dict, contract_path: str, junctions: dict, negative_survivors: dict | None = None) -> dict:
     """The questions a played unit leaves: an ``ask`` for each ``intent:not_entailed`` record and a ``confirm`` for each
     derived intent test a model judge proposed (``_confirms``), in the ``questions`` shape. ``junctions`` is
     play.json["junction"].
@@ -130,8 +153,11 @@ def questions(contract: dict, contract_path: str, junctions: dict) -> dict:
     the one the answers must carry. ``mutant_id`` is the witness's as recorded, and may be empty (Detective's store
     leaves it so). The questions are gathered function by function in the call order, a function's
     asks (one per distinct call) before its confirms (one per distinct derived test), then ordered by ``coverage``,
-    highest first, ties kept in that order, and numbered ``q0``, ``q1``, ... in the order asked."""
+    highest first, ties kept in that order. ``negative_survivors`` is line.json's ``negative_survivors`` map
+    (docs/BUILD.md §B2); its fences (``_fences``) are appended after all the asks and confirms, in contract call order
+    then survivor order, and the whole list is numbered ``q0``, ``q1``, ... in the order asked. Without it, no fences."""
     junctions = junctions if isinstance(junctions, dict) else {}
+    negative_survivors = negative_survivors if isinstance(negative_survivors, dict) else {}
     found: list = []
     for qualname in contracts.call_order(contract):
         node = contracts._find(contract, qualname)[0]
@@ -140,6 +166,8 @@ def questions(contract: dict, contract_path: str, junctions: dict) -> dict:
         clauses = _clauses(node)
         found += _asks(qualname, junction, records, clauses) + _confirms(qualname, node, records, clauses)
     found.sort(key=lambda question: -question["coverage"])
+    for qualname in contracts.call_order(contract):
+        found += _fences(qualname, negative_survivors.get(qualname))
     return {
         "format": QUESTIONS_FORMAT,
         "contract": str(contract_path),
@@ -326,16 +354,27 @@ def _apply(new: dict, question: dict, answer: dict, added: dict, taught: dict) -
     return "ok"
 
 
+def _question_ok(question: object, functions: set) -> bool:
+    """One question in its shape, about a function of the contract. A fence (``_fences``) takes no call and no derived
+    test: its ``mutant_id``, ``verdict_class`` and ``meaning`` are strings, and its ``witness`` is present, a list or
+    None. An ask or a confirm names its call, and a confirm its derived test."""
+    if not (isinstance(question, dict) and isinstance(question.get("id"), str) and _QID.fullmatch(question["id"])
+            and question.get("function") in functions):
+        return False
+    if question.get("kind") == "fence":
+        return (isinstance(question.get("mutant_id"), str) and isinstance(question.get("verdict_class"), str)
+                and isinstance(question.get("meaning"), str) and "witness" in question
+                and (question["witness"] is None or isinstance(question["witness"], list)))
+    return (question.get("kind") in TAKES and isinstance(question.get("call"), str)
+            and (question["kind"] == "ask" or isinstance(question.get("derived"), dict)))
+
+
 def _questions_ok(contract: dict, asked: object) -> bool:
-    """Questions in their shape, each about a function of this contract."""
+    """Questions in their shape, each about a function of this contract (``_question_ok``)."""
     if not isinstance(asked, dict) or asked.get("format") != QUESTIONS_FORMAT or not isinstance(asked.get("questions"), list):
         return False
     functions = set(contracts.call_order(contract))
-    return all(
-        isinstance(q, dict) and isinstance(q.get("id"), str) and _QID.fullmatch(q["id"]) and q.get("kind") in TAKES and q.get("function") in functions
-        and isinstance(q.get("call"), str) and (q["kind"] == "ask" or isinstance(q.get("derived"), dict))
-        for q in asked["questions"]
-    )
+    return all(_question_ok(question, functions) for question in asked["questions"])
 
 
 def _answers_ok(given: object) -> bool:
@@ -388,7 +427,8 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
     call that cannot be stated as a premise: it does not bind to the parameters as literals of their declared types) ·
     ``unknown_question:<id>`` (an
     answer to no question, or a confirm of a derived test the contract does not hold) · ``unanswered:<id>`` (no
-    single answer of a kind the question takes, ``TAKES``) · ``bad_value:<id>`` (a value that is not a Python literal,
+    single answer of a kind the question takes, ``TAKES``; or any fence, which is not applied yet, docs/BUILD.md §B3)
+    · ``bad_value:<id>`` (a value that is not a Python literal,
     an observed outcome that cannot be asserted, or a call that is not of the question's function) ·
     ``bad_domain:<id>`` (a domain ``contract._domain_ok`` refuses) · ``premises:not_independent:<id>`` (the answers
     name as their confirmer the call that wrote the premises: ``premises.confirm``) · the revision's own
@@ -411,7 +451,8 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
         given.setdefault(answer["id"], []).append(answer)
     for question in questions["questions"]:
         replies = given.get(question["id"], [])
-        if len(replies) != 1 or replies[0].get("kind") not in TAKES[question["kind"]]:
+        # A fence is not applied yet (docs/BUILD.md §B3): it is unanswered whatever its reply, and TAKES names no fence kind.
+        if question["kind"] == "fence" or len(replies) != 1 or replies[0].get("kind") not in TAKES[question["kind"]]:
             return f"unanswered:{question['id']}", contract
     new = copy.deepcopy(contract)
     added: dict = {}

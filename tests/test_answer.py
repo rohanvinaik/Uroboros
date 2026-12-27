@@ -208,6 +208,46 @@ def test_questions_go_out_highest_coverage_first_with_ties_in_call_order():
     ]
 
 
+def test_fences_follow_the_asks_and_confirms_for_each_survivor_the_person_must_settle():
+    """A ``fence`` for each μ⁻ survivor whose verdict class is candidate_equivalent or killable, and none for an instrument
+    gap (crash_only). The asks and confirms keep their coverage order and their ids; the fences come after them, in
+    contract call order then survivor order, and the whole list is numbered last. Without the survivors, nothing changes."""
+    hub = [record(f"r{i}", NEGATIVE, returns="0", mutant=f"b{i}") for i in range(3)]
+    low_total = record("r9", "total_cents(used=1, included=0, rate_cents=1, base_cents=-1)", returns="0", mutant="c")
+    low_excess = record("r0", "excess_units(used=0, included=-1)", returns="1", mutant="a")
+    confirm = derived("excess_units(used=9, included=9)", "0", "zero at the allowance", record("r5", "excess_units(used=9, included=9)", returns="1", mutant="d"))
+    built = with_derived(seated(), EXCESS, confirm)
+    junctions = {EXCESS: junction([low_excess], [handback(EXCESS, low_excess)]), TOTAL: junction([*hub, low_total], [handback(TOTAL, hub[0]), handback(TOTAL, low_total)])}
+    survivors = {
+        EXCESS: {"standing": "incomplete", "survivors": [
+            {"mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": "DIFF_K", "witness": [1, 2]},
+            {"mutant_id": "OUTPUT_x", "verdict_class": "crash_only", "meaning": "", "witness": None},
+            {"mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "meaning": "DIFF_E", "witness": None},
+        ]},
+        TOTAL: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "meaning": "", "witness": None}]},
+    }
+    plain = answer.questions(built, "c.json", junctions)
+    assert [(q["id"], q["kind"], q["function"], q["coverage"]) for q in plain["questions"]] == [
+        ("q0", "ask", TOTAL, 3), ("q1", "ask", EXCESS, 1), ("q2", "confirm", EXCESS, 1), ("q3", "ask", TOTAL, 1),
+    ]
+    assert answer.questions(built, "c.json", junctions, None) == plain
+    asked = answer.questions(built, "c.json", junctions, survivors)
+    assert asked["questions"][:4] == plain["questions"]
+    assert asked["questions"][4:] == [
+        {"id": "q4", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": "DIFF_K", "witness": [1, 2]},
+        {"id": "q5", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "meaning": "DIFF_E", "witness": None},
+        {"id": "q6", "kind": "fence", "function": TOTAL, "mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "meaning": "", "witness": None},
+    ]
+
+
+def test_a_function_with_only_fences_still_appears_and_a_function_the_line_did_not_read_has_none():
+    built = seated()
+    entry = {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_t", "verdict_class": "killable", "meaning": "DIFF", "witness": [1]}]}
+    asked = answer.questions(built, "c.json", {}, {TOTAL: entry})
+    assert [(q["id"], q["kind"], q["function"]) for q in asked["questions"]] == [("q0", "fence", TOTAL)]
+    assert answer.questions(built, "c.json", {}, {EXCESS: {"standing": "unmeasured", "survivors": []}})["questions"] == []
+
+
 # ── apply_answers: what each answer writes ───────────────────────────────────────────────────────────────────────
 
 
@@ -359,6 +399,40 @@ def test_answers_to_another_snapshot_are_refused(asked_of):
     assert answer.apply_answers(other, asked, answered(asked, {"id": "q0", "kind": "intended"})) == ("digest_mismatch", other)
     stale = {**answered(asked, {"id": "q0", "kind": "intended"}), "contract_digest": "0" * 64}
     assert answer.apply_answers(built, asked, stale) == ("digest_mismatch", built)
+
+
+def fence_entry(verdict: str = "killable", mutant: str = "OUTPUT_t") -> dict:
+    return {"standing": "incomplete", "survivors": [{"mutant_id": mutant, "verdict_class": verdict, "meaning": "DIFF", "witness": [1] if verdict == "killable" else None}]}
+
+
+def test_a_fence_is_never_applied_it_is_unanswered_whatever_the_reply():
+    """B3 raises a fence and does not apply it: ``apply_answers`` returns ``unanswered`` at the fence, with the contract
+    unchanged, for a missing reply and for every reply kind; an ask answered before it does not change that."""
+    built = seated()
+    before = copy.deepcopy(built)
+    fenced = answer.questions(built, "c.json", {}, {TOTAL: fence_entry()})
+    assert fenced["questions"][0]["kind"] == "fence"
+    assert answer.apply_answers(built, fenced, answered(fenced)) == ("unanswered:q0", built)
+    for kind in ("intended", "confirmed", "rejected", "expected", "outside_domain"):
+        assert answer.apply_answers(built, fenced, answered(fenced, {"id": "q0", "kind": kind, "value": "1", "domain": "used >= 0"})) == ("unanswered:q0", built)
+    rec = record("r0", NEGATIVE, returns="0")
+    mixed = answer.questions(built, "c.json", {TOTAL: junction([rec], [handback(TOTAL, rec)])}, {TOTAL: fence_entry()})
+    assert [q["kind"] for q in mixed["questions"]] == ["ask", "fence"]
+    assert answer.apply_answers(built, mixed, answered(mixed, {"id": "q0", "kind": "intended"}, {"id": "q1", "kind": "intended"})) == ("unanswered:q1", built)
+    assert built == before
+
+
+def test_questions_ok_accepts_a_well_formed_fence_and_refuses_a_malformed_one():
+    built = seated()
+    good = answer.questions(built, "c.json", {}, {TOTAL: fence_entry()})
+    fence = good["questions"][0]
+    assert answer._questions_ok(built, good)
+    assert answer._questions_ok(built, {**good, "questions": [{**fence, "witness": None}]})
+    assert answer._questions_ok(built, {**good, "questions": [{**fence, "call": "total_cents(1, 1, 1, 1)", "derived": None}]})
+    for broken in ({"mutant_id": 3}, {"verdict_class": None}, {"meaning": None}, {"witness": (1,)}, {"witness": "1"}, {"function": "ghost"}, {"id": "p0"}):
+        assert not answer._questions_ok(built, {**good, "questions": [{**fence, **broken}]}), broken
+    assert not answer._questions_ok(built, {**good, "questions": [{k: v for k, v in fence.items() if k != "meaning"}]})
+    assert not answer._questions_ok(built, {**good, "questions": [{k: v for k, v in fence.items() if k != "witness"}]})
 
 
 def test_every_question_needs_exactly_one_answer_of_a_kind_it_takes(asked_of):

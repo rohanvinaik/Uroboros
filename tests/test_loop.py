@@ -501,7 +501,7 @@ def play_folder(root: Path, converges: list, certs: dict) -> Path:
 def test_a_settled_converge_with_a_mu_minus_survivor_gives_it_with_its_witness_as_a_list():
     converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef", "BOUNDARY_11afab2a"]}, {"OUTPUT_deadbeef": [-5, -1, -10]})
     entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
-    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_deadbeef", "verdict_class": "killable", "witness": [-5, -1, -10]}]}
+    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_deadbeef", "verdict_class": "killable", "witness": [-5, -1, -10], "meaning": ""}]}
     assert isinstance(entry["survivors"][0]["witness"], list)
 
 
@@ -547,6 +547,33 @@ def test_a_mu_minus_entry_round_trips_through_json_unchanged():
     assert json.loads(json.dumps(entry)) == entry
 
 
+def test_each_mu_minus_survivor_carries_the_diff_summary_of_its_own_verdict_entry():
+    """``meaning`` is read as ``witness`` is: from the first ``survivor_report`` verdict with the survivor's ``mutant_id``.
+    Two survivors with distinct ``diff_summary``s each get their own, and a survivor no verdict describes gets ``""``."""
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_a"], "candidate_equivalent": ["OUTPUT_b", "OUTPUT_c"]}, {"OUTPUT_a": [1]})
+    converge["survivor_report"]["verdicts"] = [
+        {"mutant_id": "OUTPUT_a", "killable": True, "witness": [1], "diff_summary": "DIFF_A"},
+        {"mutant_id": "OUTPUT_b", "killable": False, "witness": None, "diff_summary": "DIFF_B"},
+    ]
+    entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete", ("OUTPUT_b", "OUTPUT_c"))}, "f.py::f")
+    assert [(s["mutant_id"], s["meaning"]) for s in entry["survivors"]] == [("OUTPUT_a", "DIFF_A"), ("OUTPUT_b", "DIFF_B"), ("OUTPUT_c", "")]
+
+
+def test_a_meaning_is_empty_and_never_a_crash_when_the_report_offers_no_usable_verdict():
+    """No ``verdicts`` key, a ``verdicts`` that is not a list, a non-dict entry, and a ``diff_summary`` that is not a string
+    each leave the survivor's ``meaning`` as ``""``; the entry is the residual's, unchanged."""
+    base = converge_of("f.py::f", {"candidate_equivalent": ["OUTPUT_b"]})
+    certs = {"f.py::f": cert_of("complete", ("OUTPUT_b",))}
+    reports = (
+        {"unclassified": []},
+        {"verdicts": "x", "unclassified": []},
+        {"verdicts": ["junk", {"mutant_id": "OUTPUT_b", "diff_summary": None}], "unclassified": []},
+    )
+    for report in reports:
+        entry = line._negative_survivor_entry({**base, "survivor_report": report}, certs, "f.py::f")
+        assert entry == {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_b", "verdict_class": "candidate_equivalent", "witness": None, "meaning": ""}]}
+
+
 def test_each_function_reads_its_converge_and_cert_from_the_folder_that_measured_it(tmp_path):
     """Two functions in two folders. Each folder also holds the other function's cert with the same modulo and the opposite
     standing, so a read from the wrong folder would change the standing reported."""
@@ -556,8 +583,8 @@ def test_each_function_reads_its_converge_and_cert_from_the_folder_that_measured
     first = play_folder(tmp_path / "round_00", [converge_of(keys[x], {"killable": ["OUTPUT_ax"]}, {"OUTPUT_ax": [1, 2]})], {keys[x]: cert_of("complete"), keys[y]: cert_of("complete")})
     second = play_folder(tmp_path / "round_01", [converge_of(keys[y], {"killable": ["OUTPUT_by"]}, {"OUTPUT_by": [3]})], {keys[y]: cert_of("incomplete"), keys[x]: cert_of("incomplete")})
     assert line.negative_survivors_map(final, {x: first, y: second}) == {
-        x: {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_ax", "verdict_class": "killable", "witness": [1, 2]}]},
-        y: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_by", "verdict_class": "killable", "witness": [3]}]},
+        x: {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_ax", "verdict_class": "killable", "witness": [1, 2], "meaning": ""}]},
+        y: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_by", "verdict_class": "killable", "witness": [3], "meaning": ""}]},
     }
 
 
@@ -570,7 +597,7 @@ def test_the_last_converge_step_of_a_function_is_the_one_read(tmp_path):
         {keys["total_cents"]: cert_of("complete")},
     )
     assert line.negative_survivors_map(final, {"total_cents": folder}) == {
-        "total_cents": {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_new", "verdict_class": "killable", "witness": [7]}]},
+        "total_cents": {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_new", "verdict_class": "killable", "witness": [7], "meaning": ""}]},
         "total_cents.excess_units": {"standing": "unmeasured", "survivors": []},
     }
 
@@ -620,6 +647,48 @@ def test_a_contradiction_is_reissued_with_its_witness_and_the_computed_test_need
     assert line.do_this(got).startswith("DO THIS: place the checked unit")
 
 
+def clamp_line_with_survivors(tmp_path, monkeypatch, survivors):
+    """The clamp line of the contradiction test above (zero open questions, admission-ready), with the μ⁻ survivors of its
+    function given. The replayed clamp certificate carries no ``modulo``, so the real map would read this function's
+    survivors as deferred; the map is the seam here, and the rest of the line is the real one."""
+    monkeypatch.setattr(junction, "run", Junctions(True, False))
+    monkeypatch.setattr(run, "invoke", lambda *args, **kwargs: pytest.fail("the receiver was asked"))
+    monkeypatch.setattr(line, "negative_survivors_map", lambda final, measured: {"clamp": {"standing": "complete", "survivors": survivors}})
+    admitted = []
+    monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: admitted.append(args) or {"outcome": "checked"})
+    case = fixture("clamp")
+    out = tmp_path / "run"
+    chat = FakeChat(WRONG_CLAMP, clamp_reply())
+    runner = Rounds(out, lambda root: Replay.of(case, root), lambda root: Replay.of(case, root))
+    got = line.execute_line(written(tmp_path, reissued_clamp()), out, WRITER, "local", 2, contract_writer="frontier", chat=chat, runner=runner)
+    return got, out, admitted
+
+
+def test_a_dispositionable_mu_minus_survivor_with_no_open_question_writes_questions_json_and_stops_before_admission(tmp_path, monkeypatch):
+    """A candidate-equivalent μ⁻ survivor is the person's to settle. With no ask or confirm open and the unit otherwise
+    admission-ready, the line writes questions.json with one fence for it (its id, verdict class, meaning and witness),
+    takes the ``questions`` outcome, and never attempts admission."""
+    survivor = {"mutant_id": "OUTPUT_e5ddc035", "verdict_class": "candidate_equivalent", "meaning": "- x >= 5\n+ x > 5", "witness": None}
+    got, out, admitted = clamp_line_with_survivors(tmp_path, monkeypatch, [survivor])
+    assert (got["outcome"], got["questions"], got["contract"], admitted) == ("questions", str(out / "questions.json"), str(out / "round_01" / "contract.json"), [])
+    assert json.loads((out / "questions.json").read_text())["questions"] == [{"id": "q0", "kind": "fence", "function": "clamp", **survivor}]
+    assert json.loads((out / "line.json").read_text()) == got
+
+
+def test_instrument_gaps_alone_raise_no_question_and_the_admission_path_stays_reachable(tmp_path, monkeypatch):
+    """A crash, history, step-budget or unclassified survivor is an instrument gap, not the person's call: with only such
+    survivors the line writes no questions.json and reaches admission as it does with no survivors at all."""
+    gaps = [
+        {"mutant_id": "OUTPUT_x", "verdict_class": "crash_only", "meaning": "", "witness": None},
+        {"mutant_id": "OUTPUT_y", "verdict_class": "history_dependent", "meaning": "", "witness": None},
+        {"mutant_id": "OUTPUT_z", "verdict_class": "step_budget_divergent", "meaning": "", "witness": None},
+        {"mutant_id": "OUTPUT_w", "verdict_class": "unclassified", "meaning": "", "witness": None},
+    ]
+    got, out, admitted = clamp_line_with_survivors(tmp_path, monkeypatch, gaps)
+    assert (got["outcome"], got["admission"], admitted) == ("done", {"outcome": "checked"}, [(out / "round_01", None, WRITER)])
+    assert not (out / "questions.json").exists()
+
+
 def test_a_witness_no_premise_decides_stops_the_line_for_the_teacher(tmp_path, monkeypatch, no_receiver):
     """A pin no confirmed premise decides is the teacher's question: the function goes up as ``question``, with no
     round, questions.json is written of the filled snapshot it was asked of, the outcome is ``questions``, and
@@ -633,7 +702,7 @@ def test_a_witness_no_premise_decides_stops_the_line_for_the_teacher(tmp_path, m
     monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: pytest.fail("admission was attempted with a question open"))
     seen = []
 
-    def questions(unit, path, junctions):
+    def questions(unit, path, junctions, negative_survivors=None):
         seen.append((path, junctions))
         return {"format": "uroboros.questions/1", "contract": path, "contract_digest": contract.contract_digest(unit), "questions": []}
 
@@ -887,7 +956,7 @@ def test_a_callee_failing_only_on_its_callers_derived_test_is_never_blamed(tmp_p
 
     monkeypatch.setattr(contract, "play", play)
     monkeypatch.setattr(run, "invoke", lambda *args, **kwargs: SimpleNamespace(status="admitted", values={"decision": "code_wrong"}, to_dict=dict))
-    monkeypatch.setattr(answer, "questions", lambda unit, path, junctions: {"format": "uroboros.questions/1", "contract": path, "questions": []})
+    monkeypatch.setattr(answer, "questions", lambda unit, path, junctions, negative_survivors=None: {"format": "uroboros.questions/1", "contract": path, "questions": []})
     out = tmp_path / "line"
     got = line.execute_line(written(tmp_path, unit), out, WRITER, "local", 2)
     assert [r["function"] for r in got["rounds"]] == ["total_cents", "total_cents"]
