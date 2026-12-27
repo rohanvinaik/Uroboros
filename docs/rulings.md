@@ -276,6 +276,73 @@ ternary, the region diagnosis), and the `teaching._never` retirement is **moved 
 where the fake is removed and the real μ⁻ residual is wired into the contract's negative obligations in one
 coherent change.
 
+**The three projects are a stack bound by a shared language of values, not shared code or versions (2026-12-27).**
+Uroboros ▸ Detective ▸ Wesker. Each is SICP-clean on its own (small functions each doing one thing; values
+computed once and consumed, never re-computed; flat, no parallel structures). The seam between two layers carries
+a shared **language**, not an implementation or a version, and two kinds of thing cross it:
+(1) **VALUES** — objective truths, recorded once, spoken in the shared vocabulary every layer understands (e.g. a
+mutant's `dimension`, `OUTPUT:return_none`); (2) **CONCEPTUAL OBJECTS** — the interpretation a higher layer
+consumes, which is the **lower's job** to produce (e.g. "this survivor is a `none` fence"). A higher layer
+consumes the concept as a clean operation; it must **never** re-derive it from a raw data field — that both
+re-computes a value the lower owns and hard-wires the higher to the lower's encoding. His words: "values of
+things should be recorded as objective truths … communicated with a 'shared language' across everything, but the
+things that get consumed by higher-order operations are *conceptual* objects that are the job of the lower, not a
+single data field that should be treated as a static fact." The payoff is language-agnostic **cassettes**:
+Wesker/Detective (Rust, C++, … editions) swap beneath the layer above because the seam is a shared language of
+concepts; the layer above consumes `none`/`const`/`id` unchanged. Operationalized first in the μ⁻ operator seam
+(the operator is surfaced *by the lower*; Uroboros consumes it and owns only the fence *semantics*,
+`OUTPUT_OPERATORS`; `dimension` stays as the recorded value; `meaning` is `OUTPUT_OPERATORS[operator]`, a derived
+view, never a stored fact). A code-map of all three projects (`docs/CODE_MAP.md` each) catalogues where each does
+and does not meet this.
+
+**The cassette boundary is the SICP communicating-determinism contract, not an API/protocol toggle (2026-12-27).**
+"It's SICP-inspired — the projects should keep what they are doing to themselves, they should communicate what
+they are supposed to communicate — which is the cassette design contract." The seam is each project's **epistemic
+channel** (`Detective/docs/theory/COMMUNICATING_DETERMINISM.md`): a project communicates the facts it established,
+the states it did *not* establish (the alphabet of §4 — absence ≠ emptiness, "could not measure" ≠ "measured no
+gap", refusal-as-output), and its forward claim (the next-action concept), under one law — the map from epistemic
+state to emitted sign is **injective** (two states whose remedies differ never share a signifier). The measurement
+*mechanism* — Python `ast` nodes, live callables, private names, the store layout — is what the project keeps to
+itself; it must never cross a seam. A cassette (Wesker/Detective in Rust, C++, …) reproduces the **channel** (the
+same injective epistemic signs, in the shared language), not the mechanism. Two of the code-maps' seam findings
+are this contract violated: `asdict`-reflected `--json` with no declared schema is exactly §11's open blind spot
+(a reflected field names nothing, so consume/distinguish checks cannot see it), and Uroboros decoding `OUTPUT_`
+ids / `diff_summary` / `<raised …>` text is reading the lower's *mechanism* where it should consume a *sign*. So
+the boundary is read off what each concept is FOR, channel by channel, against injectivity — never set by one
+global switch.
+
+**Stale tests die, in all three projects (2026-12-27).** "If a test is stale it dies. Same for all three
+projects." A test that pins a version of the code the refined thesis wants re-done is worthless — a green suite on
+wrong-per-thesis code is not evidence of anything. The stale test is **deleted**; the refined thesis, not the old
+test, is the spec for its replacement. So the stale-pin candidates the code-maps flagged — the `OUTPUT_`-prefix
+polarity decodes (`test_residual`, `test_dof`), the model-`freedom` triage path, the four `missing_negative`
+interim assertions, the raw-diff `meaning` fixtures (`test_answer.py:223-237`), the `dimension.split(":")`
+sub-mode pins in Wesker — are deletions, not rewrites-to-keep.
+
+**The refined formal thesis is the measure; code that works but is wrong is re-done (2026-12-27).** "We have a
+thesis that this is meant to instantiate. I started a build, then later refined the thesis and wanted to complete
+a full refactor to re-create the code to the correct formal thesis build, re-doing any code that works but is
+wrong. So a test that passes isn't useful if it's testing a version of the code I wanted us to re-do with the new
+thesis." The current code is an earlier, pre-refinement build. Alignment is measured against the **refined formal
+thesis** — never the existing tests, and not only the re-aim docs (which may not yet state the whole refined
+thesis). "Unknown"-alignment code is therefore not dispositioned wholesale: each part is read against the
+thesis — **keep** (it instantiates the thesis), **re-do** (it works but is wrong for the refined thesis), or
+**retire** (the thesis does not call for it). Settling the unknown set needs the thesis↔code alignment, not a
+line-count.
+
+**The refactor runs bottom-up and complete, one conceptual slice at a time (2026-12-27).** "Bottom-up and
+complete. The global SquishOS workflow guidance — we make a clean spec that points to exactly what needs to be
+done, sub-agents work through and build it clean, then we move on to the next conceptual slice until it's done,
+however long it takes." A **conceptual slice** is one thesis concept, built clean and complete across the layers
+it touches, bottom-up within it (Wesker ▸ Detective ▸ Uroboros); gated against the thesis; then the next slice,
+until the whole conforms. Nothing is half-built before the next. For each slice the lead writes a clean spec that
+points to **exactly** what the thesis needs done — anchored in the two papers and the keep/re-do/retire maps, not
+a performance around trivial work (the rigor-theater this replaces) — sub-agents build it clean, the lead gates.
+The ordered slices and the full picture are `docs/THESIS_REFACTOR.md`. His frame: "I built these natural
+philosophy-style — I built something to understand how it works. Now I have the formal theory work done, there is
+absolutely a better way to do it, which is the point of this work." The first slice, bottom-up, is **the sign**
+(polarity + operator + scope), minted at Wesker's origin.
+
 **The μ⁻ triage is questions in the ask/answer flow, not a separate surface (2026-12-27).** Asked to frame the
 triage "seen from a user/external perspective," then "Good, then you can proceed?" From the user's view Uroboros
 is one CLI: a brief in, checked code out, and whenever only the person can decide, it **asks a question
@@ -285,6 +352,25 @@ the person must settle as a question in the existing `questions.json` (**B3**), 
 answer — flag it equivalent, or author the fence (**B4**). The person's experience is unchanged: they answer
 what Uroboros asks. This dissolves the taste-vs-answer / new-CLI / disposition-set questions the lead was
 circling on.
+
+**Surface the μ⁻ operator at the source, in Detective (2026-12-27).** "Yes, approve the first, that's the
+correct, proper way to do it." A μ⁻ survivor's operator/sub-mode (Wesker's `dimension`, `OUTPUT:return_none:<n>`)
+must reach Detective's converge JSON / `survivor_report` per survivor, so Uroboros reads it rather than parsing
+the AST `diff_summary` back into an operator (a lossy proxy the thesis forbids). Then B2 carries the operator, B3's
+`fence` question shows a real description (not just the raw diff), and B4 authors the `OUTPUT` cover with it.
+The change is made in Detective/Wesker, directly; it blocks B4's forbidden-fence authoring until done.
+
+**Rigor theater — the process serves the spec and the build, it is not a ritual (2026-12-27).** "The process is
+meant to refine the spec to be clean and rigorous, then the build mechanizable and effective. This has become
+rigor theater." The spec-driven, one-worktree-per-task, small-tier-worker, consult-each-spec apparatus exists to
+produce clean specs and effective builds; applied to small, sequential, interdependent integration wiring
+(B1/B2/B3) it became pure overhead — spec-to-the-bar + a sealed consult + a Haiku dispatch + a worker-stop cycle
++ a 12-minute full-suite gate, all per tiny task, each full gate against the 2026-12-25 section-boundary ruling.
+That is a performance of rigor, not rigor. Going forward: **the lead works sequential integration wiring
+directly on `main`** (read the code, make the change, targeted tests), with a full-suite gate only at the
+**section** boundary, and reserves the spec/worker/consult apparatus for work that is genuinely parallel,
+independent, and substantial. The real rigor stays — correct code grounded in the actual code, tested,
+section-gated, Detective-pinned where a genuine pure decision exists; the theater goes.
 
 **`teaching._never` is the mechanizable μ⁻, not a fake — the "retire" task is cancelled (2026-12-26, corrects
 the entry above).** "Approved, continue." A re-grounding of the Negative Specification paper and an independent

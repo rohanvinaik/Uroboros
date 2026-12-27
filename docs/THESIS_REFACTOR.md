@@ -1,0 +1,114 @@
+# Rebuilding the stack to the formal thesis
+
+Wesker ▸ Detective ▸ Uroboros were built natural-philosophy style — build the thing to learn how it
+works. The formal theory is now written, so there is a better way, and rebuilding them to it is the point
+of the work. This document is the refactor's spec-basis: the thesis, what each project is against it, and
+the bottom-up conceptual slices that make the whole conform. Per-module verdicts live in each project's
+`docs/CODE_MAP.md`.
+
+## The thesis (the measure)
+
+Two papers, one idea:
+
+- **Semantic Specification Learning** — `papers/Core Documents/Semantic_Specification_Learning/07_GSE_LEXICON_NSM_WORKING_DRAFT.md`
+- **Significance Weighting** — `papers/Core Documents/SIGNIFICANCE_WEIGHTING.md`
+
+There is a **finite space of admissible readings** — the configurations consistent with the evidence and
+rules so far. Teaching/observation **resolves** it; the measure of what's left is **σ = log₂ of the
+admissible-space size**. `0` is a substantive conclusion (orthogonality); **unknown is never zero**. *SSL*
+is the learning: a committed observation resolves its own uncertainty *and* a learned rule — a signed,
+scoped implication with a recorded derivation — enables *further* resolutions (structural amplification);
+the cycle is freeze → choose an informative open coordinate → search for a reusable relation → stage the
+proposal with its competitors → **audit on withheld cases** → admit + replay; keep the incomplete candidate
+until audited. *Significance weighting* is which question to ask next, by three non-collapsible quantities:
+what must be distinguished; **certificate cost σ(R)** (the least work to establish it — the query that drops
+the minimum residual cost, not the one with the most immediate coverage); and **budgeted access** (what a
+learned shortcut makes reachable within a budget). κ re-flows as rules are learned (the Socratic loop).
+
+**The program-specification instantiation.** SSL §(joint-space phase) states σ_GSE is "distinct from the
+minimum distinguishing-test quantity σ(P, μ) in the program-specification papers." That line is the bridge:
+the three projects are that program-domain instantiation. The admissible space is the program behaviours the
+tests/spec leave open; σ(P, μ±) is the program analog of σ_GSE and *is* Significance Weighting's certificate
+cost σ(R).
+
+- **Wesker** — generates the perturbations μ± (the candidate distinctions: μ⁻ forbidden-output, μ⁺ computation).
+- **Detective** — measures the space: a surviving mutant is an unresolved obligation, the suite is the
+  certificate, σ(P, μ) is the minimum distinguishing-test cost.
+- **Uroboros** — the SSL learning conversation: intent/premises teach; derived premises are structural
+  amplification; inquiry is significance-weighted selection; converge→surface→ask→re-confirm→re-converge is
+  the Socratic loop.
+
+## Scorecard (thesis-aligned reading judgments, to confirm)
+
+| Project | Role | KEEP | RE-DO | RETIRE | Other |
+|---|---|---:|---:|---:|---|
+| Wesker | μ± generation | 15 | 7 | 3 | 1 undecided |
+| Detective | σ(P, μ) measurement | 38 | 9 | 17 | — |
+| Uroboros | SSL conversation | 86 | 16 | 20 | — |
+
+The 71 formerly-"unknown" Uroboros modules resolve to 47 KEEP (the learning layer, candidate staging, repair
+memory, the receiver's σ obligations — the SSL machinery, built correctly), 11 RE-DO, 13 RETIRE. The re-aimed
+Uroboros *is* the learning conversation; that half of the codebase belongs.
+
+## The five systemic gaps (each found independently on more than one layer)
+
+1. **σ(R), the certificate cost, is computed nowhere; a proxy wears its name.** `spec_pct`/`dof_pct`
+   (Wesker), `sigma_proxy_teaching_set = len(load_bearing_tests)` (Detective), and Uroboros's line all select
+   by greatest immediate coverage — the rule SW §5 proves picks a test the minimum certificate omits. The
+   correct selection already exists in Uroboros `learning_questions` (minimum covering set) and is ignored by
+   the line.
+2. **Unknown collapses into zero/complete.** Detective's `functionally_complete` ignores candidate-equivalents
+   (and `decompose` consumes that as proof); Uroboros's `daemon` lets a model's "freedom" answer flag mutants
+   equivalent with no audit, refuses a fenceless contract instead of keeping it as an incomplete candidate,
+   and accepts a single model reading as confirmation. Wesker's "unknown never zero" is its *strongest*
+   practice and the re-do must preserve it.
+3. **The SSL cycle is incomplete.** The audit-on-withheld-cases step is **absent end to end** (no
+   `withheld`/`holdout` anywhere). The loop doesn't close (the contract freezes before converge). The Socratic
+   κ-reflow is dormant (Detective `kappa.py` is a static-graph copy, promotion deferred; Uroboros batch-applies).
+4. **The sign isn't minted at its origin.** A sign is polarity + operator + scope; Wesker mints none as a
+   field, so every layer re-derives them.
+5. **"One cycle, varying space" is four cycles** (Uroboros `line`/`interface_build`/`project`/`module_project`),
+   and Detective carries 17 style/refactor files that consume the measurement without being it.
+
+## What is already right (the refactor conforms the whole; it is not a rewrite)
+
+- `semantics/basis.py` **is** the SSL sign domain in code: a subset of {−1, 0, +1}, `{0}` = asserted
+  orthogonality, the full set = unknown, empty = conflict (never a value).
+- Detective's resolution-state classification is the strongest fit anywhere — candidate-equivalent stays
+  "UNPROVEN"; `flag` records a signed, scoped judgment (`equivalent` = proven 0, `fence` = recorded must-not).
+- `learning`/`learning_questions` already do certificate-cost selection and cross-unit rule propagation;
+  `repair` already keeps the rejected candidate by identity.
+
+## The build: bottom-up conceptual slices, each complete before the next
+
+Each slice is one thesis concept, built clean and complete across the layers it touches, bottom-up within it;
+gated against the thesis; then the next. A slice's RETIREs and stale-test deletions happen inside it.
+
+1. **The sign** — polarity + operator + scope. Wesker mints it on the mutant/record at origin → Detective
+   carries it on `MutantVerdict`, drops its `dimension` decode → Uroboros consumes the sign (`residual`/`dof`
+   read the sign, not an `OUTPUT_` prefix; `meaning` = `OUTPUT_OPERATORS[operator]`; the triage/B4 author from
+   the sign). Finishes the operator seam correctly.
+2. **σ(R) and selection** — Detective computes the real certificate cost and orders questions by residual-cost
+   drop (not largest immediate gain); add static subsumption (Wesker's missing capability); Uroboros's line
+   selects through `learning_questions` (certificate cost), not `answer.py`'s immediate coverage.
+3. **Unknown preserved end to end** — Detective's completion becomes three-valued (unknown ≠ complete);
+   Uroboros stops collapsing unknown (retire the model-`freedom` flag; keep a fenceless contract as an
+   incomplete candidate rather than refusing it; require an audit rather than a single model reading).
+4. **The SSL cycle closed** — add the audit-on-withheld-cases step; close the loop (the contract is not frozen
+   before converge; the re-confirmed write-back lands); make κ re-flow as rules are learned.
+5. **One loop** — collapse the four Uroboros cycles to one whose admissible space varies; move Detective's
+   style/refactor layers out of the σ core; retire the dead and scaffolding code.
+
+## Open rulings (surfaced by the maps)
+
+- Wesker `run_function_converged` vs Detective's `converge` — duplicate, or distinct? (Wesker's 1 undecided.)
+- Whether the DATAFLOW family's "tripling the universe" is distinctions the spec legitimately leaves open.
+- Detective's 5 RETIRE files that Uroboros calls (`decompose`, `plan`, `survey`, `parsimony`, `extract`) —
+  RETIRE there means "move out of the σ core."
+
+## Process
+
+Governed by the SquishOS spec-and-subagent workflow and the rulings in `docs/rulings.md` (2026-12-27): a clean
+spec per slice that points to exactly what the thesis needs done, sub-agents build it clean, the lead gates
+against the thesis, then the next slice. Stale tests — those pinning the understanding-phase build — are
+deleted in all three projects, not kept. The refined formal thesis, never the existing tests, is the measure.
