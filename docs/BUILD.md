@@ -545,8 +545,17 @@ full-suite gate green (only the known `.detective` folio-fixture environmental f
 **B2** is done (`66ed9f13`): a new `line.json` field `negative_survivors` surfaces each function's μ⁻ survivor
 set (the triage universe) via `residual`, through the pure `_negative_survivor_entry` helper, total over
 malformed records, on every `line.json` path; `completeness` untouched; full-suite gate green (only the known
-`.detective` folio environmental failure). Next: **B3** (the triage), then **B4** (the re-confirmed write-back
-that closes the loop).
+`.detective` folio environmental failure).
+
+**B3** is done (`a04aeee7`): the line raises each dispositionable μ⁻ survivor (`candidate_equivalent`/`killable`)
+as a `fence` question in the existing `questions.json`, beside the asks and confirms — the triage is questions in
+the ask/answer flow, not a new surface. `_negative_survivor_entry` gained `meaning` (the matched verdict's
+`diff_summary`); `apply_answers` returns `unanswered` for a fence (B4 applies it). Full-suite gate green (only the
+known `.detective` folio failure). Next: **B4** — apply the `fence` answers (`forbidden` → author the fence,
+`allowed` → `detective flag`), plus the measured-empty verdict and the negative-pending `finalize` — the
+write-back that **closes the loop**. Open for B4: the `fence` `meaning` currently carries Detective's raw AST
+`diff_summary` (no short description field exists in the engine output); decide the person-facing text before the
+triage is used.
 
 **Pending integration, not orphans (orphan-check, 2026-12-26):** `regions.diagnose`, `dof.classify`, and
 `sigma.reading` are built and two-sign-pinned but have no non-test caller yet — B2 surfaces only the μ⁻
