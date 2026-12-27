@@ -343,6 +343,17 @@ philosophy-style — I built something to understand how it works. Now I have th
 absolutely a better way to do it, which is the point of this work." The first slice, bottom-up, is **the sign**
 (polarity + operator + scope), minted at Wesker's origin.
 
+**A test gate is valid only as far as the suite is thesis-correct; a break under a refactor slice is adjudicated,
+never auto-made-green (2026-12-27).** "'gated to Wesker's full suite' is only appropriate if the suite is built
+according to the correct/intended design." All three suites hold stale tests pinning the understanding-phase
+design. In the refactor, a test that breaks under a slice's change is adjudicated **against the thesis**, not
+forced green: a genuine thesis-regression is fixed in the code; a stale pin (it pinned the superseded design) is
+**deleted — it dies**. A stale test passing is not evidence the code is wanted; a stale test breaking is not a
+regression to fix. So the worker builds the component, adds the slice's new thesis-tests, deletes the stale pins
+the slice names, and **reports any other break rather than forcing it green**; the lead owns the broader gate and
+adjudicates each break against the thesis (bringing a genuinely ambiguous one to Rohan). The two-tier gate stands,
+but the lead's tier gates against the suite **as it should be under the correct design**, not as inherited.
+
 **The μ⁻ triage is questions in the ask/answer flow, not a separate surface (2026-12-27).** Asked to frame the
 triage "seen from a user/external perspective," then "Good, then you can proceed?" From the user's view Uroboros
 is one CLI: a brief in, checked code out, and whenever only the person can decide, it **asks a question
