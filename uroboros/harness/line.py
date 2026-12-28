@@ -1169,7 +1169,7 @@ def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
     holds no entry for ``key``, or the residual raises on the record (a cert without ``modulo``, a ``modulo`` that
     disagrees with ``decision.state``, a null or list ``decision``, a null ``function_basis``, an ``unclassified_signs``
     not aligned with ``unclassified``); otherwise the residual's standing with its negative-polarity survivors, each
-    witness a list, each ``operator`` the survivor's operator, and each ``meaning`` ``OUTPUT_OPERATORS[operator]``
+    witness the fact ``{"args", "original", "mutant", "state_pins"}`` (JSON-ready) or None, each ``operator`` the survivor's operator, and each ``meaning`` ``OUTPUT_OPERATORS[operator]``
     (``""`` when the operator is not a key of that table) (docs/BUILD.md §B3). No settled ``decision.state`` is
     ``unparsed``."""
     if not isinstance(converge, dict):
@@ -1186,7 +1186,8 @@ def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
     return {
         "standing": r.standing,
         "survivors": [
-            {"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None),
+            {"mutant_id": s.mutant_id, "verdict_class": s.verdict_class,
+             "witness": (None if s.witness is None else {"args": list(s.witness.args), "original": s.witness.original, "mutant": s.witness.mutant, "state_pins": (None if s.witness.state_pins is None else [list(p) for p in s.witness.state_pins])}),
              "operator": s.operator, "meaning": OUTPUT_OPERATORS.get(s.operator, "")}
             for s in r.survivors
             if s.polarity == "negative"

@@ -13,7 +13,7 @@ questions  RUN/questions.json:
                            "mutant_id": str, "coverage": int}
                           | {"id": "q<i>", "kind": "fence", "function": <qualname>, "mutant_id": str,
                              "verdict_class": "candidate_equivalent" | "killable", "meaning": str,
-                             "witness": [...] | None}]}
+                             "witness": {"args": [...], "original": "<repr>", "mutant": "<repr>", "state_pins": [[attr, "<repr>"], ...] | null} | null}]}
            The asks and confirms come first, ordered by coverage, highest first (the completeness equation: teach the facts
            that resolve most). Then the fences (docs/BUILD.md §B3): one per μ⁻ survivor the person must settle, in contract
            call order then survivor order. A fence carries no coverage and no call.
@@ -38,6 +38,7 @@ from pathlib import Path
 
 from . import contract as contracts
 from . import decisions, premises
+from .residual import _is_witness_fact
 
 QUESTIONS_FORMAT = "uroboros.questions/1"
 ANSWERS_FORMAT = "uroboros.answers/1"
@@ -356,15 +357,15 @@ def _apply(new: dict, question: dict, answer: dict, added: dict, taught: dict) -
 
 def _question_ok(question: object, functions: set) -> bool:
     """One question in its shape, about a function of the contract. A fence (``_fences``) takes no call and no derived
-    test: its ``mutant_id``, ``verdict_class`` and ``meaning`` are strings, and its ``witness`` is present, a list or
-    None. An ask or a confirm names its call, and a confirm its derived test."""
+    test: its ``mutant_id``, ``verdict_class`` and ``meaning`` are strings, and its ``witness`` is present and is a
+    witness fact or None (``residual._is_witness_fact``). An ask or a confirm names its call, and a confirm its derived test."""
     if not (isinstance(question, dict) and isinstance(question.get("id"), str) and _QID.fullmatch(question["id"])
             and question.get("function") in functions):
         return False
     if question.get("kind") == "fence":
         return (isinstance(question.get("mutant_id"), str) and isinstance(question.get("verdict_class"), str)
                 and isinstance(question.get("meaning"), str) and "witness" in question
-                and (question["witness"] is None or isinstance(question["witness"], list)))
+                and _is_witness_fact(question["witness"]))
     return (question.get("kind") in TAKES and isinstance(question.get("call"), str)
             and (question["kind"] == "ask" or isinstance(question.get("derived"), dict)))
 

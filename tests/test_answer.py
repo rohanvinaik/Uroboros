@@ -220,7 +220,7 @@ def test_fences_follow_the_asks_and_confirms_for_each_survivor_the_person_must_s
     junctions = {EXCESS: junction([low_excess], [handback(EXCESS, low_excess)]), TOTAL: junction([*hub, low_total], [handback(TOTAL, hub[0]), handback(TOTAL, low_total)])}
     survivors = {
         EXCESS: {"standing": "incomplete", "survivors": [
-            {"mutant_id": "OUTPUT_k", "verdict_class": "killable", "operator": "const", "meaning": contract.OUTPUT_OPERATORS["const"], "witness": [1, 2]},
+            {"mutant_id": "OUTPUT_k", "verdict_class": "killable", "operator": "const", "meaning": contract.OUTPUT_OPERATORS["const"], "witness": {"args": [1, 2], "original": "7", "mutant": "0", "state_pins": None}},
             {"mutant_id": "OUTPUT_x", "verdict_class": "crash_only", "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"], "witness": None},
             {"mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "operator": "id", "meaning": contract.OUTPUT_OPERATORS["id"], "witness": None},
         ]},
@@ -234,7 +234,7 @@ def test_fences_follow_the_asks_and_confirms_for_each_survivor_the_person_must_s
     asked = answer.questions(built, "c.json", junctions, survivors)
     assert asked["questions"][:4] == plain["questions"]
     assert asked["questions"][4:] == [
-        {"id": "q4", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": contract.OUTPUT_OPERATORS["const"], "witness": [1, 2]},
+        {"id": "q4", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": contract.OUTPUT_OPERATORS["const"], "witness": {"args": [1, 2], "original": "7", "mutant": "0", "state_pins": None}},
         {"id": "q5", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "meaning": contract.OUTPUT_OPERATORS["id"], "witness": None},
         {"id": "q6", "kind": "fence", "function": TOTAL, "mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "meaning": contract.OUTPUT_OPERATORS["none"], "witness": None},
     ]
@@ -242,7 +242,7 @@ def test_fences_follow_the_asks_and_confirms_for_each_survivor_the_person_must_s
 
 def test_a_function_with_only_fences_still_appears_and_a_function_the_line_did_not_read_has_none():
     built = seated()
-    entry = {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_t", "verdict_class": "killable", "meaning": "DIFF", "witness": [1]}]}
+    entry = {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_t", "verdict_class": "killable", "meaning": "DIFF", "witness": {"args": [1], "original": "2", "mutant": "-2", "state_pins": None}}]}
     asked = answer.questions(built, "c.json", {}, {TOTAL: entry})
     assert [(q["id"], q["kind"], q["function"]) for q in asked["questions"]] == [("q0", "fence", TOTAL)]
     assert answer.questions(built, "c.json", {}, {EXCESS: {"standing": "unmeasured", "survivors": []}})["questions"] == []
@@ -402,7 +402,7 @@ def test_answers_to_another_snapshot_are_refused(asked_of):
 
 
 def fence_entry(verdict: str = "killable", mutant: str = "OUTPUT_t") -> dict:
-    return {"standing": "incomplete", "survivors": [{"mutant_id": mutant, "verdict_class": verdict, "meaning": "DIFF", "witness": [1] if verdict == "killable" else None}]}
+    return {"standing": "incomplete", "survivors": [{"mutant_id": mutant, "verdict_class": verdict, "meaning": "DIFF", "witness": {"args": [1], "original": "2", "mutant": "-2", "state_pins": None} if verdict == "killable" else None}]}
 
 
 def test_a_fence_is_never_applied_it_is_unanswered_whatever_the_reply():
@@ -429,7 +429,7 @@ def test_questions_ok_accepts_a_well_formed_fence_and_refuses_a_malformed_one():
     assert answer._questions_ok(built, good)
     assert answer._questions_ok(built, {**good, "questions": [{**fence, "witness": None}]})
     assert answer._questions_ok(built, {**good, "questions": [{**fence, "call": "total_cents(1, 1, 1, 1)", "derived": None}]})
-    for broken in ({"mutant_id": 3}, {"verdict_class": None}, {"meaning": None}, {"witness": (1,)}, {"witness": "1"}, {"function": "ghost"}, {"id": "p0"}):
+    for broken in ({"mutant_id": 3}, {"verdict_class": None}, {"meaning": None}, {"witness": (1,)}, {"witness": "1"}, {"witness": [1]}, {"witness": {"args": [1], "original": "1"}}, {"function": "ghost"}, {"id": "p0"}):
         assert not answer._questions_ok(built, {**good, "questions": [{**fence, **broken}]}), broken
     assert not answer._questions_ok(built, {**good, "questions": [{k: v for k, v in fence.items() if k != "meaning"}]})
     assert not answer._questions_ok(built, {**good, "questions": [{k: v for k, v in fence.items() if k != "witness"}]})

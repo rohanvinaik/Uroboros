@@ -503,11 +503,12 @@ def play_folder(root: Path, converges: list, certs: dict) -> Path:
     return root
 
 
-def test_a_settled_converge_with_a_mu_minus_survivor_gives_it_with_its_witness_as_a_list():
-    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef", "BOUNDARY_11afab2a"]}, {"OUTPUT_deadbeef": [-5, -1, -10]})
+def test_a_settled_converge_with_a_mu_minus_survivor_gives_it_with_its_witness_as_a_fact():
+    fact = {"args": [-5, -1, -10], "original": "-1", "mutant": "None", "state_pins": None}
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef", "BOUNDARY_11afab2a"]}, {"OUTPUT_deadbeef": fact})
     entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
-    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_deadbeef", "verdict_class": "killable", "witness": [-5, -1, -10], "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]}
-    assert isinstance(entry["survivors"][0]["witness"], list)
+    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_deadbeef", "verdict_class": "killable", "witness": fact, "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]}
+    assert isinstance(entry["survivors"][0]["witness"], dict)
 
 
 def test_a_positive_only_converge_has_no_survivors_and_takes_its_standing_from_the_cert():
@@ -547,17 +548,27 @@ def test_a_structurally_malformed_converge_is_deferred_not_a_crash():
 
 
 def test_a_mu_minus_entry_round_trips_through_json_unchanged():
-    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef"]}, {"OUTPUT_deadbeef": [-5, -1, -10]})
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef"]}, {"OUTPUT_deadbeef": {"args": [-5, -1, -10], "original": "-1", "mutant": "None", "state_pins": None}})
     entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
+    assert json.loads(json.dumps(entry)) == entry
+
+
+def test_a_mu_minus_witness_carries_its_state_pins_as_json_lists_of_pairs():
+    """The B2 mapping of a witness's ``state_pins``: a tuple of pairs in the residual, a list of two-element lists in the
+    entry, so the entry round-trips through JSON unchanged."""
+    fact = {"args": [2], "original": "2", "mutant": "None", "state_pins": [["n", "2"]]}
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef"]}, {"OUTPUT_deadbeef": fact})
+    entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
+    assert entry["survivors"][0]["witness"] == fact
     assert json.loads(json.dumps(entry)) == entry
 
 
 def test_each_mu_minus_survivor_means_its_operators_description_and_never_its_verdicts_diff_summary():
     """``meaning`` is ``OUTPUT_OPERATORS[operator]`` of the survivor's own verdict entry, and each survivor carries that
     ``operator``. A ``diff_summary`` on the verdict is not read, and an operator the table does not name gives ``""``."""
-    converge = converge_of("f.py::f", {"killable": ["OUTPUT_a"], "candidate_equivalent": ["OUTPUT_b", "OUTPUT_c"]}, {"OUTPUT_a": [1]})
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_a"], "candidate_equivalent": ["OUTPUT_b", "OUTPUT_c"]}, {"OUTPUT_a": {"args": [1], "original": "7", "mutant": "0", "state_pins": None}})
     converge["survivor_report"]["verdicts"] = [
-        {"mutant_id": "OUTPUT_a", "killable": True, "witness": [1], "polarity": "negative", "operator": "const", "mode": "return_const", "diff_summary": "DIFF_A"},
+        {"mutant_id": "OUTPUT_a", "killable": True, "witness": {"args": [1], "original": "7", "mutant": "0", "state_pins": None}, "polarity": "negative", "operator": "const", "mode": "return_const", "diff_summary": "DIFF_A"},
         {"mutant_id": "OUTPUT_b", "killable": False, "witness": None, "polarity": "negative", "operator": "none", "mode": "return_none", "diff_summary": "DIFF_B"},
         {"mutant_id": "OUTPUT_c", "killable": False, "witness": None, "polarity": "negative", "operator": "unlisted", "mode": "return_unlisted", "diff_summary": "DIFF_C"},
     ]
@@ -592,10 +603,10 @@ def test_a_corrupt_operator_reads_as_unknown_and_never_escapes_the_negative_reco
     operator and meaning "", and nothing raises out of the negative record."""
     converge = converge_of("f.py::f", {"killable": ["OUTPUT_x"]})
     converge["survivor_report"]["verdicts"] = [
-        {"mutant_id": "OUTPUT_x", "killable": True, "witness": [1], "polarity": "negative", "operator": ["x"], "mode": "return_none"},
+        {"mutant_id": "OUTPUT_x", "killable": True, "witness": {"args": [1], "original": "2", "mutant": "-2", "state_pins": None}, "polarity": "negative", "operator": ["x"], "mode": "return_none"},
     ]
     entry = line._negative_survivor_entry(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f")
-    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_x", "verdict_class": "killable", "witness": [1], "operator": "", "meaning": ""}]}
+    assert entry == {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_x", "verdict_class": "killable", "witness": {"args": [1], "original": "2", "mutant": "-2", "state_pins": None}, "operator": "", "meaning": ""}]}
 
 
 def test_an_unclassified_mu_minus_survivor_is_kept_with_its_clean_id_and_operator_and_a_mu_plus_one_is_not():
@@ -632,11 +643,11 @@ def test_each_function_reads_its_converge_and_cert_from_the_folder_that_measured
     final = seated("usage-bill.form.json")
     keys = dict(contract.detective_targets(final))
     x, y = "total_cents", "total_cents.excess_units"
-    first = play_folder(tmp_path / "round_00", [converge_of(keys[x], {"killable": ["OUTPUT_ax"]}, {"OUTPUT_ax": [1, 2]})], {keys[x]: cert_of("complete"), keys[y]: cert_of("complete")})
-    second = play_folder(tmp_path / "round_01", [converge_of(keys[y], {"killable": ["OUTPUT_by"]}, {"OUTPUT_by": [3]})], {keys[y]: cert_of("incomplete"), keys[x]: cert_of("incomplete")})
+    first = play_folder(tmp_path / "round_00", [converge_of(keys[x], {"killable": ["OUTPUT_ax"]}, {"OUTPUT_ax": {"args": [1, 2], "original": "7", "mutant": "None", "state_pins": None}})], {keys[x]: cert_of("complete"), keys[y]: cert_of("complete")})
+    second = play_folder(tmp_path / "round_01", [converge_of(keys[y], {"killable": ["OUTPUT_by"]}, {"OUTPUT_by": {"args": [3], "original": "2", "mutant": "None", "state_pins": None}})], {keys[y]: cert_of("incomplete"), keys[x]: cert_of("incomplete")})
     assert line.negative_survivors_map(final, {x: first, y: second}) == {
-        x: {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_ax", "verdict_class": "killable", "witness": [1, 2], "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]},
-        y: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_by", "verdict_class": "killable", "witness": [3], "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]},
+        x: {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_ax", "verdict_class": "killable", "witness": {"args": [1, 2], "original": "7", "mutant": "None", "state_pins": None}, "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]},
+        y: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_by", "verdict_class": "killable", "witness": {"args": [3], "original": "2", "mutant": "None", "state_pins": None}, "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]},
     }
 
 
@@ -645,11 +656,11 @@ def test_the_last_converge_step_of_a_function_is_the_one_read(tmp_path):
     keys = dict(contract.detective_targets(final))
     folder = play_folder(
         tmp_path / "round_00",
-        [converge_of(keys["total_cents"], {"killable": ["OUTPUT_old"]}, {"OUTPUT_old": [9]}), converge_of(keys["total_cents"], {"killable": ["OUTPUT_new"]}, {"OUTPUT_new": [7]})],
+        [converge_of(keys["total_cents"], {"killable": ["OUTPUT_old"]}, {"OUTPUT_old": {"args": [9], "original": "2", "mutant": "None", "state_pins": None}}), converge_of(keys["total_cents"], {"killable": ["OUTPUT_new"]}, {"OUTPUT_new": {"args": [7], "original": "2", "mutant": "None", "state_pins": None}})],
         {keys["total_cents"]: cert_of("complete")},
     )
     assert line.negative_survivors_map(final, {"total_cents": folder}) == {
-        "total_cents": {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_new", "verdict_class": "killable", "witness": [7], "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]},
+        "total_cents": {"standing": "complete", "survivors": [{"mutant_id": "OUTPUT_new", "verdict_class": "killable", "witness": {"args": [7], "original": "2", "mutant": "None", "state_pins": None}, "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"]}]},
         "total_cents.excess_units": {"standing": "unmeasured", "survivors": []},
     }
 

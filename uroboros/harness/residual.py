@@ -11,7 +11,11 @@ VERDICT_CLASSES   ("killable", "candidate_equivalent", "proven_equivalent", "cra
                   "step_budget_divergent", "unclassified"). The six names are the lists of Detective's
                   ``decision.state``; ``unclassified`` is the sign records of ``survivor_report.unclassified_signs``, one
                   per id of ``survivor_report.unclassified``, in its order.
-Survivor          frozen dataclass: mutant_id: str; polarity: str; verdict_class: str; witness: tuple | None;
+WitnessFact       frozen dataclass: args: tuple; original: str; mutant: str; state_pins: tuple | None. The distinguishing
+                  fact of a killable survivor, as Detective declares it (survivor_report.verdicts[].witness): the input, its
+                  two outcome reprs, and the receiver-state pins as a tuple of (attr, repr) pairs, or None. A witness that
+                  is not a fact reads None (_is_witness_fact).
+Survivor          frozen dataclass: mutant_id: str; polarity: str; verdict_class: str; witness: WitnessFact | None;
                   resolution: str; operator: str = ""; mode: str = "". Invariants: polarity, operator and mode are read
                   from the survivor's carrier, never from its id: a state-list survivor's from its
                   ``survivor_report.verdicts`` entry, an unclassified survivor's from its aligned sign record in
@@ -51,11 +55,19 @@ _VERDICT_OF_STATE = {name: name for name in _STATE_NAMES}
 
 
 @dataclass(frozen=True)
+class WitnessFact:
+    args: tuple
+    original: str
+    mutant: str
+    state_pins: tuple | None
+
+
+@dataclass(frozen=True)
 class Survivor:
     mutant_id: str
     polarity: str
     verdict_class: str
-    witness: tuple | None
+    witness: WitnessFact | None
     resolution: str
     operator: str = ""
     mode: str = ""
@@ -75,6 +87,18 @@ def _verdict_class(state_key: str) -> str:
     return _VERDICT_OF_STATE[state_key]
 
 
+def _is_witness_fact(w: object) -> bool:
+    """The shared predicate of the residual read-guard and the answer validator (``answer._question_ok``): True iff ``w``
+    is None, or a dict whose ``args`` is a list or tuple and whose ``original`` and ``mutant`` are strings. Extra keys are
+    ignored, and ``state_pins`` is not required."""
+    return w is None or (
+        isinstance(w, dict)
+        and isinstance(w.get("args"), (list, tuple))
+        and isinstance(w.get("original"), str)
+        and isinstance(w.get("mutant"), str)
+    )
+
+
 def residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidual:
     """The survivor residual of one two-sign converge ``payload``, qualified by the function's certificate.
 
@@ -84,7 +108,9 @@ def residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidua
     survivor is matched to the first ``survivor_report.verdicts`` entry with its mutant_id (a missing or non-list
     ``verdicts``, or a non-dict entry, matches nothing), and takes from that entry its ``polarity``, ``operator`` and
     ``mode`` (each "" when there is no such entry, the entry lacks it, or the value is not a string) and its witness as a
-    tuple (None when there is no such entry or it has no witness). Each unclassified survivor has no
+    WitnessFact (None when there is no such entry, when it has no witness, or when the witness is not a fact: see
+    ``_is_witness_fact``; such a witness reads None and never raises, and its ``state_pins`` reads None unless it is a list
+    of two-element lists or tuples). Each unclassified survivor has no
     verdict entry: its ``mutant_id``, ``polarity``, ``operator`` and ``mode`` are read from its sign record (each sign
     field "" when it is not a string), which sits at the same position in ``survivor_report.unclassified_signs`` as its id
     does in ``survivor_report.unclassified``, and its witness is None.
@@ -103,7 +129,13 @@ def residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidua
     survivors = []
     for mutant_id, verdict_class in listed:
         entry = next((e for e in _verdicts if isinstance(e, dict) and e.get("mutant_id") == mutant_id), {})
-        witness = tuple(entry["witness"]) if entry.get("witness") is not None else None
+        w = entry.get("witness")
+        if _is_witness_fact(w) and isinstance(w, dict):
+            sp = w.get("state_pins")
+            state_pins = tuple(tuple(p) for p in sp) if isinstance(sp, list) and all(isinstance(p, (list, tuple)) and len(p) == 2 for p in sp) else None
+            witness = WitnessFact(tuple(w["args"]), w["original"], w["mutant"], state_pins)
+        else:
+            witness = None
         polarity, operator, mode = (
             value if isinstance(value, str) else ""
             for value in (entry.get("polarity", ""), entry.get("operator", ""), entry.get("mode", ""))

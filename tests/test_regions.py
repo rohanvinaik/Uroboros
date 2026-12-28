@@ -26,7 +26,7 @@ CRAFTED_UNIVERSE = (
     "C_killed",
 )
 CRAFTED_SURVIVORS = (
-    Survivor("K_killable", "positive", "killable", (1,), "unresolved"),
+    Survivor("K_killable", "positive", "killable", None, "unresolved"),
     Survivor("C_crash", "positive", "crash_only", None, "unresolved"),
     Survivor("C_candidate", "positive", "candidate_equivalent", None, "unresolved"),
     Survivor("C_proven", "positive", "proven_equivalent", None, "unresolved"),
@@ -102,7 +102,7 @@ def test_decomposition_matches_the_a4_worked_example():
         policy_id="crafted",
         universe=("K_done", "K_killable", "P_proven"),
         survivors=(
-            Survivor("K_killable", "positive", "killable", (1,), "unresolved"),
+            Survivor("K_killable", "positive", "killable", None, "unresolved"),
             Survivor("P_proven", "positive", "proven_equivalent", None, "unresolved"),
         ),
         standing="complete",
