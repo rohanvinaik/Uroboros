@@ -325,6 +325,41 @@ reshape when other consumers key on the existing shape — as `unclassified_sign
 (slice 1 amendment, `docs/slices/01-sign.md`). The guardrail that caught this: "unknown is never zero" — an
 unclassified μ⁻ survivor's class is unknown but its polarity is known; dropping it is unknown-becoming-not-negative.
 
+**The witness fix is folded in before slice 2 — get the thesis correct (2026-12-28).** "Fold in the witness fix
+first. The idea is to get the thesis correct, as I said in the pre-compact part of the session." The witness is the
+distinguishing input the person consumes to settle a μ⁻ survivor (the B3 fence question). `residual` reads a killable
+survivor's witness as `tuple(entry["witness"])`, and real Detective witnesses are **dicts**, so it yields the dict's
+key *names*, not the witness — a lossy proxy exactly like the retired `OUTPUT_` decode, and the person settles blind.
+This "works but is wrong": it renders, but it is not the witness, so by the governing aim (re-do code that works but
+is wrong; a green suite on wrong-per-thesis code is worthless) it is re-done now, as its own slice (slice 1.5),
+before slice 2. The thesis-correct form, per the cassette / shared-language ruling: the witness is a **value** (the
+distinguishing input and the differing outputs), recorded once by the lower (Detective) and consumed faithfully by
+the higher (Uroboros → B2 → the B3 question) in the shared language — never re-derived or proxied from the lower's
+internal shape. Slice 1 left the witness exactly as HEAD read it (no regression); slice 1.5 makes it right.
+
+**Do the correct design now, where the build surfaces the violation — do not defer it (2026-12-28).** Offered a choice
+between a hand-built witness-specific patch (defer the complete fix) and the complete design, Rohan: "the point is to
+do this right from the start, right now. The build is *how* we discover instances of thesis violation, so we should
+not be deferring correct design implementations with the mechanized workflow and symbolic tracing." The build is the
+discovery instrument: when it surfaces a thesis violation (here, the `--json` reflecting Detective's internal objects
+via `asdict(result)`, leaking the `Witness`'s "carried, never rendered" fields across the seam and forcing Uroboros to
+`tuple()`-coerce a reflected dict), the correct design is implemented then, not patched over with the real fix booked
+for later. So the witness fix is done as the real seam design, not a one-off.
+
+**The cassette contract is drawn by purpose, SICP-style — Detective-scoped middle-stage output stays home; only the
+Uroboros problem space crosses (2026-12-28).** "The idea is SICP. You think about the projects by what they each are
+supposed to do, how they engage with the problem space. For something that is entirely a detective-scoped concern, all
+the middle-stage output stays in Detective. For things that are relevant for the problem space of Uroboros, they get
+added cleanly to the cassette contract." The seam (what Uroboros consumes from the converge payload — `survivor_report`
+and `decision`, not Detective's whole `--json`) becomes a **declared cassette contract**, replacing `asdict(result)`
+reflection for that channel. Its membership is decided by purpose: a value Uroboros needs to settle the intent residual
+(the sign, the witness as the *distinguishing fact*, the verdict class, the σ inputs, the certificate modulo) is added
+cleanly to the contract; a value that is a Detective-internal middle-stage concern (the live outcome objects, the kill
+matrix, blocked-cause display prose, the page rendering) stays in Detective and never crosses. The witness crosses as
+the fact (input + the two outcomes), not the internal `Witness`; the slice-1 sign values (`polarity`/`operator`/`mode`,
+`unclassified_signs`), which cross by reflection today, move into the same declared contract. This is the §11
+asdict-reflection seam violation fixed at this channel — the cassette contract made real, not patched.
+
 **Stale tests die, in all three projects (2026-12-27).** "If a test is stale it dies. Same for all three
 projects." A test that pins a version of the code the refined thesis wants re-done is worthless — a green suite on
 wrong-per-thesis code is not evidence of anything. The stale test is **deleted**; the refined thesis, not the old
