@@ -13,7 +13,6 @@ from uroboros.harness.residual import (
     VERDICT_CLASSES,
     Survivor,
     TwoSignResidual,
-    _polarity,
     _verdict_class,
     residual,
 )
@@ -33,9 +32,124 @@ def test_verdict_classes_is_the_frozen_tuple():
     )
 
 
-def test_polarity_is_negative_exactly_for_output_ids():
-    assert _polarity("OUTPUT_079e5008") == "negative"
-    assert _polarity("BOUNDARY_11afab2a") == "positive"
+def test_the_sign_is_read_from_the_verdict_and_never_from_the_id_prefix():
+    """V1's harm gone: no id carries the OUTPUT_ prefix, and the verdict's polarity, operator and mode still come through.
+    An OUTPUT_ id whose verdict says positive is positive: the prefix decides nothing."""
+    payload = {
+        "policy_id": "p",
+        "decision": {
+            "state": {
+                "killable": ["MU_a"],
+                "candidate_equivalent": ["OUTPUT_c"],
+                "proven_equivalent": [],
+                "crash_only": ["MU_d"],
+                "history_dependent": [],
+                "step_budget_divergent": [],
+            }
+        },
+        "survivor_report": {
+            "verdicts": [
+                {"mutant_id": "MU_a", "killable": True, "witness": [4], "polarity": "negative", "operator": "const", "mode": "return_const"},
+                {"mutant_id": "OUTPUT_c", "killable": False, "witness": None, "polarity": "positive", "operator": "", "mode": ""},
+                {"mutant_id": "MU_d", "killable": False, "witness": None, "polarity": "negative", "operator": "none", "mode": "return_none"},
+            ],
+            "unclassified": [],
+        },
+        "function_basis": {"obligations": {"mutation_dims": ["MU_a", "OUTPUT_c", "MU_d"]}},
+    }
+    certificates = {"n::n": {"standing": "incomplete", "modulo": {"candidate_equivalent": ["OUTPUT_c"], "crash_class": ["MU_d"]}}}
+    assert residual(payload, certificates, "n::n").survivors == (
+        Survivor("MU_a", "negative", "killable", (4,), "unresolved", "const", "return_const"),
+        Survivor("OUTPUT_c", "positive", "candidate_equivalent", None, "unresolved", "", ""),
+        Survivor("MU_d", "negative", "crash_only", None, "unresolved", "none", "return_none"),
+    )
+
+
+def test_a_survivor_with_no_verdict_entry_or_no_sign_keys_carries_no_sign():
+    """Unknown stays unknown: a state-list id with no verdict entry, and a verdict entry with no sign keys, read "" for
+    polarity, operator and mode. An unclassified survivor takes its sign from its own sign record; a record that carries
+    no polarity reads "" too, and its clean ``mutant_id`` (not the prose entry) is the survivor's id."""
+    payload = {
+        "policy_id": "p",
+        "decision": {"state": {"killable": ["OUTPUT_e"], "candidate_equivalent": ["OUTPUT_b"]}},
+        "survivor_report": {
+            "verdicts": [{"mutant_id": "OUTPUT_e", "killable": True, "witness": [2]}],
+            "unclassified": ["OUTPUT_u: an unclassified display string"],
+            "unclassified_signs": [{"mutant_id": "OUTPUT_u", "polarity": "", "operator": "", "mode": ""}],
+        },
+        "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_e", "OUTPUT_b"]}},
+    }
+    certificates = {"q::q": {"standing": "incomplete", "modulo": {"candidate_equivalent": ["OUTPUT_b"], "crash_class": []}}}
+    assert residual(payload, certificates, "q::q").survivors == (
+        Survivor("OUTPUT_e", "", "killable", (2,), "unresolved", "", ""),
+        Survivor("OUTPUT_b", "", "candidate_equivalent", None, "unresolved", "", ""),
+        Survivor("OUTPUT_u", "", "unclassified", None, "unresolved", "", ""),
+    )
+
+
+def test_an_unclassified_mu_minus_survivor_is_read_from_its_sign_record_with_its_clean_id():
+    """An unclassified survivor has no verdict entry, so its sign comes from ``survivor_report.unclassified_signs``, read by
+    position beside ``survivor_report.unclassified``. The prose entry ("id: description") is not the id: the sign record's
+    ``mutant_id`` is, and its polarity, operator and mode are the survivor's. The μ⁺ one reads positive."""
+    payload = {
+        "policy_id": "p",
+        "decision": {"state": {"killable": [], "candidate_equivalent": [], "proven_equivalent": [], "crash_only": [], "history_dependent": [], "step_budget_divergent": []}},
+        "survivor_report": {
+            "verdicts": [],
+            "unclassified": [
+                "OUTPUT_baedfc3e: return value -> None (does any test pin that the output exists?)",
+                "ARITHMETIC_1af49b17: replace arithmetic operator",
+            ],
+            "unclassified_signs": [
+                {"mutant_id": "OUTPUT_baedfc3e", "polarity": "negative", "operator": "none", "mode": "return_none"},
+                {"mutant_id": "ARITHMETIC_1af49b17", "polarity": "positive", "operator": "", "mode": ""},
+            ],
+        },
+        "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_baedfc3e", "ARITHMETIC_1af49b17"]}},
+    }
+    certificates = {"u::u": {"standing": "incomplete", "modulo": {"candidate_equivalent": [], "crash_class": []}}}
+    assert residual(payload, certificates, "u::u").survivors == (
+        Survivor("OUTPUT_baedfc3e", "negative", "unclassified", None, "unresolved", "none", "return_none"),
+        Survivor("ARITHMETIC_1af49b17", "positive", "unclassified", None, "unresolved", "", ""),
+    )
+
+
+def test_an_unclassified_signs_carrier_not_aligned_with_unclassified_is_refused():
+    """The sign records sit by position beside the unclassified ids: a carrier one short, or an absent carrier beside
+    unclassified ids, is a ValueError, never a survivor read off the wrong record."""
+    base = {
+        "policy_id": "p",
+        "decision": {"state": {"killable": [], "candidate_equivalent": [], "proven_equivalent": [], "crash_only": [], "history_dependent": [], "step_budget_divergent": []}},
+        "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_a", "ARITHMETIC_b"]}},
+    }
+    certificates = {"v::v": {"standing": "incomplete", "modulo": {"candidate_equivalent": [], "crash_class": []}}}
+    one_short = {**base, "survivor_report": {"verdicts": [], "unclassified": ["OUTPUT_a: x", "ARITHMETIC_b: y"], "unclassified_signs": [{"mutant_id": "OUTPUT_a", "polarity": "negative", "operator": "none", "mode": "return_none"}]}}
+    absent = {**base, "survivor_report": {"verdicts": [], "unclassified": ["OUTPUT_a: x"]}}
+    for payload in (one_short, absent):
+        with pytest.raises(ValueError):
+            residual(payload, certificates, "v::v")
+
+
+def test_a_corrupt_sign_field_reads_as_unknown_for_that_field_and_never_defers_the_function():
+    """A sign field that is not a string reads "" for that field, and the function is not deferred: each survivor is kept
+    with its other sign fields."""
+    payload = {
+        "policy_id": "p",
+        "decision": {"state": {"killable": ["OUTPUT_x"], "candidate_equivalent": ["OUTPUT_y"], "proven_equivalent": [], "crash_only": [], "history_dependent": [], "step_budget_divergent": []}},
+        "survivor_report": {
+            "verdicts": [
+                {"mutant_id": "OUTPUT_x", "killable": True, "polarity": "negative", "operator": ["x"], "mode": {"m": 1}},
+                {"mutant_id": "OUTPUT_y", "killable": False, "polarity": 7, "operator": "none", "mode": None},
+            ],
+            "unclassified": [],
+        },
+        "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_x", "OUTPUT_y"]}},
+    }
+    certificates = {"w::w": {"standing": "incomplete", "modulo": {"candidate_equivalent": ["OUTPUT_y"], "crash_class": []}}}
+    assert [(s.mutant_id, s.polarity, s.operator, s.mode) for s in residual(payload, certificates, "w::w").survivors] == [
+        ("OUTPUT_x", "negative", "", ""),
+        ("OUTPUT_y", "", "none", ""),
+    ]
 
 
 def test_verdict_class_is_the_identity_on_the_six_state_names_and_raises_on_any_other_key():
@@ -69,14 +183,14 @@ def test_crafted_killable_survivor_carries_its_witness():
             }
         },
         "survivor_report": {
-            "verdicts": [{"mutant_id": "OUTPUT_deadbeef", "killable": True, "witness": [-5, -1, -10]}],
+            "verdicts": [{"mutant_id": "OUTPUT_deadbeef", "killable": True, "witness": [-5, -1, -10], "polarity": "negative", "operator": "none", "mode": "return_none"}],
             "unclassified": [],
         },
         "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_deadbeef"]}},
     }
     certificates = {"f::f": {"standing": "incomplete", "modulo": {"candidate_equivalent": [], "crash_class": []}}}
     result = residual(payload, certificates, "f::f")
-    assert Survivor("OUTPUT_deadbeef", "negative", "killable", (-5, -1, -10), "unresolved") in result.survivors
+    assert Survivor("OUTPUT_deadbeef", "negative", "killable", (-5, -1, -10), "unresolved", "none", "return_none") in result.survivors
 
 
 def test_unclassified_is_read_from_survivor_report_not_the_top_level():
@@ -94,13 +208,17 @@ def test_unclassified_is_read_from_survivor_report_not_the_top_level():
                 "step_budget_divergent": [],
             }
         },
-        "survivor_report": {"verdicts": [], "unclassified": ["X_deadbeef"]},
+        "survivor_report": {
+            "verdicts": [],
+            "unclassified": ["X_deadbeef"],
+            "unclassified_signs": [{"mutant_id": "X_deadbeef", "polarity": "positive", "operator": "", "mode": ""}],
+        },
         "function_basis": {"obligations": {"mutation_dims": ["X_deadbeef"]}},
     }
     assert "unclassified" not in payload
     certificates = {"g::g": {"standing": "complete", "modulo": {"candidate_equivalent": [], "crash_class": []}}}
     result = residual(payload, certificates, "g::g")
-    assert Survivor("X_deadbeef", "positive", "unclassified", None, "unresolved") in result.survivors
+    assert Survivor("X_deadbeef", "positive", "unclassified", None, "unresolved", "", "") in result.survivors
 
 
 def test_no_decision_state_is_unparsed():
@@ -121,8 +239,9 @@ def test_survivors_follow_state_order_then_unclassified_and_only_killables_carry
             }
         },
         "survivor_report": {
-            "verdicts": [{"mutant_id": "OUTPUT_a", "killable": True, "witness": [0]}],
+            "verdicts": [{"mutant_id": "OUTPUT_a", "killable": True, "witness": [0], "polarity": "negative", "operator": "none", "mode": "return_none"}],
             "unclassified": ["X_d"],
+            "unclassified_signs": [{"mutant_id": "X_d", "polarity": "positive", "operator": "", "mode": ""}],
         },
         "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_a", "BOUNDARY_b", "DATAFLOW_c", "X_d"]}},
     }
@@ -131,15 +250,21 @@ def test_survivors_follow_state_order_then_unclassified_and_only_killables_carry
     }
     result = residual(payload, certificates, "h::h")
     assert result.survivors == (
-        Survivor("OUTPUT_a", "negative", "killable", (0,), "unresolved"),
-        Survivor("BOUNDARY_b", "positive", "candidate_equivalent", None, "unresolved"),
-        Survivor("DATAFLOW_c", "positive", "crash_only", None, "unresolved"),
-        Survivor("X_d", "positive", "unclassified", None, "unresolved"),
+        Survivor("OUTPUT_a", "negative", "killable", (0,), "unresolved", "none", "return_none"),
+        Survivor("BOUNDARY_b", "", "candidate_equivalent", None, "unresolved"),
+        Survivor("DATAFLOW_c", "", "crash_only", None, "unresolved"),
+        Survivor("X_d", "positive", "unclassified", None, "unresolved", "", ""),
     )
 
 
-@pytest.mark.parametrize("verdicts", [[], [{"mutant_id": "OUTPUT_a", "killable": True, "witness": None}]])
-def test_killable_with_no_matching_verdict_or_no_witness_has_witness_none(verdicts):
+@pytest.mark.parametrize(
+    "verdicts, polarity, operator, mode",
+    [
+        ([], "", "", ""),
+        ([{"mutant_id": "OUTPUT_a", "killable": True, "witness": None, "polarity": "negative", "operator": "none", "mode": "return_none"}], "negative", "none", "return_none"),
+    ],
+)
+def test_killable_with_no_matching_verdict_or_no_witness_has_witness_none(verdicts, polarity, operator, mode):
     payload = {
         "policy_id": "p",
         "decision": {
@@ -157,7 +282,7 @@ def test_killable_with_no_matching_verdict_or_no_witness_has_witness_none(verdic
     }
     certificates = {"k::k": {"standing": "incomplete", "modulo": {"candidate_equivalent": [], "crash_class": []}}}
     result = residual(payload, certificates, "k::k")
-    assert result.survivors == (Survivor("OUTPUT_a", "negative", "killable", None, "unresolved"),)
+    assert result.survivors == (Survivor("OUTPUT_a", polarity, "killable", None, "unresolved", operator, mode),)
 
 
 def test_certificate_candidate_equivalent_disagreeing_with_state_raises():
@@ -181,7 +306,7 @@ def test_a_state_omitting_some_of_the_six_lists_parses_without_crashing():
         "policy_id": "p",
         "decision": {"state": {"killable": ["OUTPUT_a"], "crash_only": ["DATAFLOW_c"]}},
         "survivor_report": {
-            "verdicts": [{"mutant_id": "OUTPUT_a", "killable": True, "witness": [1]}],
+            "verdicts": [{"mutant_id": "OUTPUT_a", "killable": True, "witness": [1], "polarity": "negative", "operator": "none", "mode": "return_none"}],
             "unclassified": [],
         },
         "function_basis": {"obligations": {"mutation_dims": ["OUTPUT_a", "DATAFLOW_c"]}},
@@ -189,6 +314,6 @@ def test_a_state_omitting_some_of_the_six_lists_parses_without_crashing():
     certificates = {"m::m": {"standing": "incomplete", "modulo": {"candidate_equivalent": [], "crash_class": ["DATAFLOW_c"]}}}
     result = residual(payload, certificates, "m::m")
     assert result.survivors == (
-        Survivor("OUTPUT_a", "negative", "killable", (1,), "unresolved"),
-        Survivor("DATAFLOW_c", "positive", "crash_only", None, "unresolved"),
+        Survivor("OUTPUT_a", "negative", "killable", (1,), "unresolved", "none", "return_none"),
+        Survivor("DATAFLOW_c", "", "crash_only", None, "unresolved"),
     )

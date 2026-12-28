@@ -220,11 +220,11 @@ def test_fences_follow_the_asks_and_confirms_for_each_survivor_the_person_must_s
     junctions = {EXCESS: junction([low_excess], [handback(EXCESS, low_excess)]), TOTAL: junction([*hub, low_total], [handback(TOTAL, hub[0]), handback(TOTAL, low_total)])}
     survivors = {
         EXCESS: {"standing": "incomplete", "survivors": [
-            {"mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": "DIFF_K", "witness": [1, 2]},
-            {"mutant_id": "OUTPUT_x", "verdict_class": "crash_only", "meaning": "", "witness": None},
-            {"mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "meaning": "DIFF_E", "witness": None},
+            {"mutant_id": "OUTPUT_k", "verdict_class": "killable", "operator": "const", "meaning": contract.OUTPUT_OPERATORS["const"], "witness": [1, 2]},
+            {"mutant_id": "OUTPUT_x", "verdict_class": "crash_only", "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"], "witness": None},
+            {"mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "operator": "id", "meaning": contract.OUTPUT_OPERATORS["id"], "witness": None},
         ]},
-        TOTAL: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "meaning": "", "witness": None}]},
+        TOTAL: {"standing": "incomplete", "survivors": [{"mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "operator": "none", "meaning": contract.OUTPUT_OPERATORS["none"], "witness": None}]},
     }
     plain = answer.questions(built, "c.json", junctions)
     assert [(q["id"], q["kind"], q["function"], q["coverage"]) for q in plain["questions"]] == [
@@ -234,9 +234,9 @@ def test_fences_follow_the_asks_and_confirms_for_each_survivor_the_person_must_s
     asked = answer.questions(built, "c.json", junctions, survivors)
     assert asked["questions"][:4] == plain["questions"]
     assert asked["questions"][4:] == [
-        {"id": "q4", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": "DIFF_K", "witness": [1, 2]},
-        {"id": "q5", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "meaning": "DIFF_E", "witness": None},
-        {"id": "q6", "kind": "fence", "function": TOTAL, "mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "meaning": "", "witness": None},
+        {"id": "q4", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_k", "verdict_class": "killable", "meaning": contract.OUTPUT_OPERATORS["const"], "witness": [1, 2]},
+        {"id": "q5", "kind": "fence", "function": EXCESS, "mutant_id": "OUTPUT_e", "verdict_class": "candidate_equivalent", "meaning": contract.OUTPUT_OPERATORS["id"], "witness": None},
+        {"id": "q6", "kind": "fence", "function": TOTAL, "mutant_id": "OUTPUT_t", "verdict_class": "candidate_equivalent", "meaning": contract.OUTPUT_OPERATORS["none"], "witness": None},
     ]
 
 

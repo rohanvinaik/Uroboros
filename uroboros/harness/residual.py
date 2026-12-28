@@ -9,10 +9,16 @@ Frozen interface (change only with the integrator):
 
 VERDICT_CLASSES   ("killable", "candidate_equivalent", "proven_equivalent", "crash_only", "history_dependent",
                   "step_budget_divergent", "unclassified"). The six names are the lists of Detective's
-                  ``decision.state``; ``unclassified`` is the ids of ``survivor_report.unclassified``.
+                  ``decision.state``; ``unclassified`` is the sign records of ``survivor_report.unclassified_signs``, one
+                  per id of ``survivor_report.unclassified``, in its order.
 Survivor          frozen dataclass: mutant_id: str; polarity: str; verdict_class: str; witness: tuple | None;
-                  resolution: str. Invariants: polarity is "positive" or "negative" (μ⁻, an id starting ``OUTPUT_``);
-                  verdict_class is a member of VERDICT_CLASSES; resolution is always "unresolved".
+                  resolution: str; operator: str = ""; mode: str = "". Invariants: polarity, operator and mode are read
+                  from the survivor's carrier, never from its id: a state-list survivor's from its
+                  ``survivor_report.verdicts`` entry, an unclassified survivor's from its aligned sign record in
+                  ``survivor_report.unclassified_signs``. polarity is "positive", "negative" (μ⁻) or "" when the carrier
+                  names no entry or carries no polarity (an unknown sign, never a guess); operator and mode are the
+                  carrier's, "" when absent; verdict_class is a member of VERDICT_CLASSES; resolution is always
+                  "unresolved".
 TwoSignResidual   frozen dataclass: policy_id: str; universe: tuple[str, ...]; survivors: tuple[Survivor, ...];
                   standing: str.
 residual          residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidual
@@ -51,6 +57,8 @@ class Survivor:
     verdict_class: str
     witness: tuple | None
     resolution: str
+    operator: str = ""
+    mode: str = ""
 
 
 @dataclass(frozen=True)
@@ -59,11 +67,6 @@ class TwoSignResidual:
     universe: tuple[str, ...]
     survivors: tuple[Survivor, ...]
     standing: str
-
-
-def _polarity(mutant_id: str) -> str:
-    """"negative" for a μ⁻ mutant (its id starts with ``OUTPUT_``), else "positive"."""
-    return "negative" if mutant_id.startswith("OUTPUT_") else "positive"
 
 
 def _verdict_class(state_key: str) -> str:
@@ -77,9 +80,16 @@ def residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidua
 
     With no ``decision.state`` (not a settled two-sign run) the result has standing "unparsed" and no universe and no
     survivors. Otherwise the survivors come in this order: the six state lists in _STATE_NAMES order, each list's ids in
-    payload order, then ``survivor_report.unclassified`` in its order. A killable survivor takes the witness of the
-    first ``survivor_report.verdicts`` entry with its mutant_id, as a tuple, or None when there is no such entry or it
-    has no witness; every other witness is None. Every resolution is "unresolved". The certificate's
+    payload order, then the unclassified survivors in ``survivor_report.unclassified_signs`` order. Each state-list
+    survivor is matched to the first ``survivor_report.verdicts`` entry with its mutant_id (a missing or non-list
+    ``verdicts``, or a non-dict entry, matches nothing), and takes from that entry its ``polarity``, ``operator`` and
+    ``mode`` (each "" when there is no such entry, the entry lacks it, or the value is not a string) and its witness as a
+    tuple (None when there is no such entry or it has no witness). Each unclassified survivor has no
+    verdict entry: its ``mutant_id``, ``polarity``, ``operator`` and ``mode`` are read from its sign record (each sign
+    field "" when it is not a string), which sits at the same position in ``survivor_report.unclassified_signs`` as its id
+    does in ``survivor_report.unclassified``, and its witness is None.
+    There must be as many sign records as unclassified ids (an absent ``unclassified_signs`` counts as none), or
+    ValueError is raised. Every resolution is "unresolved". The certificate's
     ``modulo.candidate_equivalent`` and ``modulo.crash_class`` must match the state's candidate_equivalent and
     crash_only lists as sets, or ValueError is raised.
     """
@@ -87,17 +97,27 @@ def residual(payload: dict, certificates: dict, func_key: str) -> TwoSignResidua
     if not state:
         return TwoSignResidual(policy_id=payload.get("policy_id", ""), universe=(), survivors=(), standing="unparsed")
     report = payload["survivor_report"]
+    listed = [(mutant_id, _verdict_class(name)) for name in _STATE_NAMES for mutant_id in state.get(name, [])]
+    _verdicts = report.get("verdicts")
+    _verdicts = _verdicts if isinstance(_verdicts, list) else []
     survivors = []
-    for name in _STATE_NAMES:
-        for mutant_id in state.get(name, []):
-            witness = None
-            if name == "killable":
-                entry = next((e for e in report["verdicts"] if e["mutant_id"] == mutant_id), None)
-                if entry is not None and entry.get("witness") is not None:
-                    witness = tuple(entry["witness"])
-            survivors.append(Survivor(mutant_id, _polarity(mutant_id), _verdict_class(name), witness, "unresolved"))
-    for mutant_id in report["unclassified"]:
-        survivors.append(Survivor(mutant_id, _polarity(mutant_id), "unclassified", None, "unresolved"))
+    for mutant_id, verdict_class in listed:
+        entry = next((e for e in _verdicts if isinstance(e, dict) and e.get("mutant_id") == mutant_id), {})
+        witness = tuple(entry["witness"]) if entry.get("witness") is not None else None
+        polarity, operator, mode = (
+            value if isinstance(value, str) else ""
+            for value in (entry.get("polarity", ""), entry.get("operator", ""), entry.get("mode", ""))
+        )
+        survivors.append(Survivor(mutant_id, polarity, verdict_class, witness, "unresolved", operator, mode))
+    signs = report.get("unclassified_signs", [])
+    if len(signs) != len(report["unclassified"]):
+        raise ValueError(f"{func_key}: survivor_report.unclassified_signs is not aligned with survivor_report.unclassified")
+    for sign in signs:
+        polarity, operator, mode = (
+            value if isinstance(value, str) else ""
+            for value in (sign.get("polarity", ""), sign.get("operator", ""), sign.get("mode", ""))
+        )
+        survivors.append(Survivor(sign["mutant_id"], polarity, "unclassified", None, "unresolved", operator, mode))
     certificate = certificates[func_key]
     modulo = certificate["modulo"]
     if set(modulo["candidate_equivalent"]) != set(state.get("candidate_equivalent", [])):

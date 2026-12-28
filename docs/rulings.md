@@ -311,6 +311,20 @@ ids / `diff_summary` / `<raised …>` text is reading the lower's *mechanism* wh
 the boundary is read off what each concept is FOR, channel by channel, against injectivity — never set by one
 global switch.
 
+**The CLI is a semantic computer; trace a channel's whole handoff before reshaping it (2026-12-28).** "The CLI
+is doing things you might not expect. It's a 'semantic computer', hamilton/symbolic trace will be very important
+to make sure information is handed through the complex hot-potato handoff of information without being dropped or
+handed to the wrong consumer." A value in Detective's surface can be a **key** passed through several consumers,
+not just a datum: e.g. `survivor_report.unclassified` holds display-prose entries that key `_blocked_cause_ids`
+and `_write_refused_ids` and are indexed at the report build, and also reach `rewrite` and the `--json`. Reshaping
+such a channel silently misroutes those consumers (COMMUNICATING_DETERMINISM §3 injectivity; §3.2 every consumer
+must still distinguish every state; §11 asdict reflection hides consumers from a reference trace). So before
+changing a surface channel, trace its full handoff (symbolically — Serena/call-graph; hamilton the package only
+reads Hamilton-decorated dataflow, which Detective is not) and prefer an **additive parallel carrier** over a
+reshape when other consumers key on the existing shape — as `unclassified_signs` does beside `blocked_causes`
+(slice 1 amendment, `docs/slices/01-sign.md`). The guardrail that caught this: "unknown is never zero" — an
+unclassified μ⁻ survivor's class is unknown but its polarity is known; dropping it is unknown-becoming-not-negative.
+
 **Stale tests die, in all three projects (2026-12-27).** "If a test is stale it dies. Same for all three
 projects." A test that pins a version of the code the refined thesis wants re-done is worthless — a green suite on
 wrong-per-thesis code is not evidence of anything. The stale test is **deleted**; the refined thesis, not the old

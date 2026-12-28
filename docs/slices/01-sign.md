@@ -139,3 +139,38 @@ dimensions; it moves to slice 2.)
 outside the seam. The sign crosses as a concept minted once at Wesker and read above with no re-derivation.
 "Unknown is never zero" is unchanged at each layer. Each project's full suite is green (the known environmental
 `.detective` folio failure excepted). Then slice 2 (σ(R), selection, and `dof`'s universe-polarity).
+
+## Amendment (2026-12-28): the unclassified sign carrier
+
+Task U's guardrail check caught a real §3 injectivity violation: removing `residual._polarity` exposed that
+**Detective never carried the sign for unclassified survivors**. `survivor_report.unclassified` is a list of
+display-prose strings, and unclassified survivors get no verdict entry, so under U1 their `polarity` reads `""`
+and `_negative_survivor_entry`'s `== "negative"` filter drops them (measured 3→0) — unknown-becoming-not-negative.
+HEAD only kept them because `_polarity` decoded the `OUTPUT_` prefix off the prose, the decode we removed.
+
+The handoff forbids reshaping the `unclassified` list: the prose entry is a **key** into `_blocked_cause_ids`
+and `_write_refused_ids` (`engine.py:3997-4016`, indexed at the `SurvivorReport` build `:4399-4401`), and its
+contents flow to `rewrite.py:949` and the `cli.py:11568` `--json` dict. Reshaping it would misroute three
+consumers (§3). So the fix is a **parallel carrier**, mirroring the existing `blocked_causes`/`write_refused_records`
+maps the semantic computer already keys on the unclassified entry:
+
+- **Task D amendment:** `SurvivorReport.unclassified_signs: tuple[dict, ...] = ()`, built in `_classify_pool`
+  (one `{mutant_id, polarity, operator, mode}` per unclassified survivor, from the record, at every `_unclassified`
+  append site), constructed at `:4394` beside `blocked_causes=`. Reflected-only → governance 40→41. The prose list
+  and every existing consumer are byte-for-byte untouched.
+- **Task U residual:** reads the unclassified survivors' sign (and clean `mutant_id`, fixing the prose-as-id quirk)
+  from `unclassified_signs`, so an unclassified μ⁻ survivor stays `negative`/`unclassified`. The guardrail holds;
+  injectivity preserved; no consumer loses a distinction.
+
+## Out-of-scope finding, deferred: the witness is read as its key names
+
+While hardening the sign reads, the worker found a pre-existing bug that is NOT the sign and is NOT touched in this
+slice. `residual` reads a killable survivor's witness as `tuple(entry["witness"])`. Real Detective killable witnesses
+are **dicts** (`{args, original, mutant, original_value, mutant_value, state_pins}`), so `tuple(dict)` yields the
+witness's **key names**, not the witness — measured on `counter.json` steps 3-4 for `ARITHMETIC_cbedb188`,
+`STATE_d9cd29eb`, `STMT_d9cd29eb`. HEAD has always done this; the B2 record and the B3 fence question therefore carry
+the key-name tuple, not the distinguishing input, for killable μ⁻ survivors from real runs. This impairs the fence
+question (the person settles a μ⁻ survivor without seeing the real witness). Slice 1 leaves the witness exactly as
+HEAD read it (no regression); the fix — carrying the witness faithfully (likely the dict, which changes
+`Survivor.witness`'s type and ripples to B2/B3) — is a dedicated later slice, since what the person consumes for the
+triage is slice-2/3 territory, not the sign.

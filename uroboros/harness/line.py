@@ -1163,31 +1163,21 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
 # ── The μ⁻ survivors, surfaced (docs/BUILD.md §B2) ───────────────────────────────────────────────────────────────────
 
 
-def _meaning(converge: dict, mutant_id: str) -> str:
-    """A survivor's description for the person (pure, docs/BUILD.md §B3): the ``diff_summary`` of the first
-    ``survivor_report.verdicts`` entry with its ``mutant_id``, the entry ``residual`` reads a witness from. ``""`` when no
-    entry has that id, or the entry's ``diff_summary`` is not a string. Total over a malformed report."""
-    report = converge.get("survivor_report")
-    verdicts = report.get("verdicts") if isinstance(report, dict) else None
-    if not isinstance(verdicts, list):
-        return ""
-    entry = next((e for e in verdicts if isinstance(e, dict) and e.get("mutant_id") == mutant_id), None)
-    summary = entry.get("diff_summary") if entry is not None else None
-    return summary if isinstance(summary, str) else ""
-
-
 def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
     """One function's μ⁻ survivors (pure, docs/BUILD.md §B2), from its final converge payload and its certificate store.
     ``unmeasured`` when the converge is not a dict (the function was not measured this run); ``deferred`` when the store
     holds no entry for ``key``, or the residual raises on the record (a cert without ``modulo``, a ``modulo`` that
-    disagrees with ``decision.state``, a null or list ``decision``, a null ``function_basis``); otherwise the residual's
-    standing with its negative-polarity survivors, each witness a list and each ``meaning`` read as ``_meaning`` reads it
-    (docs/BUILD.md §B3). No settled ``decision.state`` is ``unparsed``."""
+    disagrees with ``decision.state``, a null or list ``decision``, a null ``function_basis``, an ``unclassified_signs``
+    not aligned with ``unclassified``); otherwise the residual's standing with its negative-polarity survivors, each
+    witness a list, each ``operator`` the survivor's operator, and each ``meaning`` ``OUTPUT_OPERATORS[operator]``
+    (``""`` when the operator is not a key of that table) (docs/BUILD.md §B3). No settled ``decision.state`` is
+    ``unparsed``."""
     if not isinstance(converge, dict):
         return {"standing": "unmeasured", "survivors": []}
     if key not in certs:
         return {"standing": "deferred", "survivors": []}
     from . import residual
+    from .contract import OUTPUT_OPERATORS
 
     try:
         r = residual.residual(converge, certs, key)
@@ -1197,7 +1187,7 @@ def _negative_survivor_entry(converge: object, certs: dict, key: str) -> dict:
         "standing": r.standing,
         "survivors": [
             {"mutant_id": s.mutant_id, "verdict_class": s.verdict_class, "witness": (list(s.witness) if s.witness is not None else None),
-             "meaning": _meaning(converge, s.mutant_id)}
+             "operator": s.operator, "meaning": OUTPUT_OPERATORS.get(s.operator, "")}
             for s in r.survivors
             if s.polarity == "negative"
         ],
