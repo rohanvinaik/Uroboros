@@ -84,20 +84,33 @@ Uroboros *is* the learning conversation; that half of the codebase belongs.
 Each slice is one thesis concept, built clean and complete across the layers it touches, bottom-up within it;
 gated against the thesis; then the next. A slice's RETIREs and stale-test deletions happen inside it.
 
+Re-ordering note (2026-12-28): slice 2 below, **the cassette contract**, was inserted after the sign (surfaced by
+the witness fix), which pushed the original σ(R)/unknown/SSL/one-loop slices down by one (they were 2–5, now 3–6).
+Slice 2 lands only its foundational core; its exhaustive part is deferred into slice 6. Both facts are recorded here
+and in `docs/slices/02-cassette-contract.md` and `docs/rulings.md` (2026-12-28), so the reorder does not hide drift.
+
 1. **The sign** — polarity + operator + scope. Wesker mints it on the mutant/record at origin → Detective
    carries it on `MutantVerdict`, drops its `dimension` decode → Uroboros consumes the sign (`residual`/`dof`
    read the sign, not an `OUTPUT_` prefix; `meaning` = `OUTPUT_OPERATORS[operator]`; the triage/B4 author from
-   the sign). Finishes the operator seam correctly.
-2. **σ(R) and selection** — Detective computes the real certificate cost and orders questions by residual-cost
+   the sign). Finishes the operator seam correctly. **(done — pushed across all three.)**
+2. **The cassette contract** (inserted 2026-12-28) — the seam carries DECLARED shared-language values, not
+   `asdict`-reflection (COMMUNICATING_DETERMINISM §11). Foundational core, landing now: the witness crosses as the
+   distinguishing fact (not key-names), and the `survivor_report` the measure crosses is a declared contract (emitted
+   via an `asdict`-override), with the governance sweep's inability to verify that override recorded as a dated
+   caveat. **Deferred to slice 6:** declaring every converge field (retiring `asdict(ConvergeResult)`) and re-rooting
+   the governance sweep to verify it, plus the unread-field disposition that follows.
+3. **σ(R) and selection** — Detective computes the real certificate cost and orders questions by residual-cost
    drop (not largest immediate gain); add static subsumption (Wesker's missing capability); Uroboros's line
    selects through `learning_questions` (certificate cost), not `answer.py`'s immediate coverage.
-3. **Unknown preserved end to end** — Detective's completion becomes three-valued (unknown ≠ complete);
+4. **Unknown preserved end to end** — Detective's completion becomes three-valued (unknown ≠ complete);
    Uroboros stops collapsing unknown (retire the model-`freedom` flag; keep a fenceless contract as an
    incomplete candidate rather than refusing it; require an audit rather than a single model reading).
-4. **The SSL cycle closed** — add the audit-on-withheld-cases step; close the loop (the contract is not frozen
+5. **The SSL cycle closed** — add the audit-on-withheld-cases step; close the loop (the contract is not frozen
    before converge; the re-confirmed write-back lands); make κ re-flow as rules are learned.
-5. **One loop** — collapse the four Uroboros cycles to one whose admissible space varies; move Detective's
-   style/refactor layers out of the σ core; retire the dead and scaffolding code.
+6. **One loop + σ-core cleanup** — collapse the four Uroboros cycles to one whose admissible space varies; move
+   Detective's style/refactor layers out of the σ core; retire the dead and scaffolding code; and complete the
+   deferred cassette contract from slice 2 (declare the whole converge payload, re-root the governance sweep, dispose
+   the unread fields).
 
 ## Open rulings (surfaced by the maps)
 

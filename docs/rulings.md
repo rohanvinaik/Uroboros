@@ -360,6 +360,33 @@ the fact (input + the two outcomes), not the internal `Witness`; the slice-1 sig
 `unclassified_signs`), which cross by reflection today, move into the same declared contract. This is the §11
 asdict-reflection seam violation fixed at this channel — the cassette contract made real, not patched.
 
+**The whole converge payload is the declared contract; the governance sweep is re-rooted to verify it (2026-12-28).**
+"Approved." — on option (d). Building Task D surfaced that declaring `survivor_report` alone cannot be *verified*: the
+governance sweep (`Detective/field_consumption.py`, the thesis instrument that checks the seam carries only declared
+values) is static — it reaches `SurvivorReport`/`Witness` from `ConvergeResult.survivor_report`'s annotation and marks
+`_run_converge` an `asdict` site, so a runtime override of one key leaves the sweep counting the whole dataclass as
+reflected (measurably wrong: `MutantVerdict.dimension`, `SurvivorReport.unarmed_harvest`, and the dropped verdict
+fields counted as reflected though not emitted). The build discovered the reflection is the **whole**
+`asdict(ConvergeResult)`, not just `survivor_report`. So the correct design — per the do-it-now ruling — is to declare
+the entire converge payload: a declared serializer emits every `ConvergeResult` field explicitly (using
+`_survivor_report_payload` and `_decision_payload` for those two), `asdict(ConvergeResult)` is retired at the converge
+emission, and the governance sweep is re-rooted so it verifies the declared payload rather than a reflected dataclass.
+This is the true form of "declare the converge seam", not an expansion of it; the `survivor_report` contract (the
+witness as the distinguishing fact, the six verdict keys, `unclassified_signs`) is unchanged within it.
+
+**Land the foundational core; defer the exhaustive option (d) to slice 6; the plan records the deferral and re-ordering
+(2026-12-28).** "Land the foundational core, but make sure the plan we have, the formal workflow/spec, notes where
+we've deferred or re-ordered." On re-reading the whole build plan: the witness fix grew, under do-it-right, into option
+(d) — a large Detective-internal serialization-and-instrument refactor (declare the whole converge payload, re-root the
+governance sweep, dispose every now-unread `ConvergeResult` field) whose scope overlaps slice 6 (move Detective's
+layers out of the σ core, retire scaffolding). Decision: slice 2 lands only the **foundational core** — the witness as
+the distinguishing fact, and the declared `survivor_report` contract the measure crosses (emitted via an
+`asdict`-override), with the governance sweep's inability to verify that override recorded as an honest, dated caveat —
+and the exhaustive whole-converge-payload declaration + the governance re-root are **deferred to slice 6** (the σ-core
+cleanup), so σ(R) and the remaining thesis-measure slices come sooner. The plan (`THESIS_REFACTOR.md`) and the slice
+spec (`02-cassette-contract.md`) record the inserted cassette-contract slice (which re-ordered σ(R) and the rest down
+by one), the landed core, and the deferral — because a reordered plan that does not say so is how drift hides.
+
 **Stale tests die, in all three projects (2026-12-27).** "If a test is stale it dies. Same for all three
 projects." A test that pins a version of the code the refined thesis wants re-done is worthless — a green suite on
 wrong-per-thesis code is not evidence of anything. The stale test is **deleted**; the refined thesis, not the old

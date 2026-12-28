@@ -6,6 +6,28 @@ build is how we find thesis violations, and the correct seam design goes in now,
 the earlier "slice 1.5 (witness only)" framing — the witness is fixed *as* the declared contract. The σ(R)/selection
 slice moves after this one.
 
+## Scope (2026-12-28): the foundational core lands; the exhaustive declaration defers to slice 6
+
+Inserting this slice re-ordered the plan's σ(R) and later slices down by one (`THESIS_REFACTOR.md`). Building Task D
+showed that genuinely *verifying* the declared seam needs the whole converge payload declared and the governance sweep
+re-rooted (option (d)) — a large Detective-internal serialization-and-instrument refactor whose scope overlaps slice 6
+(the σ-core cleanup). Rohan's ruling (2026-12-28): land only the **foundational core** here, defer the exhaustive part
+to slice 6, so the thesis-measure slices come sooner.
+
+- **Lands now (the core):** the witness crosses as the distinguishing fact (Task D's `witness_fact` and
+  `_survivor_report_payload`, Task U's consumer); the `survivor_report` the measure crosses is a declared contract,
+  emitted via an `asdict`-override of the `survivor_report` key at the converge emission.
+- **Deferred to slice 6:** replacing `asdict(ConvergeResult)` with a declared payload for *every* converge field, and
+  re-rooting the governance sweep to verify the declared seam. Until then the static sweep still counts
+  `survivor_report`'s fields as reflected (because `asdict(result)` still runs and the override is a runtime replace),
+  recorded as a dated caveat on the governance count — not silently. The now-unread-field disposition
+  (`MutantVerdict.dimension`, `SurvivorReport.unarmed_harvest`, the dropped verdict fields) belongs to that deferred
+  work.
+
+So Task D below, where it says "both emission points" and the full contract, is read at the foundational scope: the
+converge emission only, the `survivor_report` key declared via override; the audit path and the whole-payload
+declaration are not part of this landing.
+
 ## Thesis basis
 
 The three projects are a stack bound by a shared **language of values and concepts**, not shared code (rulings
