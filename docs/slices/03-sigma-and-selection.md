@@ -59,12 +59,14 @@ disclaims it. Add the static half beside the empirical half.
     rewrites that produce the same node), one dominates; keep the lexicographically-first mutant id, mark the other.
   Each marked mutant carries *why* (a named structural reason), never a bare drop — absence of an independent
   distinction is a stated proof, not a silent prune.
-- **W2.** Fold the static-subsumed set out of the obligation universe: `distinct_obligations` (`subsumption.py:59`) and
-  wherever the engine forms the universe a completeness claim is made over (`engine.py:824-844`, the
-  `distinct_obligations`/`empirical_redundancy_groups` site) exclude a statically-subsumed mutant as not an obligation.
-  The module's standing rule still holds for the *empirical* grouping (it may label a report, never shrink the
-  universe); the **static** proof is exactly the licensed exception — it is a property of the program, not of a suite,
-  so it does shrink the universe, soundly.
+- **W2 (ruling R6).** Static subsumption MARKS; it does NOT shrink Wesker's operator universe. The operator universe —
+  `total_mutants`, `universe_size`, `COMPLETE`, `survivor_records` — stays FULL (the policy-id invariant; no pre-run
+  exclusion). Wesker carries the marked set as a declared field `static_subsumed` (mutant_id → structural reason).
+  Only the OBLIGATION universe, `distinct_obligations` (`subsumption.py:59`), excludes the marked set (not an
+  obligation, including a killed one under same-site domination). The module's "never shrink the universe" rule still
+  binds the *empirical* grouping; the static proof is the licensed exception for the *obligation count* only — a
+  program property, not a suite artifact. The universe becomes honest for the cost in Detective: σ(R) (Task D) excludes
+  `static_subsumed` from the residual R.
 - **W3.** The sign (slice 1) is untouched. A statically-subsumed μ⁻ mutant is not a fence obligation (it can't forbid a
   behaviour it can't change); confirm it never reaches the μ⁻ survivor set.
 - **W4.** Tests: the three structural kinds each pin a subsumed mutant with its reason; a genuine independent mutation
@@ -81,8 +83,9 @@ In `/Users/rohanvinaik/tools/Detective`, on `main`. Builds on the cassette contr
 
 - **D1. σ(R).** A pure function `sigma_cost(relation, residual)` in `minimize.py`: `σ(R) = len(minimal_cover(relation
   restricted to R))` over the **full** kill relation (`audit.kill_relation_of`, never the first-killer `kill_matrix`),
-  where `R` is the residual obligation set (the honest universe from Task W minus the already-resolved). Reuse
-  `coverage_by_test`/`minimal_cover`; do not re-implement set-cover.
+  where `R` is the residual obligation set: the killable universe minus the already-resolved AND minus Wesker's
+  `static_subsumed` marked set (the structural non-obligations, ruling R6). So σ(R) is computed over the genuine
+  obligations. Reuse `coverage_by_test`/`minimal_cover`; do not re-implement set-cover.
 - **D2. Δσ and the ordering.** `delta_sigma(relation, residual, e) = sigma_cost(relation, residual) −
   sigma_cost(relation, residual ∖ D(e))`, and an ordering `certificate_order(relation, residual)` that returns the
   candidate queries in optimal-certificate order: at each step choose a query with `Δσ=1` (a member of some optimal
