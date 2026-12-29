@@ -387,6 +387,30 @@ cleanup), so σ(R) and the remaining thesis-measure slices come sooner. The plan
 spec (`02-cassette-contract.md`) record the inserted cassette-contract slice (which re-ordered σ(R) and the rest down
 by one), the landed core, and the deferral — because a reordered plan that does not say so is how drift hides.
 
+**Slice 3 (σ(R) and selection): the architecture, the build-don't-hedge correction, and Wesker's missing structural
+redundancy (2026-12-28).** Three decisions settling slice 3, after grounding σ(R) in Significance Weighting §5 and
+tracing the current proxies:
+- **Architecture (confirmed).** Detective computes σ(R) — the §5 **minimum certificate cost**, via `minimal_cover`
+  over the residual's detection sets — and the **Δσ-drop ordering** (a query belongs to an optimal certificate iff it
+  strictly drops the minimum residual cost by one, §5; the §5 table: test A has the most coverage yet is not in the
+  minimum certificate {B,C}). Detective emits σ(R), the per-obligation detection sets, and the ordering across the
+  cassette contract (slice 2's declared seam, extended). Uroboros's teacher-question ordering (`answer.py`'s
+  immediate-coverage sort, `-question["coverage"]`) consumes the Δσ ordering instead. The dead
+  `sigma_proxy_teaching_set = len(load_bearing)` (no live reader) is retired.
+- **Build it, don't hedge it (a correction of the lead's over-hedging).** On whether to defer the κ re-flow because
+  the paper/code call it "open", Rohan: "you guys constantly talk yourselves into circles by over-hedging, then using
+  the over-hedge an excuse for not building the thing, then the fact you didn't build it somewhere is another point of
+  evidence to hedge more. It's fine, it's not an open problem, and it's fine to just build it." The κ re-flow (κ
+  recomputed on the graph a learned rule changes — the Socratic loop, §7b) is buildable and is **built in slice 4**;
+  "the paper hasn't closed it" is not a defer-reason. The named anti-pattern: don't-build → cite not-built as evidence
+  → hedge more. It governs the whole refactor, not just κ.
+- **Wesker is supposed to contain structural redundancy elimination; its absence is a bug to correct.** "wesker is
+  supposed to contain structural redundancy elimination. That's an oopsie, should be corrected." Wesker today has only
+  **empirical** redundancy grouping (mutants killed by the same test set — dynamic, post-run); the **static/structural**
+  kind (a mutant the code structure proves creates no independent distinction — a short-circuited operand, a
+  provably-dead region, a same-site dominated mutation) is explicitly disclaimed and missing. Slice 3 corrects it, so
+  the obligation universe σ(R) is computed over is the genuine one (semantic sufficiency, §13).
+
 **Stale tests die, in all three projects (2026-12-27).** "If a test is stale it dies. Same for all three
 projects." A test that pins a version of the code the refined thesis wants re-done is worthless — a green suite on
 wrong-per-thesis code is not evidence of anything. The stale test is **deleted**; the refined thesis, not the old
