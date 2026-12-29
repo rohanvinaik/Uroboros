@@ -582,3 +582,14 @@ cost).** The exact cover follows `_cover`'s greedy-upper-bound + bounded-exhaust
 exhausts its budget it returns the greedy upper bound labeled `cover_exactness="bounded"`, and the live σ path
 records `why="bounded_cover"`. An upper bound is a sound, conservative cost estimate for budget routing, but it
 is never presented as the exact σ(R).
+
+**Bump the engine version on any change to a cached result's SHAPE (surfaced by a side agent, relayed by Rohan,
+2026-12-29).** Detective's verdict cache keys on `engine_fingerprint()` = `d<det>+w<wesker>+r<routing>+p<policy_id>`.
+Task W added `ProfilingResult.static_subsumed` without bumping Wesker's `__version__`, and its "mark, don't shrink"
+(R6) leaves the policy_id unchanged, so the key did not move: a result cached before Task W restores with
+`static_subsumed` absent → `{}` → the full, non-honest universe, with no error. The Task-D purge fixed only the
+laptop cache; each fleet node keeps its own. Fix: Wesker `1.2.2 → 1.3.0` (Wesker `7164222`), moving the fingerprint
+so every stale row recomputes. Discipline going forward: any change to a cached result's shape bumps `__version__`
+(the `engine_fingerprint` docstring already warns of this — Wesker 0.7.2 served fabricated failures past its own
+fix). The same class applies to Uroboros's `RUN/sigma.json` basis (deferred, Task U note 5): new runs compute fresh,
+so it is not blocking, but the basis should eventually carry a Detective revision.
