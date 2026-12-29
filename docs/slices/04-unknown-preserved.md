@@ -53,17 +53,22 @@ No version bump applies: `completion_state` is a `ConvergeResult` field, and the
 triggered here.
 
 - **D1. The three-valued decision (pure, converge at write time).** Add a pure function in `converge.py` (beside the
-  boolean), `completion_state(killable: bool, unclassified: bool, authored_fence: bool, step_budget_divergent: bool,
-  candidate_equivalent: bool) -> str` returning a named code:
-  - `"incomplete"` — any of killable / unclassified / authored_fence / step_budget_divergent.
-  - else `"unknown"` — candidate-equivalent survivors remain (the UNPROVEN residue).
-  - else `"complete"` — none of the above (only proven-equivalent / crash-only / nothing).
+  boolean), `completion_state(functionally_complete: bool, candidate_equivalent: bool) -> str` returning a named code:
+  - `"incomplete"` — not `functionally_complete`.
+  - else `"unknown"` — `candidate_equivalent` survivors remain (the UNPROVEN residue).
+  - else `"complete"`.
   It is a small total function over bools returning a named string → **converge it** at write time (one-sign
-  `--deadline 120`), before wiring. `final == 0` maps to `"complete"` (all bools false). Crash-only is NOT an input
-  (deliberately non-blocking, per the thesis basis).
-- **D2. Carry it, keep the boolean.** Add `completion_state: str` to `ConvergeResult` (declared field, crosses the
-  `--json` seam via `asdict`; the governance-count fixture `test_field_consumption_intent.py` goes 38→39 — update it
-  in the same deliberate-edit style as `cover_exactness`). `functionally_complete` (the boolean) is UNCHANGED and
+  `--deadline 120`), before wiring. (Refinement ruled 2026-12-29: it derives from the *already cut-aware*
+  `functionally_complete` — which encodes the killable/unclassified/authored_fence/step_budget_divergent conjunction
+  AND the budget-cut forcing — rather than re-implementing that conjunction over five raw bools; this makes a cut or
+  `survivor_report is None` run read `"incomplete"` with no special case. `history_dependent` is a subset of
+  `candidate_equivalent`, so it is counted INSIDE the unknown; `crash_only` is NOT (it is complete-modulo, owes no fix),
+  so a run with only crash-only reads `"complete"`.)
+- **D2. Carry it, keep the boolean.** Add `completion_state: str = ""` to `ConvergeResult` (declared field, crosses the
+  `--json` seam via `asdict`). The governance-count fixture `test_field_consumption_intent.py` **stays 38**, not 38→39:
+  unlike `cover_exactness` (reflected-only, read only cross-repo by Uroboros), `completion_state` is read by the banner
+  (`cli._completeness_verdict`/`_final_banner_status`), so it is a CONSUMED field, not reflected-only — it does not
+  enter the reflected-only count. `functionally_complete` (the boolean) is UNCHANGED and
   stays — its narrow consumers want "every killable killed": `decompose`'s `proof_complete` (blocked-vs-residual),
   `rewrite.py` `receipt_proof_status`. Compute `completion_state` at `converge.py:2953` from the same
   `survivor_report` members plus `candidate_equivalent`.

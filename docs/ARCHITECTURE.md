@@ -200,7 +200,7 @@ Each module names the construct it realizes and the engine it drives.
    "does not guarantee informative observations," and a truthful final observation may legitimately remove the
    last rival (SW §14). That no observed caller supplies `None` is evidence about the observed population, not a
    prohibition in the intended contract `[ADD]`. The confirmation guard (§5) is enforced here. This replaces the
-   judge seat's model-supplied `freedom`/equivalence answers.
+   judge seat's model-supplied `freedom`/equivalence answers, which slice 4 (Task U1) has removed from the code.
 5. **Free-interior synthesis and the agent-tail (Uroboros proper).** The model fills DOF⁰ — oracle-free where
    the search is decidable — as a schema-constrained tail invoked at the single membership-query branch (input
    synthesis). Progress is **not one scalar**: the module keeps separate the newly-discharged obligations, the
@@ -260,7 +260,7 @@ system-level tests, each a small finite example with an exact expected outcome `
 ## 8. The base
 
 - **Retired:** the "coding conversation" contract-and-writer framing as the center; the judge seat's
-  model-supplied `freedom`/equivalence answers (the teacher's triage done by a model, §5). The semantic-operator
+  model-supplied `freedom`/equivalence answers (removed from the code in slice 4, Task U1; the teacher's triage done by a model, §5). The semantic-operator
   element refactor (comparison, membership) is subsumed — clean, committed, left in history, not extended.
 - **Repurposed:** the semantic reader, demoted to positive-sign authoring (module 3); the Detective/Wesker
   subprocess bridge, deepened from a `--two-sign` flag into driving the real two-sign universe (modules 1–2);

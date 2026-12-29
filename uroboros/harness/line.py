@@ -1063,7 +1063,7 @@ def round_entry(index, path, *, excluded, replay_of, action, learned, repairs, f
 
 # ── The completeness map (docs/ARCHITECTURE.md, The build, item 3) ──────────────────────────────────────────────────
 
-COMPLETENESS_KEYS = ("behaviours", "pinned_by_intent", "pinned_by_derived", "pinned_by_detective", "residual", "open_questions")
+COMPLETENESS_KEYS = ("behaviours", "pinned_by_intent", "pinned_by_derived", "pinned_by_detective", "residual", "completion_state", "open_questions")
 
 
 def _test_kind(test_id: object, test_file: str, derived_names: set) -> str:
@@ -1101,6 +1101,8 @@ def completeness(audit: object, converge: object, test_file: str, derived_names:
       pinned_by_derived    the same, credited to a derived intent test (``derived_names``);
       pinned_by_detective  the mutants its final converge kills that the intent suite did not;
       residual             the classes its final converge leaves, each with its count (``decision.state``);
+      completion_state     the three-valued verdict its final converge carries (``completion_state``: "complete", "unknown"
+                           or "incomplete"), carried for report only; None when that converge carries none;
       open_questions       the teacher's questions it holds, as given.
     Without an audit, the intent and derived counts are read from the converge's own credits. A count the payloads do
     not hold is ``None``: no converge leaves Detective's count and the residual unknown, neither leaves every count."""
@@ -1119,6 +1121,7 @@ def completeness(audit: object, converge: object, test_file: str, derived_names:
         "pinned_by_derived": len(suite["derived"]) if suite is not None else None,
         "pinned_by_detective": detective,
         "residual": {name: len(ids) for name, ids in state.items() if isinstance(ids, list)} if isinstance(state, dict) else None,
+        "completion_state": converge.get("completion_state") if isinstance(converge, dict) else None,
         "open_questions": open_questions,
     }
 

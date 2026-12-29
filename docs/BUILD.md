@@ -85,7 +85,7 @@ partitioned by the person into **contractually admissible** (authorized variatio
 semantic equivalence) and **forbidden** (a μ⁻/censor fence); a survivor is confirmed off the unresolved axis
 only here. The un-triaged region is raised as questions; idiom proposes but never gates; censors keep the
 SW §14 warrant; the confirmation guard is enforced with provenance. Replaces the judge seat's model-supplied
-`freedom`/equivalence answers. *Depends on:* A (the residual), B (the authored set).
+`freedom`/equivalence answers, which slice 4 (Task U1) has removed from the code. *Depends on:* A (the residual), B (the authored set).
 
 ### Stage D — synthesis and the agent-tail (ARCHITECTURE §6.5)
 

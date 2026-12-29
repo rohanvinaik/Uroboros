@@ -1,8 +1,7 @@
 """The pure decisions the Detective phase's driver dispatches on (docs/builds/2026-10-08/WIRING.md, W3 and W4).
 
 Each is total over plain data and returns a named code: what a ``--json`` run's payload leaves the harness to read, the
-class of a finished run, the ask the values are mined from, the keys of what the judgment seat could not tell, the flag
-command, and who receives a hand-back the seat could not answer. They are also Detective-pinned (``tests/detective/``);
+class of a finished run, the ask the values are mined from, the keys of what the judgment seat could not tell, and who receives a hand-back the seat could not answer. They are also Detective-pinned (``tests/detective/``);
 these say what they are for.
 """
 
@@ -90,13 +89,21 @@ def test_what_the_seat_could_not_tell_is_remembered_by_the_key_of_each_item():
         assert decisions.abstained_keys(*bad) == "invalid", bad
 
 
-def test_a_freedom_flags_a_mutant_by_a_command_the_harness_builds_whole():
-    """From Detective's record and the model's note, never from the model's text; ``daemon_argv`` is not widened to
-    ``flag``, which it refuses."""
-    assert decisions.flag_argv("m.py::f", "BOUNDARY_3a405b77", "the edge is open", "/ws") == ["flag", "m.py::f", "BOUNDARY_3a405b77", "--note", "the edge is open", "--json", "--project-root", "/ws"]
-    assert decisions.daemon_argv("detective flag 'm.py::f' BOUNDARY_3a405b77", "m.py::f", "m.py", "/ws") == "forbidden_verb"
-    for bad in (("", "id", "note", "/ws"), ("m.py::f", "", "note", "/ws"), ("m.py::f", "id", "", "/ws"), ("m.py::f", "id", "note", ""), ("m.py::f", None, "note", "/ws"), (1, "id", "note", "/ws")):
-        assert decisions.flag_argv(*bad) == "invalid", bad
+def test_a_judgment_offers_supply_or_cannot_tell_only_and_a_freedom_is_refused():
+    """A model answers a boundary or internal ask with inputs (supply) or a cannot-tell. A freedom declared a mutant
+    equivalent on a single reading, with no audit, so it is no longer an answer: the schema offers no freedom branch, and
+    the dispatch refuses one as an invalid answer and records no flags."""
+    types = {"x": {"type": "integer"}}
+    asks = {
+        "boundary": [{"relation": "x == 0", "mutants": [{"id": "BOUNDARY_1"}]}],
+        "internal": [{"condition": "x == 0", "form": "expression", "mutants": [{"id": "INTERNAL_1"}]}],
+    }
+    for kind, items in asks.items():
+        form = decisions.judgment_form(kind, items, ["x"], types)
+        assert [sorted(branch["properties"]) for branch in form["properties"]["answers"]["properties"]["0"]["anyOf"]] == [["supply"], ["cannot_tell"]], kind
+        assert decisions.judgment_dispatch({"answers": {"0": {"freedom": "the edge is open"}}}, kind, items, ["x"]) == "invalid:answer:0", kind
+        assert decisions.judgment_dispatch({"answers": {"0": {"supply": {"x": 0}}}}, kind, items, ["x"]) == {"inputs": [{"item": 0, "values": {"x": 0}}], "abstained": []}, kind
+        assert decisions.judgment_dispatch({"answers": {"0": {"cannot_tell": None}}}, kind, items, ["x"]) == {"inputs": [], "abstained": [0]}, kind
 
 
 def test_a_hand_back_the_seat_could_not_tell_goes_to_the_founder():
@@ -105,4 +112,4 @@ def test_a_hand_back_the_seat_could_not_tell_goes_to_the_founder():
     assert decisions.handback_receivers("judge:cannot_tell") == decisions.handback_receivers("intent:cannot_tell") == ["founder"]
     assert decisions.handback_receivers("audit:fix_failing_test") == ["lead", "sol"]
     assert decisions.handback_receivers("converge:close_the_gap:supplied_did_not_reach") == decisions.handback_receivers("budget") == ["admission"]
-    assert decisions.handback_receivers("judge:flag_refused:BOUNDARY_1") == decisions.handback_receivers(None) == ["admission"]
+    assert decisions.handback_receivers("judge:invalid:answer:0") == decisions.handback_receivers(None) == ["admission"]

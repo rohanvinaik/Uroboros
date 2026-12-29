@@ -16,8 +16,7 @@ The moves, and what the harness does with each: ``run`` the command the record n
 regime repair completed (a regime record names none); ``write_tests`` append Detective's own rendered tests to the
 asked-test file (``write_test``), then run the command it names; ``judge`` ask the judgment seat, only where Detective
 stops for values (the ``daemon-judge`` cassette, ``decisions.judgment_dispatch``): the values it gives go on the next
-command as ``--input``s, and a mutant it frees is flagged for exactly that item (``decisions.flag_argv``, built by the
-harness from Detective's record); ``done`` a function is done only when converge's run reaches it; ``hand_back`` and
+command as ``--input``s; ``done`` a function is done only when converge's run reaches it; ``hand_back`` and
 ``end`` stop the function under Detective's own code; ``setup_clean`` begins the functions. A record the stage model
 cannot read (``invalid``) ends the function, and a payload that is a typed refusal, is not JSON, or holds no decision
 ends it under the code ``decisions.payload_decision`` names.
@@ -25,7 +24,7 @@ ends it under the code ``decisions.payload_decision`` names.
 doctor is read once by the harness itself, after a function ends in anything but ``done`` (not after the folder's setup,
 not between Detective's own steps): its payload is recorded in the function's result as evidence for whoever receives the
 hand-back, and never ends, gates or changes anything. A function's step bound (``steps``) counts the commands it runs,
-across its setup and its run, and ends it ``budget`` when spent; doctor's read and the flags are not counted.
+across its setup and its run, and ends it ``budget`` when spent; doctor's read is not counted.
 
 Every command is admitted by ``decisions.daemon_argv`` and run over both signs (``decisions.two_sign_argv``): every
 contract's intent tests carry both (the founder, 2026-10-06); ``detective.run`` adds ``--json``. Placement consumes the terminal evidence through ``admission.admit``.
@@ -158,16 +157,16 @@ def drive(
         note({"act": "detective", "target": target, "argv": argv, "exit": res["exit"], "seconds": res.get("seconds"), "stage": stage, "sandbox": res.get("sandbox")})
         return res, entry
 
-    def judged(move: dict, stop: dict, res: dict, target: str, qualname: str, params: list | str, stage: str, abstained: list, written: list, runs: list) -> tuple:
+    def judged(move: dict, stop: dict, res: dict, target: str, qualname: str, params: list | str, abstained: list, written: list) -> tuple:
         """The judgment seat, where Detective stops for values: one call reads the stop (Detective's typed items), the
         function, the values mined from the code the stop prints, what its contract states, the tests Detective wrote
-        for it and the inputs already supplied, and answers each item with values, a freedom or cannot-tell. Returns
+        for it and the inputs already supplied, and answers each item with values or cannot-tell. Returns
         ``(code, tokens)``: a code ends the function; else ``tokens`` is the next command, Detective's own with the
-        values as ``--input``s (a freedom's mutants are flagged first, by the harness). A reply is admitted whole or not
-        at all: a value the harness cannot write as a call (``judge:unrenderable:<item>``) ends the function before any
-        flag or command runs. Each invocation is assigned a fresh model-call identity before invoke; its exact shown
-        context and full outcome are retained. Freedom notes and their run records carry that identity as a
-        model_judgment attribution, without changing Detective's policy or adding another preflag execution."""
+        values as ``--input``s. A reply is admitted whole or not at all: a value the harness cannot write as a call
+        (``judge:unrenderable:<item>``) ends the function before any command runs. Each invocation is assigned a fresh
+        model-call identity before invoke; its exact shown context and full outcome are retained. A reply that gives no
+        value ends the function as ``judge:cannot_tell``: no mutant is flagged, so a mutant no input distinguishes stays
+        candidate-equivalent (unknown)."""
         if isinstance(params, str):
             return f"input_unavailable:{params}", []
         kind, items = move["kind"], move["items"]
@@ -216,21 +215,7 @@ def drive(
             literals.append(literal)
         keys = decisions.abstained_keys(kind, items, dispatched["abstained"])
         abstained.extend(k for k in (keys if isinstance(keys, list) else []) if k not in abstained)
-        for flag in dispatched["flags"]:
-            attribution = {"claim_kind": "model_judgment", "identity": identity, "reason": flag["note"]}
-            flag_note = json.dumps(attribution, ensure_ascii=False, sort_keys=True)
-            for mutant_id in flag["ids"]:
-                argv = decisions.flag_argv(target, mutant_id, flag_note, root)
-                if isinstance(argv, str):
-                    return f"judge:flag_{argv}:{mutant_id}", []
-                freed, entry = execute(argv, stage, runs, target)
-                entry["attribution"] = attribution
-                entry["decision"], entry["move"] = freed.get("payload"), {"move": "flag", "id": mutant_id, "attribution": attribution}
-                note({"act": "flag", "target": target, "id": mutant_id, "exit": freed["exit"],
-                      "attribution": attribution, "decision": freed.get("payload")})
-                if freed["exit"] != 0:
-                    return f"judge:flag_refused:{mutant_id}", []
-        if not literals and not dispatched["flags"]:
+        if not literals:
             return "judge:cannot_tell", []
         return "", [*move["then"], *(token for lit in literals for token in ("--input", lit))]
 
@@ -243,7 +228,7 @@ def drive(
         count = 0
 
         def end(code: str, route: str = "handback") -> dict:
-            last = next((r["exit"] for r in reversed(runs) if r["argv"][0] != "flag"), None)
+            last = next((r["exit"] for r in reversed(runs)), None)
             return {"runs": runs, "ending": code, "route": route, "class": decisions.run_class(route, code, last)}
 
         while True:
@@ -282,7 +267,7 @@ def drive(
                     return end(code)
                 tokens, stage = move["then"], move["stage"]
             elif kind == "judge":
-                code, tokens = judged(move, read, res, target, qualname, params, stage, abstained, written, runs)
+                code, tokens = judged(move, read, res, target, qualname, params, abstained, written)
                 if code:
                     return end(code)
                 stage = move["stage"]

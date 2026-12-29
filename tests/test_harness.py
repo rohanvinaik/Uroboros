@@ -1017,7 +1017,7 @@ def test_every_ending_has_its_class_and_the_phase_its_exit_code():
         "input_unavailable:no_function": "handed_back",
         "write_unavailable": "handed_back",
         "judge:cannot_tell": "handed_back",
-        "judge:flag_refused:BOUNDARY_1": "handed_back",
+        "judge:invalid:answer:0": "handed_back",
         "detective:unparsed": "handed_back",
         "audit:no_decision": "handed_back",
         "invalid:kind_out_of_stage": "handed_back",

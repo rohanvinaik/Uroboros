@@ -56,8 +56,8 @@ def shown(chat: FakeChat, index: int = 0) -> dict:
 
 
 def answers(*items) -> str:
-    """The judgment seat's reply: one answer for each item of the stop, by index (``{"supply": {...}}``, ``{"freedom":
-    <note>}`` or ``{"cannot_tell": None}``)."""
+    """The judgment seat's reply: one answer for each item of the stop, by index (``{"supply": {...}}`` or
+    ``{"cannot_tell": None}``)."""
     return json.dumps({"answers": {str(i): item for i, item in enumerate(items)}})
 
 

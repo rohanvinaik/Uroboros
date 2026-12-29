@@ -14,8 +14,6 @@
 #   supply        values for the function's parameters, typed to its signature (an untyped parameter takes any JSON value),
 #                 with the pooled values beside each type; the HARNESS writes the call syntax (decisions.render_call_args), so
 #                 a value arrives only as data, and puts each on the command Detective named next as an --input;
-#   freedom       only where the item carries the mutants it came from (a boundary or an internal condition): the mutants are
-#                 equivalent, with the reason; the harness flags exactly that item's mutants (`detective flag`);
 #   cannot_tell   null: handed back, and never asked again for that item.
 # A sample or author ask has no items and takes one answer, under "0".
 #
@@ -25,13 +23,13 @@
 # carries (a workaround of its own) stays. No context window is declared here: the seat shares the model's, which the
 # write call already loaded.
 #
-# The warrant is DOWNSTREAM: each supplied input is judged by what Detective observes it do, and a freedom by Detective's
-# own flag record; a wrong value pins nothing and costs one measurement, never a wrong record.
+# The warrant is DOWNSTREAM: each supplied input is judged by what Detective observes it do; a wrong value pins nothing and
+# costs one measurement, never a wrong record.
 
 id = "daemon-judge"
-label = "Daemon: judge what Detective stops for, as values, a freedom or cannot-tell"
+label = "Daemon: judge what Detective stops for, as values or cannot-tell"
 category = "correctness"
-warrant = "downstream measurement: the kill or coverage each rendered input produces under Detective's next converge, and Detective's own record of each flag; never trusted for its content"
+warrant = "downstream measurement: the kill or coverage each rendered input produces under Detective's next converge; never trusted for its content"
 discharge = "downstream"
 hand_back = "domain_value"
 render = "none"

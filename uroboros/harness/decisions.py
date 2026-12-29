@@ -1157,9 +1157,6 @@ def detective_move(decision, stage, has_params, abstained):
     return _converge_move(decision, step, kind, has_params, abstained)
 
 
-FREEDOM_KINDS = ("boundary", "internal")
-
-
 def judgment_form(kind, items, params, types):
     """The JSON schema a judgment reply is held to while the model writes it (pure).
 
@@ -1169,14 +1166,11 @@ def judgment_form(kind, items, params, types):
     params: the function's parameter names, a non-empty list of distinct str. types: a dict giving each param's JSON
     schema (a dict).
 
-    Each answer is {"anyOf": [SUPPLY, FREEDOM, CANNOT]}, FREEDOM only for an item of a FREEDOM_KINDS ask whose "mutants"
-    is a non-empty list:
+    Each answer is {"anyOf": [SUPPLY, CANNOT]}:
       SUPPLY  = {"type": "object",
                  "properties": {"supply": {"type": "object", "properties": {p: types[p] for each p in params},
                                            "required": params, "additionalProperties": False}},
                  "required": ["supply"], "additionalProperties": False}
-      FREEDOM = {"type": "object", "properties": {"freedom": {"type": "string", "minLength": 1}},
-                 "required": ["freedom"], "additionalProperties": False}
       CANNOT  = {"type": "object", "properties": {"cannot_tell": {"type": "null"}},
                  "required": ["cannot_tell"], "additionalProperties": False}
     Returns {"type": "object",
@@ -1186,7 +1180,6 @@ def judgment_form(kind, items, params, types):
     Returns "invalid" when:
       - kind is not in SUPPLY_KINDS;
       - items is not a list of dicts, or is non-empty for sample or author, or empty for lines, boundary or internal;
-      - for a FREEDOM_KINDS ask, an item holds "mutants" that is not a list of dicts each with a non-empty str "id";
       - params is not a non-empty list of distinct str;
       - types lacks a param, or gives one a schema that is not a dict.
     """
@@ -1198,10 +1191,6 @@ def judgment_form(kind, items, params, types):
         if items:
             return "invalid"
     elif not items:
-        return "invalid"
-    if kind in FREEDOM_KINDS and any(
-        "mutants" in item and not (isinstance(item["mutants"], list) and all(isinstance(m, dict) and isinstance(m.get("id"), str) and m["id"] != "" for m in item["mutants"])) for item in items
-    ):
         return "invalid"
     if not isinstance(params, list) or not params or not all(isinstance(p, str) for p in params) or len(set(params)) != len(params):
         return "invalid"
@@ -1223,26 +1212,14 @@ def judgment_form(kind, items, params, types):
                 },
                 "required": ["supply"],
                 "additionalProperties": False,
-            }
-        ]
-        # a freedom is recorded on mutants, so it is offered only where the ask names them
-        if kind in FREEDOM_KINDS and isinstance(items[index].get("mutants"), list) and items[index]["mutants"]:
-            branches.append(
-                {
-                    "type": "object",
-                    "properties": {"freedom": {"type": "string", "minLength": 1}},
-                    "required": ["freedom"],
-                    "additionalProperties": False,
-                }
-            )
-        branches.append(
+            },
             {
                 "type": "object",
                 "properties": {"cannot_tell": {"type": "null"}},
                 "required": ["cannot_tell"],
                 "additionalProperties": False,
-            }
-        )
+            },
+        ]
         answers[str(index)] = {"anyOf": branches}
     return {
         "type": "object",
@@ -1265,22 +1242,19 @@ def judgment_dispatch(reply, kind, items, params):
     reply: the model's reply, already held to judgment_form while it was written. kind, items and params: as
     judgment_form takes them.
     Returns {"inputs": [{"item": i, "values": <the supply dict>}, ...],
-             "flags": [{"item": i, "ids": [each of the item's mutants' "id", in order], "note": <the note>}, ...],
              "abstained": [i, ...]}, each list in item order, with i an int; or a code, checked in this order:
       "invalid:params": params is not a non-empty list of distinct str;
       "invalid:stop": kind or items is not as judgment_form takes them;
       "invalid:shape": reply is not a dict with exactly one key, "answers", mapping exactly the expected keys;
       then, for each item in order:
-      "invalid:answer:<i>": the answer is not a dict with exactly one key among "supply", "freedom", "cannot_tell";
+      "invalid:answer:<i>": the answer is not a dict with exactly one key among "supply" and "cannot_tell";
       "invalid:supply_keys:<i>": a supply that is not a dict whose keys are exactly params;
-      "invalid:freedom_unavailable:<i>": a freedom for an item that judgment_form offers none;
-      "invalid:freedom_note:<i>": a freedom whose note is not a non-empty str;
       "invalid:cannot_tell:<i>": a cannot_tell whose value is not None.
     """
     if not isinstance(params, list) or not params or not all(isinstance(p, str) for p in params) or len(set(params)) != len(params):
         return "invalid:params"
-    # the form is the one statement of what the ask takes and of which items offer a freedom; the stub types only
-    # satisfy its last check, since params are already known good and the dispatch has no types of its own
+    # the form is the one statement of what the ask takes; the stub types only satisfy its last check, since params
+    # are already known good and the dispatch has no types of its own
     form = judgment_form(kind, items, params, {p: {} for p in params})
     if form == "invalid":
         return "invalid:stop"
@@ -1289,28 +1263,21 @@ def judgment_dispatch(reply, kind, items, params):
         return "invalid:shape"
 
     inputs = []
-    flags = []
     abstained = []
     for i, key in enumerate(expected):
         answer = reply["answers"][key]
-        if not isinstance(answer, dict) or len(answer) != 1 or next(iter(answer)) not in ("supply", "freedom", "cannot_tell"):
+        if not isinstance(answer, dict) or len(answer) != 1 or next(iter(answer)) not in ("supply", "cannot_tell"):
             return f"invalid:answer:{i}"
         which, value = next(iter(answer.items()))
         if which == "supply":
             if not isinstance(value, dict) or set(value) != set(params):
                 return f"invalid:supply_keys:{i}"
             inputs.append({"item": i, "values": value})
-        elif which == "freedom":
-            if not any("freedom" in branch["properties"] for branch in expected[key]["anyOf"]):
-                return f"invalid:freedom_unavailable:{i}"
-            if not isinstance(value, str) or not value:
-                return f"invalid:freedom_note:{i}"
-            flags.append({"item": i, "ids": [mutant["id"] for mutant in items[i]["mutants"]], "note": value})
         else:
             if value is not None:
                 return f"invalid:cannot_tell:{i}"
             abstained.append(i)
-    return {"inputs": inputs, "flags": flags, "abstained": abstained}
+    return {"inputs": inputs, "abstained": abstained}
 
 
 def expand_ast_template(template, selection, subtrees=None):
@@ -1623,8 +1590,9 @@ def abstained_keys(kind: str, items: list, indices: list) -> list | str:
     return "invalid" if "invalid" in keys else keys
 
 
+# pending integration: slice 5's fence authoring is its intended consumer; this argv has no --fence, so it is revisited there.
 def flag_argv(target: str, mutant_id: str, note: str, root: str) -> list | str:
-    """The command that flags one of an ask's mutants as equivalent (pure): ``["flag", <target>, <mutant id>, "--note",
+    """The command that flags one mutant as equivalent (pure): ``["flag", <target>, <mutant id>, "--note",
     <note>, "--json", "--project-root", <root>]``, built by the harness from Detective's own record and never from the
     model's text (``daemon_argv`` is not widened to ``flag``). Code: ``invalid`` (any of the four is not a non-empty
     str)."""

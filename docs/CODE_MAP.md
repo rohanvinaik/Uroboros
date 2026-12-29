@@ -442,7 +442,7 @@ meantime.
     medium/low RETIRE verdicts. Do not use their green status as evidence the code is wanted.
 14. **Build SSL step S5.** An audit on withheld cases, admit, and replay of the whole population is absent end to end.
     Learned rules (`learning.retain`), model confirmations and the B4 write-back each need it.
-15. **Remove the three places UNKNOWN becomes ZERO** (the model-supplied `freedom` flag; the fenceless-contract
+15. **Remove the three places UNKNOWN becomes ZERO** (the model-supplied `freedom` flag, removed in slice 4 Task U1; the fenceless-contract
     refusal; single-reading model confirmation), keeping the incomplete candidate with its open coordinates.
 16. **Collapse four drivers to one loop** (`line`, `interface_build`, `project`, `module_project`); the space is a
     parameter.
@@ -516,8 +516,8 @@ Of the 71 modules earlier called "unknown": **47 KEEP (14,686 lines), 11 RE-DO (
    population) has no counterpart: `grep -i "withheld\|held.out\|holdout" uroboros/` finds nothing. Learned rules are
    retained on one resolved observation; a model's reading is accepted without a withheld audit. This is the largest
    gap between the cycle and the code.
-2. **UNKNOWN becomes ZERO in three places.** (a) `daemon.judged`: a model's "freedom" answer flags mutants equivalent
-   in Detective (`daemon.py:223`), no audit, no teacher. (b) `contract_verdict`/`authoring.finalize` refuse a
+2. **UNKNOWN becomes ZERO in three places.** (a) `daemon.judged`: a model's "freedom" answer flagged mutants equivalent
+   in Detective (`daemon.py:223`), no audit, no teacher (retired in slice 4 Task U1). (b) `contract_verdict`/`authoring.finalize` refuse a
    fenceless contract (`missing_negative`) where SSL keeps the incomplete candidate and its open coordinates. (c)
    `project_review` and the model-confirmation seats accept a model's single reading as the confirmation.
 3. **The loop does not close and κ does not re-flow.** The contract freezes before converge; answers are applied in
@@ -574,7 +574,7 @@ Passing is not evidence the code is wanted. Under the rule "a test pinning wrong
 | `tests/test_uroboros.py`, 7 `…drive…_synth.py`, `…launch…_synth.py` | legacy crawler | **delete** |
 | `tests/test_brief.py` (431) | the retired reader | **delete**; `test_semantics_parity.py`, `test_semantics_registers.py` lose their oracle and need rewriting against the semantic contract |
 | `test_project_formula`, `_fragment`, `_guard_construction`, `_operand_form`, `_expression`, `_branch_experiment`, `_signature_repair`, `_hard_expressivity`, `_draft_expression`; `test_inquiry_definition`, `test_harvest`, `test_source_diagnostics`, `test_receiver_test_repair_evidence`, `test_state_repair_guidance` | the RETIRE modules above (2,027 lines) | **delete** if Rohan confirms the medium/low RETIRE verdicts |
-| `tests/test_judgment_provenance.py`, the `judgment_form`/`judgment_dispatch` tests in `test_harness_phase_decisions.py` and `test_harness_detective_phase.py`, the `flag` replay in `detective_replay.py` | the model-supplied freedom → flag path | **delete** (UNKNOWN→ZERO, finding 2a) |
+| the freedom pins: `test_actual_play_logs_fresh_call_identities_and_binds_every_freedom` and `test_detective_refusal_keeps_provenance_and_does_not_resume` (`tests/test_judgment_provenance.py`), `test_a_freedom_flags_a_mutant_by_a_command_the_harness_builds_whole` (`tests/test_harness_phase_decisions.py`), the `freedom` reply text in `detective_replay.py` | the model-supplied freedom → flag path | **freedom pins deleted** in slice 4 Task U1 (UNKNOWN→ZERO, finding 2a); the files and their other tests are kept |
 | `tests/test_harness.py:1362, 1365, 1433, 2047` | `missing_negative` refusal of a fenceless contract | **rewrite** when the incomplete candidate is kept (B4) |
 | `tests/test_residual.py`, `test_dof.py`; `test_answer.py:223-237` | the `OUTPUT_` id-prefix as the sign; raw diff text as meaning | **rewrite** with ids that carry no prefix and a lower-supplied sign |
 | `tests/test_teaching.py:318` | membership in the static `contract.WESKER` | **rewrite** |

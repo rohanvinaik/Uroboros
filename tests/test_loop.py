@@ -443,6 +443,7 @@ def test_the_completeness_map_counts_what_each_kind_of_test_pins_from_detectives
         "pinned_by_derived": 0,
         "pinned_by_detective": 5,
         "residual": {"killable": 0, "candidate_equivalent": 3, "crash_only": 2},
+        "completion_state": None,
         "open_questions": 2,
     }
     by_derived = {"function_basis": {"admitted": [
@@ -456,6 +457,18 @@ def test_the_completeness_map_counts_what_each_kind_of_test_pins_from_detectives
 
 def test_a_function_never_measured_has_every_count_unknown():
     assert line.completeness(None, None, "tests/test_x.py", set(), 1) == dict.fromkeys(line.COMPLETENESS_KEYS[:-1]) | {"open_questions": 1}
+
+
+def test_a_candidate_equivalent_only_converge_is_unknown_not_complete():
+    """Detective's three-valued verdict reaches the line as the function's completion_state. A converge whose only
+    survivor is candidate-equivalent is "unknown" (its residual keeps the class), never "complete"; a converge that
+    carries no verdict reads None."""
+    state = {"killable": [], "candidate_equivalent": ["OUTPUT_e"], "proven_equivalent": [], "crash_only": [], "history_dependent": [], "step_budget_divergent": []}
+    converge = {"total_mutants": 9, "decision": {"state": state}, "completion_state": "unknown"}
+    got = line.completeness(None, converge, "tests/test_x.py", set(), 0)
+    assert (got["completion_state"], got["residual"]["candidate_equivalent"], got["residual"]["killable"]) == ("unknown", 1, 0)
+    assert line.completeness(None, {**converge, "completion_state": "complete"}, "tests/test_x.py", set(), 0)["completion_state"] == "complete"
+    assert line.completeness(None, {k: v for k, v in converge.items() if k != "completion_state"}, "tests/test_x.py", set(), 0)["completion_state"] is None
 
 
 def test_open_questions_are_the_asks_a_junction_left_and_the_derived_tests_awaiting_confirmation():
@@ -702,7 +715,7 @@ def test_a_contradiction_is_reissued_with_its_witness_and_the_computed_test_need
     final = out / "round_01" / "contract.json"
     assert json.loads(final.read_text())["body"][0]["intent_test"]["derived"] == [DERIVED]
     assert (got["outcome"], got["admission"], admitted) == ("done", {"outcome": "checked"}, [(out / "round_01", None, WRITER)])
-    assert got["completeness"] == {"clamp": {"behaviours": 40, "pinned_by_intent": 32, "pinned_by_derived": 0, "pinned_by_detective": 5, "residual": {"killable": 0, "candidate_equivalent": 3, "crash_only": 2}, "open_questions": 0}}
+    assert got["completeness"] == {"clamp": {"behaviours": 40, "pinned_by_intent": 32, "pinned_by_derived": 0, "pinned_by_detective": 5, "residual": {"killable": 0, "candidate_equivalent": 3, "crash_only": 2}, "completion_state": None, "open_questions": 0}}
     rows = [jsonl(out / f"round_{i:02d}" / "calibration.jsonl") for i in (0, 1)]
     assert [(r["route"], r["ending"], r["correct"]) for [r] in rows] == [("handback", "intent:contradicts", False), ("done", "converge:settled", True)]
     assert json.loads((out / "line.json").read_text()) == got
