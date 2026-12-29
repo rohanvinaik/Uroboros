@@ -1,11 +1,11 @@
 # Uroboros dataflow
 
-Made 2026-12-28, read-only against the code (nothing in `uroboros/` was changed). It makes "what Uroboros does and
+Made 2026-12-28 and refreshed 2026-12-29 at HEAD `1c7d9041` (slices 3 and 4), read-only against the code (nothing in `uroboros/` was changed). It makes "what Uroboros does and
 what flows where" a fact traced with three tools, per `project-composition.md`:
 
 - **Serena** `find_referencing_symbols` for the real reference graph (the file:line facts below).
 - **aider-map** (PageRank symbol map) and an `ast` import-graph count for module reachability.
-- **Apache Hamilton** for the DAG model: `docs/dataflow/uroboros_dataflow.py` (31 nodes; validated with
+- **Apache Hamilton** for the DAG model: `docs/dataflow/uroboros_dataflow.py` (32 nodes; validated with
   `driver.Builder().with_modules(...).build()`), with `uroboros_dataflow.dot` and `.svg` beside it.
 
 The Hamilton module is a *model of the wiring* (stub bodies; each node's `source` tag is the traced producer). It is
@@ -57,10 +57,11 @@ Externals (4): `brief_text`, `learning_budget`, `repair_memory` (prior-round led
 | teacher_questions | stage | answer.py:148 `questions` (sort at 169) |
 | learning_json, questions_json, line_json, checked_code | output | contract.py:3895; line.py:1897; line.py:1912; admission |
 | admission_receipt, revised_contract | stage | admission.admit; answer.apply_answers |
-| pending_sigma_reading, pending_dof, pending_regions | pending | sigma.reading; dof.classify; regions.diagnose |
+| pending_sigma_reading, pending_dof, pending_regions | pending | sigma.py:320 `reading` (via `_sigma_gate`:305); dof.classify; regions.diagnose |
+| pending_flag_argv | pending | decisions.py:1594 `flag_argv` |
 
 Hamilton's check of the model: terminals (no consumer) are exactly `checked_code`, `learning_json`, `line_json`,
-`revised_contract` (the hand-off to the next run) and the three `pending_*` nodes. Nothing else dangles.
+`revised_contract` (the hand-off to the next run) and the four `pending_*` nodes. Nothing else dangles.
 
 ## (c) Orphans and unwired code
 
@@ -78,6 +79,24 @@ Counted with an `ast` import graph (importers per module) and confirmed with Ser
   contract.py:4396).
 - **Single-importer chains are layered, not orphaned** (for example `taste_run` from `line`, `project_*` from
   `module_project`).
+
+### Slice 3 and slice 4 state (2026-12-29, HEAD `1c7d9041`)
+
+- **Slice 3, wired.** `sigma._count` (sigma.py:190) adds `:bounded_cover` to the ending when Detective's payload has
+  `cover_exactness == "bounded"`; it is called from `_followed` (221, 227), reached by `measure` (257), which
+  `contract.play` calls (contract.py:3934) for `budget.route` and `program_sigma`.
+- **Slice 3, pending (A2, intended).** `sigma._sigma_gate(cover_standing, has_count, cover_exactness)` (305) reads
+  `cover_exactness` (`full_matrix` only when exact, else `bounded_cover`). Its only caller is `sigma.reading` (320),
+  whose only consumer is `tests/test_sigma_reading.py`. It stays pending until slice 3's U2 / A2 wiring.
+- **Slice 4 (U1).** `line.completeness` (line.py:1096) carries `completion_state` (line.py:1066 keys, 1124 read) from
+  the final converge payload: **report only**. No other module reads it. `admission.admit` gates on certificate
+  `standing == "complete"` (admission.py:425). `completeness` reaches the outcome only through `open_questions` and the
+  fences (line.py:1899: questions, else admit).
+- **Retired.** The model-supplied `freedom` path is gone from the code (no `freedom` symbol in `uroboros/`;
+  judgment offers carry supply / cannot_tell).
+- **Orphan, kept.** `decisions.flag_argv` (decisions.py:1594) has no caller, in production or tests, since U1 removed its
+  only user. Pending integration: slice 5's fence write-back (`answer.apply_answers` still returns `unanswered` for
+  any fence, answer.py:456).
 
 ## (d) Key values, producers and consumers (Serena-traced)
 

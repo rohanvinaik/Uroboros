@@ -1,7 +1,7 @@
 """Uroboros core line/selection dataflow, as an Apache Hamilton module (docs/DATAFLOW.md).
 
 This is a MODEL of the code, not the code: function name = the value produced, parameters = the values consumed.
-Each node's ``source`` tag is the real producer (file:symbol, traced with Serena 2026-12-28); the body is a stub
+Each node's ``source`` tag is the real producer (file:symbol, traced 2026-12-28, refreshed 2026-12-29 at HEAD 1c7d9041 / slice 4); the body is a stub
 (``...``-style returns) because only the wiring is the fact. Nothing here imports Uroboros.
 
 Validate and draw (from this directory):
@@ -9,8 +9,8 @@ Validate and draw (from this directory):
         d = driver.Builder().with_modules(m).build(); d.display_all_functions('dag', orient='LR')"
 
 Roles (tag ``role``): input | stage | value | output.  An ``output`` is a terminal artifact written to disk.
-A non-output node with no consumer would be an orphan; ``orphan_probe`` lists none by construction, and the two
-``pending_*`` nodes are the PENDING-INTEGRATION values (built, consumed only by tests) -- they are declared as
+A non-output node with no consumer would be an orphan; ``orphan_probe`` lists none by construction, and the ``pending_*``
+nodes are the PENDING-INTEGRATION values (built, consumed only by tests) -- they are declared as
 terminal ``pending`` nodes so the graph shows them dangling.
 
 The two selection paths and the sigma-vs-coverage split are the point: see ``sel_*`` nodes.
@@ -43,7 +43,7 @@ def confirmed_contract(contract_form: dict) -> dict:
 
 
 # ── 2. the line: per open function, one play ─────────────────────────────────────────────────────────────────────
-@tag(role="value", source="sigma.py:249 measure -> Detective converge --json; contract.py:3933")
+@tag(role="value", source="sigma.py:257 measure -> _converged -> _followed -> _count:190 (adds :bounded_cover when payload cover_exactness == bounded; slice 3); contract.py:3934")
 def sigma_reference(confirmed_contract: dict) -> dict:
     """sigma of the function's REFERENCE (its premises), measured on teaching examples. Not a selection."""
     return {"sigma": 0, "regime": "teaching"}
@@ -109,7 +109,7 @@ def negative_survivors(two_sign_residual: dict) -> dict:
     return {}
 
 
-@tag(role="value", source="line.py:1137 completeness_map; line.py:1126 open_questions")
+@tag(role="value", source="line.py:1096 completeness (completeness_map:1140). Carries completion_state (line.py:1124, Detective's three-valued verdict from the final converge payload): REPORT-ONLY, no gate reads it. open_questions (line.py:1899) picks the questions outcome")
 def completeness(junction_records: dict, converge_payload: dict) -> dict:
     return {"open_questions": 0}
 
@@ -138,7 +138,7 @@ def questions_json(teacher_questions: dict) -> dict:
     return teacher_questions
 
 
-@tag(role="stage", source="admission.py admit (line.py:1903)")
+@tag(role="stage", source="admission.py admit (line.py:1903). Gates on certificate standing == complete (admission.py:425), NOT on completion_state; the completeness edge is the outcome switch at line.py:1899 (open_questions/fences -> questions, else admit)")
 def admission_receipt(converge_payload: dict, completeness: dict, negative_survivors: dict) -> dict:
     return {"outcome": "checked"}
 
@@ -161,7 +161,7 @@ def revised_contract(questions_json: dict, confirmed_contract: dict, teacher_ans
 
 
 # ── 6. PENDING INTEGRATION: built, no production consumer (tests only) ───────────────────────────────────────────
-@tag(role="pending", source="sigma.py:307 reading -> SigmaReading (sigma_hat, unproven); BUILD.md A2")
+@tag(role="pending", source="sigma.py:320 reading -> SigmaReading (sigma_hat, unproven), via _sigma_gate:305(cover_standing, has_count, cover_exactness); tests only (tests/test_sigma_reading.py); BUILD.md A2, intended pending (slice 3 U2)")
 def pending_sigma_reading(converge_payload: dict, two_sign_residual: dict) -> dict:
     return {"sigma_hat": 0, "unproven": 0}
 
@@ -174,3 +174,8 @@ def pending_dof(converge_payload: dict, two_sign_residual: dict) -> dict:
 @tag(role="pending", source="regions.py diagnose/decomposition (BUILD.md A4)")
 def pending_regions(converge_payload: dict, two_sign_residual: dict) -> dict:
     return {}
+
+
+@tag(role="pending", source="decisions.py:1594 flag_argv(target, mutant_id, note, root): no caller at all (not even tests) since slice 4 / Task U1 retired the model freedom path (no 'freedom' symbol remains in uroboros/). Kept deliberately; its intended consumer is slice 5's fence write-back (answer.apply_answers fences, BUILD.md B4)")
+def pending_flag_argv(confirmed_contract: dict) -> list:
+    return []

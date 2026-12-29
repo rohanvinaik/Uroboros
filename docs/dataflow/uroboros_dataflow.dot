@@ -1,85 +1,87 @@
-digraph uroboros {
-rankdir=LR; node [shape=box,style=filled,fontsize=10];
-"admission_receipt" [fillcolor=white];
-"certificates" [fillcolor=lightyellow];
-"checked_code" [fillcolor=lightgreen];
-"completeness" [fillcolor=lightyellow];
-"confirmed_contract" [fillcolor=white];
-"contract_form" [fillcolor=white];
-"converge_payload" [fillcolor=white];
-"framed_brief" [fillcolor=white];
-"judged_choice" [fillcolor=white];
-"junction_records" [fillcolor=white];
-"learning_json" [fillcolor=lightgreen];
-"learning_memory" [fillcolor=lightyellow];
-"line_json" [fillcolor=lightgreen];
-"negative_survivors" [fillcolor=lightyellow];
-"pending_dof" [fillcolor=orange];
-"pending_regions" [fillcolor=orange];
-"pending_sigma_reading" [fillcolor=orange];
-"questions_json" [fillcolor=lightgreen];
-"revised_contract" [fillcolor=white];
-"route_decision" [fillcolor=white];
-"sel_cover_sigma" [fillcolor=lightyellow];
-"sel_coverage_proxy" [fillcolor=lightyellow];
-"selection_plan" [fillcolor=white];
-"sigma_reference" [fillcolor=lightyellow];
-"teacher_questions" [fillcolor=white];
-"two_sign_residual" [fillcolor=white];
-"writer_reply" [fillcolor=white];
-"brief_text" [fillcolor=lightgrey];
-"teacher_answers" [fillcolor=lightgrey];
-"learning_budget" [fillcolor=lightgrey];
-"repair_memory" [fillcolor=lightgrey];
-"completeness" -> "admission_receipt";
-"converge_payload" -> "admission_receipt";
-"negative_survivors" -> "admission_receipt";
-"converge_payload" -> "certificates";
-"admission_receipt" -> "checked_code";
-"converge_payload" -> "completeness";
-"junction_records" -> "completeness";
-"contract_form" -> "confirmed_contract";
-"framed_brief" -> "contract_form";
-"writer_reply" -> "converge_payload";
-"brief_text" -> "framed_brief";
-"confirmed_contract" -> "judged_choice";
-"sel_cover_sigma" -> "judged_choice";
-"converge_payload" -> "junction_records";
-"judged_choice" -> "learning_json";
-"sel_cover_sigma" -> "learning_json";
-"selection_plan" -> "learning_json";
-"judged_choice" -> "learning_memory";
-"admission_receipt" -> "line_json";
-"completeness" -> "line_json";
-"learning_memory" -> "line_json";
-"questions_json" -> "line_json";
-"two_sign_residual" -> "negative_survivors";
-"converge_payload" -> "pending_dof";
-"two_sign_residual" -> "pending_dof";
-"converge_payload" -> "pending_regions";
-"two_sign_residual" -> "pending_regions";
-"converge_payload" -> "pending_sigma_reading";
-"two_sign_residual" -> "pending_sigma_reading";
-"teacher_questions" -> "questions_json";
-"confirmed_contract" -> "revised_contract";
-"questions_json" -> "revised_contract";
-"teacher_answers" -> "revised_contract";
-"sigma_reference" -> "route_decision";
-"selection_plan" -> "sel_cover_sigma";
-"junction_records" -> "sel_coverage_proxy";
-"confirmed_contract" -> "selection_plan";
-"learning_budget" -> "selection_plan";
-"repair_memory" -> "selection_plan";
-"confirmed_contract" -> "sigma_reference";
-"completeness" -> "teacher_questions";
-"confirmed_contract" -> "teacher_questions";
-"junction_records" -> "teacher_questions";
-"negative_survivors" -> "teacher_questions";
-"sel_coverage_proxy" -> "teacher_questions";
-"certificates" -> "two_sign_residual";
-"converge_payload" -> "two_sign_residual";
-"learning_memory" -> "writer_reply";
-"route_decision" -> "writer_reply";
-"selection_plan" -> "writer_reply";
-"sigma_reference" -> "writer_reply";
+// Dependency Graph
+digraph {
+	graph [compound=true concentrate=true rankdir=LR ranksep=0.4 style=filled]
+	node [fillcolor="#ffffff"]
+	teacher_questions [label=<<b>teacher_questions</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	sel_coverage_proxy [label=<<b>sel_coverage_proxy</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	judged_choice [label=<<b>judged_choice</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	contract_form [label=<<b>contract_form</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	learning_json [label=<<b>learning_json</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	selection_plan [label=<<b>selection_plan</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	learning_memory [label=<<b>learning_memory</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	pending_sigma_reading [label=<<b>pending_sigma_reading</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	line_json [label=<<b>line_json</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	questions_json [label=<<b>questions_json</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	admission_receipt [label=<<b>admission_receipt</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	completeness [label=<<b>completeness</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	pending_flag_argv [label=<<b>pending_flag_argv</b><br /><br /><i>list</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	writer_reply [label=<<b>writer_reply</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	checked_code [label=<<b>checked_code</b><br /><br /><i>str</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	junction_records [label=<<b>junction_records</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	negative_survivors [label=<<b>negative_survivors</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	revised_contract [label=<<b>revised_contract</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	confirmed_contract [label=<<b>confirmed_contract</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	pending_regions [label=<<b>pending_regions</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	converge_payload [label=<<b>converge_payload</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	pending_dof [label=<<b>pending_dof</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	sel_cover_sigma [label=<<b>sel_cover_sigma</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	sigma_reference [label=<<b>sigma_reference</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	framed_brief [label=<<b>framed_brief</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	two_sign_residual [label=<<b>two_sign_residual</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	route_decision [label=<<b>route_decision</b><br /><br /><i>str</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	certificates [label=<<b>certificates</b><br /><br /><i>dict</i>> fillcolor="#b4d8e4" fontname=Helvetica margin=0.15 shape=rectangle style="rounded,filled"]
+	confirmed_contract -> teacher_questions
+	junction_records -> teacher_questions
+	negative_survivors -> teacher_questions
+	sel_coverage_proxy -> teacher_questions
+	completeness -> teacher_questions
+	junction_records -> sel_coverage_proxy
+	sel_cover_sigma -> judged_choice
+	confirmed_contract -> judged_choice
+	framed_brief -> contract_form
+	selection_plan -> learning_json
+	sel_cover_sigma -> learning_json
+	judged_choice -> learning_json
+	confirmed_contract -> selection_plan
+	_selection_plan_inputs [label=<<table border="0"><tr><td>learning_budget</td><td>int</td></tr><tr><td>repair_memory</td><td>dict</td></tr></table>> fontname=Helvetica margin=0.15 shape=rectangle style="filled,dashed"]
+	_selection_plan_inputs -> selection_plan
+	judged_choice -> learning_memory
+	converge_payload -> pending_sigma_reading
+	two_sign_residual -> pending_sigma_reading
+	admission_receipt -> line_json
+	questions_json -> line_json
+	learning_memory -> line_json
+	completeness -> line_json
+	teacher_questions -> questions_json
+	converge_payload -> admission_receipt
+	completeness -> admission_receipt
+	negative_survivors -> admission_receipt
+	junction_records -> completeness
+	converge_payload -> completeness
+	confirmed_contract -> pending_flag_argv
+	selection_plan -> writer_reply
+	learning_memory -> writer_reply
+	route_decision -> writer_reply
+	sigma_reference -> writer_reply
+	admission_receipt -> checked_code
+	converge_payload -> junction_records
+	two_sign_residual -> negative_survivors
+	questions_json -> revised_contract
+	confirmed_contract -> revised_contract
+	_revised_contract_inputs [label=<<table border="0"><tr><td>teacher_answers</td><td>dict</td></tr></table>> fontname=Helvetica margin=0.15 shape=rectangle style="filled,dashed"]
+	_revised_contract_inputs -> revised_contract
+	contract_form -> confirmed_contract
+	converge_payload -> pending_regions
+	two_sign_residual -> pending_regions
+	writer_reply -> converge_payload
+	converge_payload -> pending_dof
+	two_sign_residual -> pending_dof
+	selection_plan -> sel_cover_sigma
+	confirmed_contract -> sigma_reference
+	_framed_brief_inputs [label=<<table border="0"><tr><td>brief_text</td><td>str</td></tr></table>> fontname=Helvetica margin=0.15 shape=rectangle style="filled,dashed"]
+	_framed_brief_inputs -> framed_brief
+	converge_payload -> two_sign_residual
+	certificates -> two_sign_residual
+	sigma_reference -> route_decision
+	converge_payload -> certificates
 }
