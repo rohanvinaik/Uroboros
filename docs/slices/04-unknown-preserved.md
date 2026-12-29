@@ -7,6 +7,16 @@ model's `freedom` answer, and Uroboros's refusal of a fenceless contract. It doe
 legitimately *resolves* unknown — the audit-on-withheld-cases — which is slice 5 (Rohan, 2026-12-29: point 5 moved to
 slice 5). Grounded 2026-12-29 by a read-only trace; file:lines are HEAD then, confirm before editing.
 
+**Re-scope (2026-12-29, after the build).** Slice 4 delivered **Task D** (Detective's three-valued completion,
+report-only; Detective `d14b3ef`) with a **calm-banner amendment** (the common-case `unknown` headline reads
+residue-first behind a neutral `◦`, not the alarming `? UNKNOWN`; display-only, no logic/gate change), and **Task U1**
+(retire the model-`freedom` flag; Uroboros `1c7d9041`). **Task U2 (the fenceless-contract refusal) moved to slice 5**
+— it cannot be a report-only demotion and needs the μ⁻ write-back loop plus the measured-empty call Rohan deferred
+(see the MOVED note on Task U2 and `docs/rulings.md` 2026-12-29). Gap-2's third Uroboros collapse — "accepts a single
+model reading as confirmation" — was never in this spec and is likewise slice 5's confirmation-audit. So slice 4 = the
+two unknown-collapses fixable WITHOUT the audit machinery; the two that need the place unknown is legitimately RESOLVED
+are slice 5.
+
 ## Thesis basis — SSL "unknown is never zero"; Significance Weighting §13
 
 - The admissible space's measure is `σ = log₂(admissible-space size)`; `0` is a *substantive* conclusion
@@ -87,8 +97,10 @@ triggered here.
   `converge.py:2953` that the honest three-valued verdict is `completion_state`, whose unknown resolves via slice 5).
 - **D4. The banner (the reporting surface).** `cli._completeness_verdict` (`cli.py:2087-2130`) already names candidate-
   equivalents but frames them as a ✓ positive. Reframe a `completion_state == "unknown"` run as an explicit
-  **unknown/unproven** headline (not ✓ COMPLETE): e.g. "? UNKNOWN — every killable mutant killed and line-complete,
-  but N candidate-equivalent survivor(s) unproven (no distinguishing input found)". `"complete"` keeps ✓;
+  **unknown/unproven** headline (not ✓ COMPLETE), reframed calmly (amended 2026-12-29): residue-first behind a
+  neutral `◦`, e.g. verdict `"◦ N candidate-equivalent survivor(s) unproven (no distinguishing input found); every
+  killable mutant killed and line-complete — [residual clauses]"` and FINAL line `"◦ N candidate-equivalent unproven
+  (operator universe · every killable killed) · …"`. `"complete"` keeps ✓;
   `"incomplete"` keeps its gap text. This is reporting only — it does not change `result.complete` or the gate.
 - **D5. Tests.** The pin: `completion_state` (the converged decision) returns `"unknown"` for a candidate-equivalent-
   only survivor set, `"incomplete"` when a killable/unclassified/fence/divergent survivor remains, `"complete"`
@@ -132,7 +144,18 @@ STOP AND REPORT if `completion_state` is absent from the payload Task D emits (a
 leaves the daemon unable to make progress on a converge it previously resolved by flagging (then the unknown is
 simply carried forward — confirm that is the intended behavior, it is).
 
-## Task U2 — Uroboros: keep a fenceless contract as an incomplete candidate
+## Task U2 — MOVED TO SLICE 5 (Rohan, 2026-12-29)
+
+> **This task moved out of slice 4.** Keeping a fenceless contract as an incomplete candidate cannot be a report-only
+> demotion: admission has no field to distinguish incomplete-candidate from fenced (the only route to "renders and
+> plays" is `contract_verdict` returning `"ok"`, which erases the sole `missing_negative` signal, and
+> `uroboros-admission admit` bypasses the line's routing), applying a fence is unbuilt B4, and it conflicts with the
+> 2026-12-26 rulings scoping the fenceless/negative-channel resolution to the μ⁻ run + the write-back loop (with the
+> measured-empty-complete question deferred to Rohan). It lands in slice 5 with the loop-close and the audit. The U2
+> worker's stop-report surfaced the conflict; `docs/rulings.md` (2026-12-29) records the decision. The grounded gap
+> below is retained verbatim as slice 5's starting point.
+
+### (deferred to slice 5) the grounded gap — keep a fenceless contract as an incomplete candidate
 
 In `/Users/rohanvinaik/tools/Uroboros`, on `main`. Builds AFTER U1 — U2b touches `line.py` (the negative-survivor
 path) and so does U1b (`completeness()`), so they are NOT disjoint: sequence U1 → U2 (one writer per tree), or give
@@ -160,18 +183,19 @@ path cannot carry that distinction, that is a gap to report, not to paper over).
 ## Slice gate (lead)
 
 Each task's full suite is the gate; the `test_capture_run` folio-resume pre-existing failure is excepted. Sequence:
-**Task D** → **Task U1** → **Task U2** (U1 and U2 share `line.py`). **Task D**: full Detective suite green; the
-three-valued `completion_state` converged and pinned (candidate-equivalent-only → `"unknown"`); the banner prints the
-unknown headline; the report-only guarantee pinned — `result.complete`/`standing`/`functionally_complete`/`action` are
+**Task D** → **Task U1**. (Task U2 moved to slice 5 — see the re-scope note above.) **Task D**: full Detective suite
+green; the three-valued `completion_state` converged and pinned (candidate-equivalent-only → `"unknown"`); the banner
+prints the **calm** unknown headline (residue-first behind a neutral `◦`, amended 2026-12-29 — display-only, no gate
+change); the report-only guarantee pinned — `result.complete`/`standing`/`functionally_complete`/`action` are
 UNCHANGED for a candidate-equivalent-only run (`basis_action`/`has_open_obligations` NOT touched); governance count
-38→39 for the reflected `completion_state`; commit, push. **Task U1**: full Uroboros suite; the freedom
-(`verdict=equivalent`) path gone (schema offers no freedom branch) while the authored-fence path stays; the line
-surfaces `"unknown"` completeness; commit, push. **Task U2**: full Uroboros suite; a fenceless contract renders/plays
-and surfaces its missing fence as an open obligation, not a whole-contract refusal; commit, push. The lead verifies
-the live path: a real converge whose only survivors are candidate-equivalent is REPORTED `"unknown"` at the banner
-and reaches Uroboros's line as `"unknown"` completeness — while still admitting (admittable-modulo), since the gate is
-untouched this slice. The slice acceptance is the thesis end to end: a candidate-equivalent survivor is now VISIBLE as
-unknown everywhere it is reported (Detective's `completion_state`/banner, Uroboros's line), no model `freedom` answer
-collapses it to equivalent, and a contract with no fence is kept as an incomplete candidate rather than refused. What
-this slice deliberately does NOT do (the point-5 parallel): make the unknown gate-consequential — that needs the
-audit-on-withheld-cases, which with the confirmation bar is slice 5.
+stays **38** (the banner CONSUMES `completion_state`, so it is not reflected-only); commit, push. **Task U1**: full
+Uroboros suite; the freedom (`verdict=equivalent`) path gone (schema offers no freedom branch) while the authored-fence
+path stays; the line surfaces `"unknown"` completeness report-only; commit, push. The lead verifies the live path: a
+real converge whose only survivors are candidate-equivalent is REPORTED `"unknown"` at the banner and reaches
+Uroboros's line as `"unknown"` completeness — while still admitting (admittable-modulo), since the gate is untouched
+this slice. The slice acceptance is the two unknown-collapses fixable WITHOUT the audit machinery: a
+candidate-equivalent survivor is now VISIBLE as unknown everywhere it is reported (Detective's `completion_state`/
+banner, Uroboros's line), and no model `freedom` answer collapses it to equivalent. What this slice deliberately does
+NOT do: keep a fenceless contract as an incomplete candidate (Task U2), require an audit rather than a single model
+reading, or make the unknown gate-consequential — all three need the place unknown is legitimately RESOLVED (the
+audit-on-withheld-cases + the write-back loop), which is slice 5.

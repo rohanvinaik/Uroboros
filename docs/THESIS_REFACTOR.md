@@ -94,23 +94,39 @@ and in `docs/slices/02-cassette-contract.md` and `docs/rulings.md` (2026-12-28),
    read the sign, not an `OUTPUT_` prefix; `meaning` = `OUTPUT_OPERATORS[operator]`; the triage/B4 author from
    the sign). Finishes the operator seam correctly. **(done — pushed across all three.)**
 2. **The cassette contract** (inserted 2026-12-28) — the seam carries DECLARED shared-language values, not
-   `asdict`-reflection (COMMUNICATING_DETERMINISM §11). Foundational core, landing now: the witness crosses as the
+   `asdict`-reflection (COMMUNICATING_DETERMINISM §11). Foundational core *(done — Detective `8e2518c`, Uroboros
+   `8a04f5cf`)*: the witness crosses as the
    distinguishing fact (not key-names), and the `survivor_report` the measure crosses is a declared contract (emitted
    via an `asdict`-override), with the governance sweep's inability to verify that override recorded as a dated
    caveat. **Deferred to slice 6:** declaring every converge field (retiring `asdict(ConvergeResult)`) and re-rooting
    the governance sweep to verify it, plus the unread-field disposition that follows.
-3. **σ(R) and selection** — Detective computes the real certificate cost and orders questions by residual-cost
-   drop (not largest immediate gain); add static subsumption (Wesker's missing capability); Uroboros's line
-   selects through `learning_questions` (certificate cost), not `answer.py`'s immediate coverage.
-4. **Unknown preserved end to end** — Detective's completion becomes three-valued (unknown ≠ complete);
-   Uroboros stops collapsing unknown (retire the model-`freedom` flag; keep a fenceless contract as an
-   incomplete candidate rather than refusing it; require an audit rather than a single model reading).
+3. **σ(R): the exact certificate cost** *(done — Wesker `be9171f`, Detective `fba502a`, Uroboros `b0344f3e`; + a
+   2026-12-29 redundant-universe completion)* — Detective computes the exact minimum two-axis certificate cost (kills
+   + lines) over the honest universe (Wesker's static subsumption excludes dead obligations), replacing the greedy
+   count it crossed as `minimal_test_count`; Uroboros's live σ consumes it and its exactness standing. The Δσ
+   **selection** (ordering the *teacher* questions by residual-cost drop) is **binding (b)**, deferred to a later
+   slice — it needs a survivor→answer detection relation that does not exist yet; the selection is already realized on
+   the candidate-reply side (`learning_questions`). (Re-spec 2026-12-29, `docs/slices/03-sigma-and-selection.md`.)
+4. **Unknown preserved end to end** *(substantively done — Detective `d14b3ef`, Uroboros `1c7d9041`; calm-banner
+   amendment + a slice-3 redundant-universe completion landing in the closeout)* — Detective's completion becomes
+   three-valued (unknown ≠ complete), reported calmly in the banner (residue-first, display-only); Uroboros retires
+   the model-`freedom` flag, so a single model reading no longer flags a mutant equivalent with no audit. The other
+   two gap-2 collapses — keep a fenceless contract as an incomplete candidate, and require an audit rather than a
+   single model reading as confirmation — **moved to slice 5** (2026-12-29): both need the place unknown is RESOLVED
+   (the write-back loop + the audit), which slice 4 deliberately does not build.
 5. **The SSL cycle closed** — add the audit-on-withheld-cases step; close the loop (the contract is not frozen
-   before converge; the re-confirmed write-back lands); make κ re-flow as rules are learned.
+   before converge; the re-confirmed write-back lands); make κ re-flow as rules are learned. **Absorbs from slice 4**
+   (2026-12-29): keep a fenceless contract as an incomplete candidate (needs the μ⁻ write-back + the measured-empty
+   call deferred to "B2"), and require an audit rather than a single model reading as confirmation.
 6. **One loop + σ-core cleanup** — collapse the four Uroboros cycles to one whose admissible space varies; move
    Detective's style/refactor layers out of the σ core; retire the dead and scaffolding code; and complete the
    deferred cassette contract from slice 2 (declare the whole converge payload, re-root the governance sweep, dispose
-   the unread fields).
+   the unread fields). Also (deferred here by the 2026-12-29 trace): make the certificate covers **exact** everywhere
+   — audit's greedy `minimal` (`audit.py:1274`) → the exact cover, and converge's `redundant_tests` → the complement
+   of the exact certificate, closing the greedy-vs-exact minimal/redundant overlap (a test landing in both the exact
+   minimal and the greedy-complement redundant); and consolidate the honest-universe filter, now inline in four
+   `minimize`/`audit` sites, into one helper. (The honest *universe* itself was threaded everywhere in the slice-3
+   completion; only the greedy→exact *cover* axis remains.)
 
 ## Open rulings (surfaced by the maps)
 

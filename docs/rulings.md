@@ -593,3 +593,60 @@ so every stale row recomputes. Discipline going forward: any change to a cached 
 (the `engine_fingerprint` docstring already warns of this — Wesker 0.7.2 served fabricated failures past its own
 fix). The same class applies to Uroboros's `RUN/sigma.json` basis (deferred, Task U note 5): new runs compute fresh,
 so it is not blocking, but the basis should eventually carry a Detective revision.
+
+**The fresh trace (2026-12-29) confirmed the slice-3/4 wiring and found the dataflow artifacts stale.** A Serena +
+aider + Hamilton trace of all three repos at HEAD (`7164222`/`d14b3ef`/`1c7d9041`) confirmed: Wesker's
+`static_subsumed` is consumed by Detective's `exact_minimal_cover_2axis` (`converge.py:3167-3172`) — the orphan the
+dataflow method first caught is resolved; Detective's `completion_state` is read only by the two banner functions
+(`cli.py:2125,2389`), never by `complete`/`standing`/`certificate_standing`/`basis_action`/`has_open_obligations`/
+admission (the report-only guarantee holds, the UNKNOWN branch guarded by `result.complete and completion_state ==
+"unknown"`); Uroboros's `freedom` path is gone from the code, `line.completeness` carries `completion_state`
+report-only (admission gates on `cert["standing"]` at `admission.py:425`), and `flag_argv` is the one deliberately-
+kept orphan, pending slice 5's fence write-back. The trace also found the three `DATAFLOW.md`/Hamilton models now
+stale against slices 3–4 (Detective's still models deleted nodes `minimal_cover_1axis`/`coverage_by_test`/
+`redundant_tests_1axis` and lacks `cover_exactness`/`completion_state`; Wesker's denies the Detective reader of
+`static_subsumed`; Uroboros's predates slice 4). They are refreshed as slice 5's grounding step, not left as silent
+drift.
+
+**Slice-3 completion: the honest universe governs the redundant-test deletion proposals too (2026-12-29).** Rohan
+chose "Fix now." The trace found `redundant_2axis` (the deletion proposals) counts `static_subsumed` mutants as kill
+obligations while σ(R) (`exact_minimal_cover_2axis`) excludes them, so a subsumed-only test is not proposed for
+deletion though the cost ignores it. Per the 2026-12-29 "`static_subsumed` excluded from the kill obligations" ruling
+(general), `redundant_2axis` gains a `subsumed_ids` parameter threaded at its three sites (`converge.py:3165`, `:2744`,
+`audit.py:1266`); σ(R) was already correct, so only the deletion proposals change. The fix aligns the UNIVERSE (both
+honest), not the counts (redundant is a greedy proposal, σ(R) the exact minimum).
+
+**The common-case "unknown" banner reads calmly, residue-first — display-only (2026-12-29).** Rohan: "Calm the
+common-case framing." Slice 4 (Task D) made Detective headline every candidate-equivalent run `? UNKNOWN`; because an
+unproven leftover is the COMMON case (most functions carry one), that became the dominant headline — alarming, though
+it is the honest label and ships identically (display-only; gating is slice 5). The banner's `"unknown"` branch now
+leads with the residue behind a neutral `◦` glyph (the achievement, "every killable killed", in the parenthetical),
+dropping the alarm glyph while staying NOT `✓ COMPLETE`; the `"incomplete"` gap text stays starker, so the calm
+unknown is still distinct from a genuine gap. No `completion_state` logic, report-only guarantee, or gate change. The
+advisor caught that the first draft led with the achievement (the "reads as complete" drift); Rohan's own accepted
+example was residue-first, which is both the thesis and what he endorsed.
+
+**The fenceless-contract point moves to slice 5 (2026-12-29).** Rohan chose "Move to slice 5." Keeping a fenceless
+contract as an incomplete candidate cannot be a report-only slice-4 demotion: the admission path has no field to
+distinguish incomplete-candidate from fenced (the only route to "renders and plays" is `contract_verdict` returning
+`"ok"`, which erases the sole `missing_negative` signal, and `uroboros-admission admit` bypasses the line's routing),
+and applying a fence is unbuilt B4. It conflicts with the dated 2026-12-26 rulings, which scope the fenceless/negative-
+channel resolution to the μ⁻ run + the write-back loop (B2/B4) with the measured-empty-complete question deferred to
+Rohan. And a definitional tension: slice-4's unknown is the candidate-equivalent residue (a μ⁻ mutant no input
+distinguishes), whereas a fenceless contract's "unknown" is "no μ⁻ fence declared/run yet" — resolved only by the μ⁻
+loop. So the fenceless resolution lands in slice 5 with the loop-close and the audit; Rohan's dated rulings outrank the
+slice-4 gap-2 placement.
+
+**"Require an audit rather than a single model reading" is slice-5 work (2026-12-29).** Gap-2's third Uroboros item
+(the daemon "accepts a single model reading as confirmation") was never in the slice-4 spec; it is the confirmation-
+audit, which belongs to slice 5's audit-on-withheld-cases. So slice 4 = Detective Task D (three-valued completion,
+report-only) + Uroboros U1 (retire the model-`freedom` flag) — the two unknown-collapses fixable WITHOUT the audit
+machinery; the other two (fenceless-as-candidate, single-reading-confirmation) move to slice 5 because both need the
+place unknown is legitimately RESOLVED.
+
+**Run the three projects on local checkouts; fingerprint the cache on the code, not `__version__` (2026-12-29).**
+Rohan: "have them all run on local checkouts/code, not a specific commit or published version." Detective now resolves
+Wesker from the local editable checkout (`../Wesker`, Detective `f0b230a`), as Uroboros already did, and CI checks
+Wesker out beside Detective. The bump-`__version__`-on-shape-change discipline (Wesker `7164222`) is a band-aid — the
+robust fix is a content-based `engine_fingerprint` that auto-invalidates on any change to the verdict-producing code,
+retiring the manual bump; a slice-5/6 Detective follow-up.
