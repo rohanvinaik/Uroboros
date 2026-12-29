@@ -540,3 +540,45 @@ with them mechanically." The system is "Detective mechanized and automated."
 brought down the logic of the project to its actual elements, the semantic operators, instead of building a
 thoroughly nested and hand-built pile of spaghetti code that would be resistant to adding or removing
 operators."
+
+## 2026-12-29
+
+(Slice 2 — the cassette contract — and Task W — Wesker static structural redundancy elimination — landed in
+this interval; their K1–K7 rulings are recorded verbatim in the commit messages, Detective `8e2518c`, Uroboros
+`8a04f5cf`, Wesker `be9171f`.)
+
+**The dataflow method: Apache Hamilton + Serena + aider, on every project.** Rohan: "Apache Hamilton. That, plus
+serena and aider all working together, should make understanding what every project is and does nice and clean
+so we don't run into issues like this." And: "For each of these three, same approach." Apache Hamilton is not
+for the projects being Hamilton-*written*; it MODELS a project's dataflow as a DAG (a function's name is the
+value it produces, its parameters the values it consumes; an unconsumed value is a dangling orphan), so the
+wiring is a *fact about the code*, not a prose claim — `project-composition.md` is the reference, and skipping it
+is what produced the σ(R) mis-architecture. Applied to all three repos before any further σ(R) spec (a
+`docs/DATAFLOW.md` + a reproducible Hamilton model in `docs/dataflow/` per repo). It immediately caught that
+Wesker's `static_subsumed` has no reader, and refuted two successive σ(R) mis-architectures before either cost a
+build. The lead stands the three up to understand a project before speccing against it.
+
+**Post-compact, re-ground on the artifacts, not the agents' messages.** Rohan: "since it's post compact re-read
+the traces/hamilton trace we produced." The agents' hand-back messages are summaries; the verifiable ground is
+the written `DATAFLOW.md` and the Hamilton models. Re-read them before speccing.
+
+**Slice 3 is binding (a): the exact certificate COST, not the Δσ selection.** The dataflow proved Detective's
+live cover (`minimal_cover_2axis`) is GREEDY ("NOT the smallest such set"), its length crosses as
+`minimal_test_count`, and Uroboros reads it as the σ̂ that drives budget routing. The §5 **selection** (Δσ, pick
+B/C over A) is already realized for the *candidate-reply* side (`learning_questions` → `receiver_specification._cover`);
+the *teacher-question* ordering cannot use it — survivors aren't killed, so there is no survivor→answer detection
+relation, and the junction `mutant_id` is usually empty. So slice 3 = the exact σ(R) **cost** (replace the greedy
+count with the exact minimum over the honest universe), not the selection. Ordering the teacher questions by σ(R)
+is **binding (b)**, a later slice that must first build the survivor-detection relation. Rohan: "Yes, the real
+version."
+
+**σ(R) covers both axes.** Rohan (chosen 2026-12-29): σ(R) is the exact minimum test set that kills every
+residual mutation AND covers every line — replacing `minimal_test_count` in place (Uroboros unchanged in shape),
+with Wesker's `static_subsumed` excluded from the kill obligations only. The certificate Detective actually
+requires is two-axis.
+
+**A bounded cover is acceptable as the routing cost, recorded as bounded (lead decision, this slice is the
+cost).** The exact cover follows `_cover`'s greedy-upper-bound + bounded-exhaustive pattern; when the search
+exhausts its budget it returns the greedy upper bound labeled `cover_exactness="bounded"`, and the live σ path
+records `why="bounded_cover"`. An upper bound is a sound, conservative cost estimate for budget routing, but it
+is never presented as the exact σ(R).
