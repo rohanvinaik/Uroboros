@@ -43,8 +43,10 @@ measured  ``measure(contract, qualname, eng=None, *, cache=None) -> {"sigma": in
           state when Detective cannot be run (``detective_unset``) · the move that stopped short of done
           (``converge:<code>:<move>``, ``converge:<ending>``) · ``detective:unparsed`` · ``contract_breach:<code>`` (a
           command Detective named that the harness does not admit) · ``write_refused:syntax`` · ``sigma:steps`` (no
-          done within ``STEPS`` commands) · ``converge:no_count`` (done, but no ``minimal_test_count``). ``stand_in``
-          is ``play``'s, for a run whose Detective is a stand-in.
+          done within ``STEPS`` commands) · ``converge:no_count`` (done, but no ``minimal_test_count``). A done, or a
+          message-only stop, whose cover is a budget-bounded upper bound (``cover_exactness == "bounded"``) carries the
+          suffix ``:bounded_cover`` on its ending (``converge:settled:bounded_cover``); the count passes through
+          unchanged. ``stand_in`` is ``play``'s, for a run whose Detective is a stand-in.
 cache     ``RUN/sigma.json``: ``{<digest>: {"qualname", "sigma", "why", "regime", "basis"}}``. ``basis`` is the sha256
           of what was measured: the regime, the reference module and its samples. A digest whose basis is unchanged is
           not measured again, so a rerun, or a revision with unchanged premises, reads it. The basis also covers the
@@ -186,8 +188,14 @@ def _only_these_left(payload: dict, read: dict, aside: list) -> bool:
 
 
 def _count(payload: dict, why: str) -> tuple:
+    """The count and its ending. A cover that is a budget-bounded upper bound (``cover_exactness == "bounded"``) names
+    the ending with the suffix ``:bounded_cover``; the count passes through unchanged either way."""
     count = payload.get("minimal_test_count")
-    return (count, why, True) if isinstance(count, int) and not isinstance(count, bool) else (None, NO_COUNT, True)
+    if not (isinstance(count, int) and not isinstance(count, bool)):
+        return (None, NO_COUNT, True)
+    if payload.get("cover_exactness") == "bounded":
+        why = f"{why}:bounded_cover"
+    return (count, why, True)
 
 
 def _followed(contract: dict, target: str, root: str, tokens: list, eng: dict, has_params: bool) -> tuple:
@@ -284,29 +292,34 @@ def measure(contract: dict, qualname: str, eng: dict | None = None, *, cache: Pa
 
 @dataclass(frozen=True)
 class SigmaReading:
-    """The σ̂ reading of one two-sign converge, returned by ``reading`` (docs/BUILD.md §A2): ``sigma_hat`` the greedy
-    minimal-cover size when the cover is the full matrix, else None; ``unproven`` the candidate-equivalent count, kept
-    beside it; ``why`` the gate's code."""
+    """The σ̂ reading of one two-sign converge, returned by ``reading`` (docs/BUILD.md §A2). ``sigma_hat`` is the exact
+    minimum-cover size when ``cover_standing == "full_matrix"`` AND ``cover_exactness == "exact"``; None otherwise, with
+    ``why`` naming the reason (``bounded_cover`` / ``no_count`` / ``unparsed`` / ``partial_cover:<standing>``).
+    ``unproven`` is the candidate-equivalent count, kept beside it."""
 
     sigma_hat: int | None
     unproven: int
     why: str
 
 
-def _sigma_gate(cover_standing: str | None, has_count: bool) -> str:
+def _sigma_gate(cover_standing: str | None, has_count: bool, cover_exactness: str | None) -> str:
     """The gate code of a converge's cover, read by ``reading``. ``full_matrix`` when the cover standing is
-    ``full_matrix`` and a count is present; ``no_count`` when it is ``full_matrix`` and no count is present;
-    ``unparsed`` when the cover standing is None or empty; ``partial_cover`` for any other standing."""
+    ``full_matrix``, a count is present and the cover is confirmed ``exact``; ``bounded_cover`` when it is
+    ``full_matrix`` with a count and any other ``cover_exactness`` (``bounded``, or absent or ``""``: not confirmed
+    exact); ``no_count`` when it is ``full_matrix`` and no count is present; ``unparsed`` when the cover standing is
+    None or empty; ``partial_cover`` for any other standing."""
     if cover_standing == "full_matrix":
-        return "full_matrix" if has_count else "no_count"
+        if not has_count:
+            return "no_count"
+        return "full_matrix" if cover_exactness == "exact" else "bounded_cover"
     if cover_standing is None or cover_standing == "":
         return "unparsed"
     return "partial_cover"
 
 
 def reading(payload: dict, residual: TwoSignResidual) -> SigmaReading:
-    """The σ̂ reading of one two-sign converge (docs/BUILD.md §A2): the greedy minimal-cover size, gated on the cover
-    standing, with the UNPROVEN candidate count reported beside it and never folded into it (ARCHITECTURE §2).
+    """The σ̂ reading of one two-sign converge (docs/BUILD.md §A2): the exact minimum-cover size, gated on the cover
+    standing and its exactness, with the UNPROVEN candidate count reported beside it and never folded into it (ARCHITECTURE §2).
 
     Frozen interface (change only with the integrator):
 
@@ -315,8 +328,9 @@ def reading(payload: dict, residual: TwoSignResidual) -> SigmaReading:
 
     ``payload`` is the converge's ``--json`` record; ``residual`` is its A1 residual. An unparsed residual reads as
     ``SigmaReading(None, 0, "unparsed")``. Otherwise ``sigma_hat`` is ``minimal_test_count`` only where ``_sigma_gate``
-    gives ``full_matrix`` (an int, not a bool), else None; ``unproven`` counts the residual's candidate_equivalent
-    survivors; ``why`` is the gate's code, and ``partial_cover:<cover_standing>`` for a partial cover. There is no range
+    gives ``full_matrix`` (an int, not a bool, on a cover with ``cover_exactness == "exact"``), else None; ``unproven``
+    counts the residual's candidate_equivalent survivors; ``why`` is the gate's code (``bounded_cover`` for a
+    full-matrix cover not confirmed exact), and ``partial_cover:<cover_standing>`` for a partial cover. There is no range
     field, and sigma_hat is never added to unproven.
     """
     if residual.standing == "unparsed":
@@ -324,7 +338,7 @@ def reading(payload: dict, residual: TwoSignResidual) -> SigmaReading:
     cover_standing = payload.get("cover_standing")
     raw = payload.get("minimal_test_count")
     has_count = isinstance(raw, int) and not isinstance(raw, bool)
-    code = _sigma_gate(cover_standing, has_count)
+    code = _sigma_gate(cover_standing, has_count, payload.get("cover_exactness"))
     sigma_hat = raw if code == "full_matrix" else None
     unproven = sum(1 for s in residual.survivors if s.verdict_class == "candidate_equivalent")
     why = f"partial_cover:{cover_standing}" if code == "partial_cover" else code

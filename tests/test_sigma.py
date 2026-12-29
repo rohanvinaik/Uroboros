@@ -292,6 +292,24 @@ def test_only_detectives_done_measures_and_only_an_answer_is_kept(tmp_path, monk
     assert argv.count("--input") > 1 and files == ["money.py", "pytest.ini"]  # the reference alone: no authored test
 
 
+@pytest.mark.parametrize(("cover_exactness", "why"), [("exact", "converge:settled"), ("bounded", "converge:settled:bounded_cover")])
+def test_a_done_cover_is_named_bounded_only_when_it_is_a_bound_and_the_count_passes_through(tmp_path, monkeypatch, cover_exactness, why):
+    scripted(monkeypatch, {**DONE, "cover_exactness": cover_exactness})
+    measured = sigma.measure(seated("money.form.json"), "percent_of", {"state": "ok"}, cache=tmp_path / "sigma.json")
+    assert (measured["sigma"], measured["why"]) == (4, why)
+
+
+def test_the_count_and_its_ending_name_a_bounded_cover_and_pass_the_count_through():
+    assert sigma._count({"minimal_test_count": 3, "cover_exactness": "bounded"}, "converge:settled") == (3, "converge:settled:bounded_cover", True)
+    assert sigma._count({"minimal_test_count": 3, "cover_exactness": "exact"}, "converge:settled") == (3, "converge:settled", True)
+    assert sigma._count({"minimal_test_count": 3, "cover_exactness": "bounded"}, "converge:close_the_gap:message_only") == (
+        3,
+        "converge:close_the_gap:message_only:bounded_cover",
+        True,
+    )
+    assert sigma._count({"cover_exactness": "bounded"}, "converge:settled") == (None, sigma.NO_COUNT, True)
+
+
 def plan(*items: dict, killable: list | None = None) -> dict:
     """A converge stopped on a test plan, its line axis complete; ``killable`` Detective's killable mutants (its
     plan's, unless given)."""

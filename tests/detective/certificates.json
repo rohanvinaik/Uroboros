@@ -174,7 +174,7 @@
   },
   "uroboros/harness/sigma.py::_sigma_gate": {
     "cut_reasons": [],
-    "function_digest": "ea878adc5a1bd806",
+    "function_digest": "8d0f3268b460baf8",
     "modulo": {
       "candidate_equivalent": [],
       "crash_class": []
