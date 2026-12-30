@@ -48,29 +48,46 @@ Grounded 2026-12-29 by the refreshed Serena + aider + Hamilton trace (the three 
 
 ## Sub-slice 5.1 — close the loop
 
-**Goal state.** A positive-authored contract → the μ⁻ run → the triage of its survivors → a **re-confirmed write-back**
-of the authored fence(s) into the contract, with the finalize-before-run ordering resolved (the 2026-12-26 ruling:
-"the two-sign loop must CLOSE — the write-back path is required, not report-only"). Concretely:
+**Goal state.** The loop closes: a positive-authored contract → the μ⁻ run surfaces its survivors → the person triages
+each via `uroboros answer` → a **re-confirmed write-back** into the contract → the person re-runs `line` → re-converge.
+The finalize-before-run ordering is resolved by the EXISTING revision mechanism (`apply_answers` deep-copies the
+contract, edits it, sets `revises=digest`; `admission.py:170-182` treats the admission as a replacement) — each run
+re-finalizes the revised contract, so the freeze is correct and the loop closes across the ask→answer→re-run flow (the
+intended two-command SSL conversation, AGENTS.md; an in-process single-command loop is NOT required here and is left to
+slice 6's "one loop"). The only gap is that `apply_answers` cannot APPLY a triage answer today — it returns
+`unanswered:<id>` (`answer.py:455-456`).
 
-- **B4: apply a PERSON-AUTHORED fence.** `apply_answers` (`answer.py:399-456`) gains a fence-apply path: a `fence`
-  answer the PERSON settled (via `uroboros answer`) authors the forbidden-output cover into the contract (via a
-  `--fence` form of `flag_argv` / `detective flag --fence`, recording `verdict="fence"` — NOT the no-fence
-  `verdict=equivalent` form `flag_argv` builds today). `TAKES` (or its successor) gains the fence kind. The person's
-  fence is written back into the contract, not left `unanswered`. A machine-INFERRED fence (no person in the loop) does
-  NOT land here — it goes through 5.2's audit-on-withheld-cases.
-- **Make the contract revisable by the μ⁻ run.** Resolve the three open points so a μ⁻-surfaced fence revises the
-  frozen contract rather than escalating or being dropped: the `revise=None` at `line.py:1857`, the
-  revise→`escalate:contract_wrong` mapping at `line.py:1638`, and `reissue`'s code-only rewrite. The design must
-  preserve the freeze for everything the person settled (premises, intent) and open ONLY the negative channel the μ⁻
-  run measures — the write-back is of an authored/confirmed fence, not a free contract edit.
-- **Keep a fenceless contract as an incomplete candidate** (slice-4's moved Task U2). A contract with positive coverage
-  and no OUTPUT fence renders and plays as an incomplete CANDIDATE (not refused); its missing fence is an open negative
-  obligation the μ⁻ run + triage resolve. **Measured-empty = COMPLETE** (Rohan, 2026-12-29): once the μ⁻ run ran and
-  left no surviving fence, the contract is complete (the negative channel is satisfied); a contract whose μ⁻ never ran
-  stays `missing_negative`/unknown. This needs a `negative_measured` marker distinguishing "ran, empty" from "never
-  ran", and the admission path must carry the incomplete-candidate-vs-fenced-vs-measured-empty distinction (the gap the
-  slice-4 U2 worker found: `contract_verdict` "ok" today erases it, and `uroboros-admission admit` bypasses the line's
-  routing — both must carry the standing).
+**Grounded mechanism (2026-12-29 trace).** An `OUTPUT` cover is declaration-only (`render_tests` emits
+`intent_test.source` + `_derived_tests`, never `covers`); `detective flag --fence` files an unenforced `authored_fence`
+gap (incomplete); ONLY a killing test in `intent_test.source` closes the loop. The `--fence` and `--two-sign` forms of
+`detective flag` already exist (`cli.py:9353`, `:12916`) and a recorded flag is read back by every re-converge
+(`classify_survivors` → `load_flags`, `engine.py:3645`), so the **Detective side needs no change**. The weight is in
+Uroboros, in two tasks, built in order:
+
+- **Task 5.1-U1 — the fenceless-contract standing (prerequisite).** In `contract.py`/`admission.py`. `missing_negative`
+  (`contract.py:1601-1603`) stops being a hard whole-contract refusal and becomes a non-blocking **incomplete-candidate**
+  standing: a contract with positive coverage and no OUTPUT fence RENDERS and PLAYS (so the μ⁻ run happens and surfaces
+  the survivor to triage), not refused. A `negative_measured` marker distinguishes "μ⁻ ran, no surviving fence" (=
+  **COMPLETE**, Rohan 2026-12-29) from "μ⁻ never ran" (= `missing_negative`/unknown). The admission path
+  (`admission.py:425`) must CARRY the candidate / fenced / measured-empty / unknown standing — the gap the slice-4 U2
+  worker found (`contract_verdict` "ok" erases it; `uroboros-admission admit` bypasses the line's routing; both must
+  carry it). First, because a fenceless contract must play to surface the μ⁻ survivor the rest of 5.1 resolves.
+- **Task 5.1-U2 — the person-authored apply (fence + equivalent).** In `answer.py` (+ a small `decisions.flag_argv`
+  extension). `apply_answers` gains the two person-authored answer kinds, dropping the `kind == "fence"` refusal at
+  `answer.py:456` and adding `TAKES` entries:
+  - **"equivalent"** (the person judges the perturbation harmless) → invoke `flag_argv` with `--two-sign` (added; μ⁻ ids
+    need it) and NO `--fence` → `detective flag` records an `equivalent` in `.detective/equivalents.json`, which
+    `classify_survivors` reads back and suppresses → the survivor is resolved on re-converge.
+  - **"fence"** (the person authors the must-not) → write the **PAIR** into the contract: (1) the `OUTPUT` cover
+    (`{category, subject, operator, range}`) into the function's `intent_test.covers` — the operator re-read from the
+    survivor (`_fences`, `answer.py:133-145`, drops it today; carry it in the question, updating `_question_ok` and the
+    shape tests); AND (2) an enforcing test built from the survivor's **witness** (`args` → assert the forbidden output
+    does not occur) appended to `intent_test.source` via the existing `_apply` mechanism (`answer.py:343-346`). For a
+    KILLABLE survivor the witness-test kills the μ⁻ mutant on re-converge → clean. For a CANDIDATE-EQUIVALENT survivor
+    (no witness) author the cover ONLY → `authored_fence` → honestly INCOMPLETE (the 2026-12-29 ruling).
+  - Re-confirmation runs (`answer.py:463-472`, the person as confirmer — authoritative per the authorship line) and
+    `revises=digest` is set, producing the revised contract the person re-runs. Only PERSON-authored answers land here;
+    a machine-inferred fence/equivalence is 5.2's audit.
 
 **Thesis guard — the authorship line (5.1 FIRM-UP QUESTION for Rohan).** The write-back closes the loop WITHOUT
 collapsing unknown by splitting on AUTHORITY. A **person-authored** resolution — the person settles the μ⁻ question via

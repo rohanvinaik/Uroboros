@@ -692,3 +692,18 @@ confirmation — is a generalization: it is admittable only through slice **5.2*
 writes back and the contract re-converges to "complete" in the 5.1→5.2 window, before the audit that should gate it
 exists (the gap-2 collapse, reintroduced). It matches the thesis: the person supplies intent; the machine's
 generalizations are audited on withheld cases.
+
+**A witness-less fence is an honest incomplete (2026-12-29).** Rohan chose "Accept it — honest incomplete." Grounded
+2026-12-29: an `OUTPUT` cover in the contract is declaration-only (`render_tests` emits `intent_test.source` +
+`_derived_tests`, never `covers`), `detective flag --fence` files an unenforced `authored_fence` gap (incomplete), and
+ONLY a killing test in `intent_test.source` closes the loop. So a person-authored fence write-back is a PAIR: the
+`OUTPUT` cover (the declared must-not + `contract_verdict` consistency) AND an enforcing test built from the survivor's
+witness (assert the forbidden output does not occur), which kills the μ⁻ mutant on re-converge. A KILLABLE survivor
+has a witness → the test closes the loop clean. A CANDIDATE-EQUIVALENT survivor (the slice-4 unknown — no witness, no
+distinguishing input found) cannot get an enforcing test, so fencing it records the must-not (the cover) but leaves
+the run honestly INCOMPLETE (`authored_fence` → `functionally_complete` false → `completion_state` incomplete); the
+re-converge carries the fence as an obligation that drives the writer, or a later supplied input, to enforce it. A
+fence never falsely completes an unenforceable must-not — slice-4's unknown is preserved. (Corollary on mechanism: the
+"equivalent" answer — the person judging a μ⁻ survivor harmless — suppresses it via `detective flag` WITHOUT `--fence`
+[`equivalents.json`, read back by `classify_survivors`]; the "fence" answer writes the pair into the contract. Both
+are person-authored and authoritative per the authorship line; neither is the retired model-`freedom` flag.)
