@@ -650,3 +650,34 @@ Wesker from the local editable checkout (`../Wesker`, Detective `f0b230a`), as U
 Wesker out beside Detective. The bump-`__version__`-on-shape-change discipline (Wesker `7164222`) is a band-aid — the
 robust fix is a content-based `engine_fingerprint` that auto-invalidates on any change to the verdict-producing code,
 retiring the manual bump; a slice-5/6 Detective follow-up.
+
+**Slice 5 (the SSL cycle closed) is built as three sub-slices (2026-12-29).** Rohan chose "Three sub-slices." The
+slice bundles five interrelated concepts; it is built, gated and committed in dependency order, complete before the
+next: **5.1 close the loop** — build B4 so a μ⁻ fence is APPLIED, not just raised (`flag_argv --fence` writes the
+authored fence into the contract); make the contract revisable by the μ⁻ run, resolving the three open points the
+trace found (`revise=None` at `line.py:1857`, revise→`escalate:contract_wrong` at `line.py:1638`, `reissue` rewriting
+only code cells); and keep a fenceless contract as an incomplete candidate. **5.2 the audit** — build the
+audit-on-withheld-cases surface (none exists in either repo — a new build) and route the loop's learned rules AND the
+premise confirmation through it. **5.3 κ re-flow** — wire the real σ̂ into `promotion_ledger` (retiring the hard-coded
+`sigma_hat_after=1` at `promotion_ledger.py:220`) and make κ re-flow as rules are learned, not a one-time static
+graph. Grounded 2026-12-29 by the refreshed dataflow trace: the contract freezes at authoring (`authoring.py:410`,
+whole contract, only code cells open); the loop is open in the three places above; a fence can be raised
+(`questions.json`) but not applied (`apply_answers` returns `unanswered:<id>`, `answer.py:456`; B4 unbuilt, `flag_argv`
+the waiting consumer); no `withheld`/`holdout` surface exists in either repo; κ is static with σ̂ hard-coded.
+
+**Premise confirmation goes through the audit — supersedes the 2026-11-12 single-reading ruling (2026-12-29).** Rohan
+chose "Premise confirmation too." The refreshed trace found the only single-model-reading confirmation left (after U1
+retired the `freedom` flag) is the premise/intent confirmation: `build._confirm`→`premises.confirm`, and
+`premises.independence` (`premises.py:673-685`) rejects only the SAME model in the SAME call — the 2026-11-12 ruling
+("An LLM CAN provide that confirmation, just not the SAME call with the SAME model"). gap-2's "require an audit rather
+than a single model reading" now applies to premise confirmation too: slice 5.2 routes it through the
+audit-on-withheld-cases, not a single independent reading. This SUPERSEDES the 2026-11-12 ruling. The lead surfaced
+the conflict (a dated ruling permitting what gap-2 forbids); Rohan resolved it by revising the ruling. The HOW — what
+"withheld cases" means for premise/intent confirmation (held-back teaching/intent examples the confirmation is audited
+against) — is a 5.2 design question the lead works out in the sub-spec.
+
+**Measured-empty negative channel is COMPLETE — resolves the 2026-12-26 deferral (2026-12-29).** Rohan chose
+"Complete." A fenceless contract whose μ⁻ run RAN and left no surviving fence (measured-empty) is a complete contract:
+a measured, empty residue, parallel to a converge where every mutant is killed — the negative channel is satisfied.
+This is distinguished from a contract whose μ⁻ never ran, which stays `missing_negative` / unknown. Resolves the
+"empty-but-measured negative channel" question carried to "B2" on 2026-12-26.
