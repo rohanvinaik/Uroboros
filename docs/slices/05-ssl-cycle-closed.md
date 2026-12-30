@@ -80,8 +80,8 @@ person in the loop), a censor, an equivalence, or a model's premise confirmation
 admittable in 5.1 and lands only when audited against withheld cases (5.2). So 5.1 is self-contained (person-settled
 write-back closes the loop, no collapse) and CANNOT re-collapse unknown in the 5.1→5.2 window — a machine rule has
 nowhere to land until 5.2 exists. An un-triaged μ⁻ survivor stays unknown; a fenceless-but-measured-empty contract is
-complete, a fenceless-unmeasured one is unknown. (This person/machine authority line is the firm-up question to settle
-with Rohan before 5.1 builds — see the note at the end.)
+complete, a fenceless-unmeasured one is unknown. (SETTLED 2026-12-29: Rohan confirmed person = authority,
+machine = audited; see `docs/rulings.md` and the note at the end.)
 
 **Tasks (Detective + Uroboros).** To be detailed with confirmed file:lines in a grounding pass before dispatch (read
 `run_line`'s revise branch `line.py:435-436`, `apply_answers` `answer.py:399-456`, authoring's finalize
@@ -124,14 +124,15 @@ re-converges; an un-audited rule is never admitted and the incomplete candidate 
 pre-existing `test_capture_run` folio-resume failure is excepted. The per-task file:line specs are written (and
 Rohan-firmed where a thesis decision remains) at each sub-slice's turn, not all now.
 
-## Firm-up before 5.1 builds
+## Firm-up before 5.1 builds — SETTLED (2026-12-29)
 
-One thesis question must be settled with Rohan before 5.1's per-task spec is written and dispatched:
+- **The authorship line — SETTLED.** Rohan confirmed: a **person-authored** resolution (the person settles the μ⁻
+  question via `uroboros answer` — authoring a fence or judging a survivor equivalent) is an authoritative human fact
+  that writes back in 5.1 with NO audit; a **machine-learned** rule (a machine-inferred fence, a censor, an
+  equivalence, a model's premise confirmation) is admittable only through 5.2's audit, never in 5.1. This keeps 5.1
+  self-contained and uncollapsible (the advisor's 2026-12-29 catch). Recorded in `docs/rulings.md`.
 
-- **The authorship line.** Is a **person-authored** resolution (the person settles the μ⁻ question via `uroboros
-  answer` — authoring a fence or judging a survivor equivalent) an authoritative human fact that writes back in 5.1
-  with NO audit, while a **machine-learned** rule (a machine-inferred fence, a censor, an equivalence, a model's
-  premise confirmation) is admittable only through 5.2's audit, never in 5.1? This is the line that keeps 5.1
-  self-contained and uncollapsible (the advisor's 2026-12-29 catch: without it, a fence writes back and re-converges
-  to "complete" in the 5.1→5.2 window, before the audit that should gate it exists). The lead proposes YES (person =
-  authority; machine = audited); Rohan settles it, and the ruling is recorded before 5.1 builds.
+5.1's per-task file:line spec is now written in a grounding pass (reading `run_line`'s revise branch, `apply_answers`,
+authoring's finalize, the contract revise path, and Detective's fence-record path) and dispatched; no further thesis
+firm-up is open for 5.1. (5.2 still has one open thesis question for its own turn: what the premise-confirmation audit
+concretely IS — see sub-slice 5.2.)

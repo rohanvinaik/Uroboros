@@ -681,3 +681,14 @@ against) — is a 5.2 design question the lead works out in the sub-spec.
 a measured, empty residue, parallel to a converge where every mutant is killed — the negative channel is satisfied.
 This is distinguished from a contract whose μ⁻ never ran, which stays `missing_negative` / unknown. Resolves the
 "empty-but-measured negative channel" question carried to "B2" on 2026-12-26.
+
+**The authorship line: person-authored is authoritative, machine-learned is audited (2026-12-29).** Rohan confirmed
+"Person authoritative, machine audited." A PERSON-authored resolution — the person settles a μ⁻ question via `uroboros
+answer`, authoring a fence or judging a survivor equivalent — is an authoritative human fact: it writes back into the
+contract in slice **5.1** with NO audit (the person IS the authority; the person supplies the intent). A
+MACHINE-learned rule — a machine-inferred fence (no person in the loop), a censor, an equivalence, or a model's premise
+confirmation — is a generalization: it is admittable only through slice **5.2**'s audit-on-withheld-cases, never in
+5.1. This keeps 5.1 self-contained and uncollapsible — the advisor's 2026-12-29 catch: without the line, a fence
+writes back and the contract re-converges to "complete" in the 5.1→5.2 window, before the audit that should gate it
+exists (the gap-2 collapse, reintroduced). It matches the thesis: the person supplies intent; the machine's
+generalizations are audited on withheld cases.
