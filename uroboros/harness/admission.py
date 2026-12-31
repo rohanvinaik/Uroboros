@@ -420,10 +420,18 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
     certs = detective._json_file(unit / "tests/detective/certificates.json")
     labels, finals, pinned, owners = {}, [], [], []
     archived = None
+    standing = played.get("negative_standing")
+    standing = standing if isinstance(standing, dict) else {}
     for qualname, key in contract.detective_targets(source):
         cert = certs.get(key)
         if not isinstance(cert, dict) or cert.get("standing") != "complete" or not cert.get("function_digest"):
             return finish(f"label_missing:{key}")
+        # A fenceless candidate (no OUTPUT cover) admits as complete only on its measured μ⁻ standing (the 2026-12-29
+        # rulings): unknown, or never measured, is held as an incomplete candidate, never admitted as complete.
+        node = contract._find(source, qualname)[0]
+        covers = (node.get("intent_test") or {}).get("covers") or []
+        if not any(c.get("category") == "OUTPUT" for c in covers) and standing.get(qualname) != "measured_complete":
+            return finish(f"incomplete_candidate:{key}")
         runs = driven["functions"][qualname].get("runs") or []
         decision = (runs[-1].get("decision") or {}) if runs else {}
         final = decision.get("final")

@@ -521,3 +521,51 @@ def test_admission_on_the_command_line(tmp_path, monkeypatch):
         assert admission.main(["replay", str(tmp_path), "--out", str(tmp_path / "o")]) == code, outcome
     with pytest.raises(SystemExit):
         admission.main(["replay", str(tmp_path)])
+
+
+def _fenceless(tmp_path: Path, standing: dict | None) -> Path:
+    """The admissible clamp unit with its OUTPUT covers taken away: a fenceless candidate (the 2026-12-29 rulings). Its
+    play record carries the negative-channel standing the line persists (``standing``); ``None`` records none."""
+    unit = _admissible(tmp_path)
+    source = json.loads((unit / "contract.json").read_text())
+    node = contract._find(source, "clamp")[0]
+    node["intent_test"]["covers"] = [c for c in node["intent_test"]["covers"] if c["category"] != "OUTPUT"]
+    (unit / "contract.json").write_text(json.dumps(source))
+    played = json.loads((unit / "play.json").read_text())
+    if standing is not None:
+        played["negative_standing"] = standing
+    (unit / "play.json").write_text(json.dumps(played))
+    return unit
+
+
+def test_a_fenceless_candidate_admits_as_complete_only_on_its_measured_standing(tmp_path, monkeypatch):
+    key = "clamp.py::clamp"
+
+    def labels(target, _module, entries, _engine):
+        (target / "tests/detective/certificates.json").write_text(json.dumps(entries))
+        return "placed"
+
+    monkeypatch.setattr(admission.detective, "place_certificates", labels)
+    measured = _fenceless(tmp_path / "measured", {"clamp": "measured_complete"})
+    assert admission.admit(measured, _repo(tmp_path / "measured"))["outcome"] == "admitted"
+    assert admission.admit(_fenceless(tmp_path / "unknown", {"clamp": "unknown"}))["outcome"] == f"incomplete_candidate:{key}"
+    assert admission.admit(_fenceless(tmp_path / "unrecorded", None))["outcome"] == f"incomplete_candidate:{key}"
+
+
+def test_the_command_line_admit_reads_the_persisted_standing(tmp_path, capsys):
+    assert admission.main(["admit", str(_fenceless(tmp_path / "measured", {"clamp": "measured_complete"}))]) == 0
+    assert capsys.readouterr().out.splitlines() == ["checked"]
+    assert admission.main(["admit", str(_fenceless(tmp_path / "unknown", {"clamp": "unknown"}))]) == 2
+    assert capsys.readouterr().out.splitlines() == ["incomplete_candidate:clamp.py::clamp"]
+
+
+def test_a_fenced_contract_ignores_the_standing_and_a_non_complete_certificate_is_still_refused(tmp_path):
+    fenced = _admissible(tmp_path / "fenced")
+    played = json.loads((fenced / "play.json").read_text())
+    played["negative_standing"] = {"clamp": "unknown"}
+    (fenced / "play.json").write_text(json.dumps(played))
+    assert admission.admit(fenced)["outcome"] == "checked"
+    certs = json.loads((fenced / "tests/detective/certificates.json").read_text())
+    certs["clamp.py::clamp"]["standing"] = "incomplete"
+    (fenced / "tests/detective/certificates.json").write_text(json.dumps(certs))
+    assert admission.admit(fenced)["outcome"] == "label_missing:clamp.py::clamp"

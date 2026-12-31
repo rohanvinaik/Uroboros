@@ -683,6 +683,68 @@ def test_a_contract_the_harness_cannot_play_has_no_negative_survivors(tmp_path):
     assert line.negative_survivors_map({"format": "not-a-contract"}, {"total_cents": tmp_path}) == {}
 
 
+# ── The fenceless candidate's standing (the 2026-12-29 rulings; slice 5.1-U1) ────────────────────────────────────────
+
+
+def test_a_measured_empty_negative_channel_is_measured_complete():
+    """The μ⁻ policy ran (``+neg``), no μ⁻ survivor is left, and the certificate is complete."""
+    assert line.negative_standing_of(converge_of("f.py::f", {}), {"f.py::f": cert_of("complete")}, "f.py::f") == "measured_complete"
+
+
+def test_a_vacuous_negative_channel_with_no_output_mutant_is_measured_complete():
+    """No OUTPUT mutant at all (nothing forbiddable): zero is a substantive, vacuous complete, not an unknown."""
+    converge = converge_of("f.py::f", {})
+    assert not any(m.startswith("OUTPUT_") for m in converge["function_basis"]["obligations"]["mutation_dims"])
+    assert line.negative_standing_of(converge, {"f.py::f": cert_of("complete")}, "f.py::f") == "measured_complete"
+
+
+def test_output_mutants_all_killed_is_measured_complete():
+    """OUTPUT mutants exist and every one is killed (none in a state list): a measured-empty complete."""
+    converge = converge_of("f.py::f", {})
+    converge["function_basis"]["obligations"]["mutation_dims"] = ["OUTPUT_killed_a", "OUTPUT_killed_b"]
+    assert line.negative_standing_of(converge, {"f.py::f": cert_of("complete")}, "f.py::f") == "measured_complete"
+
+
+def test_an_untriaged_mu_minus_survivor_keeps_the_candidate_unknown():
+    fact = {"args": [-5], "original": "-1", "mutant": "None", "state_pins": None}
+    converge = converge_of("f.py::f", {"killable": ["OUTPUT_deadbeef"]}, {"OUTPUT_deadbeef": fact})
+    assert line.negative_standing_of(converge, {"f.py::f": cert_of("incomplete")}, "f.py::f") == "unknown"
+
+
+def test_a_converge_without_the_mu_minus_policy_is_unknown():
+    """No ``+neg`` in the policy id: the μ⁻ never ran, so an empty channel is unmeasured, not complete."""
+    converge = {**converge_of("f.py::f", {}), "policy_id": "10.test"}
+    assert line.negative_standing_of(converge, {"f.py::f": cert_of("complete")}, "f.py::f") == "unknown"
+
+
+def test_a_missing_payload_or_certificate_or_incomplete_certificate_is_unknown_and_never_raises():
+    certs = {"f.py::f": cert_of("complete")}
+    assert line.negative_standing_of(None, certs, "f.py::f") == "unknown"
+    assert line.negative_standing_of(converge_of("f.py::f", {}), {}, "f.py::f") == "unknown"
+    assert line.negative_standing_of(converge_of("f.py::f", {}), {"f.py::f": cert_of("incomplete")}, "f.py::f") == "unknown"
+    base = converge_of("f.py::f", {})
+    for converge in ({**base, "decision": None}, {**base, "function_basis": None}):
+        assert line.negative_standing_of(converge, certs, "f.py::f") == "unknown"
+
+
+def test_the_standing_map_reads_only_fenceless_functions_from_the_folder_that_measured_them(tmp_path):
+    """Fenced functions (an OUTPUT cover) have no standing here. A fenceless function reads its converge from the folder
+    that measured it; an unmeasured one is unknown."""
+    final = seated("usage-bill.form.json")
+    names = {q for q, _k in contract.detective_targets(final)}
+    fenced = {q for q in names if any(c["category"] == "OUTPUT" for c in contract._find(final, q)[0]["intent_test"]["covers"])}
+    assert set(line.negative_standing_map(final, {})) == names - fenced
+    assert set(line.negative_standing_map(final, {}).values()) <= {"unknown"}
+    for qualname, _key in contract.detective_targets(final):
+        node = contract._find(final, qualname)[0]
+        node["intent_test"]["covers"] = [c for c in node["intent_test"]["covers"] if c["category"] != "OUTPUT"]
+    keys = dict(contract.detective_targets(final))
+    x, y = "total_cents", "total_cents.excess_units"
+    folder = play_folder(tmp_path / "round_00", [converge_of(keys[x], {})], {keys[x]: cert_of("complete"), keys[y]: cert_of("complete")})
+    assert line.negative_standing_map(final, {x: folder}) == {x: "measured_complete", y: "unknown"}
+    assert line.negative_standing_map({}, {}) == {}
+
+
 # ── The production line, scripted end to end ─────────────────────────────────────────────────────────────────────
 
 
@@ -763,6 +825,15 @@ def test_instrument_gaps_alone_raise_no_question_and_the_admission_path_stays_re
     got, out, admitted = clamp_line_with_survivors(tmp_path, monkeypatch, gaps)
     assert (got["outcome"], got["admission"], admitted) == ("done", {"outcome": "checked"}, [(out / "round_01", None, WRITER)])
     assert not (out / "questions.json").exists()
+
+
+def test_the_line_writes_the_derived_standing_into_the_play_record_of_the_folder_it_admits(tmp_path, monkeypatch):
+    """The line derives each fenceless function's standing over its final converge and writes it into the play record of
+    the folder it admits: admission reads that record, never line.json."""
+    monkeypatch.setattr(line, "negative_standing_map", lambda final, measured: {"clamp": "measured_complete"})
+    got, out, admitted = clamp_line_with_survivors(tmp_path, monkeypatch, [])
+    assert got["outcome"] == "done" and admitted == [(out / "round_01", None, WRITER)]
+    assert json.loads((out / "round_01" / "play.json").read_text())["negative_standing"] == {"clamp": "measured_complete"}
 
 
 def test_a_witness_no_premise_decides_stops_the_line_for_the_teacher(tmp_path, monkeypatch, no_receiver):

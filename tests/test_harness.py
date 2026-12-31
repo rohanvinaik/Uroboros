@@ -1359,10 +1359,10 @@ def test_the_contract_writers_seat_writes_one_module_in_one_call():
     assert contract.seat_verdict(_written_contract(), "unit.py", [], []) == "filled:polarity"
     no_negative = copy.deepcopy(emptied)
     no_negative["body"][0]["intent_test"]["covers"] = no_negative["body"][0]["intent_test"]["covers"][:2]
-    assert contract.seat_verdict(no_negative, "unit.py", [], []) == "missing_negative:polarity"
+    assert contract.seat_verdict(no_negative, "unit.py", [], []) == "ok"  # fenceless: a candidate, not refused (2026-12-29)
     assert contract.seat_verdict(None, "unit.py", [], []) == "invalid:format"
-    code, refused, _out = contract.write_contract("x", "unit.py", "qwen3-coder-next", chat=FakeChat(json.dumps({"contract": contract.seat_form(no_negative)})), categories=_CATEGORIES)
-    assert (code, refused) == ("missing_negative:polarity", no_negative)
+    code, seated, _out = contract.write_contract("x", "unit.py", "qwen3-coder-next", chat=FakeChat(json.dumps({"contract": contract.seat_form(no_negative)})), categories=_CATEGORIES)
+    assert code == "written" and contract.contract_verdict(seated) == "ok"
     looped = contract.seat_form(emptied)
     looped["body"][0]["combines"] = ["polarity"]
     code, refused, _out = contract.write_contract("x", "unit.py", "qwen3-coder-next", chat=FakeChat(json.dumps({"contract": looped})), categories=_CATEGORIES)
@@ -1430,7 +1430,6 @@ def test_a_form_the_seat_refuses_is_kept_beside_the_contract_and_named(tmp_path,
         ("loop", looped, "loop:polarity", looped),
         ("clash", clashed, "name_clash:polarity", clashed),
         ("filled", written_cell, "filled:polarity", contract.seat_contract(written_cell)[1]),
-        ("negative", no_negative, "missing_negative:polarity", contract.seat_contract(no_negative)[1]),
         ("nothing", None, "invalid:format", None),
         ("bodiless", {"format": contract.FORMAT, "path": 3}, "invalid:path", {"format": contract.FORMAT, "path": 3}),
     )
@@ -1443,6 +1442,13 @@ def test_a_form_the_seat_refuses_is_kept_beside_the_contract_and_named(tmp_path,
         assert capsys.readouterr().out.splitlines() == [code], name
         assert sorted(f.name for f in out.parent.iterdir()) == ["contract.json.refused.json"], name
         assert json.loads(Path(f"{out}.refused.json").read_text()) == kept, name
+    # A fenceless form (no OUTPUT cover) is a candidate, not a refusal (2026-12-29): it is seated.
+    fenceless_source, fenceless_out = tmp_path / "fenceless" / "form.json", tmp_path / "fenceless" / "out" / "contract.json"
+    fenceless_source.parent.mkdir()
+    fenceless_source.write_text(json.dumps(no_negative))
+    capsys.readouterr()
+    assert contract.main(["seat", str(fenceless_source), "--out", str(fenceless_out)]) == 0
+    assert capsys.readouterr().out.splitlines()[0] == "seated"
     assert contract.seat_contract(written_cell)[1] != written_cell and contract.seat_contract(written_cell)[1]["detective"] == ["regime", "audit"]
     standing = tmp_path / "loop" / "out" / "contract.json"
     standing.write_text("as it is")
@@ -2033,7 +2039,8 @@ def test_the_contract_carries_detectives_typed_order():
 def test_a_functions_intent_tests_carry_both_signs():
     """The founder, 2026-10-06: the intent-test contract inherently carries the tests of what a function must do and of
     what it must never do. The latter are named in the coverage line under Wesker's OUTPUT category, each by the output
-    operator it rules out (the negative-specification paper's μ⁻); both are requisite."""
+    operator it rules out (the negative-specification paper's μ⁻); both are requisite to a complete contract (2026-12-29: a
+    function with no OUTPUT cover is a fenceless candidate, complete only on its measured μ⁻ standing, and is not refused)."""
     good = _written_contract()
     node = good["body"][0]
     covers = node["intent_test"]["covers"]
@@ -2044,7 +2051,7 @@ def test_a_functions_intent_tests_carry_both_signs():
         return {**good, "body": [{**node, "intent_test": {**node["intent_test"], "covers": cs}}]}
 
     assert positive and negative and all(c["operator"] in contract.OUTPUT_OPERATORS for c in negative)
-    assert contract.contract_verdict(with_covers(positive)) == "missing_negative:polarity"
+    assert contract.contract_verdict(with_covers(positive)) == "ok"  # no OUTPUT cover: a fenceless candidate, not a defect (2026-12-29)
     assert contract.contract_verdict(with_covers(negative)) == "missing_coverage:polarity"
     assert contract.contract_verdict(with_covers([*positive, {**negative[0], "operator": "swap"}])) == "unknown_output_operator:polarity"
     assert contract.contract_verdict(with_covers([*positive, {k: v for k, v in negative[0].items() if k != "operator"}])) == "unknown_output_operator:polarity"
@@ -2052,6 +2059,24 @@ def test_a_functions_intent_tests_carry_both_signs():
     assert status == "ok" and "def test_polarity_depends_on_its_sign" in tests and "def test_polarity()" in tests
     seen = contract.call_context(good, "polarity")
     assert isinstance(seen, dict) and seen["function"]["intent_test"] == node["intent_test"] and set(seen["function"]) == {"qualname", "name", "doc", "intent_test", "objects"}
+
+
+def test_a_fenceless_contract_is_a_candidate_that_renders_and_plays_while_an_invalid_one_still_refuses():
+    """The 2026-12-29 rulings: a function with positive coverage and no OUTPUT cover is a fenceless candidate, valid to
+    render and play; a contract invalid for any other reason still refuses."""
+    good = _written_contract()
+    node = good["body"][0]
+    positive = [c for c in node["intent_test"]["covers"] if c["category"] != "OUTPUT"]
+
+    def with_node(changed):
+        return {**good, "body": [{**node, **changed}]}
+
+    fenceless = with_node({"intent_test": {**node["intent_test"], "covers": positive}})
+    assert contract.contract_verdict(fenceless) == "ok"
+    assert contract.render_module(fenceless)[0] == "ok" and contract.render_tests(fenceless)[0] == "ok"
+    bad_doc = {"prose": "", "operations": node["doc"]["operations"]}
+    assert contract.contract_verdict(with_node({"doc": bad_doc, "intent_test": {**node["intent_test"], "covers": positive}})) == "missing_doc:polarity"
+    assert contract.contract_verdict(with_node({"intent_test": {**node["intent_test"], "covers": []}})) == "missing_coverage:polarity"
 
 
 def test_an_unparseable_intent_test_is_named_bad_test():

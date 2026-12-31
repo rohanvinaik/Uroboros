@@ -1222,6 +1222,53 @@ def negative_survivors_map(final: dict, measured: dict) -> dict:
     return found
 
 
+def negative_standing_of(converge: object, certs: dict, key: str) -> str:
+    """One fenceless candidate's negative-channel standing, from its final converge payload (pure, the 2026-12-29
+    rulings): ``measured_complete`` when the μ⁻ policy ran (``+neg`` in ``policy_id``), no μ⁻-polarity survivor is left,
+    and the certificate is complete; otherwise ``unknown`` (the μ⁻ never ran: no ``+neg``, no payload, no certificate
+    entry; or a μ⁻ survivor is still un-triaged). The ``OUTPUT`` mutant count is not read: zero is a vacuous, substantive
+    complete, and every killed mutant is a measured-empty complete."""
+    if not isinstance(converge, dict) or key not in certs:
+        return "unknown"
+    from . import residual
+
+    try:
+        r = residual.residual(converge, certs, key)
+    except (KeyError, ValueError, AttributeError, TypeError):
+        return "unknown"
+    if "+neg" in r.policy_id and r.standing == "complete" and not any(s.polarity == "negative" for s in r.survivors):
+        return "measured_complete"
+    return "unknown"
+
+
+def negative_standing_map(final: dict, measured: dict) -> dict:
+    """Each fenceless function's negative-channel standing, by qualname, over the final contract (``negative_standing``).
+    A function with an ``OUTPUT`` cover is fenced and has no standing here. Its converge and certificate are read from
+    the play folder that last measured it (``measured[qualname]``; ``None`` when it was not measured this run, which
+    leaves it ``unknown``). ``{}`` for a contract the harness cannot play."""
+    from . import contract, detective
+
+    if contract.contract_verdict(final) != "ok":
+        return {}
+    read: dict = {}
+    found = {}
+    for qualname, key in contract.detective_targets(final):
+        node = contract._find(final, qualname)[0]
+        covers = (node.get("intent_test") or {}).get("covers") or []
+        if any(c.get("category") == "OUTPUT" for c in covers):
+            continue
+        folder = measured.get(qualname)
+        if folder is None:
+            converge, certs = None, {}
+        else:
+            if folder not in read:
+                read[folder] = (contract._step_payloads(folder, "converge"), detective._json_file(Path(folder) / "tests" / "detective" / "certificates.json"))
+            converges, certs = read[folder]
+            converge = converges.get(key, [None])[-1]
+        found[qualname] = negative_standing_of(converge, certs, key)
+    return found
+
+
 # ── The production line ──────────────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -1877,6 +1924,13 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     latest = {name: junctions[place][name] for name, place in measured.items() if place is not None and name in junctions.get(place, {})}
     result["completeness"] = completeness_map(final, measured, latest)
     result["negative_survivors"] = negative_survivors_map(final, measured)
+    # The derived standing goes into the folder's play record, which admission reads. contract.json is not written: its
+    # digest is the contract's identity, and a replay copies contract.json forward, which would carry a stale standing.
+    negative_standing = negative_standing_map(final, measured)
+    if folder is not None and (folder / "play.json").is_file():
+        played_record = json.loads((folder / "play.json").read_text())
+        played_record["negative_standing"] = negative_standing
+        (folder / "play.json").write_text(json.dumps(played_record, indent=1, ensure_ascii=False))
     # Retain terminal observations too. Without a code_wrong judgment they remain
     # evidence for a future investigation and never exclude a candidate.
     for name, candidate in replies.items():

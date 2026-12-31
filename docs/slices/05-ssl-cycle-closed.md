@@ -67,8 +67,11 @@ Uroboros, in two tasks, built in order:
 - **Task 5.1-U1 — the fenceless-contract standing (prerequisite).** In `contract.py`/`admission.py`. `missing_negative`
   (`contract.py:1601-1603`) stops being a hard whole-contract refusal and becomes a non-blocking **incomplete-candidate**
   standing: a contract with positive coverage and no OUTPUT fence RENDERS and PLAYS (so the μ⁻ run happens and surfaces
-  the survivor to triage), not refused. A `negative_measured` marker distinguishes "μ⁻ ran, no surviving fence" (=
-  **COMPLETE**, Rohan 2026-12-29) from "μ⁻ never ran" (= `missing_negative`/unknown). The admission path
+  the survivor to triage), not refused. A derived `negative_standing` (`measured_complete` /
+  `unknown`), persisted per fenceless function in `play.json`, distinguishes "μ⁻ ran, no surviving fence" (=
+  **COMPLETE**, Rohan 2026-12-29) from "μ⁻ never ran" (= `unknown`). (The name is `negative_standing` in the build;
+  the earlier `docs/CODE_MAP.md`/`docs/BUILD.md` "negative_measured" is the superseded B4-planning name — a slice-6
+  doc cleanup.) The admission path
   (`admission.py:425`) must CARRY the candidate / fenced / measured-empty / unknown standing — the gap the slice-4 U2
   worker found (`contract_verdict` "ok" erases it; `uroboros-admission admit` bypasses the line's routing; both must
   carry it). First, because a fenceless contract must play to surface the μ⁻ survivor the rest of 5.1 resolves.

@@ -1599,8 +1599,8 @@ def _function_verdict(node: dict, qualname: str) -> str:
     if not any(c["category"] != "OUTPUT" for c in covers):
         return f"missing_coverage:{qualname}"
     negative = [c for c in covers if c["category"] == "OUTPUT"]
-    if not negative:
-        return f"missing_negative:{qualname}"
+    # No OUTPUT cover is a fenceless candidate, not a defect (2026-12-29): its negative channel is measured by the μ⁻ run,
+    # and admission holds it on that standing (admission.admit), so it is not refused here.
     if not all(c.get("operator") in OUTPUT_OPERATORS for c in negative):
         return f"unknown_output_operator:{qualname}"
     if node.get("signature") is not None and _signature_verdict(node["signature"]) != "ok":
@@ -1651,7 +1651,7 @@ def contract_verdict(contract: object) -> str:
     ``bad_test:<qualname>`` · ``no_test_function:<qualname>`` (an intent test source with no ``test_`` function tests
     nothing) · ``bad_test_import:<index>`` (a test import line that is not an import) · ``missing_coverage:<qualname>``
     (no coverage of what it must do) ·
-    ``missing_negative:<qualname>`` (no OUTPUT coverage: nothing of what it must never do) ·
+    (a function with no OUTPUT coverage is a fenceless candidate, not a defect: admission holds it on its μ⁻ standing) ·
     ``unknown_output_operator:<qualname>`` · ``bad_intent:<qualname>`` · ``bad_cell:<qualname>`` ·
     ``unknown_user:<qualname>``."""
     if not isinstance(contract, dict) or contract.get("format") not in (FORMAT, "squishos.contract/1"):
