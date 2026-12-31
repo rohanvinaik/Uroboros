@@ -72,6 +72,21 @@ Uroboros, in two tasks, built in order:
   (`admission.py:425`) must CARRY the candidate / fenced / measured-empty / unknown standing — the gap the slice-4 U2
   worker found (`contract_verdict` "ok" erases it; `uroboros-admission admit` bypasses the line's routing; both must
   carry it). First, because a fenceless contract must play to surface the μ⁻ survivor the rest of 5.1 resolves.
+
+  *Grounded mechanism (2026-12-29 trace — payload-sufficient, no Detective change):* keep `contract_verdict` returning
+  `ok` for a fenceless candidate (so its ~38 callers do NOT change — a genuinely invalid contract still fails on a bad
+  doc/test/unknown operator); carry the candidate / measured-empty / unknown standing in a SEPARATE field written into
+  the unit's own files (`contract.json`/`play.json`), because `uroboros-admission admit` (`admission.py:535-565`) reads
+  those, not `line.json` or any in-memory value, and the one `contract_verdict` check (`admission.py:401`) plus the one
+  cert gate (`admission.py:425`) serve both the line and the CLI path. Add the key to `_flat_scope`'s copy list
+  (`contract.py:1944-1970`) so a reseat does not drop it. The measured-empty standing is DERIVED by a reader beside
+  `line._negative_survivor_entry` (`line.py:1169`) over the final converge payload: `policy_id` has `+neg` (the μ⁻
+  policy ran) AND no μ⁻-polarity survivor (`survivor_report.verdicts[].polarity`) AND the cert passes → **complete** —
+  regardless of the `OUTPUT_`-prefixed count in `function_basis.obligations.mutation_dims` (zero = vacuous complete per
+  the 2026-12-29 ruling; >0 all-killed = measured-empty complete). No `+neg` / a missing payload → μ⁻ never ran →
+  unknown (`_negative_survivor_entry` already returns `unmeasured`/`deferred`, `line.py:1178-1181`). `authored_fence`
+  already makes `functionally_complete` false → the cert is non-complete → the existing gate (`admission.py:425`)
+  refuses it; no new gate is needed for the fenced case.
 - **Task 5.1-U2 — the person-authored apply (fence + equivalent).** In `answer.py` (+ a small `decisions.flag_argv`
   extension). `apply_answers` gains the two person-authored answer kinds, dropping the `kind == "fence"` refusal at
   `answer.py:456` and adding `TAKES` entries:

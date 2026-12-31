@@ -707,3 +707,14 @@ fence never falsely completes an unenforceable must-not — slice-4's unknown is
 "equivalent" answer — the person judging a μ⁻ survivor harmless — suppresses it via `detective flag` WITHOUT `--fence`
 [`equivalents.json`, read back by `classify_survivors`]; the "fence" answer writes the pair into the contract. Both
 are person-authored and authoritative per the authorship line; neither is the retired model-`freedom` flag.)
+
+**The vacuous negative channel is complete (2026-12-29).** Rohan chose "Complete — vacuous, substantive σ=0." A
+function with no μ⁻ sites — the μ⁻ policy RAN (two_sign on; `policy_id` carries `+neg`) but `filter_categories`
+produced zero OUTPUT mutants (the function has no forbiddable output) — has a negative channel that is COMPLETE,
+vacuously: the μ⁻ ran and the negative admissible space is genuinely empty, so σ=0 is a substantive conclusion
+(orthogonality), not an absence of measurement. It is distinct from μ⁻-never-ran (no `+neg`, or a missing payload),
+which stays unknown. So the measured-complete derivation 5.1-U1 uses is: `policy_id` has `+neg` AND no μ⁻-polarity
+survivors AND the cert passes → complete, REGARDLESS of the `OUTPUT_` mutant count (zero = vacuous complete; >0
+all-killed = measured-empty complete). This avoids stranding output-less functions, which could otherwise never
+complete their negative channel. (Overrules the grounding worker's conservative "unknown" recommendation, on the
+thesis — a measured empty space is a substantive 0, not an unknown.)
