@@ -90,22 +90,37 @@ Uroboros, in two tasks, built in order:
   unknown (`_negative_survivor_entry` already returns `unmeasured`/`deferred`, `line.py:1178-1181`). `authored_fence`
   already makes `functionally_complete` false → the cert is non-complete → the existing gate (`admission.py:425`)
   refuses it; no new gate is needed for the fenced case.
-- **Task 5.1-U2 — the person-authored apply (fence + equivalent).** In `answer.py` (+ a small `decisions.flag_argv`
-  extension). `apply_answers` gains the two person-authored answer kinds, dropping the `kind == "fence"` refusal at
-  `answer.py:456` and adding `TAKES` entries:
-  - **"equivalent"** (the person judges the perturbation harmless) → invoke `flag_argv` with `--two-sign` (added; μ⁻ ids
-    need it) and NO `--fence` → `detective flag` records an `equivalent` in `.detective/equivalents.json`, which
-    `classify_survivors` reads back and suppresses → the survivor is resolved on re-converge.
-  - **"fence"** (the person authors the must-not) → write the **PAIR** into the contract: (1) the `OUTPUT` cover
-    (`{category, subject, operator, range}`) into the function's `intent_test.covers` — the operator re-read from the
-    survivor (`_fences`, `answer.py:133-145`, drops it today; carry it in the question, updating `_question_ok` and the
-    shape tests); AND (2) an enforcing test built from the survivor's **witness** (`args` → assert the forbidden output
-    does not occur) appended to `intent_test.source` via the existing `_apply` mechanism (`answer.py:343-346`). For a
-    KILLABLE survivor the witness-test kills the μ⁻ mutant on re-converge → clean. For a CANDIDATE-EQUIVALENT survivor
-    (no witness) author the cover ONLY → `authored_fence` → honestly INCOMPLETE (the 2026-12-29 ruling).
-  - Re-confirmation runs (`answer.py:463-472`, the person as confirmer — authoritative per the authorship line) and
-    `revises=digest` is set, producing the revised contract the person re-runs. Only PERSON-authored answers land here;
-    a machine-inferred fence/equivalence is 5.2's audit.
+- **Task 5.1-U2 — the person-authored apply, via the covers→converge seam.** Re-specced (2026-12-29→2027-01-01) after
+  two grounded stops; `docs/rulings.md` records the path. The authored fence/equivalence crosses to Detective's
+  converge FROM THE CONTRACT (operator-keyed, robust to code changes), NOT via the stranded, diff-keyed `detective
+  flag` store (the line's per-round ephemeral `.detective/` strands it, and its diff key breaks when the writer
+  re-writes the code). It applies to **CANDIDATE-EQUIVALENT (witness-less) μ⁻ survivors only** — a killable μ⁻ survivor
+  is a witnessed gap the writer closes with a killing test (the existing daemon `write_tests`), never a record-only
+  fence (it outranks any flag). Two tasks, bottom-up:
+  - **5.1-U2a (Detective — the `--authored` seam).** Add `--authored FILE` to BOTH `converge` and `audit` (`audit` has
+    no input surface today; mirror `--input`'s plumbing at `cli.py:12120-12146`; `audit_suite` `audit.py:1000-1008`,
+    classify call `:1122`). The file declares, per function, the authored fences (operators) and equivalences. Plumb it
+    (keyword-only, like `converge()` at `converge.py:1943-1962`, to both classify passes `converge.py:2543,2964`) to
+    `classify_survivors`'s single verdict reader `_fv` (`engine.py:3650-3653`) — a SECOND, operator-keyed lookup beside
+    the diff-keyed flag, NOT gated by the `if flags else ""` short-circuit (`:3653`). A witness-less μ⁻ survivor whose
+    operator is an authored fence → `authored_fence`; whose operator is an authored equivalence → suppressed. Killable
+    survivors are unaffected (they outrank — witnessed gaps). The run-state ledger digest (`cli.py:10063-10068`) gains
+    the authored file (else a changed authored set reads as unchanged). The authored set reaches only the loop's
+    converge/audit classify, not `_flag_distinction`, `decompose`, or the sigma-reference converges. Output buckets
+    already exist (`authored_fence`, `manual_equivalent`).
+  - **5.1-U2b (Uroboros — the apply + the seam write).** The contract gains an **equivalence field** (the one real gap —
+    the fence has the `OUTPUT` cover, the equivalence had no home): a node-level key in `_flat_scope`'s copy list
+    (`contract.py:1962`), validated in `contract_verdict`, accepted by seat/schema. `apply_answers` (PURE) applies a
+    witness-less μ⁻ survivor's settled answer — **fence** → author the `OUTPUT` cover (`{category:"OUTPUT",
+    subject:"the result", operator (carried in the question — `_fences` `answer.py:133-145` drops it today; add it,
+    update `_question_ok` and the shape tests), range: the operator scope}`) into `intent_test.covers`; **equivalent**
+    → record it in the new equivalence field. `contract.play` writes the per-round authored file (the contract's covers
+    + equivalences) beside the module in `out_dir` (after `contract.py:4069`); the daemon's `admit` appends
+    `--authored <file>` for the `audit`/`converge` verbs (`daemon.py:124-131`, verb-limited like `two_sign_argv`,
+    `decisions.py:452,500`). The μ⁻ question offers fence/equivalent only for witness-less survivors (`FENCE_VERDICTS`
+    `answer.py:50` narrows to `{candidate_equivalent}`). Re-confirmation (`answer.py:463-472`) and `revises=digest` run
+    as today (a no-op for a fence/equivalence-only revision — fine). `flag_argv`/`.detective/equivalents.json` is NOT
+    used for the loop; it stays only for any direct manual `detective flag`.
 
 **Thesis guard — the authorship line (5.1 FIRM-UP QUESTION for Rohan).** The write-back closes the loop WITHOUT
 collapsing unknown by splitting on AUTHORITY. A **person-authored** resolution — the person settles the μ⁻ question via
@@ -118,11 +133,10 @@ nowhere to land until 5.2 exists. An un-triaged μ⁻ survivor stays unknown; a 
 complete, a fenceless-unmeasured one is unknown. (SETTLED 2026-12-29: Rohan confirmed person = authority,
 machine = audited; see `docs/rulings.md` and the note at the end.)
 
-**Tasks (Detective + Uroboros).** To be detailed with confirmed file:lines in a grounding pass before dispatch (read
-`run_line`'s revise branch `line.py:435-436`, `apply_answers` `answer.py:399-456`, authoring's finalize
-`authoring.py:410-419`, the contract revise path, and Detective's `flag`/`equivalents.py:103-105` fence-record path).
-The `--fence` form of the flag command is a Detective task (bottom-up: Detective records the fence, Uroboros applies
-it); the write-back and the fenceless-candidate standing are Uroboros tasks.
+**Build order (grounded 2026-12-29→2027-01-01).** 5.1-U1 — the fenceless-contract standing — is DONE (Uroboros
+`95d94be3`). Then bottom-up: **5.1-U2a** (Detective — the `--authored` seam on converge + audit, plumbed to `_fv`) →
+**5.1-U2b** (Uroboros — the contract equivalence field, the witness-less apply, the per-round authored-file write, the
+daemon `--authored` token). Each gated on its full suite before the next.
 
 ## Sub-slice 5.2 — the audit (audit-on-withheld-cases)
 

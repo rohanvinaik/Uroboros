@@ -718,3 +718,44 @@ survivors AND the cert passes → complete, REGARDLESS of the `OUTPUT_` mutant c
 all-killed = measured-empty complete). This avoids stranding output-less functions, which could otherwise never
 complete their negative channel. (Overrules the grounding worker's conservative "unknown" recommendation, on the
 thesis — a measured empty space is a substantive 0, not an unknown.)
+
+**A person-authored fence is record-only — honest incomplete (2026-12-29).** Rohan chose "Record-only." The 5.1-U2
+grounding found that my first spec underspecified the fence apply (my failure, surfaced by the worker's correct stop):
+an `OUTPUT` cover is declaration-only (`render_tests` never reads `covers`), `authored_fence` comes ONLY from
+`detective flag --fence` (not from a cover), auto-building a killing test from the witness hits five cases Detective
+already solves internally (`==`-but-distinct values, receiver-state witnesses, raised originals, JSON-lossy tuple
+args, non-literal reprs), and `apply_answers` is pure so it cannot run the flag. The resolved mechanism: when the
+person settles a μ⁻ survivor as a **fence**, 5.1-U2 RECORDS the authored must-not — it writes the `OUTPUT` cover into
+the contract's negative channel (the spec record, satisfying the 2026-12-26 "write-back into the contract") AND runs
+`detective flag --fence` into the project's `.detective/equivalents.json`, which `classify_survivors` reads back on
+re-converge → `authored_fence` → `functionally_complete` false → the run is honestly INCOMPLETE (an authored must-not
+no test yet enforces). Uniform for killable and witness-less survivors — no hand-built witness-test. The loop still
+COMPLETES the common way (measured-empty, 5.1-U1); an authored surviving fence stays honestly incomplete until a test
+enforces it (a later, explicit step, not 5.1). The **"equivalent"** answer (the person judges the μ⁻ harmless)
+suppresses via `detective flag` WITHOUT `--fence`. The flag executor lives in `answer_command` (NOT the pure
+`apply_answers`), keyed off the person's answer — authoritative, no audit (the authorship line).
+
+**The authored fence reaches the measure by crossing to converge, not a flag store (2026-12-29).** Rohan chose "Cross
+the contract's fences to converge." The 5.1-U2 grounding found the `detective flag` path unworkable for the loop: the
+line runs each converge in a fresh ephemeral per-round workspace (`round_NN`) with its own `.detective/`, nothing
+carries it forward, so a flag written at answer time is STRANDED before the revised contract's re-converge (a new
+`round_00`); and the flag is keyed to the exact mutation diff, so even if it persisted it would break the moment the
+writer re-writes the code on re-converge. So the authored fence crosses to Detective's converge as a DECLARATION from
+the contract (the `OUTPUT` covers, operator-keyed): Uroboros passes the contract's authored fences to converge, and
+`classify_survivors` marks the matching μ⁻ survivors as `authored_fence`. The contract is the single source — the
+cassette-contract thesis (the spec's must-nots cross to the measure) — and it is robust to code changes (operator-
+keyed, not diff-keyed). This is a bounded Detective-converge input, so slice 5 DOES touch Detective (correcting the
+earlier "5.1 is Uroboros-only" — the loop's persistence needs the seam). The "equivalent" answer (suppress a harmless
+μ⁻) is revisited under the same lens in the re-spec — it has the same stranding problem and likely crosses the same
+way (a person-declared equivalence on the contract). The lead under-grounded the loop persistence twice; 5.1-U2 is
+re-grounded on this direction before re-specking, no third piecemeal attempt.
+
+**Fencing is witness-less only; a killable μ⁻ survivor is a witnessed gap (2027-01-01).** Rohan chose "Witness-less
+only; killable is a gap." The B grounding found killable μ⁻ survivors outrank any flag in Detective's classifier
+(`equivalents.py:182-183`, `engine.py:4097-4103`) — a demonstrated forbidden output (a witness) is a witnessed gap,
+not something record-only fencing can resolve (it would stay `killable`). So person-authored fencing and equivalence
+(record-only, via the covers→converge seam) apply to CANDIDATE-EQUIVALENT (no-witness) μ⁻ survivors ONLY; the μ⁻
+question offers fence/equivalent only for them. A killable μ⁻ survivor — the forbidden output demonstrably occurs — is
+a gap the writer closes with a killing test (the existing daemon `write_tests` path), not a fence. Thesis-coherent (a
+demonstrated violation is a gap; a witness-less unknown is fenced) and forced by record-only. `FENCE_VERDICTS`
+(`answer.py:50`) narrows from {candidate_equivalent, killable} to {candidate_equivalent}.
